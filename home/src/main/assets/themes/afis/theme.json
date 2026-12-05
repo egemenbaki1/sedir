@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "afis",
+  "name": { "tr": "Afiş", "en": "Poster" },
+  "author": "Sedir",
+  "license": "Photos: see docs/WALLPAPER-CREDITS.md",
+  "skeleton": "vitrin",
+  "colors": { "text": "#EDEDED", "muted": "#B3EDEDED", "accent": "#C8101A", "surface": "#E6141414" },
+  "fonts": { "text": "manrope", "clock": "manrope", "clockWeight": 800 },
+  "background": { "type": "photos", "files": ["media/walls/w43.jpg", "media/walls/w15.jpg", "media/walls/w04.jpg", "media/walls/w23.jpg", "media/walls/w00.jpg"], "dim": 0.35 },
+  "cards": { "material": "solid", "radius": 10 },
+  "focus": { "effect": "scale", "color": "#FFFFFF" },
+  "slots": {
+    "bar":      { "style": "wave" },
+    "nav":      { "style": "rail" },
+    "clock":    { "zone": "right-top", "style": "digital", "size": "s" },
+    "weather":  { "zone": "right-middle", "style": "compact" },
+    "music":    { "show": false },
+    "brand":    { "zone": "left-top", "size": "xl" },
+    "shortcuts":{ "show": false },
+    "continue": { "show": false },
+    "apps":     { "zone": "bottom-2", "style": "poster", "max": 8 }
+  }
+}

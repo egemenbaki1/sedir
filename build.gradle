@@ -1,0 +1,9 @@
+plugins {
+    id 'com.android.application' version '9.2.0' apply false
+}
+
+// Sürüm bilgisi tek yerde: her yayında versionCode bir artırılır
+ext {
+    sedirVersionCode = 1
+    sedirVersionName = '1.0.0'
+}

@@ -1,0 +1,18 @@
+# derleme
+build/
+.gradle/
+*.apk
+*.aab
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# gizli: imza anahtarı ve yapılandırma asla depoya girmez
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+agconnect-services.json
+# geliştirme notları (yerel)
+docs/superpowers/

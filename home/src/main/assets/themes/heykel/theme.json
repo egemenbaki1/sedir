@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "heykel",
+  "name": { "tr": "Heykel", "en": "Statue" },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - AI-generated for Sedir (still: ChatGPT, animation: Gemini), see docs/WALLPAPER-CREDITS.md",
+  "skeleton": "vitrin",
+  "colors": { "text": "#F4F2EE", "muted": "#B3F4F2EE", "accent": "#F5C995", "surface": "#C70C0C0E" },
+  "fonts": { "text": "outfit", "clock": "outfit", "clockWeight": 100 },
+  "background": { "type": "video", "file": "media/heykel.mp4", "poster": "media/heykel.jpg",
+                  "focusX": 0.5, "focusY": 0.537, "scale": 1.0, "dim": 0.1,
+                  "cropBottom": 0.37, "color": "#0B0A0D" },
+  "cards": { "material": "glass", "radius": 16 },
+  "focus": { "effect": "glow", "color": "#F5C995" },
+  "reflection": false,
+  "slots": {
+    "bar":      { "style": "wave" },
+    "brand":    { "show": true },
+    "clock":    { "zone": "left-top", "style": "digital", "size": "xl" },
+    "weather":  { "zone": "right-top", "style": "forecast" },
+    "music":    { "zone": "left-middle" },
+    "shortcuts":{ "zone": "right-middle" },
+    "continue": { "show": false },
+    "apps":     { "style": "banner", "max": 6 }
+  }
+}

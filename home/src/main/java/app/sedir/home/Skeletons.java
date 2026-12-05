@@ -1,0 +1,158 @@
+package app.sedir.home;
+
+import android.view.View;
+
+import java.util.List;
+
+/**
+ * Shared rules of the three skeletons (Vitrin, Pano, Sakin): zone boxes on the 1920×1080 design canvas,
+ * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
+ * MainActivity, which owns the data each slot shows.
+ */
+final class Skeletons {
+    private Skeletons() { }
+
+    /** Zone → {left, top, width, height} on the 1920×1080 canvas. Width/height -2 = wrap content. */
+    static int[] zone(String skeleton, String zone) {
+        switch (skeleton + "/" + zone) {
+            // Vitrin: clock & music on the left, weather & shortcuts on the right, a stage in the middle, two rows at the bottom
+            case "vitrin/left-top":     return new int[]{72, 150, 620, 260};
+            case "vitrin/left-middle":  return new int[]{92, 430, 520, 190};
+            case "vitrin/right-top":    return new int[]{1365, 126, 503, 222};
+            case "vitrin/right-middle": return new int[]{1365, 372, 503, 250};
+            case "vitrin/bottom-1":     return new int[]{80, 560, 1760, 110};
+            case "vitrin/bottom-2":     return new int[]{80, 694, 1760, 128};
+            // Pano: a 3×2 grid of tiles, apps below
+            case "pano/tile-1": return new int[]{80, 144, 560, 290};
+            case "pano/tile-2": return new int[]{680, 144, 560, 290};
+            case "pano/tile-3": return new int[]{1280, 144, 560, 290};
+            case "pano/tile-4": return new int[]{80, 464, 560, 250};
+            case "pano/tile-5": return new int[]{680, 464, 560, 250};
+            case "pano/tile-6": return new int[]{1280, 464, 560, 250};
+            case "pano/apps":   return new int[]{80, 760, 1760, 150};
+            // Sakin: a big clock in the middle, one quiet row of apps
+            case "sakin/top":    return new int[]{0, 58, 1920, 60};
+            case "sakin/center": return new int[]{0, 250, 1920, 420};
+            case "sakin/music":  return new int[]{470, 640, 980, 164};
+            case "sakin/apps":   return new int[]{160, 860, 1600, 130};
+            // Kokpit: one instrument panel and the weather side by side, apps centred below
+            case "kokpit/dash":    return new int[]{80, 140, 1160, 470};
+            case "kokpit/weather": return new int[]{1280, 140, 560, 470};
+            case "kokpit/apps":    return new int[]{80, 668, 1760, 150};
+            default: return null;
+        }
+    }
+
+    /** Which zone a slot takes when the theme doesn't say (or names a zone the skeleton lacks). */
+    static String defaultZone(String skeleton, String slot) {
+        if (skeleton.equals("vitrin")) switch (slot) {
+            case "clock": return "left-top";
+            case "music": return "left-middle";
+            case "weather": return "right-top";
+            case "shortcuts": return "right-middle";
+            case "continue": return "bottom-1";
+            case "apps": return "bottom-2";
+        }
+        if (skeleton.equals("pano")) switch (slot) {
+            case "clock": return "tile-1";
+            case "weather": return "tile-2";
+            case "shortcuts": return "tile-3";
+            case "music": return "tile-4";
+            case "system": return "tile-5";
+            case "today": return "tile-6";
+            case "apps": return "apps";
+        }
+        if (skeleton.equals("kokpit")) switch (slot) {
+            case "clock": case "system": return "dash";
+            case "weather": return "weather";
+            case "apps": return "apps";
+        }
+        if (skeleton.equals("sakin")) switch (slot) {
+            case "brand": return "top";
+            case "clock": return "center";
+            case "music": return "music";
+            case "apps": return "apps";
+        }
+        return null;
+    }
+
+    /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
+    static String defaultBar(String skeleton) {
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton)) return "dock";
+        if ("sakin".equals(skeleton)) return "none";
+        return "wave";
+    }
+
+    static String zoneOf(ThemePack p, String slot) {
+        String z = p.slot(slot).zone;
+        return z != null && zone(p.skeleton, z) != null ? z : defaultZone(p.skeleton, slot);
+    }
+
+    // ------------------------------------------------------------------ focus
+
+    /** Index of the centre closest to x, or -1 for an empty row. */
+    static int nearest(float[] centres, float x) {
+        int best = -1;
+        float d = Float.MAX_VALUE;
+        for (int i = 0; i < centres.length; i++) {
+            float e = Math.abs(centres[i] - x);
+            if (e < d) { d = e; best = i; }
+        }
+        return best;
+    }
+
+    /**
+     * Wires D-pad focus as a grid: left/right within a row (no wrapping), up/down to the nearest item by
+     * horizontal centre in the next non-empty row. Call after layout so the positions are known.
+     */
+    static void link(List<List<View>> rows) {
+        for (int r = 0; r < rows.size(); r++) {
+            List<View> row = rows.get(r);
+            for (int i = 0; i < row.size(); i++) {
+                View v = row.get(i);
+                if (v.getId() == View.NO_ID) v.setId(View.generateViewId());
+            }
+        }
+        for (int r = 0; r < rows.size(); r++) {
+            List<View> row = rows.get(r);
+            for (int i = 0; i < row.size(); i++) {
+                View v = row.get(i);
+                v.setNextFocusLeftId(i > 0 ? row.get(i - 1).getId() : v.getId());
+                v.setNextFocusRightId(i < row.size() - 1 ? row.get(i + 1).getId() : v.getId());
+                View up = neighbour(rows, r, -1, centreX(v)), down = neighbour(rows, r, 1, centreX(v));
+                v.setNextFocusUpId(up != null ? up.getId() : v.getId());
+                v.setNextFocusDownId(down != null ? down.getId() : v.getId());
+            }
+        }
+    }
+
+    private static View neighbour(List<List<View>> rows, int r, int dir, float x) {
+        for (int k = r + dir; k >= 0 && k < rows.size(); k += dir) {
+            List<View> row = rows.get(k);
+            if (row.isEmpty()) continue;
+            float[] c = new float[row.size()];
+            for (int i = 0; i < c.length; i++) c[i] = centreX(row.get(i));
+            return row.get(nearest(c, x));
+        }
+        return null;
+    }
+
+    private static float centreX(View v) {
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return at[0] + v.getWidth() / 2f;
+    }
+
+    // ------------------------------------------------------------------ background media
+
+    /**
+     * Where the media goes on screen: {left, top, width, height}. The media is scaled to cover the screen
+     * (times bg.scale) and moved so its point (focusX, focusY) sits at the screen centre. It isn't clamped:
+     * a gap shows the theme's background colour, which lets a theme push part of a video off screen.
+     */
+    static float[] place(int screenW, int screenH, int mediaW, int mediaH, ThemePack.Background b) {
+        float s = Math.max(screenW / (float) mediaW, screenH / (float) mediaH) * b.scale;
+        float w = mediaW * s, h = mediaH * s;
+        return new float[]{screenW / 2f - b.focusX * w, screenH / 2f - b.focusY * h, w, h};
+    }
+}

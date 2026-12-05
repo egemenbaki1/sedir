@@ -1,0 +1,12 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google(); mavenCentral()
+        maven { url 'https://jitpack.io' }   // NewPipeExtractor (home: wall music player)
+    }
+}
+rootProject.name = "Sedir"
+include ':home'    // Sedir Launcher: Android TV home screen. The phone app and player are Zapla (github.com/egemenbaki1/zapla)

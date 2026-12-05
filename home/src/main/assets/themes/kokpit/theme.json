@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "kokpit",
+  "name": { "tr": "Kokpit", "en": "Cockpit" },
+  "author": "Sedir",
+  "license": "Photos: see docs/WALLPAPER-CREDITS.md",
+  "skeleton": "kokpit",
+  "colors": { "text": "#FFFFFF", "muted": "#B3FFFFFF", "accent": "#FF8A3D", "surface": "#E6141518" },
+  "fonts": { "text": "outfit", "clock": "outfit", "clockWeight": 200 },
+  "background": { "type": "photos", "files": ["media/walls/w24.jpg", "media/walls/w05.jpg", "media/walls/w34.jpg"], "dim": 0.55 },
+  "cards": { "material": "metal", "radius": 24 },
+  "focus": { "effect": "glow", "color": "#FF8A3D" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "light", "|", "alarm", "today", "|", "music", "catalog", "|", "clean", "theme", "settings"] },
+    "weather": { "zone": "weather", "style": "forecast" },
+    "apps":    { "zone": "apps", "max": 6 }
+  }
+}

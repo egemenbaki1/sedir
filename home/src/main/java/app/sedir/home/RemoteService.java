@@ -1,0 +1,47 @@
+package app.sedir.home;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.IBinder;
+
+/**
+ * Background upkeep that must run while other apps are in front: the "still watching?" check at night.
+ * Starts on boot and after an update, together with the night mode and alarm timers.
+ */
+public class RemoteService extends Service {
+    static void start(Context c) {
+        try { c.startForegroundService(new Intent(c, RemoteService.class)); } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("remote", L.t("Sedir arka plan", "Sedir background"), NotificationManager.IMPORTANCE_MIN));
+        Notification n = new Notification.Builder(this, "remote")
+                .setSmallIcon(R.drawable.ic_phone)
+                .setContentTitle(L.t("Sedir çalışıyor", "Sedir is running"))
+                .setOngoing(true)
+                .build();
+        startForeground(8787, n);
+        Asleep.start(this);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    /** On boot and after an update: upkeep, night mode and alarms. */
+    public static class Boot extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            start(c);
+            NightReceiver.rearm(c);
+            Alarms.rearm(c);
+        }
+    }
+}

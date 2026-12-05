@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "sinema",
+  "name": { "tr": "Sinema", "en": "Cinema" },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - video made for Sedir with Claude, see docs/WALLPAPER-CREDITS.md",
+  "skeleton": "sakin",
+  "colors": { "text": "#EDE3D3", "muted": "#B3EDE3D3", "accent": "#D9A867", "surface": "#B30A0908" },
+  "fonts": { "text": "manrope", "clock": "outfit", "clockWeight": 560 },
+  "background": { "type": "video", "file": "media/loops/huzme.mp4", "poster": "media/loops/huzme.jpg", "dim": 0.1 },
+  "cards": { "material": "glass", "radius": 21 },
+  "focus": { "effect": "scale", "color": "#EDE3D3" },
+  "slots": {
+    "bar":      { "style": "none" },
+    "brand":  { "zone": "top" },
+    "clock":  { "style": "digital", "size": "xl" },
+    "apps":   { "style": "icon", "max": 7 }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T00:00:00Z",
+  "title": "Design System: Sedir",
+  "extensions": {
+    "colorMeta": {
+      "braun-orange": { "role": "primary", "displayName": "Braun Orange", "canonical": "#FF6A13", "tonalRamp": ["#2B1A10", "#5A2A0C", "#8A3D0E", "#B94E10", "#E25A0B", "#FF6A13", "#FF9A5E", "#FFD2B5"] },
+      "on-orange": { "role": "primary", "displayName": "On Orange", "canonical": "#140A03" },
+      "indicator-green": { "role": "secondary", "displayName": "Indicator Green", "canonical": "#3DBE5E", "tonalRamp": ["#0E2A15", "#164322", "#1F5E30", "#2A7E40", "#339E4F", "#3DBE5E", "#7ED492", "#C2EBCB"] },
+      "anodised-black": { "role": "neutral", "displayName": "Anodised Black", "canonical": "#121212", "tonalRamp": ["#0C0C0C", "#121212", "#161617", "#1D1D1F", "#2A2A2D", "#4A4844", "#8C8880", "#E8E4DC"] },
+      "raised-panel": { "role": "neutral", "displayName": "Raised Panel", "canonical": "#1D1D1F" },
+      "panel-pressed": { "role": "neutral", "displayName": "Panel Pressed", "canonical": "#2A2A2D" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#2A2A2C" },
+      "field-well": { "role": "neutral", "displayName": "Field Well", "canonical": "#161617" },
+      "nav-black": { "role": "neutral", "displayName": "Nav Black", "canonical": "#0C0C0C" },
+      "warm-ink": { "role": "neutral", "displayName": "Warm Ink", "canonical": "#E8E4DC" },
+      "secondary-ink": { "role": "neutral", "displayName": "Secondary Ink", "canonical": "#9A958C" },
+      "hint-ink": { "role": "neutral", "displayName": "Hint Ink", "canonical": "#8C8880" },
+      "tick-grey": { "role": "neutral", "displayName": "Tick Grey", "canonical": "#4A4844" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Device name in the header." },
+      "title": { "displayName": "Title", "purpose": "Section headings, 30dp above, 12dp below, no eyebrow." },
+      "dial-ok": { "displayName": "Dial OK", "purpose": "OK label on the dial centre." },
+      "input": { "displayName": "Input", "purpose": "Text fields." },
+      "body": { "displayName": "Body", "purpose": "Row labels, index cells, toggle labels." },
+      "value": { "displayName": "Value", "purpose": "Tabular readouts beside a Scale." },
+      "key-label": { "displayName": "Key label", "purpose": "Text on keys." },
+      "note": { "displayName": "Note", "purpose": "Explanations under controls, secondary ink." },
+      "label": { "displayName": "Label", "purpose": "Bottom-nav labels, times, list sub-lines." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "haptic-tap", "value": "HapticFeedbackConstants.KEYBOARD_TAP", "purpose": "Every tap on a key, chip, swatch, toggle, nav cell or play button." },
+      { "name": "haptic-scale-step", "value": "HapticFeedbackConstants.CLOCK_TICK", "purpose": "Each 10% boundary crossed while dragging a Scale." },
+      { "name": "hold-repeat", "value": "420ms delay, then every 110ms", "purpose": "Held keys: arrows, OK, volume, rewind/forward, delete." },
+      { "name": "now-playing-poll", "value": "1500ms", "purpose": "Now-playing strip refresh interval." },
+      { "name": "transitions", "value": "none", "purpose": "Tab switches and state changes are instant; ripple is the only animated feedback." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Quiet Key",
+      "kind": "button",
+      "refersTo": "key",
+      "description": "Default 56dp key on the 4-column grid.",
+      "html": "<button class=\"ds-key\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4.5v15l12-7.5z\"/></svg><span>TV settings</span></button>",
+      "css": ".ds-key { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:56px; padding:0 10px; background:#1D1D1F; color:#E8E4DC; border:none; border-radius:12px; font:600 14px 'Inter Tight',sans-serif; font-variant-numeric:tabular-nums; } .ds-key:hover { background:#232325; } .ds-key:active { background:#2A2A2D; } .ds-key:focus-visible { outline:1.25px solid #FF6A13; outline-offset:0; }"
+    },
+    {
+      "name": "Primary Key",
+      "kind": "button",
+      "refersTo": "key-primary",
+      "description": "The screen's one main action.",
+      "html": "<button class=\"ds-key-primary\">Send</button>",
+      "css": ".ds-key-primary { min-height:56px; padding:0 10px; background:#FF6A13; color:#140A03; border:none; border-radius:12px; font:600 14px 'Inter Tight',sans-serif; } .ds-key-primary:active { background:#E25A0B; } .ds-key-primary:focus-visible { outline:2px solid #E8E4DC; outline-offset:2px; }"
+    },
+    {
+      "name": "Index Cell",
+      "kind": "chip",
+      "refersTo": "index-cell",
+      "description": "Numbered selectable cell with a hairline underneath; selected turns the rule orange.",
+      "html": "<div class=\"ds-cells\"><button class=\"ds-cell\"><b>06</b>  Dergi</button><button class=\"ds-cell ds-on\"><b>07</b>  Vitrin</button></div>",
+      "css": ".ds-cells { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .ds-cell { min-height:48px; padding:0 4px; background:none; border:none; border-bottom:0.75px solid #2A2A2C; color:#E8E4DC; font:500 15px 'Inter Tight',sans-serif; font-variant-numeric:tabular-nums; } .ds-cell b { font-weight:500; color:#9A958C; } .ds-cell:hover { background:rgba(255,255,255,.04); } .ds-cell.ds-on { color:#fff; border-bottom:2px solid #FF6A13; } .ds-cell.ds-on b { color:#FF6A13; } .ds-cell:focus-visible { outline:1px solid #FF6A13; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Single-line field in a well darker than the panel.",
+      "html": "<input class=\"ds-input\" placeholder=\"Video, series or YouTube link\">",
+      "css": ".ds-input { width:100%; padding:14px; background:#161617; color:#E8E4DC; border:1px solid #2A2A2C; border-radius:12px; font:400 16px 'Inter Tight',sans-serif; caret-color:#FF6A13; } .ds-input::placeholder { color:#8C8880; } .ds-input::selection { background:rgba(255,106,19,.4); } .ds-input:focus-visible { outline:none; border-color:#4A4844; }"
+    },
+    {
+      "name": "Scale",
+      "kind": "custom",
+      "refersTo": "scale",
+      "description": "Signature value control: 50-interval tick ruler, lit ticks left of a single orange needle.",
+      "html": "<div class=\"ds-scale\" style=\"--v:.4\"><i class=\"ds-needle\"></i></div>",
+      "css": ".ds-scale { position:relative; height:44px; margin:0 6px; background: linear-gradient(90deg, transparent 0 0) ; background-image: repeating-linear-gradient(90deg, #4A4844 0 1px, transparent 1px calc(100%/50)), repeating-linear-gradient(90deg, #4A4844 0 1px, transparent 1px calc(100%/10)); background-size:100% 10px, 100% 18px; background-position:0 center, 0 center; background-repeat:no-repeat; } .ds-scale::before { content:''; position:absolute; inset:0 calc(100% - var(--v)*100%) 0 0; background-image: repeating-linear-gradient(90deg, #E8E4DC 0 1px, transparent 1px calc(100%/50/var(--v))); background-size:100% 10px; background-position:0 center; background-repeat:no-repeat; } .ds-needle { position:absolute; left:calc(var(--v)*100%); top:7px; width:2.5px; height:30px; margin-left:-1.25px; background:#FF6A13; border-radius:2px; } .ds-scale:hover .ds-needle { height:32px; top:6px; } .ds-scale:focus-visible { outline:1px solid #FF6A13; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "custom",
+      "refersTo": "toggle",
+      "description": "Hi-fi slide switch: hairline slot, square block, orange when on.",
+      "html": "<label class=\"ds-toggle\"><span>Dim at night</span><input type=\"checkbox\" checked><i></i></label>",
+      "css": ".ds-toggle { display:flex; align-items:center; min-height:52px; color:#E8E4DC; font:500 15px 'Inter Tight',sans-serif; } .ds-toggle span { flex:1; } .ds-toggle input { position:absolute; opacity:0; } .ds-toggle i { position:relative; width:44px; height:24px; border:1px solid #4A4844; border-radius:5px; box-sizing:border-box; } .ds-toggle i::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:3px; background:#9A958C; } .ds-toggle input:checked + i { border-color:#FF6A13; } .ds-toggle input:checked + i::after { left:22px; background:#FF6A13; } .ds-toggle input:focus-visible + i { outline:1px solid #E8E4DC; outline-offset:2px; }"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Five equal cells under a hairline; active icon orange, active label warm ink.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-on\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"2\"/></svg><span>Remote</span></a><a><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M9 18V5l12-2v13\"/></svg><span>Music</span></a></nav>",
+      "css": ".ds-nav { display:flex; background:#0C0C0C; border-top:0.75px solid #2A2A2C; } .ds-nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; padding:10px 0; color:#9A958C; font:500 12px 'Inter Tight',sans-serif; } .ds-nav a:hover { color:#E8E4DC; } .ds-nav a.ds-on { color:#E8E4DC; } .ds-nav a.ds-on svg { color:#FF6A13; } .ds-nav a:focus-visible { outline:1px solid #FF6A13; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Hi-Fi Catalogue Page",
+    "overview": "Every device in the living room reads like one precise page from an audio-equipment catalogue: matte anodised black, warm off-white ink, hairline rules, tabular figures, and a single Braun orange that marks the one thing that matters on screen. Every adjustable value is a calibrated tick scale with one orange needle. The app is used one-handed on the couch in a dim room while the eyes stay on the TV, so the system is dark, quiet and high-contrast where touch happens.\n\nDensity is moderate: large 56dp keys and a 300dp dial for the remote, denser numbered index grids for settings. Flat surfaces, no shadows, no gradients. The category default of rounded grey cards, emoji keys and Material sliders is what this system replaces.",
+    "keyCharacteristics": [
+      "One accent (orange) with a strict job list; green only for \"connected\".",
+      "The Scale (tick ruler + orange needle) is the only value control.",
+      "Inter Tight everywhere, tabular figures on every text view.",
+      "One line-icon family: 24-unit viewport, 1.75 stroke, round caps and joins.",
+      "Keys sit on a 4-column grid with 8dp gutters."
+    ],
+    "rules": [
+      { "name": "The One Needle Rule", "body": "Orange marks the single active, primary or changed thing. If two unrelated orange elements compete on one screen, one of them is wrong.", "section": "colors" },
+      { "name": "The Green Means Connected Rule", "body": "Green appears only as the connection lamp. Every other success state stays in ink.", "section": "colors" },
+      { "name": "The Gate-Board Rule", "body": "A changed setting value turns orange when sent and stays orange until the user leaves the tab; then it returns to warm ink.", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Every number is set in tabular figures.", "section": "typography" },
+      { "name": "The No-Eyebrow Rule", "body": "Headings stand alone; spacing (30dp above, 12dp below) does the grouping.", "section": "typography" },
+      { "name": "The Flat Panel Rule", "body": "Separation comes from a one-step tonal change or a 0.75dp hairline, never a shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use the Scale for every value whose level is known; leave the needle off (idle) when there is nothing to show.",
+      "Do put keys on the 4-column grid with 8dp gutters; use 1-2-1 spans for a central action between two stepping keys.",
+      "Do give each screen at most one orange primary key; mark live state on quiet keys with the 1.25dp orange frame instead.",
+      "Do set every number in tabular figures and every text view through `Hifi.text()`.",
+      "Do keep the now-playing strip in the same place on every tab, quiet when idle.",
+      "Do fire `KEYBOARD_TAP` on every tap."
+    ],
+    "donts": [
+      "Don't use green for anything other than the connection lamp.",
+      "Don't add shadows, gradients or filled rounded grey cards around content groups; group with headings, spacing and hairlines.",
+      "Don't use Material sliders, switches or emoji/glyph icons; use Scale, Toggle and the `i_*` line icons.",
+      "Don't mark selection with a one-sided leading bar; use the underline index cell.",
+      "Don't put eyebrows or kickers above headings.",
+      "Don't draw text in tick grey."
+    ]
+  }
+}

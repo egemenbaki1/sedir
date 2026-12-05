@@ -1,0 +1,156 @@
+package app.sedir.home;
+
+import android.content.Context;
+import android.graphics.PixelFormat;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.Calendar;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * "Uyuyakaldınız mı?": gece (23:30–06:00) TV açıkken kumandaya uzun süre (varsayılan 90 dk) dokunulmazsa ekranın
+ * ortasında sorar. 60 saniye içinde herhangi bir tuşa basılmazsa video duraklatılır, akıllı ampul kapanır ve TV uyur.
+ * Boşta kalma süresi Android'in güç servisinden (son kullanıcı etkinliği) cihazın kendi ADB'si ile okunur.
+ */
+final class Asleep {
+    private Asleep() { }
+
+    private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static final long CHECK_MS = 5 * 60_000L;
+    private static final Pattern LAST = Pattern.compile("mLastUserActivityTime=(\\d+)");
+    private static View prompt;
+    private static Context app;
+
+    static boolean enabled(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("asleep_on", true); }
+
+    static int minutes(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getInt("asleep_min", 90); }
+
+    /** RemoteService açılınca: 5 dakikada bir denetim. */
+    static void start(Context c) {
+        app = c.getApplicationContext();
+        UI.removeCallbacks(check);
+        UI.postDelayed(check, CHECK_MS);
+    }
+
+    private static boolean night() {
+        Calendar c = Calendar.getInstance();
+        int m = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        return m >= 23 * 60 + 30 || m < 6 * 60;
+    }
+
+    private static final Runnable check = new Runnable() {
+        @Override public void run() {
+            UI.postDelayed(this, CHECK_MS);
+            if (app == null || prompt != null || !enabled(app) || !night()) return;
+            new Thread(() -> {
+                try {
+                    String d = AdbLocal.shell(app, "dumpsys power", 5555);
+                    if (!d.contains("mWakefulness=Awake")) return;
+                    Matcher m = LAST.matcher(d);
+                    if (!m.find()) return;
+                    long idle = SystemClock.uptimeMillis() - Long.parseLong(m.group(1));
+                    if (idle >= minutes(app) * 60_000L) UI.post(() -> show(app, false));
+                } catch (Exception e) {
+                    android.util.Log.w("SedirHome", "uyuyakaldınız denetimi", e);
+                }
+            }, "uyku-denetim").start();
+        }
+    };
+
+    /** Soruyu gösterir. test: süre dolunca hiçbir şey yapmadan kapanır. */
+    static void show(Context c, boolean test) {
+        if (prompt != null) return;
+        final Context a = c.getApplicationContext();
+        if (!Dim.allowed(a)) return;
+        if (Ui.theme == null) Ui.init(a, a.getResources().getDisplayMetrics().widthPixels);
+        WindowManager wm = (WindowManager) a.getSystemService(Context.WINDOW_SERVICE);
+        final int[] left = {60};
+        FrameLayout root = new FrameLayout(a) {
+            @Override public boolean dispatchKeyEvent(KeyEvent e) {
+                if (e.getAction() == KeyEvent.ACTION_UP) close(a);   // herhangi bir tuş: uyanığım
+                return true;
+            }
+        };
+        root.setBackgroundColor(0xB3000000);
+        root.setFocusable(true);
+        root.setFocusableInTouchMode(true);
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(Ui.px(64), Ui.px(52), Ui.px(64), Ui.px(52));
+        card.setBackground(Ui.rounded(32, 0xF0121318, 0x33FFFFFF));
+        TextView moon = Ui.text(a, Ui.sans500, 64, 0xFFFFFFFF);
+        moon.setText("☾");
+        moon.setGravity(Gravity.CENTER);
+        card.addView(moon);
+        TextView t = Ui.text(a, Ui.head != null ? Ui.head : Ui.sans700, 48, 0xFFFFFFFF);
+        t.setText(L.t("Uyuyakaldınız mı?", "Still watching?"));
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = Ui.px(12);
+        card.addView(t, tl);
+        TextView d = Ui.text(a, Ui.sans500, 22, 0xCCFFFFFF);
+        d.setGravity(Gravity.CENTER);
+        d.setLineSpacing(Ui.px(4), 1f);
+        d.setText(minutes(a) + L.t(" dakikadır kumandaya dokunulmadı.\nBir tuşa basmazsanız video duraklatılacak, ışık kapanacak ve TV uyuyacak.", " minutes without a key press.\nIf you don't press a key, the video will pause, the light will turn off and the TV will sleep."));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+        dl.topMargin = Ui.px(16);
+        card.addView(d, dl);
+        final TextView n = Ui.text(a, Ui.clockBold != null ? Ui.clockBold : Ui.sans700, 96, 0xFFFFC46B);
+        n.setText("60");
+        n.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.topMargin = Ui.px(24);
+        card.addView(n, nl);
+        TextView k = Ui.text(a, Ui.sans600, 20, 0x99FFFFFF);
+        k.setText(L.t("Devam etmek için herhangi bir tuşa basın", "Press any key to keep watching"));
+        k.setGravity(Gravity.CENTER);
+        card.addView(k);
+        root.addView(card, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        try { wm.addView(root, lp); } catch (Exception e) { return; }
+        prompt = root;
+        root.requestFocus();
+        UI.post(new Runnable() {
+            @Override public void run() {
+                if (prompt != root) return;
+                if (left[0] <= 0) { close(a); if (!test) sleepNow(a); return; }
+                n.setText(String.valueOf(left[0]--));
+                UI.postDelayed(this, 1000);
+            }
+        });
+    }
+
+    private static void close(Context a) {
+        if (prompt == null) return;
+        try { ((WindowManager) a.getSystemService(Context.WINDOW_SERVICE)).removeView(prompt); } catch (Exception ignored) { }
+        prompt = null;
+    }
+
+    /** Videoyu duraklat, ışığı kapat, TV'yi uyut. */
+    private static void sleepNow(Context a) {
+        AudioManager am = a.getSystemService(AudioManager.class);
+        long now = SystemClock.uptimeMillis();
+        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+        new Thread(() -> {
+            try { Bulb.set(a, new org.json.JSONObject().put("20", false)); } catch (Exception ignored) { }
+            try { Thread.sleep(1500); AdbLocal.shell(a, "input keyevent KEYCODE_SLEEP", 5555); } catch (Exception ignored) { }
+        }, "uyuyakaldi").start();
+    }
+}

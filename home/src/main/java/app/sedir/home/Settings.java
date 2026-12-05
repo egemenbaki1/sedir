@@ -1,0 +1,172 @@
+package app.sedir.home;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Every home screen setting, described once. SettingsActivity draws the TV settings screen from this schema,
+ * so a setting added here appears there without more UI code.
+ *
+ * Item types: bool, choice (options[]), int (min, max, step, unit), text (secret?).
+ */
+final class Settings {
+    private Settings() { }
+
+    /** How a change reaches the screen: NONE (read on use), RELOAD (rebuild the home screen), CUSTOM (own handler). */
+    private static final int NONE = 0, RELOAD = 1, CUSTOM = 2;
+
+    private static final class Item {
+        final String key, type, tr, en, trHint, enHint;
+        final Object def;
+        int min, max, step, apply = NONE;
+        String unit = "";
+        boolean secret;
+        Item(String key, String type, Object def, String tr, String en, String trHint, String enHint) {
+            this.key = key; this.type = type; this.def = def; this.tr = tr; this.en = en; this.trHint = trHint; this.enHint = enHint;
+        }
+        Item range(int a, int b, int s, String u) { min = a; max = b; step = s; unit = u; return this; }
+        Item apply(int a) { apply = a; return this; }
+        Item secret() { secret = true; return this; }
+    }
+
+    private static final class Group {
+        final String id, tr, en;
+        final Item[] items;
+        Group(String id, String tr, String en, Item... items) { this.id = id; this.tr = tr; this.en = en; this.items = items; }
+    }
+
+    private static Item b(String key, boolean def, String tr, String en, String trHint, String enHint) {
+        return new Item(key, "bool", def, tr, en, trHint, enHint);
+    }
+
+    private static final Group[] GROUPS = {
+            new Group("look", "Görünüm", "Look",
+                    new Item("theme", "choice", 0, "Tema", "Theme", "Ana ekranın düzeni, renkleri ve yazı tipi", "Layout, colours and type of the home screen").apply(CUSTOM),
+                    new Item("wall", "choice", -1, "Duvar kâğıdı", "Wallpaper", "Otomatik: temanın seçkisinden saate göre değişir", "Automatic: changes with the time of day, from the theme's set").apply(CUSTOM),
+                    new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
+                    new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
+            new Group("sections", "Bölümler", "Sections",
+                    b("show_music", true, "Müzik çalar", "Music player", "Duvardaki müzik kartı", "The music card on the wall").apply(RELOAD),
+                    b("show_welcome", true, "Karşılama yazısı", "Greeting", "Saate göre selamlama", "A greeting that follows the time of day").apply(RELOAD),
+                    b("show_meters", true, "Sistem göstergeleri", "System meters", "RAM, depolama ve Wi‑Fi", "Memory, storage and Wi‑Fi").apply(RELOAD),
+                    b("show_credit", true, "Fotoğraf bilgisi", "Photo credit", "Duvar kâğıdının adı ve fotoğrafçısı", "Wallpaper title and photographer").apply(RELOAD),
+                    b("show_zapla_shelf", true, "Zapla rafı", "Zapla shelf", "Zapla ile telefondan gönderdiğiniz, yarım kalan videolar ve sıradaki bölümler", "Half-watched videos and next episodes you sent with Zapla").apply(RELOAD)),
+            new Group("screen", "Ekran", "Screen",
+                    new Item("dim_level", "int", 100, "Ekran parlaklığı", "Screen brightness", "100: kısma yok", "100: no dimming").range(5, 100, 5, "%").apply(CUSTOM),
+                    b("night_mode", false, "Gece modu", "Night mode", "22:30–07:00 arası ekran ve ışık kısılır", "Dims the screen and light from 22:30 to 07:00").apply(CUSTOM),
+                    b("ambilight", false, "Ambilight", "Ambilight", "Ampul ekrandaki renge eşlik eder", "The bulb follows the colour on screen").apply(CUSTOM),
+                    b("asleep_on", true, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
+                    new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min")),
+            new Group("bulb", "Akıllı ampul", "Smart bulb",
+                    new Item("bulb_id", "text", "", "Cihaz kimliği", "Device ID", "Tuya uygulaması › cihaz › bilgiler", "Tuya app › device › info"),
+                    new Item("bulb_key", "text", "", "Yerel anahtar", "Local key", "16 karakter; Tuya geliştirici hesabından alınır", "16 characters, from your Tuya developer account").secret(),
+                    new Item("bulb_ip", "text", "", "IP adresi", "IP address", "Boş bırakın: ağda kendisi bulur", "Leave empty to find it on the network")),
+    };
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
+
+    private static Item find(String key) {
+        for (Group g : GROUPS) for (Item i : g.items) if (i.key.equals(key)) return i;
+        return null;
+    }
+
+    private static Object value(Context c, Item i) {
+        SharedPreferences p = prefs(c);
+        switch (i.key) {
+            case "dim_level": return Dim.level(c);
+            case "night_mode": return NightReceiver.enabled(c);
+            case "ambilight": return Ambi.enabled(c);
+            case "theme": return ThemePacks.indexOf(c, p.getString("theme_id", ThemePacks.DEFAULT_ID));
+        }
+        if (i.def instanceof Boolean) return p.getBoolean(i.key, (Boolean) i.def);
+        if (i.def instanceof Integer) return p.getInt(i.key, (Integer) i.def);
+        return p.getString(i.key, (String) i.def);
+    }
+
+    static JSONObject schema(Context c, String lang) throws Exception {
+        boolean en = !"tr".equals(lang);
+        JSONArray groups = new JSONArray();
+        for (Group g : GROUPS) {
+            JSONArray items = new JSONArray();
+            for (Item i : g.items) {
+                Object v = value(c, i);
+                JSONObject o = new JSONObject().put("key", i.key).put("type", i.type)
+                        .put("label", en ? i.en : i.tr).put("hint", en ? i.enHint : i.trHint);
+                if (i.secret) { o.put("secret", true).put("value", ((String) v).isEmpty() ? "" : "••••••••••••••••"); }
+                else o.put("value", v);
+                if ("int".equals(i.type)) {
+                    String[] u = i.unit.split("\\|");
+                    o.put("min", i.min).put("max", i.max).put("step", i.step).put("unit", u.length > 1 && en ? u[1] : u[0]);
+                }
+                if ("choice".equals(i.type)) o.put("options", options(c, i.key, en));
+                items.put(o);
+            }
+            groups.put(new JSONObject().put("id", g.id).put("title", en ? g.en : g.tr).put("items", items));
+        }
+        return new JSONObject().put("version", 1).put("groups", groups);
+    }
+
+    private static JSONArray options(Context c, String key, boolean en) throws Exception {
+        JSONArray a = new JSONArray();
+        if ("theme".equals(key)) {
+            java.util.List<ThemePack> packs = ThemePacks.all(c);
+            for (int k = 0; k < packs.size(); k++) a.put(new JSONObject().put("value", k).put("label", en ? packs.get(k).nameEn : packs.get(k).nameTr));
+        } else if ("wall".equals(key)) {
+            a.put(new JSONObject().put("value", -1).put("label", en ? "Automatic" : "Otomatik"));
+            for (int k = 0; k < Walls.NAMES.length; k++) a.put(new JSONObject().put("value", k).put("label", Walls.NAMES[k]));
+        }
+        return a;
+    }
+
+    /** Applies one change. Returns false for an unknown key or an invalid value. */
+    static boolean set(Context c, String key, Object raw) {
+        Item i = find(key);
+        if (i == null) return false;
+        SharedPreferences.Editor e = prefs(c).edit();
+        try {
+            switch (i.type) {
+                case "bool": {
+                    boolean v = raw instanceof Boolean ? (Boolean) raw : "1".equals(String.valueOf(raw)) || "true".equals(String.valueOf(raw));
+                    if ("night_mode".equals(key)) NightReceiver.set(c, v);
+                    else if ("ambilight".equals(key)) Ambi.set(c, v);
+                    else e.putBoolean(key, v).apply();
+                    break;
+                }
+                case "int": {
+                    int v = (int) Math.round(Double.parseDouble(String.valueOf(raw)));
+                    v = Math.max(i.min, Math.min(i.max, v));
+                    if ("dim_level".equals(key)) { final int lv = v; new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> Dim.apply(c, lv)); }
+                    else e.putInt(key, v).apply();
+                    break;
+                }
+                case "choice": {
+                    int v = (int) Math.round(Double.parseDouble(String.valueOf(raw)));
+                    MainActivity a = MainActivity.live();
+                    if ("theme".equals(key)) {
+                        java.util.List<ThemePack> packs = ThemePacks.all(c);
+                        if (v < 0 || v >= packs.size()) return false;
+                        if (a != null) a.phoneTheme(v); else e.putString("theme_id", packs.get(v).id).putInt("wall", -1).apply();
+                    } else if ("wall".equals(key)) {
+                        if (v < -1 || v >= Walls.NAMES.length) return false;
+                        if (a != null) a.phoneWall(v); else e.putInt("wall", v).apply();
+                    }
+                    return true;
+                }
+                default: {
+                    String v = String.valueOf(raw).trim();
+                    if (i.secret && v.startsWith("•")) return true;   // unchanged mask sent back
+                    if ("bulb_key".equals(key) && !v.isEmpty() && v.length() != 16) return false;
+                    if ("home_name".equals(key) && v.length() > 40) v = v.substring(0, 40);
+                    e.putString(key, v).apply();
+                }
+            }
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+        if (i.apply == RELOAD) { MainActivity a = MainActivity.live(); if (a != null) a.phoneReload(); }
+        return true;
+    }
+}

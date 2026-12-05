@@ -1,0 +1,234 @@
+package app.sedir.home;
+
+import android.content.Context;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Finds theme packs: built-in ones in assets/themes/<id>/, imported ones in files/themes/<id>/.
+ * Built-in packs may also point at the shared wallpapers and loops (media/walls/…, media/loops/…)
+ * so the APK doesn't carry the same photo twice.
+ */
+final class ThemePacks {
+    static final long MAX_TOTAL = 30_000_000L, MAX_VIDEO = 20_000_000L;
+    static final String DEFAULT_ID = "heykel";
+    static final String[] BUILT_IN = {"heykel", "afis", "kokpit", "sinema"};
+
+    private static List<ThemePack> cache;
+
+    static synchronized List<ThemePack> all(Context c) {
+        if (cache != null) return cache;
+        List<ThemePack> out = new ArrayList<>();
+        for (String id : BUILT_IN) {
+            try {
+                ThemePack p = ThemePack.parse(asset(c, "themes/" + id + "/theme.json"), f -> assetExists(c, builtInPath(id, f)));
+                p.root = "themes/" + id;
+                p.builtIn = true;
+                out.add(p);
+            } catch (Exception e) {
+                android.util.Log.e("SedirHome", "built-in theme " + id + " is broken", e);
+            }
+        }
+        File[] dirs = dir(c).listFiles();
+        if (dirs != null) for (File d : dirs) {
+            if (!d.isDirectory() || d.getName().startsWith(".")) continue;
+            try {
+                ThemePack p = ThemePack.parse(read(new File(d, "theme.json")), f -> new File(d, f).isFile());
+                if (isBuiltIn(p.id)) continue;
+                p.root = d.getAbsolutePath();
+                out.add(p);
+            } catch (Exception e) {
+                android.util.Log.w("SedirHome", "imported theme " + d.getName() + " skipped: " + e.getMessage());
+            }
+        }
+        return cache = out;
+    }
+
+    static synchronized void invalidate() { cache = null; }
+
+    /** The pack with this id, or the default one. */
+    static ThemePack get(Context c, String id) {
+        List<ThemePack> a = all(c);
+        for (ThemePack p : a) if (p.id.equals(id)) return p;
+        for (ThemePack p : a) if (p.id.equals(DEFAULT_ID)) return p;
+        return a.get(0);
+    }
+
+    static int indexOf(Context c, String id) {
+        List<ThemePack> a = all(c);
+        for (int i = 0; i < a.size(); i++) if (a.get(i).id.equals(id)) return i;
+        return 0;
+    }
+
+    /** v1 theme index (Theme.ALL order) → the v2 theme closest to it. */
+    static String migrate(int oldIndex) {
+        String[] map = {
+                "sinema",   // 0 Sinema
+                "sinema",   // 1 Gece
+                "afis",     // 2 Şerit
+                "kokpit",   // 3 Pencere
+                "sinema",   // 4 Dergi
+                "afis",     // 5 Vitrin
+                "kokpit",   // 6 Pano
+                "afis",     // 7 Cam
+                "afis",     // 8 Konsol
+                "kokpit",   // 9 Kokpit
+                "kokpit",   // 10 Nokta
+                "sinema",   // 11 Salon
+                "kokpit",   // 12 Evim
+                "afis",     // 13 Afiş
+                "kokpit",   // 14 Terminal
+                "kokpit",   // 15 Braun
+        };
+        return oldIndex >= 0 && oldIndex < map.length ? map[oldIndex] : DEFAULT_ID;
+    }
+
+    static boolean isBuiltIn(String id) {
+        for (String b : BUILT_IN) if (b.equals(id)) return true;
+        return false;
+    }
+
+    static InputStream open(Context c, ThemePack p, String media) throws IOException {
+        if (p.builtIn) return c.getAssets().open(builtInPath(p.id, media));
+        return new FileInputStream(new File(p.root, media));
+    }
+
+    /** A file path for media players that want one; built-in media is copied to the cache once. */
+    static File file(Context c, ThemePack p, String media) throws IOException {
+        if (!p.builtIn) return new File(p.root, media);
+        File f = new File(c.getCacheDir(), "theme-" + p.id + "-" + media.replace('/', '_'));
+        if (!f.isFile()) {
+            File tmp = new File(f.getPath() + ".part");
+            try (InputStream in = open(c, p, media); FileOutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
+            if (!tmp.renameTo(f)) throw new IOException("cache rename failed");
+        }
+        return f;
+    }
+
+    static String builtInPath(String id, String media) {
+        if (media.startsWith("media/walls/")) return "walls/" + media.substring(12);
+        if (media.startsWith("media/loops/")) return "loops/" + media.substring(12);
+        if (media.startsWith("media/fonts/")) return "fonts/" + media.substring(12);
+        return "themes/" + id + "/" + media;
+    }
+
+    // ------------------------------------------------------------------ import
+
+    /** Installs a .sedirtema (zip). The current theme is untouched if anything is wrong. */
+    static ThemePack importZip(Context c, InputStream zip) throws ThemePack.ThemeError {
+        File tmp = new File(dir(c), ".tmp");
+        deleteTree(tmp);
+        if (!tmp.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
+        long total = 0, biggestVideo = 0;
+        try (ZipInputStream z = new ZipInputStream(zip)) {
+            ZipEntry e;
+            byte[] buf = new byte[16384];
+            while ((e = z.getNextEntry()) != null) {
+                String name = unzipEntryName(e.getName());
+                if (name == null) continue;
+                File out = new File(tmp, name);
+                if (!out.getCanonicalPath().startsWith(tmp.getCanonicalPath() + File.separator))
+                    throw new ThemePack.ThemeError("bad file name in the theme: " + e.getName());
+                File parent = out.getParentFile();
+                if (parent != null) parent.mkdirs();
+                long size = 0;
+                try (FileOutputStream o = new FileOutputStream(out)) {
+                    int n;
+                    while ((n = z.read(buf)) > 0) {
+                        size += n;
+                        total += n;
+                        if (total > MAX_TOTAL) throw new ThemePack.ThemeError("the theme is bigger than 30 MB");
+                        o.write(buf, 0, n);
+                    }
+                }
+                if (name.endsWith(".mp4") || name.endsWith(".webm")) biggestVideo = Math.max(biggestVideo, size);
+            }
+            checkSizes(total, biggestVideo);
+            File json = new File(tmp, "theme.json");
+            if (!json.isFile()) throw new ThemePack.ThemeError("theme.json is missing");
+            ThemePack p = ThemePack.parse(read(json), f -> new File(tmp, f).isFile());
+            if (isBuiltIn(p.id)) throw new ThemePack.ThemeError("id \"" + p.id + "\" belongs to a built-in theme; pick another id");
+            File dest = new File(dir(c), p.id);
+            deleteTree(dest);
+            if (!tmp.renameTo(dest)) throw new ThemePack.ThemeError("can't install the theme");
+            invalidate();
+            p.root = dest.getAbsolutePath();
+            return p;
+        } catch (IOException e) {
+            throw new ThemePack.ThemeError("the theme file can't be read: " + e.getMessage());
+        } finally {
+            deleteTree(tmp);
+        }
+    }
+
+    static boolean delete(Context c, String id) {
+        if (isBuiltIn(id) || !id.matches("[a-z0-9-]{2,32}")) return false;
+        File d = new File(dir(c), id);
+        boolean ok = d.isDirectory() && deleteTree(d);
+        invalidate();
+        return ok;
+    }
+
+    /** The name to extract a zip entry to, or null to skip it. Rejects anything that could leave the theme folder. */
+    static String unzipEntryName(String raw) throws ThemePack.ThemeError {
+        if (raw == null || raw.endsWith("/")) return null;
+        if (raw.startsWith("__MACOSX/") || raw.endsWith(".DS_Store")) return null;
+        if (raw.contains("\\") || raw.contains("..") || raw.startsWith("/") || raw.contains(":"))
+            throw new ThemePack.ThemeError("bad file name in the theme: " + raw);
+        if (!raw.equals("theme.json") && !raw.startsWith("media/"))
+            throw new ThemePack.ThemeError("only theme.json and media/ are allowed in a theme, found " + raw);
+        return raw;
+    }
+
+    static void checkSizes(long total, long biggestVideo) throws ThemePack.ThemeError {
+        if (total > MAX_TOTAL) throw new ThemePack.ThemeError("the theme is bigger than 30 MB");
+        if (biggestVideo > MAX_VIDEO) throw new ThemePack.ThemeError("a video in the theme is bigger than 20 MB");
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static File dir(Context c) {
+        File d = new File(c.getFilesDir(), "themes");
+        d.mkdirs();
+        return d;
+    }
+
+    private static boolean assetExists(Context c, String path) {
+        try (InputStream in = c.getAssets().open(path)) { return true; }
+        catch (IOException e) { return false; }
+    }
+
+    private static String asset(Context c, String path) throws IOException {
+        try (InputStream in = c.getAssets().open(path)) { return readAll(in); }
+    }
+
+    private static String read(File f) throws IOException {
+        try (InputStream in = new FileInputStream(f)) { return readAll(in); }
+    }
+
+    private static String readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        copy(in, b);
+        return b.toString("UTF-8");
+    }
+
+    private static void copy(InputStream in, java.io.OutputStream out) throws IOException {
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
+
+    private static boolean deleteTree(File f) {
+        if (f.isDirectory()) { File[] k = f.listFiles(); if (k != null) for (File x : k) deleteTree(x); }
+        return !f.exists() || f.delete();
+    }
+}
