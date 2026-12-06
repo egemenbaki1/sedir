@@ -164,6 +164,7 @@ public class MainActivity extends Activity {
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
+        if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
@@ -466,6 +467,11 @@ public class MainActivity extends Activity {
                 if (alarmLabel != null) alarmLabel.setText(alarmText());
                 refreshDevices();
             } catch (Exception e) { android.util.Log.w("SedirHome", "alarmset", e); }
+            return;
+        }
+        if (intent != null && intent.hasExtra("alarmedit")) {   // adb: --es alarmedit new|<id>|menu:<id>|clone:<id> (Settings is not exported)
+            startActivity(new Intent(this, SettingsActivity.class).putExtra("alarm", intent.getStringExtra("alarmedit"))
+                    .putExtra("afocus", intent.getStringExtra("afocus")));   // optional row tag, e.g. edit:rep
             return;
         }
         if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) openAlarmPanel(); else closeAlarmPanel(); return; }
@@ -3153,11 +3159,12 @@ public class MainActivity extends Activity {
         t.setText("Alarm");
         titles.addView(t);
         TextView d = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
-        d.setText(L.t("Saatinde TV açılır ve YouTube'da seçtiğiniz şarkı ya da canlı yayın başlar.\nYeni alarm: Ayarlar › Alarmlar › Yeni alarm.", "At the set time the TV turns on and plays the song or live stream you chose on YouTube.\nNew alarms: Settings › Alarms › New alarm."));
+        d.setText(L.t("Saatinde TV açılır ve YouTube'da seçtiğiniz şarkı ya da canlı yayın başlar.", "At the set time the TV turns on and plays the song or live stream you chose on YouTube."));
         d.setLineSpacing(Ui.px(3), 1f);
         titles.addView(d);
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
-        View phone = alarmChip(L.t("Yeni alarm", "New alarm"), v -> { closeAlarmPanel(); startActivity(new Intent(this, SettingsActivity.class)); });
+        // the panel stays open under the new-alarm page; Back or saving returns here (onResume refreshes the list)
+        View phone = alarmChip(L.t("Yeni alarm", "New alarm"), v -> startActivity(new Intent(this, SettingsActivity.class).putExtra("alarm", "new")));
         head.addView(phone);
         View close = alarmChip(L.t("Kapat", "Close"), v -> closeAlarmPanel());
         head.addView(close);
@@ -3193,7 +3200,8 @@ public class MainActivity extends Activity {
             ti.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(ti);
             TextView w = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
-            w.setText(a.daysText() + "   ·   ses %" + a.volume + (a.fade ? L.t(" (yavaşça)", " (gently)") : "") + (a.enabled ? "" : L.t("   ·   kapalı", "   ·   off")));
+            w.setText(a.daysText() + "   ·   ses %" + a.volume + (a.fade ? L.t(" (yavaşça)", " (gently)") : "")
+                    + (a.repeatText().isEmpty() ? "" : "   ·   " + a.repeatText()) + (a.enabled ? "" : L.t("   ·   kapalı", "   ·   off")));
             col.addView(w);
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
             final int id = a.id;
