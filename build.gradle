@@ -7,3 +7,20 @@ ext {
     sedirVersionCode = 1
     sedirVersionName = '1.0.0'
 }
+// ./gradlew packThemes: every folder in examples/themes/ becomes build/themes/<id>.sedirtema
+// (theme.json and media/ at the root of the zip, the way the TV expects it)
+def packThemes = tasks.register('packThemes') {
+    group = 'sedir'
+    description = 'Zips each examples/themes/<id>/ into build/themes/<id>.sedirtema'
+}
+file('examples/themes').eachDir { dir ->
+    def zip = tasks.register("packTheme-${dir.name}", Zip) {
+        from(dir) { include 'theme.json', 'media/**' }
+        archiveFileName = "${dir.name}.sedirtema"
+        destinationDirectory = layout.buildDirectory.dir('themes')
+        includeEmptyDirs = false
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    packThemes.configure { dependsOn zip }
+}
