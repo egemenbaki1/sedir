@@ -74,6 +74,9 @@ public class MainActivity extends Activity {
     private FrameLayout root, main;
     private ImageView wallA, wallB, wallFront;
     private VideoWall loopWall;
+    private DecorLayerView decorLayer;
+    private ParticleView particleView;
+    private EffectsHost effectsHost;
 
     private Bitmap frontBitmap;
     private int shownWall = -1;
@@ -100,6 +103,11 @@ public class MainActivity extends Activity {
         // focus back to it when it closes. Moves made while a panel is open, and the automatic jump when a
         // focused panel is removed (the old view is already detached), are not recorded.
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> {
+            if (effectsHost != null && n != null && n.isShown() && screenW > 0) {
+                int[] p = new int[2];
+                n.getLocationInWindow(p);
+                effectsHost.setFocusNormX((p[0] + n.getWidth() * 0.5f) / (float) screenW);
+            }
             if (n == null || o == null || !o.isAttachedToWindow() || panelOpen()) return;
             if (drawer != null && drawer.getVisibility() == View.VISIBLE) return;
             lastDock = n;
@@ -138,6 +146,12 @@ public class MainActivity extends Activity {
         rebuildShelf(true);
         refreshZaplaShelf();
         rebuildGrid();
+        Runnable overlaySync = () -> {
+            if (effectsHost != null) effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
+        };
+        Asleep.setStateListener(overlaySync);
+        Screensaver.setStateListener(overlaySync);
+        overlaySync.run();
         showWallpaper(false);
         // süreç yeniden başladıysa (ör. arka planda kapatıldıysa) açılış isteğindeki tema/panel seçimini de uygula
         Intent start = getIntent();
@@ -165,6 +179,10 @@ public class MainActivity extends Activity {
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
+        if (effectsHost != null) {
+            effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
+            effectsHost.setResumed(true);
+        }
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
@@ -268,6 +286,7 @@ public class MainActivity extends Activity {
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
         if (ufSky != null) ufSky.setActive(false);
+        if (effectsHost != null) effectsHost.setResumed(false);
     }
 
     private Hub hub;
@@ -426,6 +445,21 @@ public class MainActivity extends Activity {
             if (fo != null) ui.postDelayed(() -> testFocus(fo), 700);
             return;
         }
+        if (intent != null && intent.hasExtra("v2test")) {
+            String dir = intent.getStringExtra("v2test");
+            if (dir != null && !dir.isEmpty()) {
+                try {
+                    ThemePack p = ThemePacks.loadStage1bPreview(new java.io.File(dir));
+                    Ui.applyPack(this, p);
+                    previewWall = -1;
+                    shownPackKey = "";
+                    rebuildAll();
+                } catch (Exception e) {
+                    android.util.Log.w("SedirHome", "v2test load failed: " + e.getMessage(), e);
+                }
+            }
+            return;
+        }
         if (intent != null && intent.hasExtra("themeid")) {
             String reqId = intent.getStringExtra("themeid");
             int idx = ThemePacks.findIndex(this, reqId);
@@ -520,6 +554,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (effectsHost != null) effectsHost.release();
+        Asleep.setStateListener(null);
+        Screensaver.setStateListener(null);
         if (loopWall != null) loopWall.stop();
         if (hub != null) hub.stop();
         ui.removeCallbacksAndMessages(null);
@@ -575,6 +612,14 @@ public class MainActivity extends Activity {
 
         loopWall = new VideoWall(this);   // hareketli arka plan (temanın döngü videosu)
         root.addView(loopWall, new FrameLayout.LayoutParams(-1, -1));
+
+        decorLayer = new DecorLayerView(this);
+        root.addView(decorLayer, new FrameLayout.LayoutParams(-1, -1));
+
+        particleView = new ParticleView(this);
+        root.addView(particleView, new FrameLayout.LayoutParams(-1, -1));
+
+        effectsHost = new EffectsHost(this, decorLayer, particleView);
 
         main = new FrameLayout(this);
         main.setClipChildren(false);
@@ -1993,6 +2038,7 @@ public class MainActivity extends Activity {
 
     private void showPackWallpaper(boolean fade) {
         final ThemePack p = Ui.pack;
+        if (effectsHost != null) effectsHost.bind(p, screenW, screenH, bg);
         final ThemePack.Background b = p.bg;
         String media = null;
         if (b.type.equals("video")) {
@@ -5361,6 +5407,7 @@ public class MainActivity extends Activity {
         // ana ekran şu an görünüyorsa hiçbir şeyi bırakma (yoksa kartlar ve arka plan boş kalıyordu)
         if (level < TRIM_MEMORY_UI_HIDDEN || resumed) return;
         if (drift != null) drift.pause();
+        if (effectsHost != null) effectsHost.release();
         for (ImageView w : new ImageView[]{wallA, wallB}) { w.animate().cancel(); w.setImageDrawable(null); }
         if (frontBitmap != null) { frontBitmap.recycle(); frontBitmap = null; }
         shownWall = -1;
@@ -5379,6 +5426,7 @@ public class MainActivity extends Activity {
         boolean sky = ufuk();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak draws its own sky over the whole screen: no photo or video under it
+            if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);
             if (loopWall != null) loopWall.stop();
             wallName.setText("");
             shownPackKey = "";

@@ -46,6 +46,7 @@ final class Settings {
             new Group("look", "Görünüm", "Look",
                     new Item("theme", "choice", 0, "Tema", "Theme", "Ana ekranın düzeni, renkleri ve yazı tipi", "Layout, colours and type of the home screen").apply(CUSTOM),
                     new Item("wall", "choice", -1, "Duvar kâğıdı", "Wallpaper", "Otomatik: temanın seçkisinden saate göre değişir", "Automatic: changes with the time of day, from the theme's set").apply(CUSTOM),
+                    b(MotionBudget.PREF_REDUCED, false, "Hafif efektler", "Reduced effects", "Hareketli dekorları yavaşlatır ve parçacıkları azaltır", "Slows animated decor and reduces particles").apply(RELOAD),
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
             new Group("sections", "Bölümler", "Sections",

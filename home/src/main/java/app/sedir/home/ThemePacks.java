@@ -56,6 +56,14 @@ final class ThemePacks {
 
     static synchronized void invalidate() { cache = null; }
 
+    /** Loads a validated Format 2 folder for Stage 1b benchmarking without opening runtime zip import yet. */
+    static ThemePack loadStage1bPreview(File dir) throws Exception {
+        ThemePack p = ThemePack.parse(read(new File(dir, "theme.json")), f -> new File(dir, f).isFile(), true);
+        p.root = dir.getAbsolutePath();
+        checkMediaAssets(dir, p);
+        return p;
+    }
+
     /** The pack with this id, or the default one. */
     static ThemePack get(Context c, String id) {
         List<ThemePack> a = all(c);
