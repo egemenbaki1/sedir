@@ -32,6 +32,16 @@ final class Asleep {
     private static final Pattern LAST = Pattern.compile("mLastUserActivityTime=(\\d+)");
     private static View prompt;
     private static Context app;
+    private static volatile Runnable stateListener;
+
+    static boolean isShowing() { return prompt != null; }
+
+    static void setStateListener(Runnable r) { stateListener = r; }
+
+    private static void notifyState() {
+        Runnable r = stateListener;
+        if (r != null) UI.post(r);
+    }
 
     static boolean enabled(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("asleep_on", true); }
 
@@ -125,6 +135,7 @@ final class Asleep {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         try { wm.addView(root, lp); } catch (Exception e) { return; }
         prompt = root;
+        notifyState();
         root.requestFocus();
         UI.post(new Runnable() {
             @Override public void run() {
@@ -140,6 +151,7 @@ final class Asleep {
         if (prompt == null) return;
         try { ((WindowManager) a.getSystemService(Context.WINDOW_SERVICE)).removeView(prompt); } catch (Exception ignored) { }
         prompt = null;
+        notifyState();
     }
 
     /** Videoyu duraklat, ışığı kapat, TV'yi uyut. */

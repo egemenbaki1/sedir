@@ -33,6 +33,8 @@ public class Screensaver extends DreamService {
     public void onAttachedToWindow() {
         super.onAttachedToWindow();
         attached = true;
+        active = true;
+        notifyState();
         setInteractive(false);
         setFullscreen(true);
         setScreenBright(false);
@@ -107,6 +109,17 @@ public class Screensaver extends DreamService {
     };
 
     private volatile boolean attached;
+    private static volatile boolean active;
+    private static volatile Runnable stateListener;
+
+    static boolean isActive() { return active; }
+
+    static void setStateListener(Runnable r) { stateListener = r; }
+
+    private void notifyState() {
+        Runnable r = stateListener;
+        if (r != null) ui.post(r);
+    }
     /** Telefondan gönderilen fotoğraflar (varsa manzaralar yerine bunlar döner). */
     private java.util.List<java.io.File> album = new java.util.ArrayList<>();
 
@@ -137,6 +150,8 @@ public class Screensaver extends DreamService {
     @Override
     public void onDetachedFromWindow() {
         attached = false;
+        active = false;
+        notifyState();
         ui.removeCallbacksAndMessages(null);
         // manzara resimlerini hemen bırak (her biri ~8 MB); aksi halde bellekte/takasta birikiyordu
         for (ImageView v : new ImageView[]{a, b}) { if (v != null) { v.animate().cancel(); v.setImageDrawable(null); } }
