@@ -139,7 +139,43 @@ public class MainActivity extends Activity {
         showWallpaper(false);
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
+        if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
+    }
+
+    /** Where the focus was when the screen was left (window coordinates), so coming back lands on the same spot. */
+    private int[] lastFocusAt;
+
+    private void rememberFocus() {
+        View f = getCurrentFocus();
+        if (f == null || !f.isShown()) { lastFocusAt = null; return; }
+        int[] p = new int[2];
+        f.getLocationInWindow(p);
+        lastFocusAt = new int[]{p[0] + f.getWidth() / 2, p[1] + f.getHeight() / 2};
+    }
+
+    /**
+     * Puts the focus back where it was before an app was opened. The rows may have been rebuilt meanwhile
+     * (shelf, all-apps grid), so the nearest focusable view to the remembered spot is used.
+     */
+    private boolean restoreFocus() {
+        int[] at = lastFocusAt;
+        if (at == null) return false;
+        ViewGroup scope = drawer.getVisibility() == View.VISIBLE ? drawer : (ViewGroup) getWindow().getDecorView();
+        ArrayList<View> all = scope.getFocusables(View.FOCUS_FORWARD);
+        View best = null;
+        long bestD = Long.MAX_VALUE;
+        int[] p = new int[2];
+        for (View v : all) {
+            if (!v.isShown() || v.getWidth() == 0) continue;
+            v.getLocationInWindow(p);
+            long dx = p[0] + v.getWidth() / 2 - at[0], dy = p[1] + v.getHeight() / 2 - at[1];
+            long d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = v; }
+        }
+        if (best == null) return false;
+        if (best != getCurrentFocus()) best.requestFocus();
+        return true;
     }
 
     @Override
@@ -149,6 +185,7 @@ public class MainActivity extends Activity {
         if (hasFocus && drawer.getVisibility() != View.VISIBLE) {
             // Pencere hazır olduktan kısa süre sonra: kart ya da hızlı menü odakta değilse ilk karta odaklan
             ui.postDelayed(() -> {
+                if (restoreFocus()) { lastFocusAt = null; return; }   // back from an app: same spot as before
                 View f = getCurrentFocus();
                 boolean ok = picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null || maintPanel != null || alarmPanel != null || musicPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
                 if (!ok && drawer.getVisibility() != View.VISIBLE) focusFirstCard();
@@ -160,6 +197,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        rememberFocus();
         ui.removeCallbacks(tickRunnable);
         ui.removeCallbacks(blinkRunnable);
         ui.removeCallbacks(meterRunnable);
@@ -313,7 +351,7 @@ public class MainActivity extends Activity {
         }
         if (intent != null && intent.hasExtra("themeid")) { commitTheme(ThemePacks.indexOf(this, intent.getStringExtra("themeid"))); return; }
         if (intent != null && intent.hasExtra("controlcenter")) { if (intent.getBooleanExtra("controlcenter", false)) openControlCenter(); else closeControlCenter(); return; }
-        if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); return; }
+        if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); rememberFocus(); return; }   // onResume keeps it
         if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
@@ -1663,10 +1701,16 @@ public class MainActivity extends Activity {
         return at <= System.currentTimeMillis() ? L.t("Kurulu değil", "Not set") : new java.text.SimpleDateFormat("EEEE HH:mm", L.locale()).format(new java.util.Date(at));
     }
 
-    /** adb testi (tuş göndermeden odak görüntüsü): --es focus dock:N | card:N | music */
+    /** adb testi (tuş göndermeden odak görüntüsü): --es focus dock:N | card:N | music | at:X,Y */
     private void testFocus(String f) {
         try {
             if (f.equals("music") && music != null) { music.focusTarget().requestFocus(); return; }
+            if (f.startsWith("at:")) {   // at:X,Y = the focusable nearest to that screen point (any theme)
+                String[] xy = f.substring(3).split(",");
+                lastFocusAt = new int[]{Integer.parseInt(xy[0].trim()), Integer.parseInt(xy[1].trim())};
+                restoreFocus();
+                return;
+            }
             int n = Integer.parseInt(f.substring(f.indexOf(':') + 1));
             if (f.startsWith("card") && shelf != null && n < shelf.getChildCount()) shelf.getChildAt(n).requestFocus();
             if (f.startsWith("dock") && dock != null) {
