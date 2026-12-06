@@ -129,11 +129,12 @@
     "dock": "glow-step"
   },
   "slots": {
+    "scene":   { "style": "editorial" },
     "bar":     { "style": "none" },
     "brand":   { "zone": "top", "show": true },
-    "clock":   { "zone": "center", "style": "digital", "size": "xl" },
+    "clock":   { "zone": "left-third", "style": "digital", "size": "xl" },
     "weather": { "style": "compact", "show": true },
     "music":   { "zone": "music", "show": true },
-    "apps":    { "zone": "apps", "max": 6 }
+    "apps":    { "zone": "apps", "style": "medallion", "max": 5 }
   }
 }

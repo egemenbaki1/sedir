@@ -130,11 +130,12 @@
     "dock": "wave-pulse"
   },
   "slots": {
+    "scene":   { "style": "hud" },
     "bar":     { "style": "none" },
     "brand":   { "zone": "top", "show": true },
-    "clock":   { "zone": "center", "style": "digital", "size": "xl" },
+    "clock":   { "zone": "top-left", "style": "digital", "size": "m" },
     "weather": { "style": "compact", "show": true },
-    "music":   { "zone": "music", "show": true },
-    "apps":    { "zone": "apps", "max": 5 }
+    "music":   { "zone": "top-right", "show": true },
+    "apps":    { "zone": "apps", "style": "prism", "max": 5 }
   }
 }
