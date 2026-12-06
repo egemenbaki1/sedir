@@ -4371,7 +4371,7 @@ public class MainActivity extends Activity {
         List<AppItem> list = new ArrayList<>();
         // rafta yalnızca kullanıcı uygulamaları ve izleme uygulamaları; sistem uygulamaları alt menüde / Tüm uygulamalar'da
         // Zapla: kaldığın yerden / sıradaki bölüm kartları rafın başında (en çok 3)
-        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaItems()) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(','); } }
+        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaItems()) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(z.poster != null ? "|art" : "").append(','); } }
         for (AppItem a : apps) if (!hid.contains(a.pkg) && (!a.system || a.isMedia()) && list.size() < shelfMax) { list.add(a); sig.append(a.pkg).append(','); }
         if (!force && sig.toString().equals(shelfSignature)) return;
         shelfSignature = sig.toString();
