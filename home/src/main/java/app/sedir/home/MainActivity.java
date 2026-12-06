@@ -795,7 +795,7 @@ public class MainActivity extends Activity {
                 TextView v = skText(17, ink, Ui.sans500);
                 v.setText("--");
                 c.addView(v);
-                hkDetail.addView(c, new LinearLayout.LayoutParams(Ui.px(i == 0 ? 105 : 88), -2));
+                hkDetail.addView(c, new LinearLayout.LayoutParams(Ui.px(i == 0 ? 99 : 89), -2));
             }
             wx.addView(hkDetail, box(-2, -2, TL, 26, 166, 0, 0));
         }
