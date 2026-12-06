@@ -766,13 +766,13 @@ public class MainActivity extends Activity {
             for (int i = 0; i < dl.length; i++) {
                 LinearLayout c = new LinearLayout(this);
                 c.setOrientation(LinearLayout.VERTICAL);
-                TextView k = skText(13, dim, Ui.sans500);
+                TextView k = skText(15, dim, Ui.sans500);
                 k.setText(dl[i]);
                 c.addView(k);
                 TextView v = skText(17, ink, Ui.sans500);
                 v.setText("--");
                 c.addView(v);
-                hkDetail.addView(c, new LinearLayout.LayoutParams(Ui.px(i == 0 ? 107 : 87), -2));
+                hkDetail.addView(c, new LinearLayout.LayoutParams(Ui.px(i == 0 ? 105 : 88), -2));
             }
             wx.addView(hkDetail, box(-2, -2, TL, 26, 166, 0, 0));
         }
@@ -1405,7 +1405,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, this::openAlarmPanel));
         f.add(new Features.F("music", Heykel.EQ, "Müzik", "Music", () -> true, this::openMusicPanel));
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
-        f.add(new Features.F("catalog", Heykel.CAST, "Katalog", "Catalog", () -> CastLink.installed(this), () -> CastLink.openCatalog(this, null)));
+        f.add(new Features.F("catalog", Heykel.CATALOG, "Katalog", "Catalog", () -> CastLink.installed(this), () -> CastLink.openCatalog(this, null)));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
         f.add(new Features.F("theme", Heykel.THEME, "Tema", "Theme", () -> true, this::customize));
@@ -1423,6 +1423,8 @@ public class MainActivity extends Activity {
         controlOpener = getCurrentFocus();
         controlCenter = new LinearLayout(this);
         controlCenter.setOrientation(LinearLayout.VERTICAL);
+        controlCenter.setClipChildren(false);
+        controlCenter.setClipToPadding(false);
         panelBg(controlCenter);
         controlCenter.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
         TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
@@ -1444,6 +1446,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < all.size(); i++) {
             if (i % per == 0) {
                 row = new LinearLayout(this);
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
                 LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
                 rl.topMargin = Ui.px(14);
                 controlCenter.addView(row, rl);
