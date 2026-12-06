@@ -358,7 +358,9 @@ public class MainActivity extends Activity {
 
     /** Ekranı kapatır (uyku). Cihazın kendi ADB'si üzerinden; ilk seferde TV'de izin ister. */
     private void sleepScreen() {
-        if (sleepLabel != null) sleepLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV"));
+        // Usually the screen goes off at once; the hint shows only while the first-time prompt is waiting.
+        final boolean[] done = {false};
+        ui.postDelayed(() -> { if (!done[0]) say(sleepLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try { AdbLocal.shell(this, "input keyevent KEYCODE_SLEEP", 5555); }
@@ -366,7 +368,9 @@ public class MainActivity extends Activity {
             catch (Exception e) { err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off"); }
             final String fail = err;
             ui.post(() -> {
-                if (sleepLabel != null) sleepLabel.setText(fail != null ? fail : sleepText());
+                done[0] = true;
+                if (fail != null) say(sleepLabel, fail);
+                else if (sleepLabel != null) sleepLabel.setText(sleepText());
                 if (fail != null) ui.postDelayed(() -> { if (sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
             });
         });
@@ -2805,7 +2809,9 @@ public class MainActivity extends Activity {
         View speed = maintChip(L.t("Hız testi", "Speed test"), v -> runSpeedTest());
         row.addView(speed);
         row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
-        row.addView(maintChip(L.t("RAM boşalt", "Free up RAM"), v -> { cleanRam(); ui.postDelayed(this::fillMaint, 1500); }));
+        View ram = maintChip(cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> cleanRam());
+        cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
+        row.addView(ram);
         row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
 
         root.addView(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER));
@@ -2912,6 +2918,7 @@ public class MainActivity extends Activity {
         root.removeView(maintPanel);
         maintPanel = null;
         maintSpeed = maintWifi = maintRam = maintDisk = null;
+        cleanLabel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         focusBack();
     }
@@ -3753,6 +3760,15 @@ public class MainActivity extends Activity {
         return f != null && (f.getParent() == dock || (f instanceof Card && (((Card) f).style == Card.ROUND || ((Card) f).style == Card.DOCK)));
     }
 
+    /**
+     * Short feedback for an action: on its own button while that is on screen, otherwise as a toast.
+     * The home screen no longer has a label for every action (Chromecast, sleep), so most land as toasts.
+     */
+    private void say(TextView label, String text) {
+        if (label != null && label.isAttachedToWindow()) label.setText(text);
+        else Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
     // ------------------------------------------------------------------ Chromecast aç / kapat
     // Dahili Chromecast (telefondaki uygulamalardan "TV'ye yansıt") ~180 MB bellek tutuyor; istenince kapatılır.
     private static final String CAST_PKG = "com.google.android.apps.mediashell";
@@ -3778,8 +3794,8 @@ public class MainActivity extends Activity {
         if (castBusy) return;
         castBusy = true;
         final boolean turnOff = castOn();
-        castLabel.setText(turnOff ? L.t("Kapatılıyor…", "Turning off…") : L.t("Açılıyor…", "Turning on…"));
-        ui.postDelayed(() -> { if (castBusy) castLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        say(castLabel, turnOff ? L.t("Chromecast kapatılıyor…", "Turning Chromecast off…") : L.t("Chromecast açılıyor…", "Turning Chromecast on…"));
+        ui.postDelayed(() -> { if (castBusy) say(castLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try {
@@ -3792,8 +3808,8 @@ public class MainActivity extends Activity {
             final String fail = err;
             ui.post(() -> {
                 castBusy = false;
-                castLabel.setText(fail != null ? fail : castText());
-                if (fail != null) ui.postDelayed(() -> castLabel.setText(castText()), 4000);
+                say(castLabel, fail != null ? "Chromecast · " + fail : castText());
+                if (fail != null) ui.postDelayed(() -> { if (castLabel != null) castLabel.setText(castText()); }, 4000);
             });
         });
     }
@@ -4251,11 +4267,11 @@ public class MainActivity extends Activity {
     private void cleanRam() {
         if (cleaning) return;
         cleaning = true;
-        cleanLabel.setText(L.t("Boşaltılıyor…", "Freeing…"));
+        say(cleanLabel, L.t("Boşaltılıyor…", "Freeing…"));
         final long before = availRam();
         // Bu Android sürümü uygulamaların başka uygulamaları kapatmasına izin vermiyor; "am kill-all" yalnızca
         // kabuktan çalışıyor. Bu yüzden cihazın kendi ağ ADB'sine bağlanıp komutu orada çalıştırıyoruz.
-        ui.postDelayed(() -> { if (cleaning) cleanLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        ui.postDelayed(() -> { if (cleaning) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try {
@@ -4273,8 +4289,9 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 cleaning = false;
                 updateMeters();
-                cleanLabel.setText(fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
-                ui.postDelayed(() -> cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")), 4000);
+                fillMaint();
+                say(cleanLabel, fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
+                ui.postDelayed(() -> { if (!cleaning && cleanLabel != null) cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")); }, 4000);
             });
         });
     }
