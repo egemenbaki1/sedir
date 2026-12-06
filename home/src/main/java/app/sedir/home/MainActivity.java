@@ -689,11 +689,20 @@ public class MainActivity extends Activity {
         TextView clk = makeClock(size, Ui.clockBold);
         clk.setLetterSpacing(.06f);
         clk.setTextColor(Ui.INK);
-        main.addView(clk, at(Gravity.TOP | Gravity.START, z[0], z[1] + 10, 0, 0));
-        TextView dt = makeDate(size * .2f, .01f);
+        // the date stays readable from the sofa even under a small clock
+        TextView dt = makeDate(Math.max(size * .2f, 24), .01f);
         dt.setTypeface(Ui.sans300);
         dt.setTextColor(Ui.INK_DIM | 0xFF000000);
-        main.addView(dt, at(Gravity.TOP | Gravity.START, z[0] + 18, z[1] + size * 1.14f + 10, 0, 0));
+        float dateTop = z[1] + size * 1.14f + 10;
+        if (Skeletons.zoneOf(Ui.pack, "clock").startsWith("right")) {
+            // a right-hand zone: clock and date end on the zone's right edge, in line with the card below
+            float right = 1920 - (z[0] + z[2]);
+            main.addView(clk, at(Gravity.TOP | Gravity.END, 0, z[1] + 10, right - size * .09f, 0));
+            main.addView(dt, at(Gravity.TOP | Gravity.END, 0, dateTop, right, 0));
+        } else {
+            main.addView(clk, at(Gravity.TOP | Gravity.START, z[0], z[1] + 10, 0, 0));
+            main.addView(dt, at(Gravity.TOP | Gravity.START, z[0] + 18, dateTop, 0, 0));
+        }
     }
 
     /** Weather: now, the next three days and a detail strip (Today hi/lo, feels like, humidity, wind, rain). */
@@ -705,9 +714,11 @@ public class MainActivity extends Activity {
         boolean full = !"compact".equals(s.style);
         int cw = full ? 503 : 300, ch = full ? 222 : 140;
         int[] wz = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "weather"));
-        int pw = wz == null ? cw : Math.max(cw, wz[2]), ph = wz == null ? ch : Math.max(ch, wz[3]);
+        // Vitrin's compact card hugs what it shows (now only) instead of filling the zone with empty panel
+        boolean hug = !full && wz != null && "vitrin".equals(Ui.pack.skeleton);
+        int pw = hug ? 280 : wz == null ? cw : Math.max(cw, wz[2]), ph = wz == null || hug ? ch : Math.max(ch, wz[3]);   // 280: even side margins
         Heykel.Panel wx = new Heykel.Panel(this, Math.round(Ui.RADIUS));
-        wx.setPadding(Ui.px((pw - cw) / 2f), Ui.px((ph - ch) / 2f), 0, 0);
+        if (!hug) wx.setPadding(Ui.px((pw - cw) / 2f), Ui.px((ph - ch) / 2f), 0, 0);
         hkWx = new Heykel.Icon(this, Heykel.MOONCLOUD, ink);
         wx.addView(hkWx, box(84, 74, TL, 26, 27, 0, 0));
         hkTemp = skText(37, ink, Ui.sans300);
@@ -759,7 +770,10 @@ public class MainActivity extends Activity {
             wx.addView(hkDetail, box(-2, -2, TL, 26, 166, 0, 0));
         }
         wx.setFocusable(false);
-        main.addView(wx, zoneBox("weather", pw, ph));
+        if (hug) {   // keep the zone's centre line; a right-hand zone keeps its right edge
+            boolean right = Skeletons.zoneOf(Ui.pack, "weather").startsWith("right");
+            main.addView(wx, box(pw, ph, Gravity.TOP | Gravity.START, right ? wz[0] + wz[2] - pw : wz[0], wz[1] + (wz[3] - ph) / 2f, 0, 0));
+        } else main.addView(wx, zoneBox("weather", pw, ph));
         if (!weatherText.isEmpty()) skWeatherFill();
     }
 
@@ -1343,6 +1357,9 @@ public class MainActivity extends Activity {
         main.post(() -> {
             if (music != null) for (View k : music.keys()) { mid.add(k); skStops.add(k); }
             Skeletons.link(skRows);
+            // after a theme switch the old focused view is gone: start on the first app so the focus is never invisible
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 

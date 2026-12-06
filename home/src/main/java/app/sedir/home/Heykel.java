@@ -43,6 +43,12 @@ final class Heykel {
         SURF_TOP = (Math.max(0, a - 0x14) << 24) | lighten(rgb, 16);
     }
 
+    /** The colour moved part of the way to white (opaque). */
+    static int towardWhite(int c, float t) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return 0xFF000000 | Math.round(r + (255 - r) * t) << 16 | Math.round(g + (255 - g) * t) << 8 | Math.round(b + (255 - b) * t);
+    }
+
     private static int lighten(int rgb, int d) {
         int r = Math.min(255, (rgb >> 16 & 255) + d), g = Math.min(255, (rgb >> 8 & 255) + d), b = Math.min(255, (rgb & 255) + d);
         return r << 16 | g << 8 | b;
@@ -541,10 +547,10 @@ final class Heykel {
         void paint(Canvas c, boolean focused) {
             float w = getWidth(), h = getHeight();
             c.drawRoundRect(r, rad, rad, fill);
-            if (focused) {   // iç sıcak parıltı
-                inner.setShader(new android.graphics.RadialGradient(w / 2, h / 2, Math.max(w, h) * .62f,
-                        new int[]{0x00000000, 0x00000000, 0x55E9A86A}, new float[]{0f, .62f, 1f}, Shader.TileMode.CLAMP));
+            if (focused) {   // the whole card lifts in the theme's focus colour (an edge-only glow read as a dark centre)
+                inner.setShader(null);
                 inner.setStyle(Paint.Style.FILL);
+                inner.setColor((GOLD & 0x00FFFFFF) | 0x2E000000);
                 c.drawRoundRect(r, rad, rad, inner);
             }
             if (logo != null && cover) {
@@ -566,8 +572,8 @@ final class Heykel {
                 d.set(r);
                 d.inset(Ui.px(1.6f), Ui.px(1.6f));
                 glow.setStrokeWidth(Ui.px(3.2f));
-                glow.setColor(0xFFFFDDBA);
-                glow.setShadowLayer(Ui.px(18), 0, 0, 0xFFE9A86A);
+                glow.setColor(towardWhite(GOLD, .4f));   // the theme's focus colour, a step lighter for the edge
+                glow.setShadowLayer(Ui.px(18), 0, 0, GOLD_DEEP | 0xFF000000);
                 c.drawRoundRect(d, rad, rad, glow);
             } else {
                 edge.setStrokeWidth(Math.max(1, Ui.px(1.2f)));
