@@ -20,6 +20,7 @@ import java.util.zip.ZipInputStream;
  */
 final class ThemePacks {
     static final long MAX_TOTAL = 30_000_000L, MAX_VIDEO = 20_000_000L;
+    static final int MAX_ZIP_ENTRIES = 512;
     static final String DEFAULT_ID = "heykel";
     static final String[] BUILT_IN = {"heykel", "afis", "kokpit", "sinema"};
 
@@ -141,10 +142,12 @@ final class ThemePacks {
         deleteTree(tmp);
         if (!tmp.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
         long total = 0, biggestVideo = 0;
+        int entries = 0;
         try (ZipInputStream z = new ZipInputStream(zip)) {
             ZipEntry e;
             byte[] buf = new byte[16384];
             while ((e = z.getNextEntry()) != null) {
+                checkEntryCount(++entries);
                 String name = unzipEntryName(e.getName());
                 if (name == null) continue;
                 File out = new File(tmp, name);
@@ -168,7 +171,7 @@ final class ThemePacks {
             File json = new File(tmp, "theme.json");
             if (!json.isFile()) throw new ThemePack.ThemeError("theme.json is missing");
             ThemePack p = ThemePack.parse(read(json), f -> new File(tmp, f).isFile());
-            checkMediaSizes(tmp, p);
+            checkMediaAssets(tmp, p);
             if (isBuiltIn(p.id)) throw new ThemePack.ThemeError("id \"" + p.id + "\" belongs to a built-in theme; pick another id");
             File dest = new File(themes, p.id);
             deleteTree(dest);
@@ -202,29 +205,46 @@ final class ThemePacks {
         return raw;
     }
 
+    static void checkEntryCount(int entries) throws ThemePack.ThemeError {
+        if (entries > MAX_ZIP_ENTRIES)
+            throw new ThemePack.ThemeError("the theme has more than " + MAX_ZIP_ENTRIES + " zip entries");
+    }
+
     static void checkSizes(long total, long biggestVideo) throws ThemePack.ThemeError {
         if (total > MAX_TOTAL) throw new ThemePack.ThemeError("the theme is bigger than 30 MB");
         if (biggestVideo > MAX_VIDEO) throw new ThemePack.ThemeError("a video in the theme is bigger than 20 MB");
     }
 
-    /** Enforces per-asset limits on parsed format 2 icon/decor/particle files. */
-    static void checkMediaSizes(File root, ThemePack p) throws ThemePack.ThemeError {
-        if (p == null || root == null) return;
-        for (ThemePack.Decor d : p.decor) {
-            if (d.file != null && new File(root, d.file).length() > ThemePack.MAX_DECOR_BYTES)
-                throw new ThemePack.ThemeError("decor file " + d.file + " exceeds 1.5 MB");
+    /** Enforces per-asset byte and pixel bounds on parsed format 2 icon/decor/particle files. */
+    static void checkMediaAssets(File root, ThemePack p) throws ThemePack.ThemeError {
+        if (p == null || root == null || p.format < 2) return;
+        for (int i = 0; i < p.decor.size(); i++) {
+            ThemePack.Decor d = p.decor.get(i);
+            if (d.file != null) checkImageAsset(root, d.file, "decor[" + i + "].file", ThemePack.MAX_DECOR_BYTES, ThemePack.MAX_DECOR_W, ThemePack.MAX_DECOR_H, "1.5 MB");
         }
         if (p.icons != null) {
-            for (String path : p.icons.apps.values()) checkIconSize(root, path);
-            for (String path : p.icons.dock.values()) checkIconSize(root, path);
+            for (java.util.Map.Entry<String, String> e : p.icons.apps.entrySet())
+                checkImageAsset(root, e.getValue(), "icons.apps." + e.getKey(), ThemePack.MAX_ICON_BYTES, ThemePack.MAX_ICON_PX, ThemePack.MAX_ICON_PX, "128 KB");
+            for (java.util.Map.Entry<String, String> e : p.icons.dock.entrySet())
+                checkImageAsset(root, e.getValue(), "icons.dock." + e.getKey(), ThemePack.MAX_ICON_BYTES, ThemePack.MAX_ICON_PX, ThemePack.MAX_ICON_PX, "128 KB");
         }
-        if (p.particles != null && p.particles.sprite != null && new File(root, p.particles.sprite).length() > ThemePack.MAX_ICON_BYTES)
-            throw new ThemePack.ThemeError("particles.sprite " + p.particles.sprite + " exceeds 128 KB");
+        if (p.particles != null && p.particles.sprite != null)
+            checkImageAsset(root, p.particles.sprite, "particles.sprite", ThemePack.MAX_ICON_BYTES, ThemePack.MAX_SPRITE_PX, ThemePack.MAX_SPRITE_PX, "128 KB");
     }
 
-    private static void checkIconSize(File root, String path) throws ThemePack.ThemeError {
-        if (new File(root, path).length() > ThemePack.MAX_ICON_BYTES)
-            throw new ThemePack.ThemeError("icon " + path + " exceeds 128 KB");
+    private static void checkImageAsset(File root, String path, String field, long maxBytes, int maxW, int maxH, String limitLabel) throws ThemePack.ThemeError {
+        File f = new File(root, path);
+        if (f.length() > maxBytes)
+            throw new ThemePack.ThemeError(field + " (" + path + ") exceeds " + limitLabel);
+        try {
+            int[] dims = ThemeMedia.imageDimensions(f);
+            if (dims == null)
+                throw new ThemePack.ThemeError(field + " (" + path + ") is not a valid image");
+            if (dims[0] > maxW || dims[1] > maxH)
+                throw new ThemePack.ThemeError(field + " (" + dims[0] + "x" + dims[1] + ") exceeds " + maxW + "x" + maxH + " px");
+        } catch (IOException e) {
+            throw new ThemePack.ThemeError(field + " (" + path + ") cannot be read: " + e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ helpers
