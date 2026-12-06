@@ -14,6 +14,7 @@ def packThemes = tasks.register('packThemes') {
     description = 'Zips each examples/themes/<id>/ into build/themes/<id>.sedirtema'
 }
 file('examples/themes').eachDir { dir ->
+    if (!new File(dir, 'theme.json').isFile()) return   // not a theme folder
     def zip = tasks.register("packTheme-${dir.name}", Zip) {
         from(dir) { include 'theme.json', 'media/**' }
         archiveFileName = "${dir.name}.sedirtema"

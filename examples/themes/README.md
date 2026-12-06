@@ -33,17 +33,31 @@ works too. Packed files are not committed.
 ## Install it
 
 Sedir reads imported themes from its own `files/themes/<id>/` folder; the theme then appears in the theme picker
-after Sedir restarts. There is no *Install theme* screen on the TV yet, so for now this is a developer path. It
-needs a debug build of Sedir on the TV (`./gradlew :home:installDebug`) and ADB:
+after Sedir restarts. There is no *Install theme* screen on the TV yet, so for now this is a developer path, not yet
+tried on every device. It needs ADB and a debuggable build of Sedir (`./gradlew :home:installDebug`) on Android 6
+or newer, because it uses `run-as`.
+
+> If the TV has a release-signed Sedir (for example from a store), a debug build can't be installed over it: you
+> have to uninstall Sedir first, and that deletes its settings.
 
 ```sh
 adb push examples/themes/murekkep /data/local/tmp/murekkep
 adb shell run-as app.sedir.home mkdir -p files/themes
 adb shell run-as app.sedir.home cp -r /data/local/tmp/murekkep files/themes/
 adb shell rm -r /data/local/tmp/murekkep
+adb shell run-as app.sedir.home ls files/themes/murekkep     # must list theme.json
 adb shell am force-stop app.sedir.home          # Sedir reads the theme list once per start
 adb shell am start -n app.sedir.home/.MainActivity --es themeid murekkep
 ```
+
+If the device has no `cp` for `run-as`, copy file by file instead (repeat for each file in `media/`):
+
+```sh
+adb shell "run-as app.sedir.home sh -c 'mkdir -p files/themes/murekkep/media && cat > files/themes/murekkep/theme.json'"     < examples/themes/murekkep/theme.json
+```
+
+If Heykel opens instead of your theme, Sedir didn't find it or rejected it: an unknown `themeid` quietly opens
+Heykel and saves it as the theme. The reason is in `adb logcat -s SedirHome`.
 
 To remove it, choose another theme, then
 `adb shell run-as app.sedir.home rm -r files/themes/murekkep` and restart Sedir.

@@ -16,6 +16,3 @@ google-services.json
 agconnect-services.json
 # geliştirme notları (yerel)
 docs/superpowers/
-
-# packed themes (./gradlew packThemes)
-*.sedirtema

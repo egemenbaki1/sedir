@@ -54,8 +54,10 @@ my-theme.sedirtema
 Colours are `#RRGGBB` or `#AARRGGBB`. Built-in fonts: `outfit`, `manrope`, `spacegrotesk`, `playfair`,
 `jetbrainsmono`, `cormorant`.
 
-Unknown fields are ignored. Missing fields take the skeleton's default. A wrong value rejects the whole theme, and
-the TV shows the reason (for example `colors.accent must be a colour like #RRGGBB`).
+Unknown fields are ignored. Missing fields take the skeleton's default. A wrong value rejects the whole theme with a reason
+that names the field (for example `accent must be a colour like #RRGGBB or #AARRGGBB`). For the examples in
+`examples/themes/`, `./gradlew :home:testDebugUnitTest` shows that reason. On the TV a broken theme is skipped and
+the reason is logged under the `SedirHome` tag (`adb logcat -s SedirHome`).
 
 ### Background
 

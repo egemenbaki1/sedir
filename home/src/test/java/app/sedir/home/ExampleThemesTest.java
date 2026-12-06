@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.json.JSONObject;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -42,7 +43,9 @@ public class ExampleThemesTest {
             ThemePack p = ThemePack.parse(json, f -> new File(d, f).isFile());
             assertEquals("the folder is named after the id", d.getName(), p.id);
             assertFalse(p.id + " must not reuse a built-in id", ThemePacks.isBuiltIn(p.id));
-            assertTrue(p.id + ": a name in both languages", json.contains("\"tr\"") && json.contains("\"en\""));
+            JSONObject name = new JSONObject(json).getJSONObject("name");
+            assertFalse(p.id + ": name.tr", name.optString("tr").isEmpty());
+            assertFalse(p.id + ": name.en", name.optString("en").isEmpty());
             assertFalse(p.id + ": author", p.author.isEmpty());
             assertFalse(p.id + ": license", p.license.isEmpty());
         }
@@ -59,14 +62,14 @@ public class ExampleThemesTest {
         }
     }
 
-    /** The same zip `./gradlew packThemes` makes: theme.json and media/ at the root. */
+    /** The same zip `./gradlew packThemes` makes: only theme.json and media/**, at the root. */
     private static byte[] sedirtema(File dir) throws Exception {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         Path base = dir.toPath();
         try (ZipOutputStream z = new ZipOutputStream(b); Stream<Path> files = Files.walk(base)) {
             for (Path f : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
                 String name = base.relativize(f).toString().replace(File.separatorChar, '/');
-                if (name.equals("README.md")) continue;
+                if (!name.equals("theme.json") && !name.startsWith("media/")) continue;
                 z.putNextEntry(new ZipEntry(name));
                 z.write(Files.readAllBytes(f));
                 z.closeEntry();
