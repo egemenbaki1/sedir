@@ -127,6 +127,7 @@ public class MainActivity extends Activity {
 
         loadApps();
         rebuildShelf(true);
+        refreshZaplaShelf();
         rebuildGrid();
         showWallpaper(false);
         // süreç yeniden başladıysa (ör. arka planda kapatıldıysa) açılış isteğindeki tema/panel seçimini de uygula
@@ -148,6 +149,7 @@ public class MainActivity extends Activity {
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
         loadApps();
         rebuildShelf(false);
+        refreshZaplaShelf();
         rebuildGrid();
         showWallpaper(false);
         if (drift != null) drift.resume();
@@ -802,15 +804,22 @@ public class MainActivity extends Activity {
         hkWx.setKind(Heykel.iconFor(code, night));
         if (hkFore == null || System.currentTimeMillis() - hkForeAt < 1_800_000L) return;
         hkForeAt = System.currentTimeMillis();
+        if (bg.isShutdown()) return;
         bg.execute(() -> {
             String[][] f = Heykel.forecast();
             if (f == null) { hkForeAt = 0; return; }
+            final int[] icons = new int[3];
+            for (int i = 0; i < 3 && i + 1 < f.length; i++) {
+                int c = 3;
+                try { c = Integer.parseInt(f[i + 1][2]); } catch (Exception ignored) { }
+                icons[i] = Heykel.iconFor(c, false);
+            }
             ui.post(() -> {
                 if (hkFore == null) return;
-                for (int i = 0; i < 3 && i < hkFore.getChildCount(); i++) {
+                for (int i = 0; i < 3 && i < hkFore.getChildCount() && i + 1 < f.length; i++) {
                     LinearLayout col = (LinearLayout) hkFore.getChildAt(i);
                     String[] day = f[i + 1];
-                    ((Heykel.Icon) col.getChildAt(0)).setKind(Heykel.iconFor(Integer.parseInt(day[2]), false));
+                    ((Heykel.Icon) col.getChildAt(0)).setKind(icons[i]);
                     ((TextView) col.getChildAt(1)).setText(day[0]);
                     ((TextView) col.getChildAt(2)).setText(day[1]);
                     ((TextView) col.getChildAt(3)).setText(day[3]);
@@ -4408,7 +4417,7 @@ public class MainActivity extends Activity {
         List<AppItem> list = new ArrayList<>();
         // rafta yalnızca kullanıcı uygulamaları ve izleme uygulamaları; sistem uygulamaları alt menüde / Tüm uygulamalar'da
         // Zapla: kaldığın yerden / sıradaki bölüm kartları rafın başında (en çok 3)
-        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaItems()) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(z.poster != null ? "|art" : "").append(','); } }
+        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaCached) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(z.poster != null ? "|art" : "").append(','); } }
         for (AppItem a : apps) if (!hid.contains(a.pkg) && (!a.system || a.isMedia()) && list.size() < shelfMax) { list.add(a); sig.append(a.pkg).append(','); }
         if (!force && sig.toString().equals(shelfSignature)) return;
         shelfSignature = sig.toString();
@@ -4481,6 +4490,27 @@ public class MainActivity extends Activity {
         if (i == null) { Toast.makeText(this, label + L.t(" bulunamadı", " not found"), Toast.LENGTH_SHORT).show(); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); } catch (Exception e) { Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT).show(); }
+    }
+
+    private int zaplaFetchSeq;
+    private List<AppItem> zaplaCached = new ArrayList<>();
+
+    /** Fetches Zapla's continue-watching shelf off the UI thread and updates the shelf when ready. */
+    private void refreshZaplaShelf() {
+        if (!prefs.getBoolean("show_zapla_shelf", true)) {
+            if (!zaplaCached.isEmpty()) { zaplaCached = new ArrayList<>(); rebuildShelf(false); }
+            return;
+        }
+        if (bg.isShutdown()) return;
+        final int seq = ++zaplaFetchSeq;
+        bg.execute(() -> {
+            List<AppItem> items = zaplaItems();
+            ui.post(() -> {
+                if (seq != zaplaFetchSeq || isDestroyed()) return;
+                zaplaCached = items;
+                rebuildShelf(false);
+            });
+        });
     }
 
     /** Zapla'nın rafı (Zapla kurulu değilse boş). */
