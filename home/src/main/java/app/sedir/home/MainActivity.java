@@ -144,6 +144,8 @@ public class MainActivity extends Activity {
         if (hub != null) hub.start();
         if (heroTitle != null && !heroItems.isEmpty()) { ui.removeCallbacks(heroRunnable); ui.postDelayed(heroRunnable, 12000); }
         refreshLight();
+        String pendingTheme = ThemeTransfer.pendingThemeId;
+        if (pendingTheme != null) switchToImportedTheme(pendingTheme);
         loadApps();
         rebuildShelf(false);
         rebuildGrid();
@@ -4714,6 +4716,21 @@ public class MainActivity extends Activity {
     static MainActivity live() { return instance == null ? null : instance.get(); }
 
     void phoneTheme(int i) { ui.post(() -> commitTheme(i)); }
+
+    /** Applies a theme package received via {@link ThemeTransfer} and redraws the home screen. */
+    void applyImportedTheme(String id) { ui.post(() -> { if (!isFinishing() && !isDestroyed() && resumed) switchToImportedTheme(id); }); }
+
+    private void switchToImportedTheme(String id) {
+        ThemeTransfer.pendingThemeId = null;
+        ThemePacks.invalidate();
+        ThemePack p = ThemePacks.get(this, id);
+        prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
+        closePicker();
+        previewWall = -2;
+        Ui.applyPack(this, p);
+        rebuildAll();
+        focusBack();
+    }
 
     /** Settings › Wallpaper: -1 automatic, otherwise a built-in wallpaper. */
     void phoneWall(int w) { ui.post(() -> { prefs.edit().putInt("wall", w).apply(); previewWall = -2; showWallpaper(true); }); }

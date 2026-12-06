@@ -200,8 +200,7 @@ background (use "dim" if needed), and the id uses only a-z, 0-9 and -.
 ```
 
 Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema` (or put the folder in
-`examples/themes/` and run `./gradlew packThemes`). There is no *Install theme* screen on the TV yet; until there is,
-[examples/themes/README.md](../examples/themes/README.md#install-it) shows how to try a theme on a TV with ADB.
+`examples/themes/` and run `./gradlew packThemes`). In the Zapla phone app, open *Settings* › *Send theme to Sedir* (*Ayarlar* › *Sedir'e tema gönder*) and pick the file — the TV checks it, installs it, and switches to it (or tells you which field failed). For local ADB testing on a debug build without the phone app, see [examples/themes/README.md](../examples/themes/README.md#install-it).
 
 ## Sharing a theme
 
