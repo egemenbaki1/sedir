@@ -55,8 +55,7 @@ If the device has no `cp` for `run-as`, copy file by file instead (repeat for ea
 adb shell "run-as app.sedir.home sh -c 'mkdir -p files/themes/murekkep/media && cat > files/themes/murekkep/theme.json'"     < examples/themes/murekkep/theme.json
 ```
 
-If Heykel opens instead of your theme, Sedir didn't find it or rejected it: an unknown `themeid` quietly opens
-Heykel and saves it as the theme. The reason is in `adb logcat -s SedirHome`.
+If the theme doesn't open, Sedir keeps the current theme and shows a short notice (*Tema bulunamadı* / *Theme not found*). Check `adb logcat -s SedirHome` for the rejection reason.
 
 To remove it, choose another theme, then
 `adb shell run-as app.sedir.home rm -r files/themes/murekkep` and restart Sedir.

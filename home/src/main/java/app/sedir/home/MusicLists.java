@@ -98,4 +98,21 @@ final class MusicLists {
         List<Item> l = all(c);
         if (i >= 0 && i < l.size()) { l.remove(i); save(c, l); }
     }
+
+    static boolean removeByUrl(Context c, String url) {
+        if (url == null) return false;
+        List<Item> l = all(c);
+        boolean changed = removeByUrl(l, url);
+        if (changed) save(c, l);
+        return changed;
+    }
+
+    static boolean removeByUrl(List<Item> l, String url) {
+        if (l == null || url == null) return false;
+        boolean changed = false;
+        for (int i = l.size() - 1; i >= 0; i--) {
+            if (url.equals(l.get(i).url)) { l.remove(i); changed = true; }
+        }
+        return changed;
+    }
 }

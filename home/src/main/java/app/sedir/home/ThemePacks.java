@@ -63,10 +63,17 @@ final class ThemePacks {
         return a.get(0);
     }
 
-    static int indexOf(Context c, String id) {
+    /** Returns the pack index, or -1 if no loaded pack matches {@code id}. */
+    static int findIndex(Context c, String id) {
+        if (id == null || id.isEmpty()) return -1;
         List<ThemePack> a = all(c);
         for (int i = 0; i < a.size(); i++) if (a.get(i).id.equals(id)) return i;
-        return 0;
+        return -1;
+    }
+
+    static int indexOf(Context c, String id) {
+        int i = findIndex(c, id);
+        return i >= 0 ? i : 0;
     }
 
     /** v1 theme index (Theme.ALL order) → the v2 theme closest to it. */

@@ -290,7 +290,7 @@ public class SettingsActivity extends Activity {
             LinearLayout r = row("list:" + it.url, it.title, it.count >= 0 ? L.t(it.count + " şarkı", it.count + " songs") : "", "");
             r.setOnClickListener(v -> toast(L.t("Silmek için OK'a basılı tutun", "Hold OK to delete")));
             r.setOnLongClickListener(v -> {
-                confirm(L.t("\"" + it.title + "\" listeden çıkarılsın mı?", "Remove \"" + it.title + "\"?"), () -> { MusicLists.remove(this, k); build(null); });
+                confirm(L.t("\"" + it.title + "\" listeden çıkarılsın mı?", "Remove \"" + it.title + "\"?"), () -> { MusicLists.removeByUrl(this, it.url); build(null); });
                 return true;
             });
             list.addView(r);
