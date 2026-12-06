@@ -143,8 +143,12 @@ final class ThemePack {
         if (!o.has("format")) throw new ThemeError("format is missing");
         int maxAllowed = allowFormat2 ? FORMAT : MIN_FORMAT;
         p.format = o.optInt("format", -1);
+        if (p.format == FORMAT && !allowFormat2)
+            throw new ThemeError(L.t(
+                    "Format 2 temaları bu sürümde henüz etkin değil (Aşama 1c bekleniyor)",
+                    "Format 2 themes are not enabled in this build yet (pending Stage 1c)"));
         if (p.format < MIN_FORMAT || p.format > maxAllowed)
-            throw new ThemeError("format must be " + (allowFormat2 ? "1 or 2" : "1") + " (this Sedir is too old for format " + p.format + ")");
+            throw new ThemeError("format must be " + (allowFormat2 ? "1 or 2" : "1") + " (got " + p.format + ")");
         p.id = o.optString("id", "");
         if (!ID.matcher(p.id).matches()) throw new ThemeError("id must be 2-32 characters of a-z, 0-9 and -");
         JSONObject n = o.optJSONObject("name");
