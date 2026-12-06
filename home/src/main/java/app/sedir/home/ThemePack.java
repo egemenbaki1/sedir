@@ -21,12 +21,16 @@ import java.util.regex.Pattern;
  */
 final class ThemePack {
     static final int MIN_FORMAT = 1, FORMAT = 2, MAX_DECOR = 4, MAX_ICONS = 48, MAX_PARTICLES = 40;
+    static final int MAX_ICON_PX = 256, MAX_SPRITE_PX = 64, MAX_DECOR_W = 1920, MAX_DECOR_H = 1080;
     static final long MAX_ICON_BYTES = 128 * 1024L, MAX_DECOR_BYTES = 1_500_000L;
+    /** Flip to true when Stage 1b/1c rendering lands so TVs never load half-rendered format 2 themes. */
+    static final boolean FORMAT_2_RUNTIME = false;
     static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit"};
     static final String[] MATERIALS = {"glass", "frost", "metal", "paper", "solid"};
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
     static final String[] BG_TYPES = {"color", "photos", "video"};
     static final String[] ICON_STYLES = {"line", "filled", "duotone", "custom"};
+    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "music", "today", "catalog", "cast", "clean", "theme", "apps", "settings"};
     static final String[] DECOR_BLENDS = {"normal", "screen", "add", "multiply"};
     static final String[] MOTION_KINDS = {"none", "drift", "breathe", "rotate", "parallax"};
     static final String[] PARTICLE_KINDS = {"dust", "ember", "bokeh", "petal", "snow"};
@@ -128,12 +132,19 @@ final class ThemePack {
     // ------------------------------------------------------------------ parsing
 
     static ThemePack parse(String json, Predicate<String> hasFile) throws ThemeError {
+        return parse(json, hasFile, FORMAT_2_RUNTIME);
+    }
+
+    static ThemePack parse(String json, Predicate<String> hasFile, boolean allowFormat2) throws ThemeError {
         JSONObject o;
         try { o = new JSONObject(json); }
         catch (JSONException e) { throw new ThemeError("theme.json is not valid JSON: " + e.getMessage()); }
         ThemePack p = new ThemePack();
+        if (!o.has("format")) throw new ThemeError("format is missing");
+        int maxAllowed = allowFormat2 ? FORMAT : MIN_FORMAT;
         p.format = o.optInt("format", -1);
-        if (p.format < MIN_FORMAT || p.format > FORMAT) throw new ThemeError("format must be 1 or 2 (this Sedir is too old for format " + p.format + ")");
+        if (p.format < MIN_FORMAT || p.format > maxAllowed)
+            throw new ThemeError("format must be " + (allowFormat2 ? "1 or 2" : "1") + " (this Sedir is too old for format " + p.format + ")");
         p.id = o.optString("id", "");
         if (!ID.matcher(p.id).matches()) throw new ThemeError("id must be 2-32 characters of a-z, 0-9 and -");
         JSONObject n = o.optJSONObject("name");
@@ -148,10 +159,10 @@ final class ThemePack {
 
         JSONObject c = o.optJSONObject("colors");
         if (c != null) {
-            p.text = colour(c, "text", p.text);
-            p.muted = colour(c, "muted", (p.text & 0x00FFFFFF) | 0xB3000000);
-            p.accent = colour(c, "accent", p.accent);
-            p.surface = colour(c, "surface", p.surface);
+            p.text = colour(c, "text", p.text, "colors.text");
+            p.muted = colour(c, "muted", (p.text & 0x00FFFFFF) | 0xB3000000, "colors.muted");
+            p.accent = colour(c, "accent", p.accent, "colors.accent");
+            p.surface = colour(c, "surface", p.surface, "colors.surface");
         }
         JSONObject f = o.optJSONObject("fonts");
         if (f != null) {
@@ -168,8 +179,8 @@ final class ThemePack {
             g.scale = (float) Math.max(.5, Math.min(3, b.optDouble("scale", g.scale)));
             g.dim = frac(b, "dim", g.dim);
             g.cropBottom = Math.min(.9f, frac(b, "cropBottom", 0));
-            g.colorA = colour(b, "color", g.colorA);
-            g.colorB = colour(b, "color2", g.colorA);
+            g.colorA = colour(b, "color", g.colorA, "background.color");
+            g.colorB = colour(b, "color2", g.colorA, "background.color2");
             if (g.type.equals("video")) {
                 g.file = media(b.optString("file", null), hasFile, "background.file", true);
                 g.poster = media(b.optString("poster", null), hasFile, "background.poster", false);
@@ -188,7 +199,7 @@ final class ThemePack {
         JSONObject fo = o.optJSONObject("focus");
         if (fo != null) {
             p.focusEffect = oneOf(fo.optString("effect", p.focusEffect), EFFECTS, "focus.effect");
-            p.focusColor = colour(fo, "color", p.accent);
+            p.focusColor = colour(fo, "color", p.accent, "focus.color");
         }
         p.reflection = o.optBoolean("reflection", false);
         JSONArray d = o.optJSONArray("decor");
@@ -238,12 +249,12 @@ final class ThemePack {
         throw new ThemeError(field + " must be one of " + String.join(", ", allowed));
     }
 
-    private static int colour(JSONObject o, String key, int def) throws ThemeError {
+    private static int colour(JSONObject o, String key, int def, String field) throws ThemeError {
         if (!o.has(key)) return def;
         String v = o.optString(key, "");
         if (v.matches("#[0-9A-Fa-f]{6}")) return 0xFF000000 | (int) Long.parseLong(v.substring(1), 16);
         if (v.matches("#[0-9A-Fa-f]{8}")) return (int) Long.parseLong(v.substring(1), 16);
-        throw new ThemeError(key + " must be a colour like #RRGGBB or #AARRGGBB, not \"" + v + "\"");
+        throw new ThemeError(field + " must be a colour like #RRGGBB or #AARRGGBB, not \"" + v + "\"");
     }
 
     private static float frac(JSONObject o, String key, float def) {
@@ -256,9 +267,11 @@ final class ThemePack {
         if (m == null) throw new ThemeError(field + " must be an object");
         DecorMotion out = new DecorMotion();
         out.kind = oneOf(m.optString("kind", "none"), MOTION_KINDS, field + ".kind");
-        out.speed = realRange(m, "speed", .02f, 1f, out.speed, field + ".speed");
+        boolean parallax = "parallax".equals(out.kind);
+        out.speed = realRange(m, "speed", parallax ? 0f : .02f, 1f, parallax ? .2f : out.speed, field + ".speed");
         float maxAmp = "rotate".equals(out.kind) ? 360f : "drift".equals(out.kind) ? .15f : .25f;
-        out.amplitude = realRange(m, "amplitude", 0f, maxAmp, "none".equals(out.kind) ? 0f : Math.min(.08f, maxAmp), field + ".amplitude");
+        float defAmp = "none".equals(out.kind) ? 0f : "rotate".equals(out.kind) ? 12f : Math.min(.08f, maxAmp);
+        out.amplitude = realRange(m, "amplitude", 0f, maxAmp, defAmp, field + ".amplitude");
         out.phase = realRange(m, "phase", 0f, 1f, 0f, field + ".phase");
         return out;
     }
@@ -270,27 +283,30 @@ final class ThemePack {
         ic.cornerRadius = realRange(o, "cornerRadius", 0f, 48f, ic.cornerRadius, "icons.cornerRadius");
         ic.strokeWidth = realRange(o, "strokeWidth", 1f, 3.5f, ic.strokeWidth, "icons.strokeWidth");
         ic.fallbackTint = o.optBoolean("fallbackTint", true);
-        java.util.Set<String> uniqueFiles = new java.util.HashSet<>();
-        parseIconMap(o.optJSONObject("apps"), "icons.apps", hasFile, ic.apps, uniqueFiles);
-        parseIconMap(o.optJSONObject("dock"), "icons.dock", hasFile, ic.dock, uniqueFiles);
-        if (uniqueFiles.size() > MAX_ICONS || ic.apps.size() + ic.dock.size() > MAX_ICONS)
+        if (o.has("apps") && o.optJSONObject("apps") == null)
+            throw new ThemeError("icons.apps must be an object");
+        if (o.has("dock") && o.optJSONObject("dock") == null)
+            throw new ThemeError("icons.dock must be an object");
+        parseIconMap(o.optJSONObject("apps"), "icons.apps", hasFile, ic.apps, null);
+        parseIconMap(o.optJSONObject("dock"), "icons.dock", hasFile, ic.dock, DOCK_KEYS);
+        if (ic.apps.size() + ic.dock.size() > MAX_ICONS)
             throw new ThemeError("icons can define at most " + MAX_ICONS + " entries");
         ic.apps = Collections.unmodifiableMap(ic.apps);
         ic.dock = Collections.unmodifiableMap(ic.dock);
         return ic;
     }
 
-    private static void parseIconMap(JSONObject src, String field, Predicate<String> hasFile, Map<String, String> dst, java.util.Set<String> unique) throws ThemeError {
+    private static void parseIconMap(JSONObject src, String field, Predicate<String> hasFile, Map<String, String> dst, String[] allowedKeys) throws ThemeError {
         if (src == null) return;
         for (Iterator<String> it = src.keys(); it.hasNext(); ) {
             String key = it.next();
             if (key.trim().isEmpty()) throw new ThemeError(field + " has an empty key");
+            if (allowedKeys != null) oneOf(key, allowedKeys, field);
             String path = media(src.optString(key, null), hasFile, field + "." + key, true);
             String low = path.toLowerCase(Locale.ROOT);
             if (!low.endsWith(".webp") && !low.endsWith(".png"))
                 throw new ThemeError(field + "." + key + " must be a .webp or .png file under media/");
             dst.put(key, path);
-            unique.add(path);
         }
     }
 
@@ -304,8 +320,8 @@ final class ThemePack {
         pt.speed = realRange(o, "speed", .05f, 2f, pt.speed, "particles.speed");
         pt.angle = realRange(o, "angle", -180f, 180f, pt.angle, "particles.angle");
         pt.drift = realRange(o, "drift", 0f, 1f, pt.drift, "particles.drift");
-        pt.color = colour(o, "color", pt.color);
-        if (o.has("color2")) { pt.color2 = colour(o, "color2", pt.color); pt.hasColor2 = true; }
+        pt.color = colour(o, "color", pt.color, "particles.color");
+        if (o.has("color2")) { pt.color2 = colour(o, "color2", pt.color, "particles.color2"); pt.hasColor2 = true; }
         if (o.has("sprite")) {
             pt.sprite = media(o.optString("sprite", null), hasFile, "particles.sprite", false);
             if (pt.sprite != null) {
@@ -338,8 +354,10 @@ final class ThemePack {
 
     private static float realRange(JSONObject o, String key, float lo, float hi, float def, String field) throws ThemeError {
         if (!o.has(key)) return def;
-        double v = o.optDouble(key, Double.NaN);
-        if (Double.isNaN(v) || v < lo || v > hi)
+        Object raw = o.opt(key);
+        if (!(raw instanceof Number)) throw new ThemeError(field + " must be between " + lo + " and " + hi);
+        double v = ((Number) raw).doubleValue();
+        if (Double.isNaN(v) || Double.isInfinite(v) || v < lo || v > hi)
             throw new ThemeError(field + " must be between " + lo + " and " + hi);
         return (float) v;
     }
@@ -347,8 +365,8 @@ final class ThemePack {
     private static int intRange(JSONObject o, String key, int lo, int hi, int def, String field) throws ThemeError {
         if (!o.has(key)) return def;
         Object raw = o.opt(key);
-        if (!(raw instanceof Number)) throw new ThemeError(field + " must be an integer between " + lo + " and " + hi);
-        int v = ((Number) raw).intValue();
+        if (!(raw instanceof Integer)) throw new ThemeError(field + " must be an integer between " + lo + " and " + hi);
+        int v = (Integer) raw;
         if (v < lo || v > hi) throw new ThemeError(field + " must be between " + lo + " and " + hi);
         return v;
     }

@@ -26,7 +26,20 @@ public class ThemePackTest {
             + "}";
 
     private static ThemePack parse(String json) throws ThemePack.ThemeError {
-        return ThemePack.parse(json, f -> true);
+        return ThemePack.parse(json, f -> true, true);
+    }
+
+    private static String rejectField(String json, String expectedField) {
+        try {
+            parse(json);
+            fail("should be rejected: " + json);
+            return "";
+        } catch (ThemePack.ThemeError expected) {
+            assertNotNull(expected.getMessage());
+            assertTrue("Expected error naming \"" + expectedField + "\" but got: " + expected.getMessage(),
+                    expected.getMessage().contains(expectedField));
+            return expected.getMessage();
+        }
     }
 
     private static void rejects(String json) {
@@ -73,9 +86,40 @@ public class ThemePackTest {
 
     @Test public void rejectsFutureFormat() { rejects(HEYKEL.replace("\"format\": 1", "\"format\": 3")); }
 
+    @Test public void rejectsMissingFormatExplicitly() {
+        String msg = rejectField("{\"id\":\"nofmt\",\"name\":{\"tr\":\"No\"},\"skeleton\":\"sakin\"}", "format is missing");
+        assertFalse(msg.contains("-1"));
+    }
+
+    @Test public void format2GatedAtRuntimeUntilStage1c() throws Exception {
+        String f2 = "{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"}";
+        assertFalse(ThemePack.FORMAT_2_RUNTIME);
+        try {
+            ThemePack.parse(f2, f -> true);
+            fail("format 2 runtime should be gated until Stage 1c");
+        } catch (ThemePack.ThemeError expected) {
+            assertTrue(expected.getMessage().contains("format 2"));
+        }
+        assertEquals(2, parse(f2).format);
+    }
+
     @Test public void acceptsKokpitSkeleton() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"kokpit-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"kokpit\"}");
         assertEquals("kokpit", p.skeleton);
+    }
+
+    @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
+        StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
+        sb.append("\"decor\":[");
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) sb.append(',');
+            sb.append("{\"file\":\"media/d").append(i).append(".png\",\"blend\":\"weird\"}");
+        }
+        sb.append("],\"particles\":{\"count\":999},\"icons\":\"bad\",\"transitions\":{\"panel\":\"invalid\"},\"micro\":{\"clock\":\"bad\"}}");
+        ThemePack p = ThemePack.parse(sb.toString(), f -> true);
+        assertEquals(4, p.decor.size());
+        assertEquals(null, p.particles);
+        assertEquals(null, p.icons);
     }
 
     @Test public void parsesFormat2Features() throws Exception {
@@ -83,7 +127,9 @@ public class ThemePackTest {
                 + "  \"format\": 2, \"id\": \"safak-test\", \"name\": {\"tr\": \"Şafak\", \"en\": \"Daybreak\"},\n"
                 + "  \"skeleton\": \"vitrin\",\n"
                 + "  \"decor\": [{\"file\": \"media/decor/halo.webp\", \"zone\": \"stage\", \"blend\": \"screen\", \"opacity\": 0.7,\n"
-                + "              \"motion\": {\"kind\": \"breathe\", \"speed\": 0.12, \"amplitude\": 0.08, \"phase\": 0.25}}],\n"
+                + "              \"motion\": {\"kind\": \"breathe\", \"speed\": 0.12, \"amplitude\": 0.08, \"phase\": 0.25}},\n"
+                + "             {\"file\": \"media/decor/para.webp\", \"motion\": {\"kind\": \"parallax\", \"speed\": 0.0}},\n"
+                + "             {\"file\": \"media/decor/rot.webp\", \"motion\": {\"kind\": \"rotate\"}}],\n"
                 + "  \"icons\": {\"style\": \"line\", \"cornerRadius\": 20, \"strokeWidth\": 1.8, \"fallbackTint\": true,\n"
                 + "             \"apps\": {\"com.example.video\": \"media/icons/video.webp\"},\n"
                 + "             \"dock\": {\"music\": \"media/icons/dock-music.webp\"}},\n"
@@ -96,6 +142,8 @@ public class ThemePackTest {
         assertEquals(2, p.format);
         assertEquals("breathe", p.decor.get(0).motion.kind);
         assertEquals(0.08f, p.decor.get(0).motion.amplitude, 1e-6);
+        assertEquals(0.0f, p.decor.get(1).motion.speed, 1e-6);
+        assertEquals(12.0f, p.decor.get(2).motion.amplitude, 1e-6);
         assertNotNull(p.icons);
         assertEquals("line", p.icons.style);
         assertEquals("media/icons/video.webp", p.icons.apps.get("com.example.video"));
@@ -107,23 +155,43 @@ public class ThemePackTest {
         assertEquals("wave-pulse", p.micro.dock);
     }
 
-    @Test public void rejectsOutOfBoundsFormat2Fields() {
+    @Test public void enforcesExactFormat2BoundariesAndFieldNames() throws Exception {
         String base2 = "{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"";
-        rejects(base2 + ",\"particles\":{\"kind\":\"ember\",\"count\":41}}");
-        rejects(base2 + ",\"particles\":{\"kind\":\"unknown\",\"count\":10}}");
-        rejects(base2 + ",\"decor\":[{\"file\":\"media/d.webp\",\"blend\":\"xor\"}]}");
-        rejects(base2 + ",\"decor\":[{\"file\":\"media/d.webp\",\"motion\":{\"kind\":\"drift\",\"amplitude\":0.5}}]}");
-        rejects(base2 + ",\"transitions\":{\"panel\":\"wipe\"}}");
-        rejects(base2 + ",\"transitions\":{\"staggerMs\":120}}");
-        rejects(base2 + ",\"micro\":{\"clock\":\"spin\"}}");
-        rejects(base2 + ",\"icons\":{\"apps\":{\"app\":\"media/icons/bad.jpg\"}}}");
-        StringBuilder tooManyIcons = new StringBuilder(base2 + ",\"icons\":{\"apps\":{");
-        for (int i = 0; i < 49; i++) {
-            if (i > 0) tooManyIcons.append(',');
-            tooManyIcons.append("\"pkg").append(i).append("\":\"media/icons/i").append(i).append(".webp\"");
+
+        assertEquals(40, parse(base2 + ",\"particles\":{\"kind\":\"ember\",\"count\":40}}").particles.count);
+        rejectField(base2 + ",\"particles\":{\"kind\":\"ember\",\"count\":41}}", "particles.count");
+        rejectField(base2 + ",\"particles\":{\"kind\":\"ember\",\"count\":40.9}}", "particles.count");
+        rejectField(base2 + ",\"particles\":{\"kind\":\"ember\",\"count\":9999999999}}", "particles.count");
+        rejectField(base2 + ",\"particles\":{\"kind\":\"unknown\",\"count\":10}}", "particles.kind");
+        rejectField(base2 + ",\"particles\":{\"color\":\"orange\"}}", "particles.color");
+
+        assertEquals(600, parse(base2 + ",\"transitions\":{\"durationMs\":600,\"staggerMs\":80}}").transitions.durationMs);
+        rejectField(base2 + ",\"transitions\":{\"durationMs\":601}}", "transitions.durationMs");
+        rejectField(base2 + ",\"transitions\":{\"staggerMs\":81}}", "transitions.staggerMs");
+        rejectField(base2 + ",\"transitions\":{\"panel\":\"wipe\"}}", "transitions.panel");
+
+        StringBuilder dec4 = new StringBuilder(base2 + ",\"decor\":[");
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) dec4.append(',');
+            dec4.append("{\"file\":\"media/d").append(i).append(".webp\"}");
         }
-        tooManyIcons.append("}}}");
-        rejects(tooManyIcons.toString());
+        assertEquals(4, parse(dec4 + "]}").decor.size());
+        rejectField(dec4 + ",{\"file\":\"media/d4.webp\"}]}", "decor");
+        rejectField(base2 + ",\"decor\":[{\"file\":\"media/d.webp\",\"blend\":\"xor\"}]}", "decor[0].blend");
+        rejectField(base2 + ",\"decor\":[{\"file\":\"media/d.webp\",\"motion\":{\"kind\":\"drift\",\"amplitude\":0.5}}]}", "decor[0].motion.amplitude");
+        rejectField(base2 + ",\"micro\":{\"clock\":\"spin\"}}", "micro.clock");
+
+        StringBuilder icons48 = new StringBuilder(base2 + ",\"icons\":{\"apps\":{");
+        for (int i = 0; i < 48; i++) {
+            if (i > 0) icons48.append(',');
+            icons48.append("\"pkg").append(i).append("\":\"media/icons/i").append(i).append(".webp\"");
+        }
+        assertEquals(48, parse(icons48 + "}}}").icons.apps.size());
+        rejectField(icons48 + ",\"pkg48\":\"media/icons/i48.webp\"}}}", "icons");
+        rejectField(base2 + ",\"icons\":{\"apps\":[]}}", "icons.apps");
+        rejectField(base2 + ",\"icons\":{\"dock\":[]}}", "icons.dock");
+        rejectField(base2 + ",\"icons\":{\"dock\":{\"bogus\":\"media/icons/b.webp\"}}}", "icons.dock");
+        rejectField(base2 + ",\"icons\":{\"apps\":{\"app\":\"media/icons/bad.jpg\"}}}", "icons.apps.app");
     }
 
     @Test public void rejectsNotJson() { rejects("not json"); }

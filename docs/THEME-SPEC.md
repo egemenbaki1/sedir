@@ -23,19 +23,38 @@ my-theme.sedirtema
     └── MyFont.ttf
 ```
 
-**Limits (single source for Sedir importer and Zapla pre-transfer check):**
+**Single-source limits & defaults table (shared by Sedir `ThemePack` / `ThemePacks` / `ThemeMedia` and Zapla `ThemeCheck`):**
 
-| Limit | Value | Notes |
-|---|---|---|
-| Package zip size | `30 MB` (`30,000,000` bytes) | Total uncompressed size inside `.sedirtema` |
-| Video size | `20 MB` (`20,000,000` bytes) | Per `.mp4` / `.webm` file |
-| `decor` items | `4` | Max 4 overlay images |
-| `decor` file size | `1.5 MB` (`1,500,000` bytes) | Per decor image (format 2); up to 1920×1080 |
-| `icons` entries / files | `48` | Combined `apps` + `dock` entries and unique `.webp` / `.png` files |
-| Icon / sprite file size | `128 KB` (`131,072` bytes) | Per icon or `particles.sprite`; ≤ 256×256 px (≤ 64×64 for sprite) |
-| `particles.count` | `40` | Hard cap (`0..40`); halved automatically in reduced-effects mode |
-| `transitions.durationMs` | `0..600` ms | `staggerMs` capped at `0..80` ms |
-| Paths | `media/...` only | Paths containing `..`, `\` or `//` are rejected |
+| Field | Min | Max | Default | Unit | Format |
+|---|---|---|---|---|---|
+| Package zip size | `—` | `30,000,000` | `—` | bytes | 1, 2 |
+| Zip entry count | `1` | `512` | `—` | entries | 1, 2 |
+| Video file size (`.mp4`/`.webm`) | `—` | `20,000,000` | `—` | bytes | 1, 2 |
+| `decor` count | `0` | `4` | `0` | items | 1 (caps >4 silently), 2 (rejects >4) |
+| `decor[].file` byte size | `—` | `1,500,000` | `—` | bytes | 2 |
+| `decor[].file` dimensions | `1×1` | `1920×1080` | `—` | px | 2 |
+| `decor[].motion.speed` | `0.02` (`0` for `parallax`) | `1.0` | `0.12` (`0.2` for `parallax`) | cycles/s (factor for `parallax`) | 2 |
+| `decor[].motion.amplitude` (`drift`) | `0` | `0.15` | `0.08` (`0` if `none`) | screen ratio | 2 |
+| `decor[].motion.amplitude` (`breathe` / `parallax`) | `0` | `0.25` | `0.08` (`0` if `none`) | scale/alpha or shift | 2 |
+| `decor[].motion.amplitude` (`rotate`) | `0` | `360` | `12` (`0` if `none`) | deg | 2 |
+| `decor[].motion.phase` | `0` | `1.0` | `0` | cycles | 2 |
+| `icons` entries (`apps` + `dock`) | `0` | `48` | `0` | entries | 2 |
+| `icons` file size (`.webp`/`.png`) | `—` | `131,072` (`128 KB`) | `—` | bytes | 2 |
+| `icons` dimensions | `1×1` | `256×256` | `—` | px | 2 |
+| `icons.cornerRadius` | `0` | `48` | `18` | dp | 2 |
+| `icons.strokeWidth` | `1.0` | `3.5` | `1.8` | dp | 2 |
+| `particles.count` | `0` | `40` | `18` | particles | 2 |
+| `particles.sizeMin` | `1.0` | `16.0` | `2.0` | dp | 2 |
+| `particles.sizeMax` | `sizeMin` | `24.0` | `max(sizeMin, 6.0)` | dp | 2 |
+| `particles.speed` | `0.05` | `2.0` | `0.35` | rate | 2 |
+| `particles.angle` | `-180` | `180` | `-90` | deg | 2 |
+| `particles.drift` | `0` | `1.0` | `0.25` | factor | 2 |
+| `particles.sprite` byte size (`.webp`/`.png`) | `—` | `131,072` (`128 KB`) | `—` | bytes | 2 |
+| `particles.sprite` dimensions | `1×1` | `64×64` | `—` | px | 2 |
+| `transitions.durationMs` | `0` | `600` | `220` | ms | 2 |
+| `transitions.staggerMs` | `0` | `80` | `0` | ms | 2 |
+
+Paths must stay under `media/`; paths containing `..`, `\` or `//` are rejected. Unknown top-level keys are ignored in `format: 1`.
 
 ## theme.json
 
@@ -192,15 +211,15 @@ small in the top right.
 
 ## Format 2 extensions (custom icons, animated layers, particles & choreography)
 
-When `"format": 2`, a theme can declare rich visual and animated layers using data only:
+> **Stage 1a status:** Schema parsing and validation for Format 2 exist in Sedir, while home-screen rendering of `decor[].motion`, `particles`, `icons`, `transitions` and `micro` (including pause on background/sleep and reduced-effects fallback) arrives in **Stages 1b/1c**. Until Stage 1c lands, runtime import keeps Format 2 gated (`ThemePack.FORMAT_2_RUNTIME = false`) so TVs never render partial Format 2 themes.
 
-- **`decor[].blend` & `decor[].motion`**: `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed` (`0.02..1.0` cycles/sec), `amplitude` (`0..0.15` for `drift`, `0..0.25` for `breathe`/`parallax`, `0..360` deg for `rotate`) and `phase` (`0.0..1.0`).
-- **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius": 0..48, "strokeWidth": 1.0..3.5, "fallbackTint": true, "apps": { "<pkg>": "media/icons/..." }, "dock": { "<key>": "media/icons/..." } }`. Values must be `.webp` or `.png` files under `media/`, ≤ 128 KB each, max 48 combined entries.
-- **`particles`**: `{ "kind": "dust"|"ember"|"bokeh"|"petal"|"snow", "count": 0..40, "sizeMin": 1..16, "sizeMax": sizeMin..24, "speed": 0.05..2.0, "angle": -180..180, "drift": 0..1, "color": "#...", "color2": "#...", "sprite": "media/..." }`.
-- **`transitions`**: `{ "panel": "fade"|"slide"|"scale"|"rise"|"instant", "curve": "linear"|"ease-out-cubic"|"overshoot-soft", "durationMs": 0..600, "staggerMs": 0..80 }`.
+When `"format": 2`, a theme can declare rich visual and animated layers using data only (exact bounds in the *Limits & defaults* table above):
+
+- **`decor[].blend` & `decor[].motion`**: `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed`, `amplitude` and `phase`.
+- **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius", "strokeWidth", "fallbackTint", "apps": { "<pkg>": "media/..." }, "dock": { "<dockKey>": "media/..." } }`. Allowed `dock` keys: `light`, `dim`, `sleep`, `alarm`, `music`, `today`, `catalog`, `cast`, `clean`, `theme`, `apps`, `settings`.
+- **`particles`**: `{ "kind": "dust"|"ember"|"bokeh"|"petal"|"snow", "count", "sizeMin", "sizeMax", "speed", "angle", "drift", "color", "color2", "sprite" }`.
+- **`transitions`**: `{ "panel": "fade"|"slide"|"scale"|"rise"|"instant", "curve": "linear"|"ease-out-cubic"|"overshoot-soft", "durationMs", "staggerMs" }`.
 - **`micro`**: `{ "clock": "none"|"tick-glow"|"breathe", "card": "none"|"breathe"|"tilt-glow"|"ambient-shimmer", "dock": "none"|"wave-pulse"|"glow-step" }`.
-
-Animated effects automatically pause when Sedir is backgrounded or asleep, and gracefully step down in reduced-effects mode.
 
 ## The built-in themes
 
