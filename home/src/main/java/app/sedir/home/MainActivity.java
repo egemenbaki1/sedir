@@ -3222,7 +3222,7 @@ public class MainActivity extends Activity {
             ti.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(ti);
             TextView w = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
-            w.setText(a.daysText() + "   ·   ses %" + a.volume + (a.fade ? L.t(" (yavaşça)", " (gently)") : "")
+            w.setText(a.daysText() + "   ·   " + L.t("ses", "volume") + " %" + a.volume + (a.fade ? L.t(" (yavaşça)", " (gently)") : "")
                     + (a.repeatText().isEmpty() ? "" : "   ·   " + a.repeatText()) + (a.enabled ? "" : L.t("   ·   kapalı", "   ·   off")));
             col.addView(w);
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));

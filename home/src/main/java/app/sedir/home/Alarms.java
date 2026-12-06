@@ -123,15 +123,16 @@ final class Alarms {
         save(c, list);
     }
 
-    private static java.util.Set<Integer> taken(List<Alarm> list) {
+    /** Kopyaların yerini tutan saatler: aynı saatte, açık ve kopyanın her gününde çalan alarmlar (bkz. AlarmPlan.takenKeys). */
+    private static java.util.Set<Integer> taken(List<Alarm> list, Alarm src) {
         java.util.Set<Integer> t = new java.util.HashSet<>();
-        for (Alarm x : list) t.add(x.hour * 60 + x.minute);
+        for (Alarm x : list) if (x.id != src.id) t.addAll(AlarmPlan.takenKeys(x.enabled, x.days, x.hour * 60 + x.minute, src.days));
         return t;
     }
 
-    /** Klonlanınca kaç kopya oluşur (aynı saatte alarmı olanlar atlanır). */
+    /** Klonlanınca kaç kopya oluşur (aynı saatte onu karşılayan alarm olanlar atlanır). */
     static synchronized int clonePreview(Context c, Alarm src, int end, int step) {
-        return AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(all(c))).size();
+        return AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(all(c), src)).size();
     }
 
     /** Alarmı aynı ayarlarla end'e (gün dakikası) kadar step dakikada bir kopyalar. Dönüş: eklenen kopya sayısı. */
@@ -142,7 +143,7 @@ final class Alarms {
         if (src == null) return 0;
         int max = 0;
         for (Alarm x : list) max = Math.max(max, x.id);
-        List<Integer> times = AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(list));
+        List<Integer> times = AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(list, src));
         for (int t : times) {
             Alarm k = src.copy();
             k.id = ++max;
