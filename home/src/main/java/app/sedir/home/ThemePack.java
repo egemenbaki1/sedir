@@ -22,9 +22,10 @@ import java.util.regex.Pattern;
 final class ThemePack {
     static final int MIN_FORMAT = 1, FORMAT = 2, MAX_DECOR = 4, MAX_ICONS = 48, MAX_PARTICLES = 40;
     static final int MAX_ICON_PX = 256, MAX_SPRITE_PX = 64, MAX_DECOR_W = 1920, MAX_DECOR_H = 1080;
+    static final int MAX_TRANSITION_MS = 600, MAX_STAGGER_MS = 80;
     static final long MAX_ICON_BYTES = 128 * 1024L, MAX_DECOR_BYTES = 1_500_000L;
-    /** Flip to true when Stage 1b/1c rendering lands so TVs never load half-rendered format 2 themes. */
-    static final boolean FORMAT_2_RUNTIME = false;
+    /** Format 2 runtime is enabled now that Stages 1a, 1b and 1c are in place. */
+    static final boolean FORMAT_2_RUNTIME = true;
     static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk"};
     static final String[] MATERIALS = {"glass", "frost", "metal", "paper", "solid"};
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
