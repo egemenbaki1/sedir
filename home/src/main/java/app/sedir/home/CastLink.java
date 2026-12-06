@@ -29,6 +29,11 @@ final class CastLink {
     static final String PKG = "com.zapla.tv";
     private static final Uri LIBRARY = Uri.parse("content://com.zapla.tv.share/library");
     private static final Uri CATALOG = Uri.parse("content://com.zapla.tv.share/catalog");
+    private static final Uri ART = Uri.parse("content://com.zapla.tv.share/art");
+    /** Page covers already read from Zapla, by page; kept small (a shelf holds at most a few cards). */
+    private static final Map<String, Bitmap> PAGE_ART = new java.util.LinkedHashMap<String, Bitmap>(8, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 8; }
+    };
 
     private CastLink() { }
 
@@ -54,6 +59,7 @@ final class CastLink {
                 String p = posters.get(norm(s.show));
                 if (p != null) s.art = poster(c, p, false);
                 if (p != null && s.art == null) fetch.add(p);
+                if (s.art == null) s.art = pageArt(c, s.page);   // no TMDB poster (yet): the site's own cover
                 out.add(s);
             }
         } catch (Exception ignored) { }   // Zapla not installed, or signed with another key
@@ -125,6 +131,44 @@ final class CastLink {
             }
         }
         return BitmapFactory.decodeFile(f.getPath());
+    }
+
+    /**
+     * The cover Zapla saved for a page (the site's own image), read through its share provider and scaled down to at
+     * most 960x600. Null when Zapla is missing, has no cover for the page, or refuses access: the card stays as it was.
+     * The provider hands over a local file, so this is cheap enough for the main thread; hits are kept in memory.
+     */
+    static Bitmap pageArt(Context c, String page) {
+        if (page == null || page.isEmpty()) return null;
+        synchronized (PAGE_ART) { Bitmap b = PAGE_ART.get(page); if (b != null) return b; }
+        Uri u = ART.buildUpon().appendQueryParameter("page", page).build();
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (InputStream in = c.getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = Art.sampleSize(o.outWidth, o.outHeight, 960, 600);
+            Bitmap b;
+            try (InputStream in = c.getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o); }
+            if (b != null) synchronized (PAGE_ART) { PAGE_ART.put(page, b); }
+            return b;
+        } catch (Exception | OutOfMemoryError e) {   // FileNotFound (no cover / no Zapla), SecurityException (other key)
+            return null;
+        }
+    }
+
+    /** Pure image math, kept apart so unit tests can use it without loading the Android-bound outer class. */
+    static final class Art {
+        private Art() { }
+
+        /** The smallest power-of-two sample size that brings w x h within maxW x maxH (1 for unknown bounds). */
+        static int sampleSize(int w, int h, int maxW, int maxH) {
+            int s = 1;
+            if (w <= 0 || h <= 0) return s;
+            while (w / s > maxW || h / s > maxH) s *= 2;
+            return s;
+        }
     }
 
     /** Opens a shelf card or catalog row in Zapla TV, which resumes it from the saved position. */
