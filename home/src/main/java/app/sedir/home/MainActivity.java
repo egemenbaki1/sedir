@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
         String pendingTheme = ThemeTransfer.pendingThemeId;
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
         loadApps();
-        rebuildShelf(false);
+        rebuildShelf(false, true);
         refreshZaplaShelf();
         rebuildGrid();
         showWallpaper(false);
@@ -189,6 +189,7 @@ public class MainActivity extends Activity {
 
     /** After a panel closes: back to the button that opened it, or to the same spot if the screen was rebuilt. */
     private void focusBack() {
+        flushDeferredShelf();
         if (lastDock != null && lastDock.isAttachedToWindow()) { lastDock.requestFocus(); return; }
         if (lastDockAt == null) { focusFirstCard(); return; }
         // the screen was just rebuilt: wait for the new layout so positions are real
@@ -805,17 +806,18 @@ public class MainActivity extends Activity {
         if (hkFore == null || System.currentTimeMillis() - hkForeAt < 1_800_000L) return;
         hkForeAt = System.currentTimeMillis();
         if (bg.isShutdown()) return;
-        bg.execute(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { hkForeAt = 0; return; }
-            final int[] icons = new int[3];
-            for (int i = 0; i < 3 && i + 1 < f.length; i++) {
-                int c = 3;
-                try { c = Integer.parseInt(f[i + 1][2]); } catch (Exception ignored) { }
-                icons[i] = Heykel.iconFor(c, false);
-            }
-            ui.post(() -> {
-                if (hkFore == null) return;
+        try {
+            bg.execute(() -> {
+                String[][] f = Heykel.forecast();
+                if (f == null) { hkForeAt = 0; return; }
+                final int[] icons = new int[3];
+                for (int i = 0; i < 3 && i + 1 < f.length; i++) {
+                    int c = 3;
+                    try { c = Integer.parseInt(f[i + 1][2]); } catch (Exception ignored) { }
+                    icons[i] = Heykel.iconFor(c, false);
+                }
+                ui.post(() -> {
+                    if (isDestroyed() || hkFore == null) return;
                 for (int i = 0; i < 3 && i < hkFore.getChildCount() && i + 1 < f.length; i++) {
                     LinearLayout col = (LinearLayout) hkFore.getChildAt(i);
                     String[] day = f[i + 1];
@@ -831,7 +833,8 @@ public class MainActivity extends Activity {
                         ((TextView) ((LinearLayout) hkDetail.getChildAt(i)).getChildAt(1)).setText(vals[i].isEmpty() ? "--" : vals[i]);
                 }
             });
-        });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
     }
 
     /** The user's shortcuts (hidden while none are picked). Returns the focusable cells. */
@@ -1683,6 +1686,7 @@ public class MainActivity extends Activity {
         musicPanel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (music != null && music.isAttachedToWindow()) music.focusTarget().requestFocus(); else focusBack();
+        flushDeferredShelf();
     }
 
     /** Tema değişince her şeyi yeniden kur (etkinlik yeniden başlamaz). */
@@ -2311,6 +2315,7 @@ public class MainActivity extends Activity {
         readerPanel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (lastCard != null && lastCard.getParent() != null) lastCard.requestFocus(); else focusFirstCard();
+        flushDeferredShelf();
     }
 
 
@@ -3782,6 +3787,7 @@ public class MainActivity extends Activity {
         if (picker != null) root.removeView(picker);
         picker = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        flushDeferredShelf();
     }
 
     /** Dock simgesi ve yuvarlak kutularda ad üstteki ipucunda görünür. */
@@ -4410,8 +4416,23 @@ public class MainActivity extends Activity {
 
     private Set<String> hidden() { return new HashSet<>(prefs.getStringSet("hidden", new HashSet<>())); }
 
-    private void rebuildShelf(boolean force) {
+    private boolean shelfDeferred;
+
+    private void flushDeferredShelf() {
+        if (shelfDeferred && !panelOpen() && readerPanel == null && (drawer == null || drawer.getVisibility() != View.VISIBLE)) {
+            shelfDeferred = false;
+            rebuildShelf(false, true);
+        }
+    }
+
+    private void rebuildShelf(boolean force) { rebuildShelf(force, false); }
+
+    private void rebuildShelf(boolean force, boolean keepFocus) {
         if (shelf == null) return;
+        if (keepFocus && (panelOpen() || readerPanel != null || (drawer != null && drawer.getVisibility() == View.VISIBLE))) {
+            shelfDeferred = true;
+            return;
+        }
         Set<String> hid = hidden();
         StringBuilder sig = new StringBuilder();
         List<AppItem> list = new ArrayList<>();
@@ -4420,7 +4441,13 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaCached) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(z.poster != null ? "|art" : "").append(','); } }
         for (AppItem a : apps) if (!hid.contains(a.pkg) && (!a.system || a.isMedia()) && list.size() < shelfMax) { list.add(a); sig.append(a.pkg).append(','); }
         if (!force && sig.toString().equals(shelfSignature)) return;
+        shelfDeferred = false;
         shelfSignature = sig.toString();
+
+        View cur = getCurrentFocus();
+        boolean inShelf = cur != null && cur.getParent() == shelf;
+        String prevPkg = (inShelf && cur instanceof Card && ((Card) cur).app != null) ? ((Card) cur).app.pkg : null;
+        int prevIdx = inShelf ? shelf.indexOfChild(cur) : -1;
 
         shelf.removeAllViews();
         lastCard = null;
@@ -4460,9 +4487,23 @@ public class MainActivity extends Activity {
             else lp.leftMargin = lp.rightMargin = Ui.px(cardStyle == Card.DOCK || cardStyle == Card.KTILE ? 8 : cardStyle == Card.SQUARE ? 10 : cardStyle == Card.ART ? 15 : 13);
             shelf.addView(card, lp);
         }
-        if (drawer != null && drawer.getVisibility() != View.VISIBLE && picker == null) {
-            if (shelfScroll != null) shelfScroll.scrollTo(0, 0);
-            focusBack();
+        if (drawer != null && drawer.getVisibility() != View.VISIBLE && picker == null && !panelOpen() && readerPanel == null) {
+            if (keepFocus) {
+                if (inShelf && shelf.getChildCount() > 0) {
+                    int target = Math.max(0, Math.min(prevIdx, list.size() - 1));
+                    if (prevPkg != null) {
+                        for (int i = 0; i < list.size(); i++) {
+                            if (prevPkg.equals(list.get(i).pkg)) { target = i; break; }
+                        }
+                    }
+                    final int t = target;
+                    shelf.getChildAt(t).requestFocus();
+                    shelf.post(() -> scrollShelfTo(t));
+                }
+            } else {
+                if (shelfScroll != null) shelfScroll.scrollTo(0, 0);
+                focusBack();
+            }
         }
     }
 
@@ -4498,19 +4539,21 @@ public class MainActivity extends Activity {
     /** Fetches Zapla's continue-watching shelf off the UI thread and updates the shelf when ready. */
     private void refreshZaplaShelf() {
         if (!prefs.getBoolean("show_zapla_shelf", true)) {
-            if (!zaplaCached.isEmpty()) { zaplaCached = new ArrayList<>(); rebuildShelf(false); }
+            if (!zaplaCached.isEmpty()) { zaplaCached = new ArrayList<>(); rebuildShelf(false, true); }
             return;
         }
         if (bg.isShutdown()) return;
         final int seq = ++zaplaFetchSeq;
-        bg.execute(() -> {
-            List<AppItem> items = zaplaItems();
-            ui.post(() -> {
-                if (seq != zaplaFetchSeq || isDestroyed()) return;
-                zaplaCached = items;
-                rebuildShelf(false);
+        try {
+            bg.execute(() -> {
+                List<AppItem> items = zaplaItems();
+                ui.post(() -> {
+                    if (seq != zaplaFetchSeq || isDestroyed()) return;
+                    zaplaCached = items;
+                    rebuildShelf(false, true);
+                });
             });
-        });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
     }
 
     /** Zapla'nın rafı (Zapla kurulu değilse boş). */
@@ -4695,6 +4738,7 @@ public class MainActivity extends Activity {
         drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> drawer.setVisibility(View.GONE)).start();
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
+        flushDeferredShelf();
     }
 
     // ------------------------------------------------------------------ saat
