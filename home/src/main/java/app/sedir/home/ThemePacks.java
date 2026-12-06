@@ -161,6 +161,7 @@ final class ThemePacks {
             File json = new File(tmp, "theme.json");
             if (!json.isFile()) throw new ThemePack.ThemeError("theme.json is missing");
             ThemePack p = ThemePack.parse(read(json), f -> new File(tmp, f).isFile());
+            checkMediaSizes(tmp, p);
             if (isBuiltIn(p.id)) throw new ThemePack.ThemeError("id \"" + p.id + "\" belongs to a built-in theme; pick another id");
             File dest = new File(themes, p.id);
             deleteTree(dest);
@@ -197,6 +198,26 @@ final class ThemePacks {
     static void checkSizes(long total, long biggestVideo) throws ThemePack.ThemeError {
         if (total > MAX_TOTAL) throw new ThemePack.ThemeError("the theme is bigger than 30 MB");
         if (biggestVideo > MAX_VIDEO) throw new ThemePack.ThemeError("a video in the theme is bigger than 20 MB");
+    }
+
+    /** Enforces per-asset limits on parsed format 2 icon/decor/particle files. */
+    static void checkMediaSizes(File root, ThemePack p) throws ThemePack.ThemeError {
+        if (p == null || root == null) return;
+        for (ThemePack.Decor d : p.decor) {
+            if (d.file != null && new File(root, d.file).length() > ThemePack.MAX_DECOR_BYTES)
+                throw new ThemePack.ThemeError("decor file " + d.file + " exceeds 1.5 MB");
+        }
+        if (p.icons != null) {
+            for (String path : p.icons.apps.values()) checkIconSize(root, path);
+            for (String path : p.icons.dock.values()) checkIconSize(root, path);
+        }
+        if (p.particles != null && p.particles.sprite != null && new File(root, p.particles.sprite).length() > ThemePack.MAX_ICON_BYTES)
+            throw new ThemePack.ThemeError("particles.sprite " + p.particles.sprite + " exceeds 128 KB");
+    }
+
+    private static void checkIconSize(File root, String path) throws ThemePack.ThemeError {
+        if (new File(root, path).length() > ThemePack.MAX_ICON_BYTES)
+            throw new ThemePack.ThemeError("icon " + path + " exceeds 128 KB");
     }
 
     // ------------------------------------------------------------------ helpers

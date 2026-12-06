@@ -1,9 +1,10 @@
-# Sedir theme format (format 1)
+# Sedir theme format (format 1 & format 2)
 
-A Sedir theme changes how the home screen looks. It contains data only: colours, fonts, a background, and where
-each part of the screen sits. Themes run no code, so a theme can't break or spy on the TV.
+A Sedir theme changes how the home screen looks. It contains declarative data only: colours, fonts, a background,
+where each part of the screen sits, and in format 2, custom icon packs, layered GPU motion, particles and menu
+choreography. Themes run no code, so a theme can't break or spy on the TV.
 
-You don't have to write code to make a theme. Pick one of the three **skeletons** (Vitrin, Pano, Sakin), then
+You don't have to write code to make a theme. Pick one of the four **skeletons** (Vitrin, Pano, Sakin, Kokpit), then
 choose the colours, the background and the place of each part. To get started quickly, give an AI assistant the
 prompt at the end of this page.
 
@@ -22,21 +23,29 @@ my-theme.sedirtema
     └── MyFont.ttf
 ```
 
-**Limits:**
-- 30 MB per package in total.
-- 20 MB per video.
-- At most 4 `decor` images.
-- Paths must be under `media/`. Paths containing `..`, `\` or `//` are rejected.
+**Limits (single source for Sedir importer and Zapla pre-transfer check):**
+
+| Limit | Value | Notes |
+|---|---|---|
+| Package zip size | `30 MB` (`30,000,000` bytes) | Total uncompressed size inside `.sedirtema` |
+| Video size | `20 MB` (`20,000,000` bytes) | Per `.mp4` / `.webm` file |
+| `decor` items | `4` | Max 4 overlay images |
+| `decor` file size | `1.5 MB` (`1,500,000` bytes) | Per decor image (format 2); up to 1920×1080 |
+| `icons` entries / files | `48` | Combined `apps` + `dock` entries and unique `.webp` / `.png` files |
+| Icon / sprite file size | `128 KB` (`131,072` bytes) | Per icon or `particles.sprite`; ≤ 256×256 px (≤ 64×64 for sprite) |
+| `particles.count` | `40` | Hard cap (`0..40`); halved automatically in reduced-effects mode |
+| `transitions.durationMs` | `0..600` ms | `staggerMs` capped at `0..80` ms |
+| Paths | `media/...` only | Paths containing `..`, `\` or `//` are rejected |
 
 ## theme.json
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `format` | number | yes | Always `1`. |
+| `format` | number | yes | `1` or `2` (`2` enables `icons`, `decor[].motion`, `particles`, `transitions`, `micro`). |
 | `id` | text | yes | 2–32 characters: `a-z`, `0-9` and `-`. Must be unique on the TV. |
 | `name` | `{ "tr": "…", "en": "…" }` or text | yes | The name shown in the theme picker. |
 | `author`, `license` | text | no | Shown in the picker. The license must cover every file in `media/`. |
-| `skeleton` | `vitrin` · `pano` · `sakin` | yes | The layout. See below. |
+| `skeleton` | `vitrin` · `pano` · `sakin` · `kokpit` | yes | The layout. See below. |
 | `colors.text` | colour | no | Main text. |
 | `colors.muted` | colour | no | Secondary text. Default: `text` at 70 %. |
 | `colors.accent` | colour | no | Highlights, second hand, gauges. |
@@ -165,6 +174,33 @@ small in the top right.
 | `center` | 0, 250, 1920, 420 | clock (with date and weather) |
 | `music` | 470, 640, 980, 164 | music |
 | `apps` | 160, 860, 1600, 130 | apps (centred) |
+
+### Kokpit: dashboard
+
+```
+[⌂  Ana Sayfa  Uygulamalar                    name  ☰]
+[ dash (clock + system gauges)      ][ weather     ]
+[apps .............................................]
+        [dock bar: controls & shortcuts]
+```
+
+| Zone | x, y, w, h | Default slot |
+|---|---|---|
+| `dash` | 80, 140, 1160, 470 | clock, system |
+| `weather` | 1280, 140, 560, 470 | weather |
+| `apps` | 80, 668, 1760, 150 | apps |
+
+## Format 2 extensions (custom icons, animated layers, particles & choreography)
+
+When `"format": 2`, a theme can declare rich visual and animated layers using data only:
+
+- **`decor[].blend` & `decor[].motion`**: `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed` (`0.02..1.0` cycles/sec), `amplitude` (`0..0.15` for `drift`, `0..0.25` for `breathe`/`parallax`, `0..360` deg for `rotate`) and `phase` (`0.0..1.0`).
+- **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius": 0..48, "strokeWidth": 1.0..3.5, "fallbackTint": true, "apps": { "<pkg>": "media/icons/..." }, "dock": { "<key>": "media/icons/..." } }`. Values must be `.webp` or `.png` files under `media/`, ≤ 128 KB each, max 48 combined entries.
+- **`particles`**: `{ "kind": "dust"|"ember"|"bokeh"|"petal"|"snow", "count": 0..40, "sizeMin": 1..16, "sizeMax": sizeMin..24, "speed": 0.05..2.0, "angle": -180..180, "drift": 0..1, "color": "#...", "color2": "#...", "sprite": "media/..." }`.
+- **`transitions`**: `{ "panel": "fade"|"slide"|"scale"|"rise"|"instant", "curve": "linear"|"ease-out-cubic"|"overshoot-soft", "durationMs": 0..600, "staggerMs": 0..80 }`.
+- **`micro`**: `{ "clock": "none"|"tick-glow"|"breathe", "card": "none"|"breathe"|"tilt-glow"|"ambient-shimmer", "dock": "none"|"wave-pulse"|"glow-step" }`.
+
+Animated effects automatically pause when Sedir is backgrounded or asleep, and gracefully step down in reduced-effects mode.
 
 ## The built-in themes
 
