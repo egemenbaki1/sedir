@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the three skeletons (Vitrin, Pano, Sakin): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the four skeletons (Vitrin, Pano, Sakin, Kokpit): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
