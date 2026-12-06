@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "safak",
+  "name": { "tr": "Şafak", "en": "Dawn" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "ufuk",
+  "colors": { "text": "#F7F1E8", "muted": "#B3F7F1E8", "accent": "#FFD699", "surface": "#F0121630" },
+  "fonts": { "text": "outfit", "clock": "outfit", "clockWeight": 100 },
+  "background": { "type": "color", "color": "#0E1028", "color2": "#020308" },
+  "cards": { "material": "glass", "radius": 28 },
+  "focus": { "effect": "glow", "color": "#FFD699" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": true },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 5 }
+  }
+}

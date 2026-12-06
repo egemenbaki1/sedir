@@ -64,7 +64,7 @@ final class Heykel {
     static final int HOME = 0, WIFI = 1, BT = 2, GEAR = 3, MOONCLOUD = 4, SUNNY = 5, PIN = 6, HOUSE = 7, ARROW = 8,
             BULB = 9, THERMO = 10, SHIELD = 11, CAMERA = 12, MIC = 13, VOLUME = 14, BRIGHT = 15, FULL = 16, GRID = 17, EQ = 18,
             SUNCLOUD = 19, CLOUD = 20, RAIN = 21,
-            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, CATALOG = 29;
+            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, CATALOG = 29, WALL = 30;
 
     /** İnce çizgi simge; şekiller yolla çizilir (yazı tipinden bağımsız, her boyutta net). */
     static final class Icon extends View {
@@ -307,6 +307,15 @@ final class Heykel {
                         p.quadTo(x - t, y + t, x - q, y); p.quadTo(x - t, y - t, x, y - q); p.close();
                         c.drawPath(p, fl);
                     }
+                    break;
+                }
+                case WALL: {   // arka plan: çerçeveli manzara, tepeler ve güneş (ince çizgi)
+                    r.set(cx - 9 * u, cy - 8 * u, cx + 9 * u, cy + 8 * u);
+                    c.drawRoundRect(r, 2.5f * u, 2.5f * u, st);
+                    p.moveTo(cx - 9 * u, cy + 4 * u); p.lineTo(cx - 4 * u, cy - 1 * u); p.lineTo(cx, cy + 3 * u);
+                    p.lineTo(cx + 3 * u, cy); p.lineTo(cx + 9 * u, cy + 6 * u);
+                    c.drawPath(p, st);
+                    c.drawCircle(cx + 4 * u, cy - 3 * u, 1.6f * u, st);
                     break;
                 }
                 case THEME: {   // yarısı dolu daire

@@ -125,6 +125,9 @@ final class Ui {
         brand = font(c, f, 700);
     }
 
+    /** The theme's text font at any weight (Şafak uses 200 for the temperature). */
+    static Typeface textWeight(Context c, int weight) { return font(c, packFont(c, pack, pack.textFont), weight); }
+
     /** "outfit" → the bundled asset; "media/x.ttf" → the pack's file (absolute path, read with createFromFile). */
     private static String packFont(Context c, ThemePack p, String name) {
         if (!name.startsWith("media/")) return "fonts/" + name + ".ttf";

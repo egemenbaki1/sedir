@@ -25,12 +25,12 @@ final class ThemePack {
     static final long MAX_ICON_BYTES = 128 * 1024L, MAX_DECOR_BYTES = 1_500_000L;
     /** Flip to true when Stage 1b/1c rendering lands so TVs never load half-rendered format 2 themes. */
     static final boolean FORMAT_2_RUNTIME = false;
-    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit"};
+    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk"};
     static final String[] MATERIALS = {"glass", "frost", "metal", "paper", "solid"};
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
     static final String[] BG_TYPES = {"color", "photos", "video"};
     static final String[] ICON_STYLES = {"line", "filled", "duotone", "custom"};
-    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "music", "today", "catalog", "cast", "clean", "theme", "apps", "settings"};
+    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "music", "today", "catalog", "cast", "clean", "wall", "theme", "apps", "settings"};
     static final String[] DECOR_BLENDS = {"normal", "screen", "add", "multiply"};
     static final String[] MOTION_KINDS = {"none", "drift", "breathe", "rotate", "parallax"};
     static final String[] PARTICLE_KINDS = {"dust", "ember", "bokeh", "petal", "snow"};

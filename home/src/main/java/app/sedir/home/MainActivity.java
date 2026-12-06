@@ -163,13 +163,14 @@ public class MainActivity extends Activity {
         showWallpaper(false);
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
+        if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
 
     private boolean panelOpen() {
         return picker != null || controlCenter != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
-                || maintPanel != null || alarmPanel != null || musicPanel != null;
+                || maintPanel != null || alarmPanel != null || musicPanel != null || wallPanel != null;
     }
 
     /** Where the focus was when the screen was left (window coordinates), so coming back lands on the same spot. */
@@ -252,6 +253,7 @@ public class MainActivity extends Activity {
         if (hub != null) hub.stop();
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
+        if (ufSky != null) ufSky.setActive(false);
     }
 
     private Hub hub;
@@ -327,6 +329,7 @@ public class MainActivity extends Activity {
         Calendar c = Calendar.getInstance();
         int dow = c.get(Calendar.DAY_OF_WEEK) - 1, day = c.get(Calendar.DAY_OF_MONTH), mon = c.get(Calendar.MONTH);
         String w = weatherText;
+        if (ufuk()) { date.setText((DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale())); return; }
         if (Ui.pack != null) {   // v2: the date alone; the weather has its own card
             date.setText(DAYS[dow] + ", " + day + " " + MONTHS[mon]);
             return;
@@ -433,6 +436,15 @@ public class MainActivity extends Activity {
             else MusicService.send(this, MusicService.A_REQUEST, m);
             return;
         }
+        if (intent != null && intent.hasExtra("wallpanel")) { if (intent.getBooleanExtra("wallpanel", false)) openWallPanel(); else closeWallPanel(); return; }
+        if (intent != null && (intent.hasExtra("skymode") || intent.hasExtra("sunplace"))) {   // adb: --es skymode live|dawn|day|dusk|night, --es sunplace app|real
+            SharedPreferences.Editor e = prefs.edit();
+            if (intent.hasExtra("skymode")) e.putString("sky_mode", intent.getStringExtra("skymode"));
+            if (intent.hasExtra("sunplace")) e.putString("sun_place", intent.getStringExtra("sunplace"));
+            e.apply();
+            if (ufSky != null) { ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app"))); ufUpdateSky(true); }
+            return;
+        }
         if (intent != null && intent.hasExtra("musicpanel")) { if (intent.getBooleanExtra("musicpanel", false)) openMusicPanel(); else closeMusicPanel(); return; }
         if (intent != null && intent.hasExtra("alarmtest")) {
             Alarms.Alarm a = new Alarms.Alarm();
@@ -495,6 +507,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (readerPanel != null) { closeReader(); return; }
         if (musicPanel != null) { closeMusicPanel(); return; }
+        if (wallPanel != null) { closeWallPanel(); return; }
         if (alarmPanel != null) { closeAlarmPanel(); return; }
         if (maintPanel != null) { closeMaintPanel(); return; }
         if (todayPanel != null) { closeTodayPanel(); return; }
@@ -571,7 +584,8 @@ public class MainActivity extends Activity {
         main.removeAllViews();
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
-        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null;
+        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null;
+        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
         shelfSignature = "";
@@ -614,6 +628,7 @@ public class MainActivity extends Activity {
             case "pano": skPano(); break;
             case "sakin": skSakin(); break;
             case "kokpit": skKokpit(); break;
+            case "ufuk": skUfuk(); break;
             default: skVitrin();
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
@@ -645,6 +660,7 @@ public class MainActivity extends Activity {
             case "pano": return L.t("Pano: bilgi kutucukları", "Board: information tiles");
             case "sakin": return L.t("Sakin: büyük saat, sade ekran", "Calm: a big clock, a quiet screen");
             case "kokpit": return L.t("Kokpit: gösterge paneli, hava, uygulamalar", "Cockpit: an instrument panel, weather, apps");
+            case "ufuk": return L.t("Ufuk: gerçek saatin gökyüzü, denizde ışık uygulamalar", "Horizon: the sky of the real hour, apps as lights on the sea");
             default: return L.t("Vitrin: büyük sahne, uygulama sırası", "Showcase: a big stage, a row of apps");
         }
     }
@@ -818,6 +834,7 @@ public class MainActivity extends Activity {
 
     /** Fills the weather card from the hub's text; every 30 minutes also the 3-day forecast. */
     private void skWeatherFill() {
+        if (ufTemp != null) { ufWeatherFill(); return; }
         if (hkTemp == null || weatherText.isEmpty()) return;
         hkTemp.setText(wxTemp() + "C");
         String[] parts = wxDesc().split("·");
@@ -925,23 +942,8 @@ public class MainActivity extends Activity {
         actionRow.setClipChildren(false);
         actionRow.setClipToPadding(false);
         int max = s.max > 0 ? s.max : 6;
-        PackageManager pm = getPackageManager();
-        String[][] known = {{"com.google.android.youtube.tv", "YouTube"}, {"com.netflix.ninja", "Netflix"}, {"com.amazon.amazonvideo.livingroom", "Prime Video"},
-                {"com.disney.disneyplus", "Disney+"}, {"com.blutv.android", "BluTV"}, {"com.turktelekom.tvplus", "TV+"}};
         List<Heykel.Tile> tiles = new ArrayList<>();
-        java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(getPackageName(), "com.android.tv.settings", "com.android.settings"));
-        for (int i = 0; i < known.length && tiles.size() < max; i++)
-            if (pm.getLeanbackLaunchIntentForPackage(known[i][0]) != null || pm.getLaunchIntentForPackage(known[i][0]) != null) {
-                tiles.add(Heykel.app(this, known[i][0], known[i][1]));
-                skip.add(known[i][0]);
-            }
-        List<String[]> more = new ArrayList<>();
-        for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)) {
-            String pk = ri.activityInfo.packageName;
-            if (skip.add(pk)) more.add(new String[]{pk, String.valueOf(ri.loadLabel(pm))});
-        }
-        java.util.Collections.sort(more, (a, b) -> appRank(a[0]) - appRank(b[0]));
-        for (String[] m : more) { if (tiles.size() >= max) break; tiles.add(Heykel.app(this, m[0], m[1])); }
+        for (String[] a : skAppList(max)) tiles.add(Heykel.app(this, a[0], a[1]));
         tiles.add(Heykel.allApps(this));
         int[] az = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "apps"));
         float zw = az == null ? 1760 : az[2];
@@ -959,6 +961,28 @@ public class MainActivity extends Activity {
         if ("sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
         return out;
+    }
+
+    /** The apps a row shows, {package, name}: the well-known TV apps first, then the rest (the player first, Play Store last). */
+    private List<String[]> skAppList(int max) {
+        List<String[]> tiles = new ArrayList<>();
+        PackageManager pm = getPackageManager();
+        String[][] known = {{"com.google.android.youtube.tv", "YouTube"}, {"com.netflix.ninja", "Netflix"}, {"com.amazon.amazonvideo.livingroom", "Prime Video"},
+                {"com.disney.disneyplus", "Disney+"}, {"com.blutv.android", "BluTV"}, {"com.turktelekom.tvplus", "TV+"}};
+        java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(getPackageName(), "com.android.tv.settings", "com.android.settings"));
+        for (int i = 0; i < known.length && tiles.size() < max; i++)
+            if (pm.getLeanbackLaunchIntentForPackage(known[i][0]) != null || pm.getLaunchIntentForPackage(known[i][0]) != null) {
+                tiles.add(known[i]);
+                skip.add(known[i][0]);
+            }
+        List<String[]> more = new ArrayList<>();
+        for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)) {
+            String pk = ri.activityInfo.packageName;
+            if (skip.add(pk)) more.add(new String[]{pk, String.valueOf(ri.loadLabel(pm))});
+        }
+        java.util.Collections.sort(more, (a, b) -> appRank(a[0]) - appRank(b[0]));
+        for (String[] m : more) { if (tiles.size() >= max) break; tiles.add(m); }
+        return tiles;
     }
 
     /** Extra app order: the player first, Play Store last. */
@@ -1408,6 +1432,403 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ================================================================== Ufuk (Şafak): a sky over a sea
+    private Ufuk.Sky ufSky;
+    private Ufuk.DayArc ufArc;
+    private TextView ufTemp, ufDesc;
+    private LinearLayout ufFore;
+    private volatile long ufForeAt;
+    private MusicCard ufMusic;
+    private LinearLayout ufApps;
+    private View ufLastBuoy, ufLastKey;
+    private String ufPreviewMode;
+
+    private boolean ufuk() { return Ui.pack != null && "ufuk".equals(Ui.pack.skeleton); }
+
+    /**
+     * Ufuk: the horizon on the golden ratio (y 667). Above it the sky of the real hour, the brand, the daylight arc,
+     * the weather and the music written on the sky without cards, the thin clock resting on the horizon. Below it
+     * the sea: apps float as lights, the sun comes over the selected one, and the dock lies on the water.
+     */
+    private void skUfuk() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
+        ufLastBuoy = ufLastKey = null;
+        ufSky = new Ufuk.Sky(this);
+        ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app")));
+        ufSky.setActive(resumed);
+        main.addView(ufSky, new FrameLayout.LayoutParams(-1, -1));
+        // brand and ☰
+        List<View> nav = skRow();
+        String name = homeName();
+        if (Ui.pack.slot("brand").show && !name.isEmpty()) {
+            TextView b = skText(20, 0xBFF7F1E8, Ui.sans300);
+            b.setText(name.toUpperCase(L.locale()));
+            b.setLetterSpacing(.5f);
+            b.setPadding(Ui.px(10), 0, 0, 0);   // the tracking after the last letter, mirrored: the word stays centred
+            main.addView(b, at(TC, 0, 58, 0, 0));
+        }
+        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 36);
+        menu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
+        menu.setOnClickListener(v -> openControlCenter());
+        main.addView(menu, box(52, 52, TL, 1790, 34, 0, 0));
+        skStop(nav, menu);
+        // the daylight arc
+        ufArc = new Ufuk.DayArc(this);
+        main.addView(ufArc, box(300, 150, TL, 110, 130, 0, 0));
+        // the weather, no card
+        LinearLayout wx = new LinearLayout(this);
+        wx.setOrientation(LinearLayout.VERTICAL);
+        wx.setGravity(Gravity.END);
+        ufTemp = skText(64, Ufuk.CREAM, Ui.textWeight(this, 200));
+        ufTemp.setText("--°");
+        wx.addView(ufTemp, new LinearLayout.LayoutParams(-2, -2));
+        ufDesc = skText(20, 0xBFF7F1E8, Ui.sans500);
+        ufDesc.setLetterSpacing(.2f);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+        dl.topMargin = Ui.px(6);
+        wx.addView(ufDesc, dl);
+        ufFore = new LinearLayout(this);
+        ufFore.setGravity(Gravity.END);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.END);
+            TextView d = skText(18, 0xCCF7F1E8, Ui.sans500);
+            d.setText("--");
+            col.addView(d);
+            TextView v = skText(26, 0xCCF7F1E8, Ui.sans300);
+            v.setText("--°");
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
+            vl.topMargin = Ui.px(4);
+            col.addView(v, vl);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) cl.leftMargin = Ui.px(34);
+            ufFore.addView(col, cl);
+        }
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+        fl.topMargin = Ui.px(18);
+        wx.addView(ufFore, fl);
+        main.addView(wx, at(TR, 0, 150 - 12, 110, 0));
+        ufForeAt = 0;
+        if (!weatherText.isEmpty()) ufWeatherFill();
+        // music, two quiet lines under the weather
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            ufMusic = new MusicCard(this, MusicCard.UFUK);
+            main.addView(ufMusic, box(560, -2, TL, 1920 - 110 - 560, 392, 0, 0));
+            final MusicCard mc = ufMusic;
+            ufSky.playing = mc::playing;
+        }
+        // the clock rests on the horizon
+        TextView clk = makeClock(210, Ui.clockBold);
+        clk.setLetterSpacing(.06f);
+        clk.setTextColor(Ufuk.CREAM);
+        clk.setShadowLayer(Ui.px(40), 0, 0, 0x59FFBE82);
+        main.addView(clk, at(TC, 0, 372, 0, 0));
+        TextView dt = makeDate(22, .38f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(0xD9FFE2C2);
+        dt.setShadowLayer(Ui.px(12), 0, Ui.px(1), 0xCC140A1E);
+        dt.setPadding(Ui.px(8), 0, 0, 0);
+        main.addView(dt, at(TC, 0, 610, 0, 0));
+        // the apps, floating on the sea
+        List<View> apps = new ArrayList<>();
+        ufApps = new LinearLayout(this);
+        ufApps.setClipChildren(false);
+        ufApps.setClipToPadding(false);
+        int max = Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 5;
+        List<String[]> list = skAppList(max);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        for (int j = 0; j < list.size(); j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final Ufuk.Buoy b = new Ufuk.Buoy(this, pkg, label, icon);
+            b.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            b.onFocused = () -> { ufLastBuoy = b; ufSunTo(b); };
+            b.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && ufLastKey != null && ufLastKey.isAttachedToWindow()) {
+                    ufLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Ufuk.Buoy.W), Ui.px(Ufuk.Buoy.H));
+            if (j > 0) lp.leftMargin = Ui.px(58);
+            ufApps.addView(b, lp);
+            apps.add(b);
+            skStops.add(b);
+        }
+        actionRow = ufApps;   // focusFirstCard starts here
+        main.addView(ufApps, box(-2, Ufuk.Buoy.H, TC, 0, 738, 0, 0));
+        // the dock on the water
+        List<View> bar = ufDock();
+        skRows.add(apps);
+        skRows.add(bar);
+        ufUpdateSky(false);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if (f instanceof Ufuk.Buoy) ufSunTo(f);
+            else if (!apps.isEmpty()) ufSunTo(apps.get(0));
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** The sun comes over this app: its centre from the layout (not the animation), on the 1920 canvas. */
+    private void ufSunTo(View b) {
+        if (ufSky == null || ufApps == null || b.getWidth() == 0) return;
+        ufSky.setApp((ufApps.getLeft() + b.getLeft() + b.getWidth() / 2f) / Ui.s);
+    }
+
+    /** The dock: thin-line keys with their names, no boxes; a faint light line above, dividers between groups. */
+    private List<View> ufDock() {
+        List<View> bar = new ArrayList<>();
+        main.addView(Ufuk.dockLine(this), box(-1, 1, Gravity.TOP | Gravity.START, 200, 944, 200, 0));
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        List<Features.F> all = features();
+        boolean gap = false;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Ufuk.Key.W), Ui.px(Ufuk.Key.H));
+            if (gap) {
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, Ui.px(1)), Ui.px(44));
+                sl.leftMargin = sl.rightMargin = Ui.px(14);
+                sl.topMargin = Ui.px(18);
+                row.addView(Ufuk.divider(this), sl);
+                gap = false;
+            } else if (row.getChildCount() > 0) kl.leftMargin = Ui.px(6);
+            Ufuk.Key k = new Ufuk.Key(this, ft.id, ft.icon, ft.label());
+            k.setOnClickListener(v -> ft.open.run());
+            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) ufLastKey = v; }));
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && ufLastBuoy != null && ufLastBuoy.isAttachedToWindow()) {
+                    ufLastBuoy.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            row.addView(k, kl);
+            skStop(bar, k);
+        }
+        dock = row;   // the adb hook "focus dock:N" counts its keys
+        main.addView(row, box(-2, Ufuk.Key.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 952, 0, 0));
+        return bar;
+    }
+
+    private static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
+        return (v, has) -> { if (a != null) a.onFocusChange(v, has); b.onFocusChange(v, has); };
+    }
+
+    /** Today's sunrise and sunset {rise, set} in local hours, for where the TV is (or a fallback place). */
+    private float[] ufSunHours() {
+        double lat = Weather.lat, lon = Weather.lon;
+        if (!Double.isNaN(lat)) prefs.edit().putFloat("sun_lat", (float) lat).putFloat("sun_lon", (float) lon).apply();
+        else if (prefs.contains("sun_lat")) { lat = prefs.getFloat("sun_lat", 0); lon = prefs.getFloat("sun_lon", 0); }
+        Calendar c = Calendar.getInstance();
+        double tz = java.util.TimeZone.getDefault().getOffset(c.getTimeInMillis()) / 3_600_000.0;
+        if (Double.isNaN(lat)) { double[] p = Gunes.fallbackPlace(tz); lat = p[0]; lon = p[1]; }
+        double[] rs = Gunes.riseSet(c.get(Calendar.DAY_OF_YEAR), lat, lon, tz);
+        return new float[]{(float) rs[0], (float) rs[1]};
+    }
+
+    private static float hourNow() {
+        Calendar c = Calendar.getInstance();
+        return c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f + c.get(Calendar.SECOND) / 3600f;
+    }
+
+    /** Paints the sky for the chosen mode (live = the real hour) and moves the arc's sun to the real hour. */
+    private void ufUpdateSky(boolean glide) {
+        if (ufSky == null) return;
+        float[] rs = ufSunHours();
+        float now = hourNow();
+        String mode = ufPreviewMode != null ? ufPreviewMode : prefs.getString("sky_mode", "live");
+        ufSky.setHour(Gunes.skyHour(mode, now, rs[0], rs[1]), rs[0], rs[1], glide);
+        if (ufArc != null) ufArc.set(rs[0], rs[1], now);
+    }
+
+    /** Weather written on the sky: the temperature, the state and the city, the next three days. */
+    private void ufWeatherFill() {
+        if (ufTemp == null || weatherText.isEmpty()) return;
+        ufTemp.setText(wxTemp());
+        ufDesc.setText(wxDesc().replace("  ", " ").toUpperCase(L.locale()));
+        if (ufFore == null || System.currentTimeMillis() - ufForeAt < 1_800_000L) return;
+        ufForeAt = System.currentTimeMillis();
+        ufUpdateSky(true);   // the place may be known now: sunrise and sunset for it
+        final LinearLayout fore = ufFore;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { ufForeAt = 0; return; }
+            postUi(() -> {
+                if (ufFore != fore) return;
+                for (int i = 0; i < 3 && i < fore.getChildCount() && i + 1 < f.length; i++) {
+                    LinearLayout col = (LinearLayout) fore.getChildAt(i);
+                    ((TextView) col.getChildAt(0)).setText(f[i + 1][0]);
+                    ((TextView) col.getChildAt(1)).setText(f[i + 1][1]);
+                }
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- Background panel (every theme)
+    private LinearLayout wallPanel;
+    private final Runnable wallPreview = () -> { if (wallPanel != null) showWallpaper(true); };
+
+    /**
+     * Background: on Şafak the sky's mode (live, or a pinned moment of the day) and where the sun stands; on the
+     * other themes the theme's own background or one of the built-in photos. Moving previews, OK keeps, Back closes.
+     */
+    private void openWallPanel() {
+        if (wallPanel != null) return;
+        wallPanel = new LinearLayout(this);
+        wallPanel.setOrientation(LinearLayout.VERTICAL);
+        panelBg(wallPanel);
+        wallPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
+        TextView t = Ui.text(this, Ui.head, 30, Ui.INK);
+        t.setText(L.t("Arka plan", "Background"));
+        wallPanel.addView(t);
+        TextView d = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
+        d.setText(L.t("Gezinince önizlenir   ·   OK: seç   ·   Geri: kapat", "Move to preview   ·   OK: choose   ·   Back: close"));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+        dl.topMargin = Ui.px(6);
+        wallPanel.addView(d, dl);
+        View first;
+        if (ufuk()) {
+            String mode = prefs.getString("sky_mode", "live");
+            String[] modes = Gunes.MODES;
+            String[] names = {L.t("Canlı · gerçek saat", "Live · real time"), L.t("Şafak", "Dawn"), L.t("Gündüz", "Day"), L.t("Gün batımı", "Sunset"), L.t("Gece", "Night")};
+            List<View> sky = new ArrayList<>();
+            for (int i = 0; i < modes.length; i++) {
+                final String m = modes[i];
+                sky.add(wallChip(names[i], m.equals(mode), has -> { if (has) { ufPreviewMode = m; ufUpdateSky(true); } }, () -> {
+                    prefs.edit().putString("sky_mode", m).apply();
+                    ufPreviewMode = null;
+                }));
+            }
+            first = sky.get(Math.max(0, java.util.Arrays.asList(modes).indexOf(mode)));
+            wallPanel.addView(wallGroup(L.t("Gökyüzü", "Sky"), sky, 5));
+            boolean real = "real".equals(prefs.getString("sun_place", "app"));
+            List<View> sun = new ArrayList<>();
+            sun.add(wallChip(L.t("Seçili uygulamanın üstünde", "Over the selected app"), !real, has -> { if (has && ufSky != null) ufSky.setOverApp(true); },
+                    () -> prefs.edit().putString("sun_place", "app").apply()));
+            sun.add(wallChip(L.t("Gerçek yerinde", "At its real place"), real, has -> { if (has && ufSky != null) ufSky.setOverApp(false); },
+                    () -> prefs.edit().putString("sun_place", "real").apply()));
+            wallPanel.addView(wallGroup(L.t("Güneş", "Sun"), sun, 5));
+        } else {
+            int saved = prefs.getInt("wall", -1);
+            List<View> chips = new ArrayList<>();
+            View sel = null;
+            List<Integer> opts = new ArrayList<>();
+            opts.add(-1);
+            for (int i = 0; i < Walls.COUNT; i++) opts.add(i);
+            if (hasCustom()) opts.add(CUSTOM_INDEX);
+            for (final int w : opts) {
+                String label = w < 0 ? L.t("Temanın kendi arka planı", "The theme's own") : w == CUSTOM_INDEX ? L.t("Kendi fotoğrafın", "Your own photo") : Walls.NAMES[w];
+                boolean on = w == saved || (w < 0 && saved < 0);
+                View c = wallChip(label, on, has -> {
+                    if (!has) return;
+                    previewWall = w;
+                    ui.removeCallbacks(wallPreview);
+                    ui.postDelayed(wallPreview, 400);
+                }, () -> { prefs.edit().putInt("wall", w).apply(); previewWall = -2; showWallpaper(true); });
+                chips.add(c);
+                if (on) sel = c;
+            }
+            first = sel != null ? sel : chips.get(0);
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setClipToPadding(false);
+            sv.addView(wallGroup(L.t("Fotoğraflar", "Photos"), chips, 4));
+            wallPanel.addView(sv, new LinearLayout.LayoutParams(-1, chips.size() > 20 ? Ui.px(5 * 72 + 60) : -2));
+        }
+        root.addView(wallPanel, new FrameLayout.LayoutParams(Ui.px(1240), -2, Gravity.CENTER));
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        first.requestFocus();
+    }
+
+    /** A titled group of chips, {@code per} to a row. */
+    private LinearLayout wallGroup(String title, List<View> chips, int per) {
+        LinearLayout g = new LinearLayout(this);
+        g.setOrientation(LinearLayout.VERTICAL);
+        TextView h = Ui.text(this, Ui.sans600, 18, Ui.INK_DIM);
+        h.setText(title);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
+        hl.topMargin = Ui.px(26);
+        g.addView(h, hl);
+        LinearLayout row = null;
+        for (int i = 0; i < chips.size(); i++) {
+            if (i % per == 0) {
+                row = new LinearLayout(this);
+                row.setClipChildren(false);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+                rl.topMargin = Ui.px(12);
+                g.addView(row, rl);
+            }
+            row.addView(chips.get(i));
+        }
+        return g;
+    }
+
+    /** A pill: focused = the focus colour; the saved choice keeps a ring in it. Back closes the panel. */
+    private View wallChip(String label, boolean selected, java.util.function.Consumer<Boolean> onFocus, Runnable choose) {
+        TextView c = Ui.text(this, Ui.sans600, 19, Ui.INK);
+        c.setText(label);
+        c.setGravity(Gravity.CENTER);
+        c.setSingleLine(true);
+        c.setFocusable(true);
+        c.setClickable(true);
+        final android.graphics.drawable.GradientDrawable bgd = Ui.rounded(999, Ui.CHIP, Ui.LINE);
+        if (selected) bgd.setStroke(Math.max(2, Ui.px(2)), Ui.FOCUS);
+        c.setBackground(bgd);
+        c.setPadding(Ui.px(26), 0, Ui.px(26), 0);
+        c.setOnFocusChangeListener((v, has) -> {
+            bgd.setColor(has ? Ui.FOCUS : Ui.CHIP);
+            c.setTextColor(has ? Ui.DARK : Ui.INK);
+            onFocus.accept(has);
+        });
+        c.setOnClickListener(v -> {
+            choose.run();
+            // the ring moves to the chosen pill within its group
+            ViewGroup group = (ViewGroup) v.getParent().getParent();
+            for (int r = 0; r < group.getChildCount(); r++) {
+                if (!(group.getChildAt(r) instanceof LinearLayout)) continue;
+                LinearLayout row = (LinearLayout) group.getChildAt(r);
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    View x = row.getChildAt(i);
+                    boolean on = x == v;
+                    ((android.graphics.drawable.GradientDrawable) x.getBackground()).setStroke(Math.max(on ? 2 : 1, Ui.px(on ? 2 : 1)), on ? Ui.FOCUS : Ui.LINE);
+                }
+            }
+            Toast.makeText(this, L.t("Kaydedildi", "Saved"), Toast.LENGTH_SHORT).show();
+        });
+        c.setOnKeyListener((v, code, e) -> {
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeWallPanel(); return true; }
+            return false;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.px(56));
+        lp.rightMargin = Ui.px(12);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private void closeWallPanel() {
+        if (wallPanel == null) return;
+        ui.removeCallbacks(wallPreview);
+        root.removeView(wallPanel);
+        wallPanel = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        // whatever was only previewed goes back to the saved choice
+        ufPreviewMode = null;
+        if (ufSky != null) { ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app"))); ufUpdateSky(true); }
+        if (previewWall != -2) { previewWall = -2; showWallpaper(true); }
+        focusBack();
+    }
+
     /** Voice: Google Assistant, else voice search. */
     private void skVoice() {
         for (Intent i : new Intent[]{new Intent("android.intent.action.ASSIST"), new Intent("android.speech.action.WEB_SEARCH"),
@@ -1446,6 +1867,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("catalog", Heykel.CATALOG, "Katalog", "Catalog", () -> CastLink.installed(this), () -> CastLink.openCatalog(this, null)));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
+        f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));
         f.add(new Features.F("theme", Heykel.THEME, "Tema", "Theme", () -> true, this::customize));
         f.add(new Features.F("apps", Heykel.GRID, "Uygulamalar", "Apps", () -> true, this::openDrawer));
         f.add(new Features.F("settings", Heykel.GEAR, "Ayarlar", "Settings", () -> true, () -> startActivity(new Intent(this, SettingsActivity.class))));
@@ -3159,7 +3581,14 @@ public class MainActivity extends Activity {
     /** Panel zemini temaya göre: Cam'de koyu buzlu cam, Konsol'da derin mavi kart, diğerlerinde opak panel. */
     private void panelBg(View p) {
         int L = Ui.theme.layout;
-        if (L == Theme.CAM) {
+        if (ufuk()) {   // Şafak: a deep night-blue glass with a warm hairline, like the sky above the horizon
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF51A1838, 0xF70A0B1A});
+            g.setCornerRadius(Ui.px(28));
+            g.setStroke(Math.max(1, Ui.px(1.2f)), 0x59FFD699);
+            p.setBackground(g);
+            p.setElevation(Ui.px(24));
+        } else if (L == Theme.CAM) {
             p.setBackground(new Glass(p, Ui.px(40), 0xB30C0E16, 0xD90C0E16, 0x4DFFFFFF));
             p.setElevation(Ui.px(24));
         } else if (L == Theme.KONSOL) {
@@ -4769,7 +5198,7 @@ public class MainActivity extends Activity {
     private void closeDrawer() {
         drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> drawer.setVisibility(View.GONE)).start();
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
+        focusBack();   // back to "All apps" (v2 themes have no v1 dock; this used to throw)
         flushDeferredShelf();
     }
 
@@ -4807,6 +5236,7 @@ public class MainActivity extends Activity {
         updateGreet(h);
         refreshDevices();
         if (prefs.getInt("wall", -1) < 0) showWallpaper(false); // otomatik modda saate göre değişir
+        ufUpdateSky(true);   // Şafak: the light of the new minute
         ui.removeCallbacks(tickRunnable);
         ui.postDelayed(tickRunnable, 60000 - (c.get(Calendar.SECOND) * 1000L + c.get(Calendar.MILLISECOND)) + 50);
         ui.removeCallbacks(blinkRunnable);
@@ -4912,6 +5342,14 @@ public class MainActivity extends Activity {
     }
 
     private void showWallpaper(boolean fade) {
+        boolean sky = ufuk();
+        for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
+        if (sky) {   // Şafak draws its own sky over the whole screen: no photo or video under it
+            if (loopWall != null) loopWall.stop();
+            wallName.setText("");
+            shownPackKey = "";
+            return;
+        }
         if (Ui.pack != null && (previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0))) { showPackWallpaper(fade); return; }
         final String loop = "";
         if (loopWall != null) loopWall.play(loop);   // elle fotoğraf seçilince döngü durur, otomatiğe dönünce başlar
