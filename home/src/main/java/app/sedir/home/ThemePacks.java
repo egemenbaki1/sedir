@@ -125,7 +125,12 @@ final class ThemePacks {
 
     /** Installs a .sedirtema (zip). The current theme is untouched if anything is wrong. */
     static ThemePack importZip(Context c, InputStream zip) throws ThemePack.ThemeError {
-        File tmp = new File(dir(c), ".tmp");
+        return importZip(dir(c), zip);
+    }
+
+    /** importZip into this themes folder (files/themes on the TV; a temp folder in tests). */
+    static ThemePack importZip(File themes, InputStream zip) throws ThemePack.ThemeError {
+        File tmp = new File(themes, ".tmp");
         deleteTree(tmp);
         if (!tmp.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
         long total = 0, biggestVideo = 0;
@@ -157,7 +162,7 @@ final class ThemePacks {
             if (!json.isFile()) throw new ThemePack.ThemeError("theme.json is missing");
             ThemePack p = ThemePack.parse(read(json), f -> new File(tmp, f).isFile());
             if (isBuiltIn(p.id)) throw new ThemePack.ThemeError("id \"" + p.id + "\" belongs to a built-in theme; pick another id");
-            File dest = new File(dir(c), p.id);
+            File dest = new File(themes, p.id);
             deleteTree(dest);
             if (!tmp.renameTo(dest)) throw new ThemePack.ThemeError("can't install the theme");
             invalidate();

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "murekkep",
+  "name": { "tr": "Mürekkep", "en": "Ink" },
+  "author": "Sedir",
+  "license": "CC0-1.0",
+  "skeleton": "sakin",
+  "colors": { "text": "#EFE9DD", "muted": "#B3EFE9DD", "accent": "#C9A66B", "surface": "#A6151B29" },
+  "fonts": { "text": "manrope", "clock": "cormorant", "clockWeight": 500 },
+  "background": { "type": "color", "color": "#1A2236", "color2": "#07080D" },
+  "cards": { "material": "frost", "radius": 18 },
+  "focus": { "effect": "lift", "color": "#C9A66B" },
+  "slots": {
+    "bar":     { "style": "none" },
+    "brand":   { "zone": "top" },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "compact" },
+    "apps":    { "max": 6 }
+  }
+}
