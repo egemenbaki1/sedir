@@ -1,0 +1,132 @@
+{
+  "format": 2,
+  "id": "gece-otobani",
+  "name": { "tr": "Gece Otobanı", "en": "Night Highway" },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
+  "skeleton": "pano",
+  "colors": {
+    "text": "#EAF6FF",
+    "muted": "#A49DC4",
+    "accent": "#3CF2FF",
+    "surface": "#CC090618"
+  },
+  "fonts": {
+    "text": "spacegrotesk",
+    "clock": "spacegrotesk",
+    "clockWeight": 500
+  },
+  "background": {
+    "type": "video",
+    "file": "media/gece-otobani.mp4",
+    "poster": "media/gece-otobani-poster.jpg",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "scale": 1.0,
+    "dim": 0.24,
+    "cropBottom": 0.0,
+    "color": "#060312"
+  },
+  "cards": {
+    "material": "frost",
+    "radius": 10
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#FF4DB8"
+  },
+  "reflection": false,
+  "icons": {
+    "style": "duotone",
+    "cornerRadius": 10,
+    "strokeWidth": 2.0,
+    "fallbackTint": true,
+    "dock": {
+      "light": "media/icons/dock-light.webp",
+      "dim": "media/icons/dock-dim.webp",
+      "sleep": "media/icons/dock-sleep.webp",
+      "alarm": "media/icons/dock-alarm.webp",
+      "music": "media/icons/dock-music.webp",
+      "today": "media/icons/dock-today.webp",
+      "catalog": "media/icons/dock-catalog.webp",
+      "cast": "media/icons/dock-cast.webp",
+      "clean": "media/icons/dock-clean.webp",
+      "wall": "media/icons/dock-wall.webp",
+      "theme": "media/icons/dock-theme.webp",
+      "apps": "media/icons/dock-apps.webp",
+      "settings": "media/icons/dock-settings.webp"
+    },
+    "apps": {
+      "com.zapla.tv": "media/icons/app-zapla.webp",
+      "com.google.android.youtube.tv": "media/icons/app-video.webp",
+      "com.google.android.youtube.tvmusic": "media/icons/app-music.webp",
+      "com.netflix.ninja": "media/icons/app-cinema.webp",
+      "com.amazon.amazonvideo.livingroom": "media/icons/app-cinema.webp",
+      "com.disney.disneyplus": "media/icons/app-cinema.webp",
+      "com.apple.atve.androidtv.appletv": "media/icons/app-cinema.webp",
+      "tv.twitch.android.app": "media/icons/app-video.webp",
+      "org.xbmc.kodi": "media/icons/app-files.webp",
+      "com.plexapp.android": "media/icons/app-cinema.webp",
+      "org.videolan.vlc": "media/icons/app-video.webp",
+      "com.mxtech.videoplayer.ad": "media/icons/app-video.webp",
+      "com.spotify.tv.android": "media/icons/app-music.webp",
+      "com.google.android.apps.mediashell": "media/icons/app-cast.webp",
+      "com.bubblesoft.android.bubbleupnp": "media/icons/app-cast.webp",
+      "com.android.vending": "media/icons/app-store.webp",
+      "com.android.tv.settings": "media/icons/app-settings.webp"
+    }
+  },
+  "decor": [
+    {
+      "file": "media/decor/horizon-bloom.webp",
+      "zone": "stage",
+      "blend": "add",
+      "opacity": 0.24,
+      "motion": { "kind": "breathe", "speed": 0.08, "amplitude": 0.09, "phase": 0.0 }
+    },
+    {
+      "file": "media/decor/scanline-veil.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.14,
+      "motion": { "kind": "drift", "speed": 0.15, "amplitude": 0.06, "phase": 0.2 }
+    },
+    {
+      "file": "media/decor/hud-frame.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.30,
+      "motion": { "kind": "breathe", "speed": 0.05, "amplitude": 0.03, "phase": 0.4 }
+    },
+    {
+      "file": "media/decor/vignette-depth.webp",
+      "zone": "stage",
+      "blend": "normal",
+      "opacity": 0.38,
+      "motion": { "kind": "parallax", "speed": 0.20, "amplitude": 0.025, "phase": 0.0 }
+    }
+  ],
+  "particles": {
+    "kind": "dust",
+    "count": 20,
+    "sizeMin": 1.8,
+    "sizeMax": 4.6,
+    "speed": 0.28,
+    "angle": -102,
+    "drift": 0.35,
+    "color": "#3CF2FF",
+    "color2": "#FF4DB8",
+    "sprite": "media/decor/prism-spark.webp"
+  },
+  "transitions": {
+    "panel": "slide",
+    "curve": "overshoot-soft",
+    "durationMs": 260,
+    "staggerMs": 24
+  },
+  "micro": {
+    "clock": "breathe",
+    "card": "ambient-shimmer",
+    "dock": "wave-pulse"
+  }
+}
