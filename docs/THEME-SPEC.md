@@ -173,6 +173,10 @@ The four themes that ship with Sedir are good starting points. Copy one and chan
 - [`kokpit`](../home/src/main/assets/themes/kokpit/theme.json): Pano, a dial clock and gauges on metal cards.
 - [`sinema`](../home/src/main/assets/themes/sinema/theme.json): Sakin, a projector-beam video.
 
+For a theme outside the app, start from the examples in [`examples/themes/`](../examples/themes/README.md):
+[`murekkep`](../examples/themes/murekkep/theme.json) is a Sakin theme with no media at all (a gradient
+background and built-in fonts), so it is the smallest complete package to copy.
+
 ## Make a theme with an AI assistant
 
 Copy this page and the prompt below into an AI assistant (ChatGPT, Claude, Gemini…). Replace the part in brackets.
@@ -193,7 +197,9 @@ Check: every colour is #RRGGBB or #AARRGGBB, every path starts with media/, the 
 background (use "dim" if needed), and the id uses only a-z, 0-9 and -.
 ```
 
-Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema`. On your phone, open the remote page (scan the QR code on the TV), choose *Tema yükle* and pick the file. The TV checks it, installs it and switches to it; if something is wrong it tells you which field.
+Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema` (or put the folder in
+`examples/themes/` and run `./gradlew packThemes`). There is no *Install theme* screen on the TV yet; until there is,
+[examples/themes/README.md](../examples/themes/README.md#install-it) shows how to try a theme on a TV with ADB.
 
 ## Sharing a theme
 
