@@ -230,7 +230,7 @@ small in the top right.
 
 ## Format 2 extensions (custom icons, animated layers, particles & choreography)
 
-> **Stage 1a status:** Schema parsing and validation for Format 2 exist in Sedir, while home-screen rendering of `decor[].motion`, `particles`, `icons`, `transitions` and `micro` (including pause on background/sleep and reduced-effects fallback) arrives in **Stages 1b/1c**. Until Stage 1c lands, runtime import keeps Format 2 gated (`ThemePack.FORMAT_2_RUNTIME = false`) so TVs never render partial Format 2 themes.
+> **Stage 1b status:** Schema validation (1a), `DecorLayerView` motion, `ParticleView`, lifecycle pause (`onPause`/`Asleep`/`Screensaver`), and `"Hafif efektler"` / `"Reduced effects"` performance gating (1b) exist in Sedir; `icons`, `transitions` and `micro` arrive in **Stage 1c**. Until Stage 1c lands, runtime import keeps Format 2 gated (`ThemePack.FORMAT_2_RUNTIME = false`) so TVs never render partial Format 2 themes.
 
 When `"format": 2`, a theme can declare rich visual and animated layers using data only (exact bounds in the *Limits & defaults* table above):
 

@@ -14,8 +14,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
