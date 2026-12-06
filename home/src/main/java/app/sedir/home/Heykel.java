@@ -64,7 +64,7 @@ final class Heykel {
     static final int HOME = 0, WIFI = 1, BT = 2, GEAR = 3, MOONCLOUD = 4, SUNNY = 5, PIN = 6, HOUSE = 7, ARROW = 8,
             BULB = 9, THERMO = 10, SHIELD = 11, CAMERA = 12, MIC = 13, VOLUME = 14, BRIGHT = 15, FULL = 16, GRID = 17, EQ = 18,
             SUNCLOUD = 19, CLOUD = 20, RAIN = 21,
-            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28;
+            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, CATALOG = 29;
 
     /** İnce çizgi simge; şekiller yolla çizilir (yazı tipinden bağımsız, her boyutta net). */
     static final class Icon extends View {
@@ -285,6 +285,17 @@ final class Heykel {
                     c.drawPath(p, st);
                     for (int i = 1; i <= 2; i++) { r.set(cx - 10 * u - i * 5 * u, cy + 8 * u - i * 5 * u, cx - 10 * u + i * 5 * u, cy + 8 * u + i * 5 * u); c.drawArc(r, -90, 90, false, st); }
                     c.drawCircle(cx - 10 * u, cy + 8 * u, 1.3f * u, fl);
+                    break;
+                }
+                case CATALOG: {
+                    r.set(cx - 10 * u, cy - 7.5f * u, cx + 10 * u, cy + 6.5f * u);
+                    c.drawRoundRect(r, 2.2f * u, 2.2f * u, st);
+                    c.drawLine(cx - 4.5f * u, cy + 9.5f * u, cx + 4.5f * u, cy + 9.5f * u, st);
+                    p.moveTo(cx - 2.5f * u, cy - 3.8f * u);
+                    p.lineTo(cx + 4.2f * u, cy - .5f * u);
+                    p.lineTo(cx - 2.5f * u, cy + 2.8f * u);
+                    p.close();
+                    c.drawPath(p, fl);
                     break;
                 }
                 case CLEAN: {   // üç parıltı
@@ -556,7 +567,7 @@ final class Heykel {
             if (focused) {   // the whole card lifts in the theme's focus colour (an edge-only glow read as a dark centre)
                 inner.setShader(null);
                 inner.setStyle(Paint.Style.FILL);
-                inner.setColor((GOLD & 0x00FFFFFF) | 0x2E000000);
+                inner.setColor((focusEdge(GOLD) & 0x00FFFFFF) | 0x26000000);
                 c.drawRoundRect(r, rad, rad, inner);
             }
             if (logo != null && cover) {
@@ -715,7 +726,7 @@ final class Heykel {
             c.drawLine(x0, cy, x1, cy, p);
             p.setColor(INK);
             c.drawLine(x0, cy, x, cy, p);
-            if (isFocused()) p.setShadowLayer(Ui.px(10), 0, 0, 0xFFE9A86A);
+            if (isFocused()) p.setShadowLayer(Ui.px(10), 0, 0, GOLD_DEEP | 0xFF000000);
             p.setColor(isFocused() ? GOLD : INK);
             c.drawCircle(x, cy, kr, p);
         }
