@@ -360,7 +360,9 @@ public class MainActivity extends Activity {
 
     /** Ekranı kapatır (uyku). Cihazın kendi ADB'si üzerinden; ilk seferde TV'de izin ister. */
     private void sleepScreen() {
-        if (sleepLabel != null) sleepLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV"));
+        // Usually the screen goes off at once; the hint shows only while the first-time prompt is waiting.
+        final boolean[] done = {false};
+        ui.postDelayed(() -> { if (!done[0]) say(sleepLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try { AdbLocal.shell(this, "input keyevent KEYCODE_SLEEP", 5555); }
@@ -368,7 +370,9 @@ public class MainActivity extends Activity {
             catch (Exception e) { err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off"); }
             final String fail = err;
             ui.post(() -> {
-                if (sleepLabel != null) sleepLabel.setText(fail != null ? fail : sleepText());
+                done[0] = true;
+                if (fail != null) say(sleepLabel, fail);
+                else if (sleepLabel != null) sleepLabel.setText(sleepText());
                 if (fail != null) ui.postDelayed(() -> { if (sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
             });
         });
@@ -691,11 +695,20 @@ public class MainActivity extends Activity {
         TextView clk = makeClock(size, Ui.clockBold);
         clk.setLetterSpacing(.06f);
         clk.setTextColor(Ui.INK);
-        main.addView(clk, at(Gravity.TOP | Gravity.START, z[0], z[1] + 10, 0, 0));
-        TextView dt = makeDate(size * .2f, .01f);
+        // the date stays readable from the sofa even under a small clock
+        TextView dt = makeDate(Math.max(size * .2f, 24), .01f);
         dt.setTypeface(Ui.sans300);
         dt.setTextColor(Ui.INK_DIM | 0xFF000000);
-        main.addView(dt, at(Gravity.TOP | Gravity.START, z[0] + 18, z[1] + size * 1.14f + 10, 0, 0));
+        float dateTop = z[1] + size * 1.14f + 10;
+        if (Skeletons.zoneOf(Ui.pack, "clock").startsWith("right")) {
+            // a right-hand zone: clock and date end on the zone's right edge, in line with the card below
+            float right = 1920 - (z[0] + z[2]);
+            main.addView(clk, at(Gravity.TOP | Gravity.END, 0, z[1] + 10, right - size * .09f, 0));
+            main.addView(dt, at(Gravity.TOP | Gravity.END, 0, dateTop, right, 0));
+        } else {
+            main.addView(clk, at(Gravity.TOP | Gravity.START, z[0], z[1] + 10, 0, 0));
+            main.addView(dt, at(Gravity.TOP | Gravity.START, z[0] + 18, dateTop, 0, 0));
+        }
     }
 
     /** Weather: now, the next three days and a detail strip (Today hi/lo, feels like, humidity, wind, rain). */
@@ -707,9 +720,11 @@ public class MainActivity extends Activity {
         boolean full = !"compact".equals(s.style);
         int cw = full ? 503 : 300, ch = full ? 222 : 140;
         int[] wz = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "weather"));
-        int pw = wz == null ? cw : Math.max(cw, wz[2]), ph = wz == null ? ch : Math.max(ch, wz[3]);
+        // Vitrin's compact card hugs what it shows (now only) instead of filling the zone with empty panel
+        boolean hug = !full && wz != null && "vitrin".equals(Ui.pack.skeleton);
+        int pw = hug ? 280 : wz == null ? cw : Math.max(cw, wz[2]), ph = wz == null || hug ? ch : Math.max(ch, wz[3]);   // 280: even side margins
         Heykel.Panel wx = new Heykel.Panel(this, Math.round(Ui.RADIUS));
-        wx.setPadding(Ui.px((pw - cw) / 2f), Ui.px((ph - ch) / 2f), 0, 0);
+        if (!hug) wx.setPadding(Ui.px((pw - cw) / 2f), Ui.px((ph - ch) / 2f), 0, 0);
         hkWx = new Heykel.Icon(this, Heykel.MOONCLOUD, ink);
         wx.addView(hkWx, box(84, 74, TL, 26, 27, 0, 0));
         hkTemp = skText(37, ink, Ui.sans300);
@@ -719,7 +734,8 @@ public class MainActivity extends Activity {
         wx.addView(hkDesc, box(124, -2, TL, 134, 74, 0, 0));
         wx.addView(new Heykel.Icon(this, Heykel.PIN, dim), box(16, 16, TL, 134, 105, 0, 0));
         hkCity = skText(16, dim, Ui.sans500);
-        wx.addView(hkCity, box(-2, -2, TL, 157, 104, 0, 0));
+        if (hug) hkCity.setEllipsize(android.text.TextUtils.TruncateAt.END);   // long city names end in … inside the narrow card
+        wx.addView(hkCity, box(hug ? 280 - 157 - 18 : -2, -2, TL, 157, 104, 0, 0));
         if (full) {
             wx.addView(skLine(0x38FFFFFF), box(1, 98, TL, 266, 23, 0, 0));
             hkFore = new LinearLayout(this);
@@ -761,7 +777,10 @@ public class MainActivity extends Activity {
             wx.addView(hkDetail, box(-2, -2, TL, 26, 166, 0, 0));
         }
         wx.setFocusable(false);
-        main.addView(wx, zoneBox("weather", pw, ph));
+        if (hug) {   // keep the zone's centre line; a right-hand zone keeps its right edge
+            boolean right = Skeletons.zoneOf(Ui.pack, "weather").startsWith("right");
+            main.addView(wx, box(pw, ph, Gravity.TOP | Gravity.START, right ? wz[0] + wz[2] - pw : wz[0], wz[1] + (wz[3] - ph) / 2f, 0, 0));
+        } else main.addView(wx, zoneBox("weather", pw, ph));
         if (!weatherText.isEmpty()) skWeatherFill();
     }
 
@@ -1345,6 +1364,9 @@ public class MainActivity extends Activity {
         main.post(() -> {
             if (music != null) for (View k : music.keys()) { mid.add(k); skStops.add(k); }
             Skeletons.link(skRows);
+            // after a theme switch the old focused view is gone: start on the first app so the focus is never invisible
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -2807,7 +2829,9 @@ public class MainActivity extends Activity {
         View speed = maintChip(L.t("Hız testi", "Speed test"), v -> runSpeedTest());
         row.addView(speed);
         row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
-        row.addView(maintChip(L.t("RAM boşalt", "Free up RAM"), v -> { cleanRam(); ui.postDelayed(this::fillMaint, 1500); }));
+        View ram = maintChip(cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> cleanRam());
+        cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
+        row.addView(ram);
         row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
 
         root.addView(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER));
@@ -2914,6 +2938,7 @@ public class MainActivity extends Activity {
         root.removeView(maintPanel);
         maintPanel = null;
         maintSpeed = maintWifi = maintRam = maintDisk = null;
+        cleanLabel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         focusBack();
     }
@@ -3755,6 +3780,15 @@ public class MainActivity extends Activity {
         return f != null && (f.getParent() == dock || (f instanceof Card && (((Card) f).style == Card.ROUND || ((Card) f).style == Card.DOCK)));
     }
 
+    /**
+     * Short feedback for an action: on its own button while that is on screen, otherwise as a toast.
+     * The home screen no longer has a label for every action (Chromecast, sleep), so most land as toasts.
+     */
+    private void say(TextView label, String text) {
+        if (label != null && label.isAttachedToWindow()) label.setText(text);
+        else Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
     // ------------------------------------------------------------------ Chromecast aç / kapat
     // Dahili Chromecast (telefondaki uygulamalardan "TV'ye yansıt") ~180 MB bellek tutuyor; istenince kapatılır.
     private static final String CAST_PKG = "com.google.android.apps.mediashell";
@@ -3780,8 +3814,8 @@ public class MainActivity extends Activity {
         if (castBusy) return;
         castBusy = true;
         final boolean turnOff = castOn();
-        castLabel.setText(turnOff ? L.t("Kapatılıyor…", "Turning off…") : L.t("Açılıyor…", "Turning on…"));
-        ui.postDelayed(() -> { if (castBusy) castLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        say(castLabel, turnOff ? L.t("Chromecast kapatılıyor…", "Turning Chromecast off…") : L.t("Chromecast açılıyor…", "Turning Chromecast on…"));
+        ui.postDelayed(() -> { if (castBusy) say(castLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try {
@@ -3794,8 +3828,8 @@ public class MainActivity extends Activity {
             final String fail = err;
             ui.post(() -> {
                 castBusy = false;
-                castLabel.setText(fail != null ? fail : castText());
-                if (fail != null) ui.postDelayed(() -> castLabel.setText(castText()), 4000);
+                say(castLabel, fail != null ? "Chromecast · " + fail : castText());
+                if (fail != null) ui.postDelayed(() -> { if (castLabel != null) castLabel.setText(castText()); }, 4000);
             });
         });
     }
@@ -4253,11 +4287,11 @@ public class MainActivity extends Activity {
     private void cleanRam() {
         if (cleaning) return;
         cleaning = true;
-        cleanLabel.setText(L.t("Boşaltılıyor…", "Freeing…"));
+        say(cleanLabel, L.t("Boşaltılıyor…", "Freeing…"));
         final long before = availRam();
         // Bu Android sürümü uygulamaların başka uygulamaları kapatmasına izin vermiyor; "am kill-all" yalnızca
         // kabuktan çalışıyor. Bu yüzden cihazın kendi ağ ADB'sine bağlanıp komutu orada çalıştırıyoruz.
-        ui.postDelayed(() -> { if (cleaning) cleanLabel.setText(L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        ui.postDelayed(() -> { if (cleaning) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         bg.execute(() -> {
             String err = null;
             try {
@@ -4275,8 +4309,9 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 cleaning = false;
                 updateMeters();
-                cleanLabel.setText(fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
-                ui.postDelayed(() -> cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")), 4000);
+                fillMaint();
+                say(cleanLabel, fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
+                ui.postDelayed(() -> { if (!cleaning && cleanLabel != null) cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")); }, 4000);
             });
         });
     }
@@ -4373,7 +4408,7 @@ public class MainActivity extends Activity {
         List<AppItem> list = new ArrayList<>();
         // rafta yalnızca kullanıcı uygulamaları ve izleme uygulamaları; sistem uygulamaları alt menüde / Tüm uygulamalar'da
         // Zapla: kaldığın yerden / sıradaki bölüm kartları rafın başında (en çok 3)
-        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaItems()) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(','); } }
+        if (prefs.getBoolean("show_zapla_shelf", true)) for (AppItem z : zaplaItems()) { if (list.size() < 3) { list.add(z); sig.append(z.pkg).append('|').append(z.subtitle).append(z.poster != null ? "|art" : "").append(','); } }
         for (AppItem a : apps) if (!hid.contains(a.pkg) && (!a.system || a.isMedia()) && list.size() < shelfMax) { list.add(a); sig.append(a.pkg).append(','); }
         if (!force && sig.toString().equals(shelfSignature)) return;
         shelfSignature = sig.toString();
@@ -4551,7 +4586,7 @@ public class MainActivity extends Activity {
         TextView t1 = Ui.text(this, Ui.serifLight, 68, Ui.INK);
         t1.setText(L.t("Tüm ", "All "));
         TextView t2 = Ui.text(this, Ui.serifItalic, 68, Ui.ACCENT);
-        t2.setText("uygulamalar");
+        t2.setText(L.t("uygulamalar", "apps"));
         title.addView(t1);
         title.addView(t2);
         col.addView(title);
