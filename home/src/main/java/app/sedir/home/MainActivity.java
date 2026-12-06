@@ -60,6 +60,13 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
+    private int sleepSeq, castSeq, cleanSeq;
+
+    private void runBg(Runnable r) {
+        if (!bg.isShutdown()) {
+            try { bg.execute(r); } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+        }
+    }
 
     private int screenW, screenH;
     private FrameLayout root, main;
@@ -222,7 +229,7 @@ public class MainActivity extends Activity {
             ui.postDelayed(() -> {
                 if (restoreFocus()) { lastFocusAt = null; return; }   // back from an app: same spot as before
                 View f = getCurrentFocus();
-                boolean ok = picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null || maintPanel != null || alarmPanel != null || musicPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
+                boolean ok = panelOpen() || readerPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
                 if (!ok && drawer.getVisibility() != View.VISIBLE) focusBack();
             }, 250);
         }
@@ -361,19 +368,21 @@ public class MainActivity extends Activity {
     /** Ekranı kapatır (uyku). Cihazın kendi ADB'si üzerinden; ilk seferde TV'de izin ister. */
     private void sleepScreen() {
         // Usually the screen goes off at once; the hint shows only while the first-time prompt is waiting.
+        final int seq = ++sleepSeq;
         final boolean[] done = {false};
-        ui.postDelayed(() -> { if (!done[0]) say(sleepLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
-        bg.execute(() -> {
+        ui.postDelayed(() -> { if (seq == sleepSeq && !done[0]) say(sleepLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        runBg(() -> {
             String err = null;
             try { AdbLocal.shell(this, "input keyevent KEYCODE_SLEEP", 5555); }
             catch (AdbLocal.NeedsApproval e) { err = L.t("İzin onaylanmadı", "Permission not granted"); }
             catch (Exception e) { err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off"); }
             final String fail = err;
             ui.post(() -> {
+                if (seq != sleepSeq) return;
                 done[0] = true;
                 if (fail != null) say(sleepLabel, fail);
                 else if (sleepLabel != null) sleepLabel.setText(sleepText());
-                if (fail != null) ui.postDelayed(() -> { if (sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
+                if (fail != null) ui.postDelayed(() -> { if (seq == sleepSeq && sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
             });
         });
     }
@@ -388,7 +397,16 @@ public class MainActivity extends Activity {
             if (fo != null) ui.postDelayed(() -> testFocus(fo), 700);
             return;
         }
-        if (intent != null && intent.hasExtra("themeid")) { commitTheme(ThemePacks.indexOf(this, intent.getStringExtra("themeid"))); return; }
+        if (intent != null && intent.hasExtra("themeid")) {
+            String reqId = intent.getStringExtra("themeid");
+            int idx = ThemePacks.findIndex(this, reqId);
+            if (idx >= 0) commitTheme(idx);
+            else {
+                android.util.Log.w("SedirHome", "unknown themeid: " + reqId);
+                Toast.makeText(this, L.t("Tema bulunamadı", "Theme not found"), Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (intent != null && intent.hasExtra("controlcenter")) { if (intent.getBooleanExtra("controlcenter", false)) openControlCenter(); else closeControlCenter(); return; }
         if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); rememberFocus(); return; }   // onResume keeps it
         if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }   // adb ile seçiciyi açmak için
@@ -437,7 +455,7 @@ public class MainActivity extends Activity {
         if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) openMaintPanel(); else closeMaintPanel(); return; }
         if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) openTodayPanel(); else closeTodayPanel(); return; }
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
-        if (intent != null && intent.hasExtra("lightpanel")) { if (intent.getBooleanExtra("lightpanel", false)) openLightPanel(); else if (lightPanel != null) closeLightPanel(); return; }
+        if (intent != null && intent.hasExtra("lightpanel")) { if (intent.getBooleanExtra("lightpanel", false)) { if (Bulb.configured(this)) openLightPanel(); } else if (lightPanel != null) closeLightPanel(); return; }
         if (intent != null && intent.hasExtra("wall")) {
             prefs.edit().putInt("wall", intent.getIntExtra("wall", -1)).apply();
             showWallpaper(true);
@@ -453,6 +471,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (loopWall != null) loopWall.stop();
+        if (hub != null) hub.stop();
+        ui.removeCallbacksAndMessages(null);
         try { unregisterReceiver(packageReceiver); } catch (Exception ignored) { }
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         try { if (cm != null) cm.unregisterNetworkCallback(netCallback); } catch (Exception ignored) { }
@@ -3368,7 +3389,8 @@ public class MainActivity extends Activity {
 
     /** Ampulün durumunu arka planda okur (ana ekran her açıldığında). */
     private void refreshLight() {
-        bg.execute(() -> {
+        if (!Bulb.configured(this)) return;
+        runBg(() -> {
             try { org.json.JSONObject d = Bulb.status(this); android.util.Log.i("SedirHome", "ampul durumu: " + d); ui.post(() -> showLight(d)); }
             catch (Exception e) { android.util.Log.w("SedirHome", "ampul durumu", e); }
         });
@@ -3813,10 +3835,11 @@ public class MainActivity extends Activity {
     private void toggleCast() {
         if (castBusy) return;
         castBusy = true;
+        final int seq = ++castSeq;
         final boolean turnOff = castOn();
         say(castLabel, turnOff ? L.t("Chromecast kapatılıyor…", "Turning Chromecast off…") : L.t("Chromecast açılıyor…", "Turning Chromecast on…"));
-        ui.postDelayed(() -> { if (castBusy) say(castLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
-        bg.execute(() -> {
+        ui.postDelayed(() -> { if (seq == castSeq && castBusy) say(castLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        runBg(() -> {
             String err = null;
             try {
                 AdbLocal.shell(this, (turnOff ? "pm disable-user --user 0 " : "pm enable ") + CAST_PKG, 5555);
@@ -3827,9 +3850,10 @@ public class MainActivity extends Activity {
             }
             final String fail = err;
             ui.post(() -> {
+                if (seq != castSeq) return;
                 castBusy = false;
                 say(castLabel, fail != null ? "Chromecast · " + fail : castText());
-                if (fail != null) ui.postDelayed(() -> { if (castLabel != null) castLabel.setText(castText()); }, 4000);
+                if (fail != null) ui.postDelayed(() -> { if (seq == castSeq && castLabel != null) castLabel.setText(castText()); }, 4000);
             });
         });
     }
@@ -4287,12 +4311,13 @@ public class MainActivity extends Activity {
     private void cleanRam() {
         if (cleaning) return;
         cleaning = true;
+        final int seq = ++cleanSeq;
         say(cleanLabel, L.t("Boşaltılıyor…", "Freeing…"));
         final long before = availRam();
         // Bu Android sürümü uygulamaların başka uygulamaları kapatmasına izin vermiyor; "am kill-all" yalnızca
         // kabuktan çalışıyor. Bu yüzden cihazın kendi ağ ADB'sine bağlanıp komutu orada çalıştırıyoruz.
-        ui.postDelayed(() -> { if (cleaning) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
-        bg.execute(() -> {
+        ui.postDelayed(() -> { if (seq == cleanSeq && cleaning) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        runBg(() -> {
             String err = null;
             try {
                 AdbLocal.shell(this, "am kill-all", 5555);
@@ -4307,11 +4332,12 @@ public class MainActivity extends Activity {
             final long freed = Math.max(0, availRam() - before);
             final String fail = err;
             ui.post(() -> {
+                if (seq != cleanSeq) return;
                 cleaning = false;
                 updateMeters();
                 fillMaint();
                 say(cleanLabel, fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
-                ui.postDelayed(() -> { if (!cleaning && cleanLabel != null) cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")); }, 4000);
+                ui.postDelayed(() -> { if (seq == cleanSeq && !cleaning && cleanLabel != null) cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")); }, 4000);
             });
         });
     }
