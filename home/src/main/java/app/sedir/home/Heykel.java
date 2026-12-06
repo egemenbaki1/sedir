@@ -49,6 +49,12 @@ final class Heykel {
         return 0xFF000000 | Math.round(r + (255 - r) * t) << 16 | Math.round(g + (255 - g) * t) << 8 | Math.round(b + (255 - b) * t);
     }
 
+    /** Focus edge: a step lighter than the focus colour, much lighter when a theme picks a dark one. */
+    static int focusEdge(int c) {
+        float luma = (.299f * (c >> 16 & 255) + .587f * (c >> 8 & 255) + .114f * (c & 255)) / 255f;
+        return towardWhite(c, luma < .35f ? .75f : .4f);
+    }
+
     private static int lighten(int rgb, int d) {
         int r = Math.min(255, (rgb >> 16 & 255) + d), g = Math.min(255, (rgb >> 8 & 255) + d), b = Math.min(255, (rgb & 255) + d);
         return r << 16 | g << 8 | b;
@@ -572,7 +578,7 @@ final class Heykel {
                 d.set(r);
                 d.inset(Ui.px(1.6f), Ui.px(1.6f));
                 glow.setStrokeWidth(Ui.px(3.2f));
-                glow.setColor(towardWhite(GOLD, .4f));   // the theme's focus colour, a step lighter for the edge
+                glow.setColor(focusEdge(GOLD));   // the theme's focus colour, a step lighter for the edge
                 glow.setShadowLayer(Ui.px(18), 0, 0, GOLD_DEEP | 0xFF000000);
                 c.drawRoundRect(d, rad, rad, glow);
             } else {

@@ -728,7 +728,8 @@ public class MainActivity extends Activity {
         wx.addView(hkDesc, box(124, -2, TL, 134, 74, 0, 0));
         wx.addView(new Heykel.Icon(this, Heykel.PIN, dim), box(16, 16, TL, 134, 105, 0, 0));
         hkCity = skText(16, dim, Ui.sans500);
-        wx.addView(hkCity, box(-2, -2, TL, 157, 104, 0, 0));
+        if (hug) hkCity.setEllipsize(android.text.TextUtils.TruncateAt.END);   // long city names end in … inside the narrow card
+        wx.addView(hkCity, box(hug ? 280 - 157 - 18 : -2, -2, TL, 157, 104, 0, 0));
         if (full) {
             wx.addView(skLine(0x38FFFFFF), box(1, 98, TL, 266, 23, 0, 0));
             hkFore = new LinearLayout(this);
