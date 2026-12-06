@@ -34,6 +34,11 @@ final class CastLink {
     private static final Map<String, Bitmap> PAGE_ART = new java.util.LinkedHashMap<String, Bitmap>(8, .75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> e) { return size() > 8; }
     };
+    /** Pages without a cover, with the time they were asked: not asked again for NO_ART_MS. Guarded by PAGE_ART. */
+    private static final Map<String, Long> NO_ART = new java.util.LinkedHashMap<String, Long>(16, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 32; }
+    };
+    private static final long NO_ART_MS = 10 * 60_000L;
 
     private CastLink() { }
 
@@ -135,38 +140,52 @@ final class CastLink {
 
     /**
      * The cover Zapla saved for a page (the site's own image), read through its share provider and scaled down to at
-     * most 960x600. Null when Zapla is missing, has no cover for the page, or refuses access: the card stays as it was.
-     * The provider hands over a local file, so this is cheap enough for the main thread; hits are kept in memory.
+     * most 960 px wide. Null when Zapla is missing, has no cover for the page, or refuses access: the card stays as it
+     * was. This runs on the main thread with the shelf (one provider call and a small JPEG decode), so hits are kept in
+     * memory and misses are not asked again for ten minutes.
      */
     static Bitmap pageArt(Context c, String page) {
         if (page == null || page.isEmpty()) return null;
-        synchronized (PAGE_ART) { Bitmap b = PAGE_ART.get(page); if (b != null) return b; }
-        Uri u = ART.buildUpon().appendQueryParameter("page", page).build();
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            try (InputStream in = c.getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
-            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
-            o.inJustDecodeBounds = false;
-            o.inSampleSize = Art.sampleSize(o.outWidth, o.outHeight, 960, 600);
-            Bitmap b;
-            try (InputStream in = c.getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o); }
-            if (b != null) synchronized (PAGE_ART) { PAGE_ART.put(page, b); }
-            return b;
-        } catch (Exception | OutOfMemoryError e) {   // FileNotFound (no cover / no Zapla), SecurityException (other key)
-            return null;
+        long now = System.currentTimeMillis();
+        synchronized (PAGE_ART) {
+            Bitmap b = PAGE_ART.get(page);
+            if (b != null) return b;
+            Long miss = NO_ART.get(page);
+            if (miss != null && now - miss < NO_ART_MS) return null;
         }
+        Bitmap b = null;
+        Uri u = ART.buildUpon().appendQueryParameter("page", page).build();
+        try (android.os.ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(u, "r")) {
+            if (pfd != null) {
+                java.io.FileDescriptor fd = pfd.getFileDescriptor();   // decodeFileDescriptor leaves its position as it was
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                BitmapFactory.decodeFileDescriptor(fd, null, o);
+                if (o.outWidth > 0 && o.outHeight > 0) {
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = Art.sampleSize(o.outWidth, 960);
+                    b = BitmapFactory.decodeFileDescriptor(fd, null, o);
+                }
+            }
+        } catch (Exception | OutOfMemoryError ignored) { }   // FileNotFound (no cover / no Zapla), SecurityException (other key)
+        synchronized (PAGE_ART) {
+            if (b != null) { PAGE_ART.put(page, b); NO_ART.remove(page); } else NO_ART.put(page, now);
+        }
+        return b;
     }
 
     /** Pure image math, kept apart so unit tests can use it without loading the Android-bound outer class. */
     static final class Art {
         private Art() { }
 
-        /** The smallest power-of-two sample size that brings w x h within maxW x maxH (1 for unknown bounds). */
-        static int sampleSize(int w, int h, int maxW, int maxH) {
+        /**
+         * The smallest power-of-two sample size that brings width w within maxW (1 for unknown bounds). Only the width
+         * is bound: a tall poster is cropped into a landscape card, so shrinking it by its height would blur it.
+         */
+        static int sampleSize(int w, int maxW) {
             int s = 1;
-            if (w <= 0 || h <= 0) return s;
-            while (w / s > maxW || h / s > maxH) s *= 2;
+            if (w <= 0) return s;
+            while (w / s > maxW) s *= 2;
             return s;
         }
     }

@@ -5,24 +5,25 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class CastLinkTest {
-    @Test public void smallImagesAreDecodedAtFullSize() {
-        assertEquals(1, CastLink.Art.sampleSize(480, 270, 960, 600));
-        assertEquals(1, CastLink.Art.sampleSize(960, 600, 960, 600));
+    @Test public void imagesUpToTheMaxWidthAreDecodedAtFullSize() {
+        assertEquals(1, CastLink.Art.sampleSize(480, 960));
+        assertEquals(1, CastLink.Art.sampleSize(960, 960));
     }
 
-    @Test public void tallPostersAreHalvedUntilTheyFit() {
-        assertEquals(2, CastLink.Art.sampleSize(800, 1200, 960, 600));
-        assertEquals(4, CastLink.Art.sampleSize(1000, 1500, 960, 600));
-        assertEquals(2, CastLink.Art.sampleSize(400, 601, 960, 600));
+    @Test public void tallPostersKeepTheirWidth() {
+        // a 480x720 poster is cropped into a landscape card: halving it would blur it
+        assertEquals(1, CastLink.Art.sampleSize(480, 960));
+        assertEquals(1, CastLink.Art.sampleSize(959, 960));
     }
 
-    @Test public void wideImagesAreBoundByWidth() {
-        assertEquals(2, CastLink.Art.sampleSize(1920, 1080 / 2, 960, 600));
-        assertEquals(4, CastLink.Art.sampleSize(3840, 400, 960, 600));
+    @Test public void wideImagesAreHalvedUntilTheyFit() {
+        assertEquals(2, CastLink.Art.sampleSize(961, 960));
+        assertEquals(2, CastLink.Art.sampleSize(1920, 960));
+        assertEquals(4, CastLink.Art.sampleSize(3840, 960));
     }
 
     @Test public void unknownBoundsDecodeAsIs() {
-        assertEquals(1, CastLink.Art.sampleSize(0, 0, 960, 600));
-        assertEquals(1, CastLink.Art.sampleSize(-1, -1, 960, 600));
+        assertEquals(1, CastLink.Art.sampleSize(0, 960));
+        assertEquals(1, CastLink.Art.sampleSize(-1, 960));
     }
 }
