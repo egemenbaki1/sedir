@@ -4,17 +4,17 @@
   "name": { "tr": "Gece Otobanı", "en": "Night Highway" },
   "author": "Sedir",
   "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
-  "skeleton": "pano",
+  "skeleton": "sakin",
   "colors": {
     "text": "#EAF6FF",
     "muted": "#A49DC4",
     "accent": "#3CF2FF",
-    "surface": "#CC090618"
+    "surface": "#9908051A"
   },
   "fonts": {
     "text": "spacegrotesk",
     "clock": "spacegrotesk",
-    "clockWeight": 500
+    "clockWeight": 300
   },
   "background": {
     "type": "video",
@@ -23,16 +23,16 @@
     "focusX": 0.5,
     "focusY": 0.5,
     "scale": 1.0,
-    "dim": 0.24,
+    "dim": 0.22,
     "cropBottom": 0.0,
     "color": "#060312"
   },
   "cards": {
-    "material": "frost",
+    "material": "glass",
     "radius": 10
   },
   "focus": {
-    "effect": "glow",
+    "effect": "line",
     "color": "#FF4DB8"
   },
   "reflection": false,
@@ -102,7 +102,7 @@
       "file": "media/decor/vignette-depth.webp",
       "zone": "stage",
       "blend": "normal",
-      "opacity": 0.38,
+      "opacity": 0.34,
       "motion": { "kind": "parallax", "speed": 0.20, "amplitude": 0.025, "phase": 0.0 }
     }
   ],
@@ -128,5 +128,13 @@
     "clock": "breathe",
     "card": "ambient-shimmer",
     "dock": "wave-pulse"
+  },
+  "slots": {
+    "bar":     { "style": "none" },
+    "brand":   { "zone": "top", "show": true },
+    "clock":   { "zone": "center", "style": "digital", "size": "xl" },
+    "weather": { "style": "compact", "show": true },
+    "music":   { "zone": "music", "show": true },
+    "apps":    { "zone": "apps", "max": 5 }
   }
 }
