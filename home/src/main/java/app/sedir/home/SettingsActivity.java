@@ -56,18 +56,22 @@ public class SettingsActivity extends Activity {
         scroll.addView(list);
         root.addView(scroll, new FrameLayout.LayoutParams(Ui.px(1240), -1, Gravity.CENTER_HORIZONTAL));
         setContentView(root);
-        build(null);
+        String req = getIntent().getStringExtra("alarm");   // the home screen's alarm panel (and adb: --es alarm new|<id>|menu:<id>|clone:<id>)
+        if (req == null) build(null);
+        else openAlarmRequest(req);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (editing != null) return;   // the alarm editor keeps its own page
         View f = getCurrentFocus();
         build(f == null ? null : (String) f.getTag());
     }
 
     // ------------------------------------------------------------------ screen
     private void build(String focusTag) {
+        editing = null;
         list.removeAllViews();
         TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
         title.setText(L.t("Ayarlar", "Settings"));
@@ -235,8 +239,10 @@ public class SettingsActivity extends Activity {
     private void alarms() {
         heading(L.t("Alarmlar", "Alarms"));
         for (Alarms.Alarm a : Alarms.all(this)) {
-            LinearLayout r = row("alarm:" + a.id, a.time() + "   " + a.daysText(), a.title + "  ·  %" + a.volume, onOff(a.enabled));
-            r.setOnClickListener(v -> { Alarms.toggle(this, a.id, !a.enabled); build("alarm:" + a.id); });
+            String rep = a.repeatText();
+            LinearLayout r = row("alarm:" + a.id, a.time() + "   " + a.daysText(),
+                    a.title + "  ·  %" + a.volume + (rep.isEmpty() ? "" : "  ·  " + rep), onOff(a.enabled));
+            r.setOnClickListener(v -> actions(a));
             r.setOnLongClickListener(v -> {
                 confirm(L.t("Bu alarm silinsin mi?", "Delete this alarm?"), () -> { Alarms.remove(this, a.id); build(null); });
                 return true;
@@ -249,35 +255,328 @@ public class SettingsActivity extends Activity {
         list.addView(add);
     }
 
+    /** Extra "alarm": new (the alarm panel's button), an alarm id (edit), menu:id or clone:id. adb also: "afocus" row tag. */
+    private void openAlarmRequest(String req) {
+        Alarms.Alarm a = null;
+        String id = req.contains(":") ? req.substring(req.indexOf(':') + 1) : req;
+        for (Alarms.Alarm x : Alarms.all(this)) if (String.valueOf(x.id).equals(id)) a = x;
+        if ("new".equals(req)) {
+            fromPanel = true;
+            newAlarm();
+            String f = getIntent().getStringExtra("afocus");
+            if (f != null) showEditor(f);
+            return;
+        }
+        if (a == null) { build(null); return; }
+        if (req.startsWith("menu:")) { build("alarm:" + a.id); actions(a); }
+        else if (req.startsWith("clone:")) { build("alarm:" + a.id); cloneAsk(a); }
+        else { fromPanel = true; editor(a.copy(), false); }
+    }
+
+    /** OK on an alarm: a short list of what can be done with it. */
+    private void actions(Alarms.Alarm a) {
+        String[] items = {a.enabled ? L.t("Alarmı kapat", "Turn off") : L.t("Alarmı aç", "Turn on"),
+                L.t("Düzenle", "Edit"), L.t("Klonla", "Clone"), L.t("Sil", "Delete")};
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(a.time() + "   ·   " + a.daysText())
+                .setItems(items, (d, w) -> {
+                    if (w == 0) { Alarms.toggle(this, a.id, !a.enabled); build("alarm:" + a.id); }
+                    else if (w == 1) editor(a.copy(), false);
+                    else if (w == 2) cloneAsk(a);
+                    else confirm(L.t("Bu alarm silinsin mi?", "Delete this alarm?"), () -> { Alarms.remove(this, a.id); build("alarm:new"); });
+                }).show();
+    }
+
+    // ------------------------------------------------------------------ clone
+    private static String hm(int minutes) {
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", (minutes % 1440) / 60, minutes % 60);
+    }
+
+    /** Clone: until which time, then every how many minutes (each choice shows how many copies it makes). */
+    private void cloneAsk(Alarms.Alarm a) {
+        int start = a.hour * 60 + a.minute, def = (start + 30) % 1440;
+        TimePickerDialog tp = new TimePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert,
+                (v, h, m) -> cloneStep(a, h * 60 + m), def / 60, def % 60, true);
+        tp.setTitle(L.t(a.time() + " alarmı hangi saate kadar klonlansın?", "Clone the " + a.time() + " alarm until?"));
+        tp.show();
+    }
+
+    private void cloneStep(Alarms.Alarm a, int end) {
+        if (end == a.hour * 60 + a.minute) { toast(L.t("Bitiş saati alarmla aynı", "The end is the alarm's own time")); return; }
+        final int[] steps = {5, 10, 15};
+        String[] names = new String[steps.length];
+        for (int i = 0; i < steps.length; i++) {
+            int n = Alarms.clonePreview(this, a, end, steps[i]);
+            names[i] = L.t(steps[i] + " dakikada bir   ·   " + n + " kopya", "Every " + steps[i] + " min   ·   " + n + (n == 1 ? " copy" : " copies"));
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t(a.time() + " – " + hm(end) + " arası, aynı ayarlarla", a.time() + " – " + hm(end) + ", same settings"))
+                .setItems(names, (d, w) -> {
+                    int n = Alarms.cloneRange(this, a.id, end, steps[w]);
+                    toast(n == 0 ? L.t("Yeni kopya yok: bu saatlerde zaten alarm var", "No new copies: those times already have alarms")
+                            : L.t(n + " kopya eklendi", n + (n == 1 ? " copy added" : " copies added")));
+                    build("alarm:" + a.id);
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+    }
+
+    // ------------------------------------------------------------------ alarm editor
+    /** Non-null while the alarm editor page is shown (a working copy; saved only with "Set alarm" / "Save"). */
+    private Alarms.Alarm editing;
+    private boolean editingNew, fromPanel;
+    /** Where the wake-up sound comes from: 0 YouTube link, 1 YouTube Music link, 2 one of the saved music lists. */
+    private int editSrc;
+    private static final int[] EVERY = {5, 10, 15};
+
     private void newAlarm() {
         Alarms.Alarm x = new Alarms.Alarm();
         x.hour = 7;
-        x.minute = 30;
+        x.minute = 0;
         x.volume = 40;
-        new TimePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, (tp, h, m) -> {
+        x.repeatEvery = 5;
+        editor(x, true);
+    }
+
+    private void editor(Alarms.Alarm x, boolean isNew) {
+        editing = x;
+        editingNew = isNew;
+        if (x.repeatEvery <= 0) x.repeatEvery = 5;
+        editSrc = x.url.contains("music.youtube.com") ? 1 : 0;
+        for (MusicLists.Item it : MusicLists.all(this)) if (it.url.equals(x.url)) editSrc = 2;
+        showEditor("edit:time");
+    }
+
+    private void showEditor(String focusTag) {
+        final Alarms.Alarm x = editing;
+        list.removeAllViews();
+        TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
+        title.setText(editingNew ? L.t("Yeni alarm", "New alarm") : L.t("Alarmı düzenle", "Edit alarm"));
+        list.addView(title);
+        TextView sub = Ui.text(this, Ui.sans500, 20, Ui.INK_DIM);
+        sub.setText(L.t("OK: değiştir   ·   Sol / Sağ: ayarla   ·   Geri: vazgeç", "OK: change   ·   Left / Right: adjust   ·   Back: cancel"));
+        sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
+        list.addView(sub);
+
+        heading(L.t("Zaman", "Time"));
+        LinearLayout time = row("edit:time", L.t("Saat", "Time"), L.t("OK: saat seç   ·   Sol / Sağ: 5 dakika", "OK: pick a time   ·   Left / Right: 5 minutes"), x.time());
+        stepper(time, x.time(), d -> {
+            int t = ((x.hour * 60 + x.minute + d * 5) % 1440 + 1440) % 1440;
+            x.hour = t / 60;
+            x.minute = t % 60;
+        });
+        time.setOnClickListener(v -> new TimePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, (tp, h, m) -> {
             x.hour = h;
             x.minute = m;
-            String[] days = {L.t("Pazartesi", "Monday"), L.t("Salı", "Tuesday"), L.t("Çarşamba", "Wednesday"), L.t("Perşembe", "Thursday"),
+            showEditor("edit:time");
+        }, x.hour, x.minute, true).show());
+        list.addView(time);
+
+        LinearLayout days = row("edit:days", L.t("Günler", "Days"), L.t("Hiçbiri seçilmezse bir kez çalar", "With no day picked it rings once"), x.daysText());
+        days.setOnClickListener(v -> {
+            String[] names = {L.t("Pazartesi", "Monday"), L.t("Salı", "Tuesday"), L.t("Çarşamba", "Wednesday"), L.t("Perşembe", "Thursday"),
                     L.t("Cuma", "Friday"), L.t("Cumartesi", "Saturday"), L.t("Pazar", "Sunday")};
             boolean[] picked = new boolean[7];
+            for (int i = 0; i < 7; i++) picked[i] = (x.days & (1 << i)) != 0;
             new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle(L.t("Hangi günler? (hiçbiri: bir kez)", "Which days? (none: once)"))
-                    .setMultiChoiceItems(days, picked, (d, w, on) -> picked[w] = on)
-                    .setPositiveButton(L.t("Devam", "Next"), (d, w) -> {
+                    .setTitle(L.t("Hangi günler?", "Which days?"))
+                    .setMultiChoiceItems(names, picked, (d, w, on) -> picked[w] = on)
+                    .setPositiveButton(L.t("Tamam", "OK"), (d, w) -> {
+                        x.days = 0;
                         for (int i = 0; i < 7; i++) if (picked[i]) x.days |= 1 << i;
-                        ask(L.t("YouTube bağlantısı", "YouTube link"), L.t("Şarkı ya da canlı yayın adresi", "Address of a song or live stream"), "https://youtu.be/", false, url -> {
-                            x.url = url.trim();
-                            if (!x.url.startsWith("http") || x.url.equals("https://youtu.be/")) { toast(L.t("Bağlantı geçersiz", "Invalid link")); return; }
-                            new Thread(() -> {
-                                String t = Alarms.titleOf(x.url);
-                                x.title = t == null || t.isEmpty() ? "YouTube" : t;
-                                Alarms.add(this, x);
-                                main.post(() -> { toast(L.t("Alarm kuruldu", "Alarm set")); build("alarm:new"); });
-                            }, "alarm-add").start();
-                        });
+                        showEditor("edit:days");
                     })
                     .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
-        }, x.hour, x.minute, true).show();
+        });
+        list.addView(days);
+
+        heading(L.t("Uyandıran ses", "Wake-up sound"));
+        final List<MusicLists.Item> lists = MusicLists.all(this);
+        final String[] srcNames = {"YouTube", "YouTube Music", L.t("Müzik listelerim", "My music lists")};
+        LinearLayout src = row("edit:src", L.t("Kaynak", "Source"),
+                editSrc == 1 ? (Alarms.installed(this, Alarms.YT_MUSIC) ? L.t("YouTube Music uygulamasında açılır", "Opens in the YouTube Music app")
+                        : L.t("YouTube Music yüklü değil: şarkı YouTube'da açılır", "YouTube Music is not installed: the song opens in YouTube"))
+                        : editSrc == 2 ? L.t("Kayıtlı listeden çalar, Sedir'in müzik çalarında", "Plays a saved list in Sedir's music player")
+                        : L.t("Şarkı ya da canlı yayın YouTube'da açılır", "The song or live stream opens in YouTube"),
+                srcNames[editSrc]);
+        src.setOnClickListener(v -> {
+            int n = lists.isEmpty() ? 2 : 3;
+            String[] names = java.util.Arrays.copyOf(srcNames, n);
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Ne ile uyanmak istersiniz?", "Wake up to?"))
+                    .setSingleChoiceItems(names, Math.min(editSrc, n - 1), (d, w) -> {
+                        d.dismiss();
+                        setSource(w, lists);
+                        showEditor(w == 2 ? "edit:list" : "edit:url");
+                    }).show();
+        });
+        list.addView(src);
+
+        if (editSrc == 2) {
+            String name = "";
+            int cur = 0;
+            for (int i = 0; i < lists.size(); i++) if (lists.get(i).url.equals(x.url)) { name = lists.get(i).title; cur = i; }
+            LinearLayout pick = row("edit:list", L.t("Liste", "List"), L.t("Listeler Ayarlar › Müzik listeleri'nden eklenir", "Add lists under Settings › Music lists"),
+                    name.isEmpty() ? L.t("Seçin", "Choose") : name);
+            final int fcur = cur;
+            pick.setOnClickListener(v -> {
+                String[] names = new String[lists.size()];
+                for (int i = 0; i < names.length; i++) names[i] = lists.get(i).title;
+                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(L.t("Hangi liste?", "Which list?"))
+                        .setSingleChoiceItems(names, fcur, (d, w) -> {
+                            d.dismiss();
+                            x.url = lists.get(w).url;
+                            x.title = lists.get(w).title;
+                            showEditor("edit:list");
+                        }).show();
+            });
+            list.addView(pick);
+        } else {
+            final boolean music = editSrc == 1;
+            String hint = x.title.isEmpty() ? L.t("Şarkının ya da canlı yayının adresi", "Address of a song or live stream") : x.title;
+            LinearLayout link = row("edit:url", music ? L.t("YouTube Music bağlantısı", "YouTube Music link") : L.t("YouTube bağlantısı", "YouTube link"),
+                    hint, x.url.isEmpty() ? L.t("Boş", "Empty") : x.url.replaceFirst("^https?://(www\\.)?", ""));
+            link.setOnClickListener(v -> ask(music ? L.t("YouTube Music bağlantısı", "YouTube Music link") : L.t("YouTube bağlantısı", "YouTube link"),
+                    L.t("YouTube ya da YouTube Music'teki şarkının bağlantısı", "Link to the song on YouTube or YouTube Music"),
+                    x.url.isEmpty() ? (music ? "https://music.youtube.com/watch?v=" : "https://youtu.be/") : x.url, false, url -> {
+                        if (!url.startsWith("http") || url.endsWith("youtu.be/") || url.endsWith("v=")) { toast(L.t("Bağlantı geçersiz", "Invalid link")); return; }
+                        x.url = music ? AlarmPlan.musicUrl(url) : AlarmPlan.youtubeUrl(url);
+                        x.title = "";
+                        showEditor("edit:url");
+                        fetchTitle(x);
+                    }));
+            list.addView(link);
+        }
+
+        LinearLayout vol = row("edit:vol", L.t("Ses seviyesi", "Volume"), L.t("Sol / Sağ: %5", "Left / Right: 5%"), "%" + x.volume);
+        stepper(vol, "%" + x.volume, d -> x.volume = Math.max(5, Math.min(100, x.volume + d * 5)));
+        vol.setOnClickListener(v -> { x.volume = x.volume >= 100 ? 5 : x.volume + 5; showEditor("edit:vol"); });
+        list.addView(vol);
+
+        LinearLayout fade = row("edit:fade", L.t("Yavaşça yükselsin", "Rise gently"),
+                x.brief ? L.t("Sabah özeti açıkken ses doğrudan seçilen seviyede başlar", "With the morning brief on, it starts at the chosen volume")
+                        : L.t("Ses 1'den seçilen seviyeye yaklaşık 40 saniyede çıkar", "Volume climbs from 1 to the chosen level in about 40 seconds"),
+                onOff(x.fade));
+        fade.setOnClickListener(v -> { x.fade = !x.fade; showEditor("edit:fade"); });
+        list.addView(fade);
+
+        LinearLayout brief = row("edit:brief", L.t("Sabah özeti", "Morning brief"),
+                L.t("Müzikten önce hava durumu ve günün kısa sesli özeti", "A short spoken summary of the weather and the day before the music"), onOff(x.brief));
+        brief.setOnClickListener(v -> { x.brief = !x.brief; showEditor("edit:brief"); });
+        list.addView(brief);
+
+        heading(L.t("Tekrar", "Repeat"));
+        LinearLayout rep = row("edit:rep", L.t("Susturulmazsa yeniden çal", "Ring again if not silenced"),
+                L.t("Kumandaya dokunduğunuzda ya da Sedir'e döndüğünüzde tekrarlar durur", "Repeats stop once you press a key on the remote or go back to Sedir"),
+                repText(x.repeatCount));
+        stepper(rep, repText(x.repeatCount), d -> x.repeatCount = Math.max(0, Math.min(5, x.repeatCount + d)));
+        rep.setOnClickListener(v -> { x.repeatCount = x.repeatCount >= 5 ? 0 : x.repeatCount + 1; showEditor("edit:rep"); });
+        list.addView(rep);
+        if (x.repeatCount > 0) {
+            LinearLayout every = row("edit:every", L.t("Tekrar aralığı", "Repeat every"), L.t("5, 10 ya da 15 dakika", "5, 10 or 15 minutes"), L.t(x.repeatEvery + " dk", x.repeatEvery + " min"));
+            stepper(every, L.t(x.repeatEvery + " dk", x.repeatEvery + " min"), d -> {
+                int i = 0;
+                for (int k = 0; k < EVERY.length; k++) if (EVERY[k] == x.repeatEvery) i = k;
+                x.repeatEvery = EVERY[Math.max(0, Math.min(EVERY.length - 1, i + d))];
+            });
+            every.setOnClickListener(v -> {
+                int i = 0;
+                for (int k = 0; k < EVERY.length; k++) if (EVERY[k] == x.repeatEvery) i = k;
+                x.repeatEvery = EVERY[(i + 1) % EVERY.length];
+                showEditor("edit:every");
+            });
+            list.addView(every);
+        }
+
+        heading(" ");
+        String summary = x.time() + "   ·   " + x.daysText() + (x.title.isEmpty() ? "" : "   ·   " + x.title)
+                + (x.repeatText().isEmpty() ? "" : "   ·   " + x.repeatText());
+        LinearLayout save = row("edit:save", editingNew ? L.t("Alarmı kur", "Set alarm") : L.t("Kaydet", "Save"), summary, "›");
+        save.setOnClickListener(v -> saveEditor());
+        list.addView(save);
+        LinearLayout cancel = row("edit:cancel", L.t("Vazgeç", "Cancel"), L.t("Hiçbir şey değişmez", "Nothing changes"), "");
+        cancel.setOnClickListener(v -> closeEditor());
+        list.addView(cancel);
+
+        View f = list.findViewWithTag(focusTag);
+        if (f == null) f = time;
+        f.requestFocus();
+    }
+
+    private static String repText(int n) { return n <= 0 ? L.t("Kapalı", "Off") : L.t(n + " kez", n + "×"); }
+
+    private interface Step { void by(int d); }
+
+    /** Left / Right on an editor row change its value; the arrows show while it is focused. */
+    private void stepper(LinearLayout r, String value, Step step) {
+        r.setOnKeyListener((v, code, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+            step.by(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+            showEditor((String) r.getTag());
+            return true;
+        });
+        r.setOnFocusChangeListener(chain(r.getOnFocusChangeListener(), has -> valueOf(r).setText(has ? "‹  " + value + "  ›" : value)));
+    }
+
+    private void setSource(int w, List<MusicLists.Item> lists) {
+        Alarms.Alarm x = editing;
+        if (w == editSrc) return;
+        if (w == 2) {
+            x.url = lists.get(0).url;
+            x.title = lists.get(0).title;
+        } else if (editSrc == 2) {   // a list is not a song: ask for a link
+            x.url = "";
+            x.title = "";
+        } else if (!x.url.isEmpty()) {
+            x.url = w == 1 ? AlarmPlan.musicUrl(x.url) : AlarmPlan.youtubeUrl(x.url);
+        }
+        editSrc = w;
+    }
+
+    private void fetchTitle(Alarms.Alarm x) {
+        final String url = x.url;
+        new Thread(() -> {
+            String t = Alarms.titleOf(AlarmPlan.youtubeUrl(url));
+            main.post(() -> {
+                if (editing != x || !url.equals(x.url) || t == null || t.isEmpty()) return;
+                x.title = t;
+                View f = getCurrentFocus();
+                showEditor(f == null ? "edit:url" : (String) f.getTag());
+            });
+        }, "alarm-title").start();
+    }
+
+    private void saveEditor() {
+        final Alarms.Alarm x = editing;
+        if (x.url.isEmpty()) {
+            toast(editSrc == 2 ? L.t("Önce bir liste seçin", "Pick a list first") : L.t("Önce bağlantıyı girin", "Enter the link first"));
+            View f = list.findViewWithTag(editSrc == 2 ? "edit:list" : "edit:url");
+            if (f != null) f.requestFocus();
+            return;
+        }
+        final boolean isNew = editingNew;
+        new Thread(() -> {
+            if (x.title.isEmpty()) {
+                String t = Alarms.titleOf(AlarmPlan.youtubeUrl(x.url));
+                x.title = t == null || t.isEmpty() ? (editSrc == 1 ? "YouTube Music" : "YouTube") : t;
+            }
+            x.enabled = true;
+            if (isNew) Alarms.add(this, x);
+            else Alarms.update(this, x);
+            main.post(() -> {
+                toast(isNew ? L.t("Alarm kuruldu", "Alarm set") : L.t("Alarm kaydedildi", "Alarm saved"));
+                closeEditor();
+            });
+        }, "alarm-save").start();
+    }
+
+    /** Leaves the editor: back to the alarm panel if it was opened from there, else to the alarm's row. */
+    private void closeEditor() {
+        Alarms.Alarm x = editing;
+        editing = null;
+        if (fromPanel) { finish(); return; }
+        build(x == null || x.id <= 0 ? "alarm:new" : "alarm:" + x.id);
     }
 
     // ------------------------------------------------------------------ music lists
@@ -361,6 +660,12 @@ public class SettingsActivity extends Activity {
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    @Override
+    public void onBackPressed() {
+        if (editing != null) { closeEditor(); return; }
+        super.onBackPressed();
+    }
 
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {

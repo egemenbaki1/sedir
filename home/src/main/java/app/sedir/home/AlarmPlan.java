@@ -1,0 +1,86 @@
+package app.sedir.home;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Saf alarm kuralları (Android yok): klonlama, tekrarın susturulması ve bağlantının hangi oynatıcıda açılacağı. Birim testli. */
+final class AlarmPlan {
+    private AlarmPlan() { }
+
+    /** Bir klonlamada en çok bu kadar kopya. */
+    static final int MAX_CLONES = 24;
+    /** Alarmın kendi uyandırma tuşu (KEYCODE_WAKEUP) da "kullanıcı etkinliği" sayılır; çalma anından bu kadar sonrası sayılmaz. */
+    static final long GRACE_MS = 3000;
+    static final int AUTO = 0, YOUTUBE = 1, MUSIC_APP = 2, OWN_PLAYER = 3, OTHER = 4;
+
+    /**
+     * start'tan (dahil değil) end'e (dahil) step dakikada bir kopya saatleri, gün dakikası olarak. end start'tan önceyse
+     * aralık gece yarısını geçer: ertesi güne düşen saatler 1440 + dakika olarak döner (çağıran günleri kaydırır).
+     * Zaten alarm olan saatler (taken, 0..1439) atlanır; en çok {@link #MAX_CLONES}.
+     */
+    static List<Integer> cloneTimes(int start, int end, int step, Set<Integer> taken) {
+        List<Integer> out = new ArrayList<>();
+        if (step <= 0 || start == end) return out;
+        int last = end > start ? end : end + 1440;
+        for (int t = start + step; t <= last && out.size() < MAX_CLONES; t += step) {
+            if (taken != null && taken.contains(t % 1440)) continue;
+            out.add(t);
+        }
+        return out;
+    }
+
+    /** Gün bitlerini bir gün ileri kaydırır (Pazartesi → Salı, Pazar → Pazartesi); 0 (bir kez) aynı kalır. */
+    static int shiftDays(int days) {
+        days &= 0x7F;
+        return ((days << 1) | (days >>> 6)) & 0x7F;
+    }
+
+    private static final Pattern LAST = Pattern.compile("mLastUserActivityTime=(\\d+)");
+
+    /** `dumpsys power` çıktısındaki son kullanıcı etkinliği (uptime ms); bulunamazsa -1. */
+    static long lastActivity(String dumpsys) {
+        if (dumpsys == null) return -1;
+        Matcher m = LAST.matcher(dumpsys);
+        return m.find() ? Long.parseLong(m.group(1)) : -1;
+    }
+
+    /** Alarm çaldıktan (rang, uptime ms) sonra kumandaya dokunuldu mu? Bilinmiyorsa (-1) hayır: alarm yine çalar. */
+    static boolean silenced(long lastActivity, long rang) {
+        return lastActivity >= 0 && lastActivity > rang + GRACE_MS;
+    }
+
+    private static final Pattern VIDEO = Pattern.compile("(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\\.be/)([A-Za-z0-9_-]{11})");
+    private static final Pattern LIST = Pattern.compile("[?&]list=([A-Za-z0-9_-]+)");
+
+    /** YouTube bağlantısını YouTube Music bağlantısına çevirir (şarkı ya da çalma listesi). */
+    static String musicUrl(String url) {
+        if (url == null) return "";
+        url = url.trim();
+        Matcher v = VIDEO.matcher(url);
+        if (v.find()) return "https://music.youtube.com/watch?v=" + v.group(1);
+        Matcher l = LIST.matcher(url);
+        if (l.find() && url.contains("youtu")) return "https://music.youtube.com/playlist?list=" + l.group(1);
+        return url.replace("://www.youtube.com/", "://music.youtube.com/").replace("://m.youtube.com/", "://music.youtube.com/");
+    }
+
+    /** YouTube Music bağlantısını YouTube bağlantısına geri çevirir. */
+    static String youtubeUrl(String url) {
+        if (url == null) return "";
+        return url.trim().replace("://music.youtube.com/", "://www.youtube.com/");
+    }
+
+    /** Bağlantı alarm anında nerede açılır. musicApp: TV'de YouTube Music uygulaması var mı. */
+    static int route(String url, boolean musicApp) {
+        if (url == null || url.trim().isEmpty()) return AUTO;
+        boolean song = VIDEO.matcher(url).find();
+        boolean music = url.contains("music.youtube.com");
+        // şarkısız liste ya da Music sayfası: TV'deki YouTube açamıyor, Sedir'in kendi müzik çaları çalar
+        if (!song && (music || (url.contains("youtu") && url.contains("list=")))) return OWN_PLAYER;
+        if (music) return musicApp ? MUSIC_APP : YOUTUBE;
+        if (url.contains("youtu")) return YOUTUBE;
+        return OTHER;
+    }
+}

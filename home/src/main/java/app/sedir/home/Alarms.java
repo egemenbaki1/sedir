@@ -29,17 +29,24 @@ import java.util.regex.Pattern;
 final class Alarms {
     private Alarms() { }
 
-    static final String YT = "com.google.android.youtube.tv";
+    static final String YT = "com.google.android.youtube.tv", YT_MUSIC = "com.google.android.youtube.tvmusic";
+    private static final String AGAIN = "app.sedir.home.ALARM_AGAIN";
     private static final String[] DAY = {L.t("Pzt", "Mon"), L.t("Sal", "Tue"), L.t("Çar", "Wed"), L.t("Per", "Thu"), L.t("Cum", "Fri"), L.t("Cmt", "Sat"), L.t("Paz", "Sun")};
 
     static final class Alarm {
+        int repeatCount, repeatEvery;          // susturulmazsa repeatEvery dakikada bir repeatCount kez yeniden çalar; 0 = yok
         int id, hour, minute, days, volume;   // days: bit0 = Pazartesi … bit6 = Pazar; 0 = bir kez
         boolean enabled = true, fade = true, brief = true;
         String url = "", title = "";
 
         JSONObject json() throws Exception {
             return new JSONObject().put("id", id).put("h", hour).put("m", minute).put("days", days).put("vol", volume)
-                    .put("on", enabled).put("fade", fade).put("brief", brief).put("url", url).put("title", title);
+                    .put("on", enabled).put("fade", fade).put("brief", brief).put("url", url).put("title", title)
+                    .put("rep", repeatCount).put("every", repeatEvery);
+        }
+
+        Alarm copy() {
+            try { return of(json()); } catch (Exception e) { return new Alarm(); }
         }
 
         static Alarm of(JSONObject o) {
@@ -54,7 +61,15 @@ final class Alarms {
             a.brief = o.optBoolean("brief", true);
             a.url = o.optString("url");
             a.title = o.optString("title");
+            a.repeatCount = Math.max(0, o.optInt("rep", 0));   // eski kayıtlarda yok: tekrar yok
+            a.repeatEvery = Math.max(0, o.optInt("every", 0));
             return a;
+        }
+
+        /** "3 kez, 5 dk arayla" ya da boş. */
+        String repeatText() {
+            if (repeatCount <= 0 || repeatEvery <= 0) return "";
+            return L.t(repeatCount + " kez, " + repeatEvery + " dk arayla", repeatCount + "×, every " + repeatEvery + " min");
         }
 
         String time() { return String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute); }
@@ -97,6 +112,47 @@ final class Alarms {
         list.add(a);
         save(c, list);
         return a;
+    }
+
+    /** Aynı kimlikli alarmı yenisiyle değiştirir (Düzenle); kimliği yoksa ekler. */
+    static synchronized void update(Context c, Alarm a) {
+        List<Alarm> list = all(c);
+        boolean found = false;
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id == a.id) { list.set(i, a); found = true; }
+        if (!found) { add(c, a); return; }
+        save(c, list);
+    }
+
+    private static java.util.Set<Integer> taken(List<Alarm> list) {
+        java.util.Set<Integer> t = new java.util.HashSet<>();
+        for (Alarm x : list) t.add(x.hour * 60 + x.minute);
+        return t;
+    }
+
+    /** Klonlanınca kaç kopya oluşur (aynı saatte alarmı olanlar atlanır). */
+    static synchronized int clonePreview(Context c, Alarm src, int end, int step) {
+        return AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(all(c))).size();
+    }
+
+    /** Alarmı aynı ayarlarla end'e (gün dakikası) kadar step dakikada bir kopyalar. Dönüş: eklenen kopya sayısı. */
+    static synchronized int cloneRange(Context c, int id, int end, int step) {
+        List<Alarm> list = all(c);
+        Alarm src = null;
+        for (Alarm x : list) if (x.id == id) src = x;
+        if (src == null) return 0;
+        int max = 0;
+        for (Alarm x : list) max = Math.max(max, x.id);
+        List<Integer> times = AlarmPlan.cloneTimes(src.hour * 60 + src.minute, end, step, taken(list));
+        for (int t : times) {
+            Alarm k = src.copy();
+            k.id = ++max;
+            k.hour = (t % 1440) / 60;
+            k.minute = t % 60;
+            if (t >= 1440) k.days = AlarmPlan.shiftDays(src.days);   // gece yarısından sonra: aynı sabahın ertesi günü
+            list.add(k);
+        }
+        if (!times.isEmpty()) save(c, list);
+        return times.size();
     }
 
     /** adb: alarmı verilen saate kurar (varsa aynı saatteki ya da en son eklenen gerçek alarm; yoksa yeni). Önce listeyi günlüğe yazar. */
@@ -184,6 +240,49 @@ final class Alarms {
         }
     }
 
+    private static void armAt(Context c, PendingIntent pi, long at) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        try {
+            PendingIntent show = PendingIntent.getActivity(c, 7502, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pi);
+        } catch (SecurityException e) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+    }
+
+    // ---------------------------------------------------------------- tekrar
+    /**
+     * Susturulmazsa tekrar: alarm çaldıktan repeatEvery dakika sonra bir kez daha bakılır. O arada kumandaya
+     * dokunulduysa (Android'in son kullanıcı etkinliği; Sedir'e dönmek, YouTube'u kapatmak, TV'yi kapatmak dahil)
+     * kalan tekrarlar iptal; dokunulmadıysa yeniden çalar. Tek bekleyen tekrar vardır: yeni bir alarm eskisini ezer.
+     */
+    static void scheduleAgain(Context c, Alarm a, int left) {
+        Intent i = new Intent(c, Fire.class).setAction(AGAIN);
+        if (left <= 0 || a.repeatEvery <= 0) {
+            c.getSystemService(AlarmManager.class).cancel(PendingIntent.getBroadcast(c, 7503, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            return;
+        }
+        i.putExtra("id", a.id).putExtra("left", left);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 7503, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        armAt(c, pi, System.currentTimeMillis() + a.repeatEvery * 60_000L);
+    }
+
+    /** Tekrar anı (arka plan iş parçacığında): kumandaya dokunulmadıysa yeniden çalar ve sıradakini kurar. */
+    static void again(Context app, int id, int left) {
+        Alarm a = null;
+        for (Alarm x : all(app)) if (x.id == id) a = x;
+        if (a == null || (a.days != 0 && !a.enabled)) return;   // silindi ya da kapatıldı
+        long rang = prefs(app).getLong("alarm_rang_up", -1), now = android.os.SystemClock.uptimeMillis();
+        if (rang < 0 || rang > now) { android.util.Log.i("SedirHome", "alarm tekrarı: TV yeniden başlamış, iptal"); return; }
+        long last = -1;
+        try { last = AlarmPlan.lastActivity(AdbLocal.shell(app, "dumpsys power", 5555)); } catch (Exception e) { android.util.Log.w("SedirHome", "alarm tekrarı: etkinlik okunamadı", e); }
+        if (AlarmPlan.silenced(last, rang)) { android.util.Log.i("SedirHome", "alarm tekrarı: kumandaya dokunulmuş, susturuldu"); return; }
+        android.util.Log.i("SedirHome", "alarm tekrarı: " + a.time() + " yeniden çalıyor, kalan " + (left - 1));
+        final Alarm ring = a;
+        new Handler(Looper.getMainLooper()).post(() -> ring(app, ring));
+        scheduleAgain(app, a, left - 1);
+    }
+
     // ---------------------------------------------------------------- YouTube bağlantısı
     private static final Pattern YT_ID = Pattern.compile("(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\\.be/)([A-Za-z0-9_-]{11})");
 
@@ -191,13 +290,6 @@ final class Alarms {
     static String playable(String url) {
         Matcher m = YT_ID.matcher(url);
         return m.find() ? "https://www.youtube.com/watch?v=" + m.group(1) : url;
-    }
-
-    /** YouTube Music bağlantısı ya da video içermeyen çalma listesi mi? (Bunları TV'nin YouTube uygulaması açamaz.) */
-    static boolean ownPlayer(String url) {
-        if (url == null) return false;
-        if (url.contains("music.youtube.com")) return true;
-        return url.contains("youtu") && url.contains("list=") && !YT_ID.matcher(url).find();
     }
 
     /** Başlığı YouTube'dan öğrenir (oEmbed; anahtarsız). Ağ işi. */
@@ -227,6 +319,14 @@ final class Alarms {
         public void onReceive(Context context, Intent intent) {
             final Context app = context.getApplicationContext();
             int id = intent.getIntExtra("id", -1);
+            if (AGAIN.equals(intent.getAction())) {   // tekrar: kumanda etkinliğini okumak ağ işi
+                final int left = intent.getIntExtra("left", 0);
+                final PendingResult pr = goAsync();
+                new Thread(() -> {
+                    try { again(app, id, left); } finally { pr.finish(); }
+                }, "alarm-tekrar").start();
+                return;
+            }
             Alarm alarm = null;
             for (Alarm a : all(app)) if (a.id == id) alarm = a;
             if (alarm != null && alarm.days == 0) {   // bir kerelik: çaldıktan sonra kapanır (deneme alarmı silinir)
@@ -237,6 +337,7 @@ final class Alarms {
             } else rearm(app);
             if (alarm == null) return;
             ring(app, alarm);
+            scheduleAgain(app, alarm, alarm.repeatCount);
         }
     }
 
@@ -248,28 +349,34 @@ final class Alarms {
         final boolean fade = a.fade && !a.brief;   // brifing varsa konuşma hedef seste, müzik ardından aynı seste
         am.setStreamVolume(AudioManager.STREAM_MUSIC, fade ? 1 : target, 0);
         if (Dim.level(app) < 100) Dim.apply(app, 100);   // gece kısması açıksa sabah görünür olsun
+        // tekrarın susturulması için çalma anı; kendi uyandırma tuşumuz da etkinlik sayıldığından tuştan sonra yeniden yazılır
+        prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
         new Thread(() -> {
-            try { AdbLocal.shell(app, "input keyevent KEYCODE_WAKEUP", 5555); } catch (Exception ignored) { }
+            try {
+                AdbLocal.shell(app, "input keyevent KEYCODE_WAKEUP", 5555);
+                prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
+            } catch (Exception ignored) { }
         }, "alarm-uyandir").start();
         Handler ui = new Handler(Looper.getMainLooper());
         final Runnable open = () -> {
-            if (a.url == null || a.url.trim().isEmpty()) {   // bağlantı yoksa sessiz kalmasın: duvar çalarda otomatik müzik
+            final Intent home = new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            int route = AlarmPlan.route(a.url, installed(app, YT_MUSIC));
+            if (route == AlarmPlan.AUTO) {   // bağlantı yoksa sessiz kalmasın: duvar çalarda otomatik müzik
                 MusicService.send(app, MusicService.A_AUTO, null);
-                try { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { }
+                try { app.startActivity(home); } catch (Exception ignored) { }
                 return;
             }
-            if (ownPlayer(a.url)) {   // YouTube Music / çalma listesi: TV'deki YouTube açamıyor, kendi müzik çalarımızda çal
-                android.util.Log.i("SedirHome", "alarm: müzik çalarda " + a.url);
-                MusicService.send(app, MusicService.A_REQUEST, a.url);
-                try { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { }
-                return;
+            if (route == AlarmPlan.MUSIC_APP) {   // YouTube Music uygulaması; açılmazsa YouTube'a düşer
+                android.util.Log.i("SedirHome", "alarm: YouTube Music'te " + a.url);
+                if (view(app, AlarmPlan.musicUrl(a.url), YT_MUSIC)) return;
+                route = AlarmPlan.YOUTUBE;
             }
-            Intent i =new Intent(Intent.ACTION_VIEW, Uri.parse(playable(a.url))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (a.url.contains("youtu")) i.setPackage(YT);
-            try { app.startActivity(i); }
-            catch (Exception e) {
-                try { app.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(a.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
-            }
+            if (route == AlarmPlan.YOUTUBE && view(app, playable(AlarmPlan.youtubeUrl(a.url)), YT)) return;
+            if (route == AlarmPlan.OTHER && view(app, a.url, null)) return;
+            // çalma listesi ya da açılamayan bağlantı: kendi müzik çalarımızda çal
+            android.util.Log.i("SedirHome", "alarm: müzik çalarda " + a.url);
+            MusicService.send(app, MusicService.A_REQUEST, a.url);
+            try { app.startActivity(home); } catch (Exception ignored) { }
         };
         if (a.brief) {   // önce sabah brifingi (Türkçe sesli özet), sonra müzik
             ui.postDelayed(() -> new Thread(() -> {
@@ -283,6 +390,16 @@ final class Alarms {
                 ui.postDelayed(() -> am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0), 4000L + (k - 1) * 40_000L / Math.max(1, target));
             }
         }
+    }
+
+    private static boolean view(Context app, String url, String pkg) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (pkg != null) i.setPackage(pkg);
+        try { app.startActivity(i); return true; } catch (Exception e) { return false; }
+    }
+
+    static boolean installed(Context c, String pkg) {
+        try { c.getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
     }
 
     /** Ekranı uyandıran kısa kilit (ACQUIRE_CAUSES_WAKEUP); TV HDMI-CEC ile açılır. */
