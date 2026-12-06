@@ -94,11 +94,6 @@ final class MusicLists {
         return added;
     }
 
-    static void remove(Context c, int i) {
-        List<Item> l = all(c);
-        if (i >= 0 && i < l.size()) { l.remove(i); save(c, l); }
-    }
-
     static boolean removeByUrl(Context c, String url) {
         if (url == null) return false;
         List<Item> l = all(c);
