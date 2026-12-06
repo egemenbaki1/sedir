@@ -313,7 +313,10 @@ public class SettingsActivity extends Activity {
                 .setTitle(L.t(a.time() + " – " + hm(end) + " arası, aynı ayarlarla", a.time() + " – " + hm(end) + ", same settings"))
                 .setItems(names, (d, w) -> {
                     int n = Alarms.cloneRange(this, a.id, end, steps[w]);
-                    toast(n == 0 ? L.t("Yeni kopya yok: bu saatlerde zaten alarm var", "No new copies: those times already have alarms")
+                    int span = ((end - (a.hour * 60 + a.minute)) + 1440) % 1440;
+                    toast(n == 0 ? (span < steps[w]
+                                    ? L.t("Yeni kopya yok: aralık " + steps[w] + " dakikadan kısa", "No new copies: the range is shorter than " + steps[w] + " min")
+                                    : L.t("Yeni kopya yok: bu saatlerde zaten alarm var", "No new copies: those times already have alarms"))
                             : L.t(n + " kopya eklendi", n + (n == 1 ? " copy added" : " copies added")));
                     build("alarm:" + a.id);
                 })
@@ -547,8 +550,12 @@ public class SettingsActivity extends Activity {
         }, "alarm-title").start();
     }
 
+    /** True from "Set alarm" until the save thread finishes: a second OK or Back must not save the alarm twice. */
+    private boolean saving;
+
     private void saveEditor() {
-        final Alarms.Alarm x = editing;
+        if (saving || editing == null) return;
+        final Alarms.Alarm x = editing.copy();   // the save thread gets its own copy; the page cannot change it mid-save
         if (x.url.isEmpty()) {
             toast(editSrc == 2 ? L.t("Önce bir liste seçin", "Pick a list first") : L.t("Önce bağlantıyı girin", "Enter the link first"));
             View f = list.findViewWithTag(editSrc == 2 ? "edit:list" : "edit:url");
@@ -556,15 +563,20 @@ public class SettingsActivity extends Activity {
             return;
         }
         final boolean isNew = editingNew;
+        final int src = editSrc;
+        saving = true;
+        if (x.title.isEmpty()) toast(L.t("Kaydediliyor…", "Saving…"));   // the title lookup can take a few seconds
         new Thread(() -> {
             if (x.title.isEmpty()) {
                 String t = Alarms.titleOf(AlarmPlan.youtubeUrl(x.url));
-                x.title = t == null || t.isEmpty() ? (editSrc == 1 ? "YouTube Music" : "YouTube") : t;
+                x.title = t == null || t.isEmpty() ? (src == 1 ? "YouTube Music" : "YouTube") : t;
             }
             x.enabled = true;
             if (isNew) Alarms.add(this, x);
             else Alarms.update(this, x);
             main.post(() -> {
+                saving = false;
+                editing = x;   // closeEditor returns focus to the saved alarm's row (it now has its id)
                 toast(isNew ? L.t("Alarm kuruldu", "Alarm set") : L.t("Alarm kaydedildi", "Alarm saved"));
                 closeEditor();
             });
@@ -663,6 +675,7 @@ public class SettingsActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (saving) return;   // let the save finish; it closes the editor itself
         if (editing != null) { closeEditor(); return; }
         super.onBackPressed();
     }

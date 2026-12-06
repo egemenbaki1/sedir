@@ -37,8 +37,30 @@ public class AlarmPlanTest {
     }
 
     @Test public void skipsTakenTimesAfterMidnightToo() {
-        List<Integer> t = AlarmPlan.cloneTimes(hm(23, 55), hm(0, 5), 5, new HashSet<>(Collections.singletonList(hm(0, 0))));
+        // taken keys after midnight are 1440 + m (see takenKey)
+        List<Integer> t = AlarmPlan.cloneTimes(hm(23, 55), hm(0, 5), 5, new HashSet<>(Collections.singletonList(1440 + hm(0, 0))));
         assertEquals(Arrays.asList(1440 + 5), t);
+    }
+
+    // a time is only "taken" if an enabled alarm there rings on every day the copy would ring
+    @Test public void disabledOrOtherDayAlarmsDoNotBlockACopy() {
+        int weekdays = 0b0011111, weekend = 0b1100000;
+        assertFalse(AlarmPlan.covers(false, weekdays, weekdays));   // switched-off alarm
+        assertFalse(AlarmPlan.covers(true, weekend, weekdays));     // weekend-only alarm
+        assertFalse(AlarmPlan.covers(true, 0, weekdays));           // one-off alarm vs repeating copy
+        assertTrue(AlarmPlan.covers(true, weekdays, weekdays));
+        assertTrue(AlarmPlan.covers(true, 0x7F, weekdays));         // every day covers weekdays
+        assertTrue(AlarmPlan.covers(true, 0, 0));                   // one-off vs one-off
+        assertTrue(AlarmPlan.covers(true, 0x7F, 0));                // a daily alarm covers a one-off copy
+    }
+
+    @Test public void takenKeysUseShiftedDaysAfterMidnight() {
+        int mon = 0b0000001, tue = 0b0000010;
+        // a Tuesday 00:05 alarm blocks the 00:05 copy of a Monday 23:55 alarm (it rings on Tuesday)
+        assertEquals(Arrays.asList(1440 + 5), AlarmPlan.takenKeys(true, tue, hm(0, 5), mon));
+        // ...but not a same-day 00:05 copy
+        assertEquals(Arrays.asList(hm(0, 5)), AlarmPlan.takenKeys(true, tue, hm(0, 5), tue));
+        assertFalse(AlarmPlan.takenKeys(true, tue, hm(0, 5), tue).contains(1440 + 5));
     }
 
     @Test public void makesAtMost24Copies() {
@@ -68,6 +90,22 @@ public class AlarmPlanTest {
         assertEquals(123456L, AlarmPlan.lastActivity(d));
         assertEquals(-1L, AlarmPlan.lastActivity("nothing here"));
         assertEquals(-1L, AlarmPlan.lastActivity(null));
+    }
+
+    @Test public void readsTheAndroid9PlusFormatSeenOnTheTv() {
+        // real `dumpsys power` lines from the test TV (Android 9): no plain "mLastUserActivityTime=" line
+        String d = "  mUserActivityTimeoutOverrideFromWindowManager=-1\n"
+                + " mLastUserActivityTime(excludingAttention)=64153331\n"
+                + "  lastUserActivityTime=63624377 (1553864 ms ago)\n"
+                + "  lastUserActivityTimeNoChangeLights=64153331 (1024910 ms ago)\n";
+        // NoChangeLights (and excludingAttention, which folds it in) is bumped by the alarm's own ON_AFTER_RELEASE
+        // wake lock, so only the plain lastUserActivityTime counts as the user touching the remote
+        assertEquals(63624377L, AlarmPlan.lastActivity(d));
+    }
+
+    @Test public void takesTheLatestWhenSeveralActivityLinesExist() {
+        String d = "mLastUserActivityTime=100\n  lastUserActivityTime=250 (1 ms ago)\n";
+        assertEquals(250L, AlarmPlan.lastActivity(d));
     }
 
     @Test public void anyRemoteActivityAfterTheRingSilencesTheRepeats() {
