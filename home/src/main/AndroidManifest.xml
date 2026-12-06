@@ -100,6 +100,11 @@
         <receiver android:name=".Ambi" android:exported="true" android:permission="com.zapla.tv.permission.SHARE">
             <intent-filter><action android:name="app.sedir.home.AMBI" /></intent-filter>
         </receiver>
+        <provider
+            android:name=".ThemeTransfer"
+            android:authorities="app.sedir.home.theme"
+            android:exported="true"
+            android:permission="com.zapla.tv.permission.SHARE" />
         <receiver android:name=".RemoteService$Boot" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -193,7 +193,7 @@ Check: every colour is #RRGGBB or #AARRGGBB, every path starts with media/, the 
 background (use "dim" if needed), and the id uses only a-z, 0-9 and -.
 ```
 
-Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema`. On your phone, open the remote page (scan the QR code on the TV), choose *Tema yükle* and pick the file. The TV checks it, installs it and switches to it; if something is wrong it tells you which field.
+Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema`. In the Zapla phone app, open *Settings* › *Send theme to Sedir* (*Ayarlar* › *Sedir'e tema gönder*) and pick the file. The TV checks it, installs it and switches to it; if something is wrong it tells you which field.
 
 ## Sharing a theme
 
