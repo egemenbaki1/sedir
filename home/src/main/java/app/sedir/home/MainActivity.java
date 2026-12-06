@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void postUi(Runnable r) { ui.post(() -> { if (!isDestroyed()) r.run(); }); }
+
     private int screenW, screenH;
     private FrameLayout root, main;
     private ImageView wallA, wallB, wallFront;
@@ -380,7 +382,7 @@ public class MainActivity extends Activity {
             catch (Exception e) { err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off"); }
             final String fail = err;
             ui.post(() -> {
-                if (seq != sleepSeq) return;
+                if (isDestroyed() || seq != sleepSeq) return;
                 done[0] = true;
                 if (fail != null) say(sleepLabel, fail);
                 else if (sleepLabel != null) sleepLabel.setText(sleepText());
@@ -414,7 +416,7 @@ public class MainActivity extends Activity {
         if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
-        if (intent != null && intent.hasExtra("brieftest")) { bg.execute(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) ui.post(() -> Brief.speak(this, t, () -> { })); }); return; }
+        if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }
         if (intent != null && intent.hasExtra("musicplay")) {   // adb ile çalma denemesi: "" → otomatik, metin → arama, "toggle/next/prev"
             String m = intent.getStringExtra("musicplay");
             closeMusicPanel();
@@ -425,7 +427,7 @@ public class MainActivity extends Activity {
             else if (m.equals("bar") && music != null) music.seekBar().requestFocus();
             else if (m.startsWith("add:")) {   // adb testi: bağlantıyı listelerime ekle
                 final String u = m.substring(4);
-                bg.execute(() -> android.util.Log.i("SedirHome", "liste ekleme testi: " + MusicLists.add(this, u) + " · " + MusicLists.json(this)));
+                runBg(() -> android.util.Log.i("SedirHome", "liste ekleme testi: " + MusicLists.add(this, u) + " · " + MusicLists.json(this)));
             }
             else MusicService.send(this, MusicService.A_REQUEST, m);
             return;
@@ -457,7 +459,13 @@ public class MainActivity extends Activity {
         if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) openMaintPanel(); else closeMaintPanel(); return; }
         if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) openTodayPanel(); else closeTodayPanel(); return; }
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
-        if (intent != null && intent.hasExtra("lightpanel")) { if (intent.getBooleanExtra("lightpanel", false)) { if (Bulb.configured(this)) openLightPanel(); } else if (lightPanel != null) closeLightPanel(); return; }
+        if (intent != null && intent.hasExtra("lightpanel")) {
+            if (intent.getBooleanExtra("lightpanel", false)) {
+                if (Bulb.configured(this)) openLightPanel();
+                else android.util.Log.i("SedirHome", "lightpanel: bulb not configured");
+            } else if (lightPanel != null) closeLightPanel();
+            return;
+        }
         if (intent != null && intent.hasExtra("wall")) {
             prefs.edit().putInt("wall", intent.getIntExtra("wall", -1)).apply();
             showWallpaper(true);
@@ -825,8 +833,7 @@ public class MainActivity extends Activity {
         hkWx.setKind(Heykel.iconFor(code, night));
         if (hkFore == null || System.currentTimeMillis() - hkForeAt < 1_800_000L) return;
         hkForeAt = System.currentTimeMillis();
-        if (bg.isShutdown()) return;
-        bg.execute(() -> {
+        runBg(() -> {
             String[][] f = Heykel.forecast();
             if (f == null) { hkForeAt = 0; return; }
             final int[] icons = new int[3];
@@ -835,7 +842,7 @@ public class MainActivity extends Activity {
                 try { c = Integer.parseInt(f[i + 1][2]); } catch (Exception ignored) { }
                 icons[i] = Heykel.iconFor(c, false);
             }
-            ui.post(() -> {
+            postUi(() -> {
                 if (hkFore == null) return;
                 for (int i = 0; i < 3 && i < hkFore.getChildCount() && i + 1 < f.length; i++) {
                     LinearLayout col = (LinearLayout) hkFore.getChildAt(i);
@@ -1559,10 +1566,10 @@ public class MainActivity extends Activity {
         shownWall = -3;
         final boolean animate = fade;
         final int w = screenW + 2 * Ui.px(40), h = screenH + 2 * Ui.px(40);
-        bg.execute(() -> {
+        runBg(() -> {
             final Bitmap bmp = renderPack(p, m, w, h);
             final Bitmap blurred = Glass.makeBlur(bmp);
-            ui.post(() -> {
+            postUi(() -> {
                 if (!key.equals(shownPackKey)) { bmp.recycle(); return; }
                 Glass.setBlur(blurred, Ui.px(40), w);
                 final ImageView back = wallFront == wallA ? wallB : wallA;
@@ -2903,9 +2910,9 @@ public class MainActivity extends Activity {
         maintDisk.setText(Maint.size(d[0]) + " / " + Maint.size(d[1]) + L.t(" dolu   ·   ", " used   ·   ") + Maint.size(d[1] - d[0]) + L.t(" boş", " free"));
         setBar(maintDiskBar, d[0] / (float) d[1]);
         maintWifi.setText(Maint.wifiText(this));
-        bg.execute(() -> {
+        runBg(() -> {
             List<Maint.AppSize> list = Maint.apps(this, 7);
-            ui.post(() -> {
+            postUi(() -> {
                 if (maintPanel == null) return;
                 maintApps.removeAllViews();
                 if (list.isEmpty()) maintApps.addView(todayNote(L.t("Uygulama boyutları okunamadı", "Couldn't read app sizes")));
@@ -2932,9 +2939,9 @@ public class MainActivity extends Activity {
     private void runSpeedTest() {
         if (maintSpeed == null) return;
         maintSpeed.setText(L.t("Ölçülüyor…", "Measuring…"));
-        bg.execute(() -> {
+        runBg(() -> {
             double[] r = Maint.speedTest();
-            ui.post(() -> {
+            postUi(() -> {
                 if (maintSpeed == null) return;
                 maintSpeed.setText(r == null ? L.t("Ölçülemedi", "Couldn't measure") : String.format(L.locale(), "%.0f Mbps  ·  %.0f ms", r[0], r[1]));
             });
@@ -2943,9 +2950,9 @@ public class MainActivity extends Activity {
 
     private void trimCaches() {
         Toast.makeText(this, L.t("Önbellekler temizleniyor…", "Clearing caches…"), Toast.LENGTH_SHORT).show();
-        bg.execute(() -> {
+        runBg(() -> {
             long freed = Maint.trimCaches(this);
-            ui.post(() -> {
+            postUi(() -> {
                 Toast.makeText(this, freed < 0 ? L.t("Temizlenemedi (TV'de hata ayıklama izni gerekebilir)", "Couldn't clear (the TV may need to allow debugging)") : Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG).show();
                 fillMaint();
             });
@@ -3008,7 +3015,7 @@ public class MainActivity extends Activity {
         root.addView(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER));
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         close.requestFocus();
-        if (!Today.fresh()) bg.execute(() -> { Today.load(); ui.post(() -> { if (todayPanel != null) fillToday(); }); });
+        if (!Today.fresh()) runBg(() -> { Today.load(); postUi(() -> { if (todayPanel != null) fillToday(); }); });
     }
 
     private void fillToday() {
@@ -3335,13 +3342,13 @@ public class MainActivity extends Activity {
     private void grantOverlay() {
         if (granting) return;
         granting = true;
-        bg.execute(() -> {
+        runBg(() -> {
             String err = null;
             try { AdbLocal.shell(this, "appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow", 5555); }
             catch (AdbLocal.NeedsApproval e) { err = L.t("TV'deki izni onaylayın", "Accept the prompt on the TV"); }
             catch (Exception e) { err = L.t("İzin verilemedi", "Couldn't grant permission"); }
             final String fail = err;
-            ui.post(() -> {
+            postUi(() -> {
                 granting = false;
                 if (fail != null && dimValue != null) dimValue.setText(fail);
                 else if (dimPanel != null) { Dim.apply(this, dimLevel); showDim(); }
@@ -3404,7 +3411,7 @@ public class MainActivity extends Activity {
     private void refreshLight() {
         if (!Bulb.configured(this)) return;
         runBg(() -> {
-            try { org.json.JSONObject d = Bulb.status(this); android.util.Log.i("SedirHome", "ampul durumu: " + d); ui.post(() -> showLight(d)); }
+            try { org.json.JSONObject d = Bulb.status(this); android.util.Log.i("SedirHome", "ampul durumu: " + d); postUi(() -> showLight(d)); }
             catch (Exception e) { android.util.Log.w("SedirHome", "ampul durumu", e); }
         });
     }
@@ -3415,7 +3422,7 @@ public class MainActivity extends Activity {
         if (lightBusy) return;
         lightBusy = true;
         if (pending != null) { if (lightLabel != null) lightLabel.setText(pending); if (lightState != null) lightState.setText(pending); }
-        bg.execute(() -> {
+        runBg(() -> {
             String err = null;
             org.json.JSONObject now = null;
             try {
@@ -3427,7 +3434,7 @@ public class MainActivity extends Activity {
             }
             final String fail = err;
             final org.json.JSONObject st = now;
-            ui.post(() -> {
+            postUi(() -> {
                 lightBusy = false;
                 if (fail != null) {
                     if (lightLabel != null) lightLabel.setText(fail);
@@ -3863,7 +3870,7 @@ public class MainActivity extends Activity {
             }
             final String fail = err;
             ui.post(() -> {
-                if (seq != castSeq) return;
+                if (isDestroyed() || seq != castSeq) return;
                 castBusy = false;
                 say(castLabel, fail != null ? "Chromecast · " + fail : castText());
                 if (fail != null) ui.postDelayed(() -> { if (seq == castSeq && castLabel != null) castLabel.setText(castText()); }, 4000);
@@ -4345,7 +4352,7 @@ public class MainActivity extends Activity {
             final long freed = Math.max(0, availRam() - before);
             final String fail = err;
             ui.post(() -> {
-                if (seq != cleanSeq) return;
+                if (isDestroyed() || seq != cleanSeq) return;
                 cleaning = false;
                 updateMeters();
                 fillMaint();
@@ -4875,7 +4882,7 @@ public class MainActivity extends Activity {
             if (key == shownWall) return;
             shownWall = key;
             final int w = screenW + 2 * Ui.px(40), h = screenH + 2 * Ui.px(40);
-            bg.execute(() -> {
+            runBg(() -> {
                 Bitmap bmp;
                 try (java.io.InputStream in = getAssets().open("loops/" + loop + ".jpg")) {
                     Bitmap src = android.graphics.BitmapFactory.decodeStream(in);
@@ -4884,7 +4891,7 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); bmp.eraseColor(0xFF05060A); }
                 final Bitmap fb = bmp;
                 final Bitmap blurred = Glass.makeBlur(fb);
-                ui.post(() -> {
+                postUi(() -> {
                     if (shownWall != key) { fb.recycle(); return; }
                     Glass.setBlur(blurred, Ui.px(40), w);
                     final Bitmap old = frontBitmap;
@@ -4907,11 +4914,11 @@ public class MainActivity extends Activity {
         final boolean animate = fade || shownWall >= 0;
         shownWall = idx;
         final int w = screenW + 2 * Ui.px(40), h = screenH + 2 * Ui.px(40);
-        bg.execute(() -> {
+        runBg(() -> {
             final Bitmap bmp = idx == CUSTOM_INDEX ? renderCustom(w, h) : Walls.render(idx, w, h);
             Vignette.bake(bmp, Ui.px(40), screenW, screenH);
             final Bitmap blurred = Glass.makeBlur(bmp);
-            ui.post(() -> {
+            postUi(() -> {
                 if (shownWall != idx) { bmp.recycle(); return; }
                 Glass.setBlur(blurred, Ui.px(40), w);
                 final ImageView back = wallFront == wallA ? wallB : wallA;

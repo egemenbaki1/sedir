@@ -285,7 +285,6 @@ public class SettingsActivity extends Activity {
         heading(L.t("Müzik listeleri", "Music lists"));
         List<MusicLists.Item> l = MusicLists.all(this);
         for (int i = 0; i < l.size(); i++) {
-            final int k = i;
             MusicLists.Item it = l.get(i);
             LinearLayout r = row("list:" + it.url, it.title, it.count >= 0 ? L.t(it.count + " şarkı", it.count + " songs") : "", "");
             r.setOnClickListener(v -> toast(L.t("Silmek için OK'a basılı tutun", "Hold OK to delete")));
