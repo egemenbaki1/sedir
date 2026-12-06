@@ -555,6 +555,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         if (effectsHost != null) effectsHost.release();
+        PackIcons.clearCache();
         Asleep.setStateListener(null);
         Screensaver.setStateListener(null);
         if (loopWall != null) loopWall.stop();
@@ -655,7 +656,7 @@ public class MainActivity extends Activity {
         main.removeAllViews();
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
-        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null;
+        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
@@ -709,6 +710,7 @@ public class MainActivity extends Activity {
         main.addView(dockTip, at(Gravity.TOP | Gravity.START, 0, 0, 0, 0));
         if (music != null) music.onLists = this::openMusicPanel;
         showWallpaper(false);
+        if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
         if (skRows != null) main.post(() -> { if (skRows != null) Skeletons.link(skRows); });
     }
 
@@ -991,7 +993,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             final Features.F f = picked.get(i);
             Heykel.Cell cell = new Heykel.Cell(this);
-            cell.addView(new Heykel.Icon(this, f.icon, Ui.INK), box(40, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
+            cell.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), box(40, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
             TextView l = skText(16, Ui.INK, Ui.sans500);
             l.setText(f.label());
             l.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1135,7 +1137,17 @@ public class MainActivity extends Activity {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setClipChildren(false);
-            Heykel.Round r = new Heykel.Round(this, f.icon, 24);
+            View r;
+            if (Ui.pack != null && Ui.pack.icons != null && Ui.pack.icons.dock.containsKey(f.id)) {
+                android.widget.FrameLayout ringBox = new android.widget.FrameLayout(this);
+                ringBox.setFocusable(true);
+                ringBox.setClickable(true);
+                ringBox.setBackground(Ui.rounded(999, 0x18FFFFFF, 0x33FFFFFF));
+                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28), Ui.px(28), Gravity.CENTER));
+                r = ringBox;
+            } else {
+                r = new Heykel.Round(this, f.icon, 24);
+            }
             r.setContentDescription(f.label());
             r.setOnClickListener(v -> f.open.run());
             cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56), Ui.px(56)));
@@ -1145,14 +1157,29 @@ public class MainActivity extends Activity {
             l.setPadding(0, Ui.px(8), 0, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.addView(l, new LinearLayout.LayoutParams(-1, -2));
-            r.setOnFocusChangeListener((v, has) -> { v.invalidate(); l.setTextColor(has ? Ui.INK : Ui.INK_DIM); });
+            r.setOnFocusChangeListener((v, has) -> {
+                v.invalidate();
+                l.setTextColor(has ? Ui.INK : Ui.INK_DIM);
+                if (v instanceof android.widget.FrameLayout && v.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
+                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x33FFFFFF);
+                }
+            });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(118), -2);
             row.addView(cell, cl);
             skStop(bar, r);
         }
+        skDockRow = row;
         // above the photo credit line (bottom 18), so the two never overlap
         main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
         return bar;
+    }
+
+    private LinearLayout skDockRow;
+
+    private void presentPanel(View panel, FrameLayout.LayoutParams lp, ViewGroup staggerParent) {
+        root.addView(panel, lp);
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        PanelTransitions.enter(panel, Ui.pack, effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL, staggerParent);
     }
 
     /** Wave bar: voice, the music's sound wave, volume, brightness, full screen. */
@@ -1817,8 +1844,7 @@ public class MainActivity extends Activity {
             sv.addView(wallGroup(L.t("Fotoğraflar", "Photos"), chips, 4));
             wallPanel.addView(sv, new LinearLayout.LayoutParams(-1, chips.size() > 20 ? Ui.px(5 * 72 + 60) : -2));
         }
-        root.addView(wallPanel, new FrameLayout.LayoutParams(Ui.px(1240), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(wallPanel, new FrameLayout.LayoutParams(Ui.px(1240), -2, Gravity.CENTER), wallPanel);
         first.requestFocus();
     }
 
@@ -1986,7 +2012,7 @@ public class MainActivity extends Activity {
             }
             final Features.F f = all.get(i);
             Heykel.Cell cell = new Heykel.Cell(this);
-            cell.addView(new Heykel.Icon(this, f.icon, Ui.INK), box(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 28, 0, 0));
+            cell.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), box(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 28, 0, 0));
             TextView l = skText(17, Ui.INK, Ui.sans500);
             l.setText(f.label());
             cell.addView(l, box(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 92, 0, 0));
@@ -2010,8 +2036,7 @@ public class MainActivity extends Activity {
             rows.get(rows.size() - 1).add(cell);
             if (first == null) first = cell;
         }
-        root.addView(controlCenter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(controlCenter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), controlCenter);
         if (first != null) first.requestFocus();
         controlCenter.post(() -> { if (controlCenter != null) Skeletons.link(rows); });
     }
@@ -2191,8 +2216,7 @@ public class MainActivity extends Activity {
         sv.addView(grid);
         musicPanel.addView(sv, new LinearLayout.LayoutParams(-1, rows > 6 ? Ui.px(6 * 72 + 6) : -2));
         for (int i = 0; i < grid.getChildCount(); i++) backCloses(grid.getChildAt(i));
-        root.addView(musicPanel, new FrameLayout.LayoutParams(Ui.px(1200), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(musicPanel, new FrameLayout.LayoutParams(Ui.px(1200), -2, Gravity.CENTER), grid);
         first.requestFocus();
     }
 
@@ -2830,8 +2854,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
         rl.topMargin = Ui.px(26);
         readerPanel.addView(src, rl);
-        root.addView(readerPanel, new FrameLayout.LayoutParams(Ui.px(1100), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(readerPanel, new FrameLayout.LayoutParams(Ui.px(1100), -2, Gravity.CENTER), null);
         readerPanel.requestFocus();
     }
 
@@ -3243,8 +3266,7 @@ public class MainActivity extends Activity {
         ll.topMargin = Ui.px(20);
         alarmPanel.addView(alarmList, ll);
         fillAlarms();
-        root.addView(alarmPanel, new FrameLayout.LayoutParams(Ui.px(1300), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(alarmPanel, new FrameLayout.LayoutParams(Ui.px(1300), -2, Gravity.CENTER), alarmList);
         (alarmList.getChildCount() > 0 && Alarms.all(this).size() > 0 ? alarmList : close).requestFocus();
     }
 
@@ -3376,8 +3398,7 @@ public class MainActivity extends Activity {
         row.addView(ram);
         row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
 
-        root.addView(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER), null);
         speed.requestFocus();
         fillMaint();
     }
@@ -3513,8 +3534,7 @@ public class MainActivity extends Activity {
         cl.topMargin = Ui.px(26);
         todayPanel.addView(todayCols, cl);
         fillToday();
-        root.addView(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER), null);
         close.requestFocus();
         if (!Today.fresh()) runBg(() -> { Today.load(); postUi(() -> { if (todayPanel != null) fillToday(); }); });
     }
@@ -3723,8 +3743,7 @@ public class MainActivity extends Activity {
         String[] names = {"5 dk sonra", "15 dk sonra", "30 dk sonra", "1 saat sonra", "2 saat sonra"};
         for (int k = 0; k < mins.length; k++) row.addView(sleepChip(names[k], mins[k]));
         row.addView(sleepChip(L.t("İptal", "Cancel"), -1));
-        root.addView(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), row);
         row.getChildAt(SleepReceiver.remaining(this) < 0 ? 2 : row.getChildCount() - 1).requestFocus();
     }
 
@@ -3823,8 +3842,7 @@ public class MainActivity extends Activity {
                 default: return false;
             }
         });
-        root.addView(dimPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(dimPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), null);
         dimPanel.requestFocus();
         showDim();
         if (!Dim.allowed(this)) grantOverlay();
@@ -4140,8 +4158,7 @@ public class MainActivity extends Activity {
         r6.addView(lightChip(L.t("Durdur", "Stop"), 0, v -> { stopEffect(); showLight(null); refreshLight(); }));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER);
-        root.addView(lightPanel, lp);
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(lightPanel, lp, lightPanel);
         r1.getChildAt(lightOn != null && lightOn ? 1 : 0).requestFocus();
         refreshLight();
     }
@@ -4241,8 +4258,7 @@ public class MainActivity extends Activity {
         picker.addView(keys, kl);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.px(330), -2, Gravity.END | Gravity.CENTER_VERTICAL);
         pl.rightMargin = Ui.px(24);
-        root.addView(picker, pl);
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(picker, pl, col);
         col.getChildAt(saved).requestFocus();
     }
 
