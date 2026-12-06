@@ -51,6 +51,19 @@ public class ThemeZipTest {
         int[] vp8x = ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(webpVp8X(192, 192, 0)));
         assertEquals(192, vp8x[0]);
         assertEquals(192, vp8x[1]);
+        int[] jpg = ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(jpegBytes(800, 600)));
+        assertEquals(800, jpg[0]);
+        assertEquals(600, jpg[1]);
+    }
+
+    @Test public void corruptOrShortHeadersReturnNullSafely() throws Exception {
+        assertEquals(null, ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(new byte[0])));
+        assertEquals(null, ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xC0})));
+        byte[] badFf = new byte[128];
+        badFf[0] = (byte) 0xFF; badFf[1] = (byte) 0xD8;
+        for (int i = 2; i < badFf.length; i++) badFf[i] = (byte) 0xFF;
+        assertEquals(null, ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(badFf)));
+        assertEquals(null, ThemeMedia.imageDimensions(new java.io.ByteArrayInputStream(new byte[]{'G','I','F','8','9','a',1,0,1,0})));
     }
 
     @Test public void format1AllowsLargeDecorAndFormat2EnforcesByteAndPixelBounds() throws Exception {
@@ -150,6 +163,16 @@ public class ThemeZipTest {
         b[24] = (byte) wm; b[25] = (byte) (wm >>> 8); b[26] = (byte) (wm >>> 16);
         b[27] = (byte) hm; b[28] = (byte) (hm >>> 8); b[29] = (byte) (hm >>> 16);
         return b;
+    }
+
+    private static byte[] jpegBytes(int w, int h) {
+        return new byte[]{
+            (byte) 0xFF, (byte) 0xD8,
+            (byte) 0xFF, (byte) 0xE0, 0x00, 0x04, 0x00, 0x00,
+            (byte) 0xFF, (byte) 0xC0, 0x00, 0x0B, 0x08,
+            (byte) (h >>> 8), (byte) h, (byte) (w >>> 8), (byte) w,
+            0x03, 0x01, 0x11, 0x00
+        };
     }
 
     private static void okDelete(java.io.File f) {
