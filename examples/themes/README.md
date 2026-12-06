@@ -6,6 +6,7 @@ Theme packs that are not built into Sedir. Each folder is one theme in the [them
 | Theme | Skeleton | What it shows |
 |---|---|---|
 | [`murekkep`](murekkep/theme.json) (Mürekkep / Ink) | Sakin | A theme with no media at all: a deep ink-blue gradient, a Cormorant clock, warm ivory text, brass focus. CC0, so you can copy it freely. |
+| [`safak`](safak/theme.json) (Şafak / Daybreak) | Vitrin | Format 1 sunrise-over-water loop (`1.33 MB`) with deep cobalt twilight `#090B1A`, amber horizon `#FFD699` glow, Outfit 200 clock and calm wave dock bar (CC BY 4.0). |
 
 The unit tests load every example with the same loader the TV uses, so an example that no longer fits the format
 fails the build.

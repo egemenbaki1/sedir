@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "safak",
+  "name": {
+    "tr": "Şafak",
+    "en": "Daybreak"
+  },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
+  "skeleton": "vitrin",
+  "colors": {
+    "text": "#F7F1E8",
+    "muted": "#C4BEB8",
+    "accent": "#FFB870",
+    "surface": "#D90B0E1D"
+  },
+  "fonts": {
+    "text": "manrope",
+    "clock": "outfit",
+    "clockWeight": 200
+  },
+  "background": {
+    "type": "video",
+    "file": "media/safak.mp4",
+    "poster": "media/safak-poster.jpg",
+    "focusX": 0.5,
+    "focusY": 0.48,
+    "scale": 1.0,
+    "dim": 0.24,
+    "cropBottom": 0.0,
+    "color": "#090B1A"
+  },
+  "cards": {
+    "material": "glass",
+    "radius": 20
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#FFD699"
+  },
+  "reflection": false,
+  "slots": {
+    "bar": {
+      "style": "wave"
+    },
+    "brand": {
+      "show": true
+    },
+    "clock": {
+      "zone": "left-top",
+      "style": "digital",
+      "size": "xl"
+    },
+    "music": {
+      "zone": "left-middle"
+    },
+    "weather": {
+      "zone": "right-top",
+      "style": "forecast"
+    },
+    "shortcuts": {
+      "zone": "right-middle"
+    },
+    "continue": {
+      "zone": "bottom-1",
+      "show": true
+    },
+    "apps": {
+      "zone": "bottom-2",
+      "style": "banner",
+      "max": 6
+    }
+  }
+}
