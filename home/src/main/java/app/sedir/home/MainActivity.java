@@ -4577,18 +4577,15 @@ public class MainActivity extends Activity {
             if (!zaplaCached.isEmpty()) { zaplaCached = new ArrayList<>(); rebuildShelf(false, true); }
             return;
         }
-        if (bg.isShutdown()) return;
         final int seq = ++zaplaFetchSeq;
-        try {
-            bg.execute(() -> {
-                List<AppItem> items = zaplaItems();
-                ui.post(() -> {
-                    if (seq != zaplaFetchSeq || isDestroyed()) return;
-                    zaplaCached = items;
-                    rebuildShelf(false, true);
-                });
+        runBg(() -> {
+            List<AppItem> items = zaplaItems();
+            postUi(() -> {
+                if (seq != zaplaFetchSeq) return;
+                zaplaCached = items;
+                rebuildShelf(false, true);
             });
-        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+        });
     }
 
     /** Zapla'nın rafı (Zapla kurulu değilse boş). */
