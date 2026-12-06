@@ -4566,7 +4566,7 @@ public class MainActivity extends Activity {
         TextView t1 = Ui.text(this, Ui.serifLight, 68, Ui.INK);
         t1.setText(L.t("Tüm ", "All "));
         TextView t2 = Ui.text(this, Ui.serifItalic, 68, Ui.ACCENT);
-        t2.setText("uygulamalar");
+        t2.setText(L.t("uygulamalar", "apps"));
         title.addView(t1);
         title.addView(t2);
         col.addView(title);
