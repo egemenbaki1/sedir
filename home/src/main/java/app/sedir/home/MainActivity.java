@@ -172,24 +172,37 @@ public class MainActivity extends Activity {
                 || maintPanel != null || alarmPanel != null || musicPanel != null;
     }
 
-    /** Where the focus was when the screen was left (window coordinates), so coming back lands on the same spot. */
+    /** Where the focus was when the screen was left (window coordinates & card pkg), so coming back lands on the same card. */
     private int[] lastFocusAt;
+    private String lastFocusPkg;
 
     private void rememberFocus() {
         if (panelOpen()) return;   // a panel keeps its own focus; remember the home screen spot under it
         View f = getCurrentFocus();
-        if (f == null || !f.isShown()) { lastFocusAt = null; return; }
+        if (f == null || !f.isShown()) { lastFocusAt = null; lastFocusPkg = null; return; }
         int[] p = new int[2];
         f.getLocationInWindow(p);
         lastFocusAt = new int[]{p[0] + f.getWidth() / 2, p[1] + f.getHeight() / 2};
+        lastFocusPkg = (f instanceof Card && ((Card) f).app != null) ? ((Card) f).app.pkg : null;
     }
 
     /**
-     * Puts the focus back where it was before an app was opened. The rows may have been rebuilt meanwhile
-     * (shelf, all-apps grid), so the nearest focusable view to the remembered spot is used.
+     * Puts the focus back where it was before an app was opened. Matches the remembered card package
+     * first (since usage reordering shifts shelf positions), then falls back to nearest coordinates.
      */
     private boolean restoreFocus() {
         if (panelOpen()) return false;
+        if (lastFocusPkg != null && shelf != null && drawer.getVisibility() != View.VISIBLE) {
+            for (int i = 0; i < shelf.getChildCount(); i++) {
+                View v = shelf.getChildAt(i);
+                if (v instanceof Card && ((Card) v).app != null && lastFocusPkg.equals(((Card) v).app.pkg)) {
+                    if (v != getCurrentFocus()) v.requestFocus();
+                    final int idx = i;
+                    shelf.post(() -> scrollShelfTo(idx));
+                    return true;
+                }
+            }
+        }
         return focusNear(lastFocusAt);
     }
 
@@ -232,7 +245,7 @@ public class MainActivity extends Activity {
         if (hasFocus && drawer.getVisibility() != View.VISIBLE) {
             // Pencere hazır olduktan kısa süre sonra: kart ya da hızlı menü odakta değilse ilk karta odaklan
             ui.postDelayed(() -> {
-                if (restoreFocus()) { lastFocusAt = null; return; }   // back from an app: same spot as before
+                if (restoreFocus()) { lastFocusAt = null; lastFocusPkg = null; return; }   // back from an app: same spot as before
                 View f = getCurrentFocus();
                 boolean ok = panelOpen() || readerPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
                 if (!ok && drawer.getVisibility() != View.VISIBLE) focusBack();
@@ -395,6 +408,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent != null && intent.hasExtra("lang")) {
+            String lg = intent.getStringExtra("lang");
+            intent.removeExtra("lang");
+            Locale.setDefault("en".equals(lg) ? Locale.UK : new Locale("tr", "TR"));
+            if (!intent.hasExtra("theme") && !intent.hasExtra("themeid")) { recreate(); return; }
+            ui.post(this::recreate);
+        }
         // adb ile belirli bir arka planı göstermek için: am start ... --ei wall N  (-1 = otomatik)
         if (intent != null && intent.hasExtra("theme")) {
             commitTheme(intent.getIntExtra("theme", 0));
@@ -792,7 +812,7 @@ public class MainActivity extends Activity {
                 hkFore.addView(col, new LinearLayout.LayoutParams(Ui.px(78), -2));
             }
             wx.addView(hkFore, box(-2, -2, TL, 279, 20, 0, 0));
-            wx.addView(skLine(0x26FFFFFF), box(455, 1, TL, 24, 152, 0, 0));
+            wx.addView(skLine(0x26FFFFFF), box(455, 1, TL, 26, 152, 0, 0));
             hkDetail = new LinearLayout(this);
             String[] dl = {L.t("Bugün", "Today"), L.t("Hissedilen", "Feels like"), L.t("Nem", "Humidity"), L.t("Rüzgâr", "Wind"), L.t("Yağış", "Rain")};
             for (int i = 0; i < dl.length; i++) {
@@ -1531,6 +1551,7 @@ public class MainActivity extends Activity {
         boolean changed = true;   // shortcuts may have changed: rebuild so the area appears / updates
         if (changed && Ui.pack != null) rebuildAll();
         if (controlOpener != null && controlOpener.isAttachedToWindow()) controlOpener.requestFocus(); else focusBack();
+        flushDeferredShelf();
     }
 
     @Override
@@ -1808,6 +1829,7 @@ public class MainActivity extends Activity {
             if (f.startsWith("at:")) {   // at:X,Y = the focusable nearest to that screen point (any theme)
                 String[] xy = f.substring(3).split(",");
                 lastFocusAt = new int[]{Integer.parseInt(xy[0].trim()), Integer.parseInt(xy[1].trim())};
+                lastFocusPkg = null;
                 restoreFocus();
                 return;
             }
@@ -4534,6 +4556,8 @@ public class MainActivity extends Activity {
                     final int t = target;
                     shelf.getChildAt(t).requestFocus();
                     shelf.post(() -> scrollShelfTo(t));
+                } else if (inShelf) {
+                    focusFirstCard();
                 }
             } else {
                 if (shelfScroll != null) shelfScroll.scrollTo(0, 0);
@@ -4767,10 +4791,12 @@ public class MainActivity extends Activity {
     }
 
     private void closeDrawer() {
-        drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> drawer.setVisibility(View.GONE)).start();
+        drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> {
+            drawer.setVisibility(View.GONE);
+            flushDeferredShelf();
+        }).start();
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
-        flushDeferredShelf();
     }
 
     // ------------------------------------------------------------------ saat
