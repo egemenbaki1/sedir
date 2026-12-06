@@ -4,7 +4,7 @@ A Sedir theme changes how the home screen looks. It contains declarative data on
 where each part of the screen sits, and in format 2, custom icon packs, layered GPU motion, particles and menu
 choreography. Themes run no code, so a theme can't break or spy on the TV.
 
-You don't have to write code to make a theme. Pick one of the four **skeletons** (Vitrin, Pano, Sakin, Kokpit), then
+You don't have to write code to make a theme. Pick one of the five **skeletons** (Vitrin, Pano, Sakin, Kokpit, Ufuk), then
 choose the colours, the background and the place of each part. To get started quickly, give an AI assistant the
 prompt at the end of this page.
 
@@ -64,7 +64,7 @@ Paths must stay under `media/`; paths containing `..`, `\` or `//` are rejected.
 | `id` | text | yes | 2–32 characters: `a-z`, `0-9` and `-`. Must be unique on the TV. |
 | `name` | `{ "tr": "…", "en": "…" }` or text | yes | The name shown in the theme picker. |
 | `author`, `license` | text | no | Shown in the picker. The license must cover every file in `media/`. |
-| `skeleton` | `vitrin` · `pano` · `sakin` · `kokpit` | yes | The layout. See below. |
+| `skeleton` | `vitrin` · `pano` · `sakin` · `kokpit` · `ufuk` | yes | The layout. See below. |
 | `colors.text` | colour | no | Main text. |
 | `colors.muted` | colour | no | Secondary text. Default: `text` at 70 %. |
 | `colors.accent` | colour | no | Highlights, second hand, gauges. |
@@ -209,6 +209,25 @@ small in the top right.
 | `weather` | 1280, 140, 560, 470 | weather |
 | `apps` | 80, 668, 1760, 150 | apps |
 
+### Ufuk: sky over a sea (horizon at y 667)
+
+```
+[ day arc ][      home name      ][  weather + music ][☰]
+[                  clock  +  date                       ]
+------------------- horizon (y 667) ---------------------
+      ( app buoys floating on the sea surface )
+          [dock bar: thin-line keys]
+```
+
+| Zone | x, y, w, h | Default slot |
+|---|---|---|
+| `sky` | 0, 0, 1920, 667 | sky (coded) |
+| `arc` | 110, 130, 300, 150 | daylight arc |
+| `weather` | 1410, 150, 400, 220 | weather, music |
+| `center` | 0, 400, 1920, 240 | clock |
+| `apps` | 0, 716, 1920, 210 | apps (buoys) |
+| `dock` | 200, 944, 1520, 100 | dock bar |
+
 ## Format 2 extensions (custom icons, animated layers, particles & choreography)
 
 > **Stage 1a status:** Schema parsing and validation for Format 2 exist in Sedir, while home-screen rendering of `decor[].motion`, `particles`, `icons`, `transitions` and `micro` (including pause on background/sleep and reduced-effects fallback) arrives in **Stages 1b/1c**. Until Stage 1c lands, runtime import keeps Format 2 gated (`ThemePack.FORMAT_2_RUNTIME = false`) so TVs never render partial Format 2 themes.
@@ -216,19 +235,20 @@ small in the top right.
 When `"format": 2`, a theme can declare rich visual and animated layers using data only (exact bounds in the *Limits & defaults* table above):
 
 - **`decor[].blend` & `decor[].motion`**: `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed`, `amplitude` and `phase`.
-- **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius", "strokeWidth", "fallbackTint", "apps": { "<pkg>": "media/..." }, "dock": { "<dockKey>": "media/..." } }`. Allowed `dock` keys: `light`, `dim`, `sleep`, `alarm`, `music`, `today`, `catalog`, `cast`, `clean`, `theme`, `apps`, `settings`.
+- **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius", "strokeWidth", "fallbackTint", "apps": { "<pkg>": "media/..." }, "dock": { "<dockKey>": "media/..." } }`. Allowed `dock` keys: `light`, `dim`, `sleep`, `alarm`, `music`, `today`, `catalog`, `cast`, `clean`, `wall`, `theme`, `apps`, `settings`.
 - **`particles`**: `{ "kind": "dust"|"ember"|"bokeh"|"petal"|"snow", "count", "sizeMin", "sizeMax", "speed", "angle", "drift", "color", "color2", "sprite" }`.
 - **`transitions`**: `{ "panel": "fade"|"slide"|"scale"|"rise"|"instant", "curve": "linear"|"ease-out-cubic"|"overshoot-soft", "durationMs", "staggerMs" }`.
 - **`micro`**: `{ "clock": "none"|"tick-glow"|"breathe", "card": "none"|"breathe"|"tilt-glow"|"ambient-shimmer", "dock": "none"|"wave-pulse"|"glow-step" }`.
 
 ## The built-in themes
 
-The four themes that ship with Sedir are good starting points. Copy one and change it:
+The five themes that ship with Sedir are good starting points. Copy one and change it:
 
 - [`heykel`](../home/src/main/assets/themes/heykel/theme.json): Vitrin, a looping statue video moved with `focusY` and `cropBottom`.
 - [`afis`](../home/src/main/assets/themes/afis/theme.json): Vitrin, photos, the home name as a headline.
 - [`kokpit`](../home/src/main/assets/themes/kokpit/theme.json): Pano, a dial clock and gauges on metal cards.
 - [`sinema`](../home/src/main/assets/themes/sinema/theme.json): Sakin, a projector-beam video.
+- [`safak`](../home/src/main/assets/themes/safak/theme.json): Ufuk, a procedural sky over a sea following real solar twilight (`Gunes` + `Ufuk`).
 
 For a theme outside the app, start from the examples in [`examples/themes/`](../examples/themes/README.md):
 [`murekkep`](../examples/themes/murekkep/theme.json) is a Sakin theme with no media at all (a gradient

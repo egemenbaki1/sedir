@@ -108,6 +108,16 @@ public class ThemePackTest {
         assertEquals("kokpit", p.skeleton);
     }
 
+    @Test public void acceptsUfukSkeletonWithItsDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"ufuk-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"ufuk\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":5}}}");
+        assertEquals("ufuk", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "|", "wall", "settings"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("ufuk"));
+        assertEquals("center", Skeletons.zoneOf(p, "clock"));
+        assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");
