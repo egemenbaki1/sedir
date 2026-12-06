@@ -87,6 +87,17 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         instance = new java.lang.ref.WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        // The last home-screen button the user moved to. Every panel (sleep, dim, alarm, today, ...) gives the
+        // focus back to it when it closes. Moves made while a panel is open, and the automatic jump when a
+        // focused panel is removed (the old view is already detached), are not recorded.
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> {
+            if (n == null || o == null || !o.isAttachedToWindow() || panelOpen()) return;
+            if (drawer != null && drawer.getVisibility() == View.VISIBLE) return;
+            lastDock = n;
+            int[] p = new int[2];
+            n.getLocationInWindow(p);
+            lastDockAt = new int[]{p[0] + n.getWidth() / 2, p[1] + n.getHeight() / 2};
+        });
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
@@ -143,10 +154,16 @@ public class MainActivity extends Activity {
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
 
+    private boolean panelOpen() {
+        return picker != null || controlCenter != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
+                || maintPanel != null || alarmPanel != null || musicPanel != null;
+    }
+
     /** Where the focus was when the screen was left (window coordinates), so coming back lands on the same spot. */
     private int[] lastFocusAt;
 
     private void rememberFocus() {
+        if (panelOpen()) return;   // a panel keeps its own focus; remember the home screen spot under it
         View f = getCurrentFocus();
         if (f == null || !f.isShown()) { lastFocusAt = null; return; }
         int[] p = new int[2];
@@ -159,7 +176,23 @@ public class MainActivity extends Activity {
      * (shelf, all-apps grid), so the nearest focusable view to the remembered spot is used.
      */
     private boolean restoreFocus() {
-        int[] at = lastFocusAt;
+        if (panelOpen()) return false;
+        return focusNear(lastFocusAt);
+    }
+
+    /** Where {@link #lastDock} was, for when a rebuild (theme, shortcuts) replaced it. */
+    private int[] lastDockAt;
+
+    /** After a panel closes: back to the button that opened it, or to the same spot if the screen was rebuilt. */
+    private void focusBack() {
+        if (lastDock != null && lastDock.isAttachedToWindow()) { lastDock.requestFocus(); return; }
+        if (lastDockAt == null) { focusFirstCard(); return; }
+        // the screen was just rebuilt: wait for the new layout so positions are real
+        final int[] at = lastDockAt;
+        ui.postDelayed(() -> { if (!panelOpen() && !focusNear(at)) focusFirstCard(); }, 150);
+    }
+
+    private boolean focusNear(int[] at) {
         if (at == null) return false;
         ViewGroup scope = drawer.getVisibility() == View.VISIBLE ? drawer : (ViewGroup) getWindow().getDecorView();
         ArrayList<View> all = scope.getFocusables(View.FOCUS_FORWARD);
@@ -188,7 +221,7 @@ public class MainActivity extends Activity {
                 if (restoreFocus()) { lastFocusAt = null; return; }   // back from an app: same spot as before
                 View f = getCurrentFocus();
                 boolean ok = picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null || maintPanel != null || alarmPanel != null || musicPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
-                if (!ok && drawer.getVisibility() != View.VISIBLE) focusFirstCard();
+                if (!ok && drawer.getVisibility() != View.VISIBLE) focusBack();
             }, 250);
         }
     }
@@ -1431,7 +1464,7 @@ public class MainActivity extends Activity {
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         boolean changed = true;   // shortcuts may have changed: rebuild so the area appears / updates
         if (changed && Ui.pack != null) rebuildAll();
-        if (controlOpener != null && controlOpener.isAttachedToWindow()) controlOpener.requestFocus(); else focusFirstCard();
+        if (controlOpener != null && controlOpener.isAttachedToWindow()) controlOpener.requestFocus(); else focusBack();
     }
 
     @Override
@@ -1616,7 +1649,7 @@ public class MainActivity extends Activity {
         root.removeView(musicPanel);
         musicPanel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (music != null && music.isAttachedToWindow()) music.focusTarget().requestFocus(); else focusFirstCard();
+        if (music != null && music.isAttachedToWindow()) music.focusTarget().requestFocus(); else focusBack();
     }
 
     /** Tema değişince her şeyi yeniden kur (etkinlik yeniden başlamaz). */
@@ -2702,7 +2735,7 @@ public class MainActivity extends Activity {
         alarmPanel = null;
         alarmList = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     // ---------------------------------------------------------------- bakım paneli
@@ -2880,7 +2913,7 @@ public class MainActivity extends Activity {
         maintPanel = null;
         maintSpeed = maintWifi = maintRam = maintDisk = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     // ---------------------------------------------------------------- "Bugün" paneli: piyasalar, Süper Lig, takvim
@@ -3038,7 +3071,7 @@ public class MainActivity extends Activity {
         todayPanel = null;
         todayCols = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     private TextView sleepState;
@@ -3158,7 +3191,7 @@ public class MainActivity extends Activity {
         sleepState = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (sleepLabel != null) sleepLabel.setText(sleepText());
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     // ================================================================== ekranı kısma (0–100)
@@ -3261,7 +3294,7 @@ public class MainActivity extends Activity {
         dimValue = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         rebuildDockLabels();
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     /** Dock'taki "Ekranı kıs" düğmesinin ipucu yazısı güncel kalsın. */
@@ -3583,7 +3616,7 @@ public class MainActivity extends Activity {
         lightPanel = null;
         lightState = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (lastDock != null && lastDock.isAttachedToWindow()) lastDock.requestFocus(); else focusFirstCard();
+        focusBack();
     }
 
     // ================================================================== canlı önizlemeli tema seçici
@@ -3696,7 +3729,7 @@ public class MainActivity extends Activity {
         closePicker();
         previewWall = -2;
         if (i != shownTheme) { Ui.applyPack(this, p); rebuildAll(); }
-        focusFirstCard();
+        focusBack();
     }
 
     private void cancelPicker(int saved) {
@@ -3704,7 +3737,7 @@ public class MainActivity extends Activity {
         previewWall = -2;
         if (saved != shownTheme) { Ui.applyPack(this, ThemePacks.all(this).get(saved)); rebuildAll(); }
         else showWallpaper(true);
-        focusFirstCard();
+        focusBack();
     }
 
     private void closePicker() {
@@ -4383,7 +4416,7 @@ public class MainActivity extends Activity {
         }
         if (drawer != null && drawer.getVisibility() != View.VISIBLE && picker == null) {
             if (shelfScroll != null) shelfScroll.scrollTo(0, 0);
-            focusFirstCard();
+            focusBack();
         }
     }
 
