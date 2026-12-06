@@ -98,7 +98,9 @@ public class ThemePackTest {
             ThemePack.parse(f2, f -> true);
             fail("format 2 runtime should be gated until Stage 1c");
         } catch (ThemePack.ThemeError expected) {
-            assertTrue(expected.getMessage().contains("format 2"));
+            String low = expected.getMessage().toLowerCase(java.util.Locale.ROOT);
+            assertTrue(low.contains("format 2"));
+            assertFalse(low.contains("too old"));
         }
         assertEquals(2, parse(f2).format);
     }

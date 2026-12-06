@@ -23,7 +23,7 @@ my-theme.sedirtema
     └── MyFont.ttf
 ```
 
-**Single-source limits & defaults table (shared by Sedir `ThemePack` / `ThemePacks` / `ThemeMedia` and Zapla `ThemeCheck`):**
+**Single-source limits & defaults table (Sedir `ThemePack` / `ThemePacks` / `ThemeMedia`; Zapla `ThemeCheck` currently validates package `30 MB` and video `20 MB` byte caps only):**
 
 | Field | Min | Max | Default | Unit | Format |
 |---|---|---|---|---|---|
@@ -234,7 +234,7 @@ small in the top right.
 
 When `"format": 2`, a theme can declare rich visual and animated layers using data only (exact bounds in the *Limits & defaults* table above):
 
-- **`decor[].blend` & `decor[].motion`**: `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed`, `amplitude` and `phase`.
+- **`decor[].blend` & `decor[].motion`**: Format 2 `decor[].file` accepts `.png`, `.webp`, `.jpg`/`.jpeg` only (`GIF` and `BMP` are rejected). `blend` must be `normal`, `screen`, `add` or `multiply`. `motion` accepts `kind` (`none` · `drift` · `breathe` · `rotate` · `parallax`), `speed`, `amplitude` and `phase`.
 - **`icons`**: `{ "style": "line"|"filled"|"duotone"|"custom", "cornerRadius", "strokeWidth", "fallbackTint", "apps": { "<pkg>": "media/..." }, "dock": { "<dockKey>": "media/..." } }`. Allowed `dock` keys: `light`, `dim`, `sleep`, `alarm`, `music`, `today`, `catalog`, `cast`, `clean`, `wall`, `theme`, `apps`, `settings`.
 - **`particles`**: `{ "kind": "dust"|"ember"|"bokeh"|"petal"|"snow", "count", "sizeMin", "sizeMax", "speed", "angle", "drift", "color", "color2", "sprite" }`.
 - **`transitions`**: `{ "panel": "fade"|"slide"|"scale"|"rise"|"instant", "curve": "linear"|"ease-out-cubic"|"overshoot-soft", "durationMs", "staggerMs" }`.

@@ -1,5 +1,6 @@
 package app.sedir.home;
 
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -13,7 +14,7 @@ final class ThemeMedia {
     private ThemeMedia() { }
 
     static int[] imageDimensions(File file) throws IOException {
-        try (InputStream in = new FileInputStream(file)) {
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
             return imageDimensions(in);
         }
     }
@@ -55,7 +56,6 @@ final class ThemeMedia {
     }
 
     private static int[] jpegDimensions(byte[] head, int headLen, InputStream rest) throws IOException {
-        int pos = 2;
         ByteSource src = new ByteSource(head, headLen, rest);
         src.skip(2);
         while (true) {
