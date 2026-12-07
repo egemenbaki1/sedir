@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 final class MusicCard extends FrameLayout {
     static final String YTM = "com.google.android.youtube.tvmusic";
-    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5;   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
+    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5, DEPO = 6;   // DEPO: centered two lines under red lamp   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
     // açık temada (Braun) çalar koyu bir "ekran penceresi" olarak durur: zemin koyu, yazılar açık
     static int ink() { return Ui.LIGHT ? 0xFFF6F5F1 : Ui.INK; }
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
@@ -153,25 +153,27 @@ final class MusicCard extends FrameLayout {
         info.addView(time, ml);
 
         int pad = Ui.px(mode == SLIM ? 18 : mode == TALL ? 22 : 26);
-        if (mode == UFUK) {   // Şafak: written on the sky under the weather, right-aligned; the dock's Music key opens the lists
+        if (mode == UFUK || mode == DEPO) {   // Şafak / Depo: two lines, no keys; the dock's Music key opens the lists
+            boolean dp = mode == DEPO;
             setWillNotDraw(true);
             info.removeView(title);
             info.removeView(artist);
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.END);
+            col.setGravity(dp ? Gravity.CENTER_HORIZONTAL : Gravity.END);
             for (TextView t : new TextView[]{title, artist}) {
-                t.setTypeface(Ui.sans300);
-                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(16));
-                t.setLetterSpacing(.18f);
+                t.setTypeface(dp ? Ui.sans600 : Ui.sans300);
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(dp ? 17 : 16));
+                t.setLetterSpacing(dp ? .10f : .18f);
                 t.setAllCaps(true);
-                t.setGravity(Gravity.END);
-                t.setTextColor(0xA6F7F1E8);
+                t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : Gravity.END);
+                t.setTextColor(dp ? 0xFFD6D1C6 : 0xA6F7F1E8);
             }
-            artist.setTextColor(0x73F7F1E8);
+            if (dp) artist.setTypeface(Ui.sans500);
+            artist.setTextColor(dp ? 0xFF8E8A82 : 0x73F7F1E8);
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout.LayoutParams al2 = new LinearLayout.LayoutParams(-1, -2);
-            al2.topMargin = Ui.px(11);
+            al2.topMargin = Ui.px(dp ? 8 : 11);
             col.addView(artist, al2);
             addView(col, new LayoutParams(-1, -2));
         } else if (mode == HEYKEL) {   // Heykel: solda ses çubukları, yanında ad ve sanatçı; altında üç yuvarlak tuş
@@ -495,9 +497,9 @@ final class MusicCard extends FrameLayout {
         String t = prefs.getString("own_title", "");
         label.setText(granted || !asked ? L.t("♪  MÜZİK", "♪  MUSIC") : L.t("♪  MÜZİK  ·  İZİN BEKLENİYOR", "♪  MUSIC  ·  WAITING FOR PERMISSION"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
-        if (mode == UFUK) {
+        if (mode == UFUK || mode == DEPO) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
-            artist.setText(t.isEmpty() || !has ? L.t("Müzik tuşuyla bir liste seç", "Pick a list with the Music key") : t);
+            artist.setText(t.isEmpty() || !has ? L.t("Kontrol merkezinden bir liste seç", "Pick a list from Control centre") : t);
         } else if (t.isEmpty() || !has) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
             artist.setText(has ? L.t("≡ listelerin  ·  Oynat: son gönderdiğin", "≡ your lists  ·  Play: your last link") : L.t("≡ ile bir liste seçin", "Pick a list with ≡"));
