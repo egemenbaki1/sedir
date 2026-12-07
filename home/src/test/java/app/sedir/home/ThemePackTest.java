@@ -112,7 +112,6 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
-<<<<<<< HEAD
     @Test public void acceptsDepoSkeletonWithItsFusebox() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"depo-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"depo\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
@@ -157,6 +156,16 @@ public class ThemePackTest {
         assertEquals("dock", Skeletons.defaultBar("moduler"));
         assertEquals("apps", Skeletons.zoneOf(p, "apps"));
         assertEquals(424, Skeletons.zone("moduler", "apps")[1]);
+    }
+
+    @Test public void acceptsFlyerSkeletonWithItsDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"flyer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"flyer\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("flyer", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "|", "wall", "settings"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("flyer"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(1080 - 930, Skeletons.zone("flyer", "band")[3]);
     }
 
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
