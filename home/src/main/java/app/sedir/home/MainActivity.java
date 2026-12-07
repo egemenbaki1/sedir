@@ -445,6 +445,25 @@ public class MainActivity extends Activity {
             if (fo != null) ui.postDelayed(() -> testFocus(fo), 700);
             return;
         }
+        // adb: push a .sedirtema into the app's own external folder, then  am start ... --es importtheme name.sedirtema
+        // Only files inside getExternalFilesDir("temalar") are read; other apps cannot write there (Android 11+).
+        if (intent != null && intent.hasExtra("importtheme")) {
+            String name = intent.getStringExtra("importtheme");
+            java.io.File base = getExternalFilesDir("temalar");
+            if (name != null && base != null && !name.contains("/") && !name.contains("..")) {
+                java.io.File zf = new java.io.File(base, name);
+                bg.execute(() -> {
+                    try (java.io.InputStream in = new java.io.FileInputStream(zf)) {
+                        ThemePack p = ThemePacks.importZip(this, in);
+                        prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
+                        ui.post(() -> applyImportedTheme(p.id));
+                    } catch (Exception e) {
+                        android.util.Log.w("SedirHome", "importtheme failed: " + name, e);
+                    }
+                });
+            }
+            return;
+        }
         if (intent != null && intent.hasExtra("v2test")) {
             String dir = intent.getStringExtra("v2test");
             if (dir != null && !dir.isEmpty()) {
