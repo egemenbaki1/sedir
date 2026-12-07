@@ -5461,7 +5461,7 @@ public class MainActivity extends Activity {
         android.text.SpannableString sp = new android.text.SpannableString(clockText);
         if (clockText.length() == 5)
             sp.setSpan(new android.text.style.ForegroundColorSpan(Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
-        hours.setText(sp);
+        if (hours != null) hours.setText(sp);
         if (kokClock != null) kokClock.set(clockText);
         if (noktaClock != null) noktaClock.set(clockText, colonDim);
         if (boardClock != null) boardClock.set(clockText);
