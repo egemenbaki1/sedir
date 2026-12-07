@@ -112,6 +112,14 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
+    @Test public void acceptsDepoSkeletonWithItsFusebox() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"depo-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"depo\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("depo", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "wall"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("depo"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("stage", Skeletons.zoneOf(p, "apps"));
         assertEquals(372, Skeletons.zone("depo", "wall")[3]);   // the rail hangs under the wall band
         assertEquals(902, Skeletons.zone("depo", "dock")[1]);
     }
@@ -125,6 +133,19 @@ public class ThemePackTest {
         assertEquals("deck", Skeletons.zoneOf(p, "music"));
         assertEquals(1180, Skeletons.zone("pikap", "crate")[2]);
         assertEquals(1316, Skeletons.zone("pikap", "deck")[0]);
+    }
+
+    @Test public void acceptsLazerSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"lazer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"lazer\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("lazer", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("lazer"));
+        assertEquals("center", Skeletons.zoneOf(p, "clock"));
+        assertEquals("music", Skeletons.zoneOf(p, "music"));
+        assertEquals("weather", Skeletons.zoneOf(p, "weather"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(648, Skeletons.zone("lazer", "apps")[1]);
+        assertEquals(906, Skeletons.zone("lazer", "dock")[1]);
     }
 
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
