@@ -31,6 +31,8 @@ final class PanelTransitions {
 
     static Resolved resolve(ThemePack pack, MotionBudget.Mode mode) {
         ThemePack.Transitions t = pack == null ? null : pack.transitions;
+        // a theme that does not ask for transitions (every format-1 theme) keeps today's instant panels
+        if (t == null) return new Resolved("instant", 0, 0, "linear");
         String kind = t != null && t.panel != null ? t.panel : "fade";
         String curve = t != null && t.curve != null ? t.curve : "ease-out-cubic";
         int dur = t != null ? Math.max(0, Math.min(ThemePack.MAX_TRANSITION_MS, t.durationMs)) : 220;
@@ -44,6 +46,9 @@ final class PanelTransitions {
         }
         return new Resolved(kind, dur, stag, curve);
     }
+
+    /** Cells past this index start together, so a long grid is never invisible for seconds. */
+    static final int MAX_STAGGER_STEPS = 8;
 
     static void enter(View panel, ThemePack pack, MotionBudget.Mode mode, ViewGroup staggerContainer) {
         if (panel == null) return;
@@ -84,7 +89,7 @@ final class PanelTransitions {
                 child.setAlpha(0f);
                 child.setTranslationY(Ui.px(12));
                 child.animate().alpha(1f).translationY(0f)
-                        .setStartDelay((long) i * r.staggerMs)
+                        .setStartDelay((long) Math.min(i, MAX_STAGGER_STEPS) * r.staggerMs)
                         .setDuration(Math.max(120, r.durationMs))
                         .setInterpolator(interp)
                         .start();

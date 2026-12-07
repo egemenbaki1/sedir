@@ -188,7 +188,8 @@ final class DecorLayerView extends FrameLayout {
             }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
             BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, targetW, targetH);
+            // decor layers are soft light: half resolution is invisible on the TV and quarters the memory
+            opts.inSampleSize = Math.max(2, sampleSize(bounds.outWidth, bounds.outHeight, targetW, targetH));
             opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
             Bitmap bmp;
             try (InputStream in = ThemePacks.open(getContext(), pack, d.file)) {
@@ -199,7 +200,7 @@ final class DecorLayerView extends FrameLayout {
                 return convertBlackToAlpha(bmp);
             }
             return bmp;
-        } catch (Exception e) {
+        } catch (Throwable e) { // OutOfMemoryError on the bg thread must not kill the process
             Log.w("SedirHome", "decor load: " + d.file, e);
             return null;
         }

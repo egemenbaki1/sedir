@@ -1895,7 +1895,7 @@ public class MainActivity extends Activity {
         skBegin();
         int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
         ufLastBuoy = ufLastKey = null;
-        if ("code".equals(Ui.pack.bg.type)) {
+        if (!"video".equals(Ui.pack.bg.type)) { // built-in Safak is "color"; only a video pack draws media behind the sea
             ufSky = new Ufuk.Sky(this);
             ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app")));
             ufSky.setActive(resumed);

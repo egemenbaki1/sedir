@@ -35,6 +35,19 @@ public class Stage1cTest {
         assertEquals(0, off.staggerMs);
     }
 
+    @Test public void themeWithoutTransitionsKeepsInstantPanels() {
+        ThemePack p = new ThemePack(); // every format-1 theme: no transitions block
+        PanelTransitions.Resolved r = PanelTransitions.resolve(p, MotionBudget.Mode.FULL);
+        assertEquals("instant", r.panel);
+        assertEquals(0, r.durationMs);
+        assertEquals(0, r.staggerMs);
+        assertEquals("instant", PanelTransitions.resolve(null, MotionBudget.Mode.FULL).panel);
+    }
+
+    @Test public void staggerIsCapped() {
+        assertEquals(8, PanelTransitions.MAX_STAGGER_STEPS);
+    }
+
     @Test public void fallbackTintMatrixDesaturatesUniformly() {
         float[] mat = PackIcons.computeFallbackTintMatrix(0.32f, 0xFFE2BC6C);
         assertEquals(20, mat.length);

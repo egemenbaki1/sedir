@@ -151,8 +151,9 @@ public class Screensaver extends DreamService {
     public void onDetachedFromWindow() {
         attached = false;
         active = false;
-        notifyState();
         ui.removeCallbacksAndMessages(null);
+        // after clearing the queue, otherwise the 'dream ended' post is dropped and effects stay paused
+        notifyState();
         // manzara resimlerini hemen bırak (her biri ~8 MB); aksi halde bellekte/takasta birikiyordu
         for (ImageView v : new ImageView[]{a, b}) { if (v != null) { v.animate().cancel(); v.setImageDrawable(null); } }
         if (frontBmp != null) { frontBmp.recycle(); frontBmp = null; }

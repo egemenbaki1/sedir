@@ -527,7 +527,7 @@ final class Heykel {
                 glow = new Paint(Paint.ANTI_ALIAS_FLAG), bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG),
                 inner = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF(), d = new RectF();
-        private final float rad = Ui.px(Ui.pack != null ? Math.min(28f, Ui.RADIUS) : 16f);
+        private final float rad = Ui.px(Ui.pack != null && Ui.pack.format >= 2 ? Math.min(28f, Ui.RADIUS) : 16f);
         Runnable onFocusMoved;
 
         Tile(Context c, String pkg, String label, int logoRes) { this(c, pkg, label, decode(c, logoRes), false); }

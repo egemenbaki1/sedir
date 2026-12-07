@@ -82,17 +82,20 @@ final class ParticleView extends View {
         if (spec.sprite != null && pack != null) {
             final int gen = generation;
             final String path = spec.sprite;
-            bg.execute(() -> {
-                Bitmap b = loadSprite(pack, path);
-                ui.post(() -> {
-                    if (gen != generation || b == null) {
-                        if (b != null) b.recycle();
-                        return;
-                    }
-                    sprite = b;
-                    invalidate();
+            if (bg.isShutdown()) return;
+            try {
+                bg.execute(() -> {
+                    Bitmap b = loadSprite(pack, path);
+                    ui.post(() -> {
+                        if (gen != generation || b == null) {
+                            if (b != null) b.recycle();
+                            return;
+                        }
+                        sprite = b;
+                        invalidate();
+                    });
                 });
-            });
+            } catch (java.util.concurrent.RejectedExecutionException ignored) { }
         }
     }
 
