@@ -120,6 +120,17 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
+    @Test public void acceptsPikapSkeletonWithItsPads() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"pikap-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"pikap\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("pikap", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("pikap"));
+        assertEquals("crate", Skeletons.zoneOf(p, "apps"));
+        assertEquals("deck", Skeletons.zoneOf(p, "music"));
+        assertEquals(1180, Skeletons.zone("pikap", "crate")[2]);
+        assertEquals(1316, Skeletons.zone("pikap", "deck")[0]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");

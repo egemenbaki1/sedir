@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 final class MusicCard extends FrameLayout {
     static final String YTM = "com.google.android.youtube.tvmusic";
-    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5;   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
+    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5, PIKAP = 6;   // PIKAP: headless session tracker for the turntable scene   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
     // açık temada (Braun) çalar koyu bir "ekran penceresi" olarak durur: zemin koyu, yazılar açık
     static int ink() { return Ui.LIGHT ? 0xFFF6F5F1 : Ui.INK; }
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
@@ -64,6 +64,8 @@ final class MusicCard extends FrameLayout {
     private Heykel.Icon eq;   // HEYKEL: kapak yerine ses çubukları
     /** ≡ tuşu: MainActivity müzik listeleri panelini açar. */
     Runnable onLists;
+    /** Pikap gibi kendi sahnesini çizen iskeletler için durum/konum değişimi bildirimi. */
+    Runnable onState;
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), shade = new Paint(Paint.ANTI_ALIAS_FLAG),
             edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF();
@@ -153,7 +155,9 @@ final class MusicCard extends FrameLayout {
         info.addView(time, ml);
 
         int pad = Ui.px(mode == SLIM ? 18 : mode == TALL ? 22 : 26);
-        if (mode == UFUK) {   // Şafak: written on the sky under the weather, right-aligned; the dock's Music key opens the lists
+        if (mode == PIKAP) {
+            setWillNotDraw(true);
+        } else if (mode == UFUK) {   // Şafak: written on the sky under the weather, right-aligned; the dock's Music key opens the lists
             setWillNotDraw(true);
             info.removeView(title);
             info.removeView(artist);
@@ -262,6 +266,35 @@ final class MusicCard extends FrameLayout {
     boolean playing() {
         try { PlaybackState s = ctl == null ? null : ctl.getPlaybackState(); return s != null && s.getState() == PlaybackState.STATE_PLAYING; }
         catch (Exception e) { return false; }
+    }
+
+    String trackTitle() {
+        try {
+            MediaMetadata md = ctl == null ? null : ctl.getMetadata();
+            String t = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
+            return TextUtils.isEmpty(t) ? prefs.getString("own_title", "") : t;
+        } catch (Exception e) { return ""; }
+    }
+
+    String trackArtist() {
+        try {
+            MediaMetadata md = ctl == null ? null : ctl.getMetadata();
+            if (md == null) return prefs.getString("own_artist", "");
+            String a = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+            if (TextUtils.isEmpty(a)) a = md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+            if (TextUtils.isEmpty(a)) a = md.getString(MediaMetadata.METADATA_KEY_ALBUM);
+            return a == null ? "" : a;
+        } catch (Exception e) { return ""; }
+    }
+
+    long trackDurationMs() {
+        try { MediaMetadata md = ctl == null ? null : ctl.getMetadata(); return md == null ? 0 : md.getLong(MediaMetadata.METADATA_KEY_DURATION); }
+        catch (Exception e) { return 0; }
+    }
+
+    long trackPositionMs() {
+        try { return ctl == null ? 0 : Math.max(0, position()); }
+        catch (Exception e) { return 0; }
     }
 
     /** Odak bu kartın içinde mi? */
@@ -488,6 +521,7 @@ final class MusicCard extends FrameLayout {
             time.setText(playing ? L.t("Canlı", "Live") : "");
         }
         if ((playing || bar.isFocused()) && isShown()) ui.postDelayed(ticker, playing ? 500 : 1000);
+        if (onState != null) onState.run();
     }
 
     private void showIdle() {
@@ -515,6 +549,7 @@ final class MusicCard extends FrameLayout {
         Bitmap last = null;
         try { last = BitmapFactory.decodeFile(new File(getContext().getFilesDir(), "music_art.png").getPath()); } catch (Exception ignored) { }
         setArt(last, false);
+        if (onState != null) onState.run();
     }
 
     private void setArt(Bitmap b, boolean save) {
