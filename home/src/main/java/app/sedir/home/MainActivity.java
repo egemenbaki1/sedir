@@ -1464,6 +1464,11 @@ public class MainActivity extends Activity {
         if ("hud".equals(sc)) { skSakinHud(); return; }
         if ("aurora".equals(sc)) { skSakinAurora(); return; }
         if ("pillar".equals(sc)) { skSakinPillar(); return; }
+        if ("monolith".equals(sc)) { skSakinMonolith(); return; }
+        if ("split-top".equals(sc)) { skSakinSplitTop(); return; }
+        if ("cathedral".equals(sc)) { skSakinCathedral(); return; }
+        if ("rack".equals(sc)) { skSakinRack(); return; }
+        if ("diagonal".equals(sc)) { skSakinDiagonal(); return; }
         skBegin();
         int TL = Gravity.TOP | Gravity.START;
         List<View> nav = skRow();
@@ -1640,6 +1645,41 @@ public class MainActivity extends Activity {
                 v.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f).setDuration(160).start();
             });
             return row;
+        }
+        if ("brutalist".equals(style)) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setFocusable(true);
+            box.setFocusableInTouchMode(true);
+            box.setPadding(Ui.px(18), Ui.px(14), Ui.px(18), Ui.px(12));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(0f);
+            bg.setColor(0xA6080809);
+            bg.setStroke(Ui.px(1), 0x44FFFFFF);
+            box.setBackground(bg);
+            View ic;
+            if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
+            else {
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
+                ic = iv;
+            }
+            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(50), Ui.px(50)));
+            TextView tv = skText(15, Ui.INK, Ui.sans600);
+            tv.setAllCaps(true);
+            tv.setLetterSpacing(.12f);
+            tv.setSingleLine(true);
+            tv.setText(label);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.topMargin = Ui.px(10);
+            box.addView(tv, tlp);
+            box.setOnFocusChangeListener((v, has) -> {
+                bg.setColor(has ? 0xD91A0608 : 0xA6080809);
+                bg.setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : 0x44FFFFFF);
+                v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
+            });
+            return box;
         }
         if ("prism".equals(style)) {
             LinearLayout box = new LinearLayout(this);
@@ -1865,6 +1905,193 @@ public class MainActivity extends Activity {
             main.addView(mc, box(428, -2, TL, 1380, 368, 0, 0));
         }
         List<View> apps = skBespokeApps("row", Ui.pack.slot("apps").max, 1378, 488, TL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Berghain Monolith: left vertical brutalist concrete slab + bottom-right sharp industrial badges, open strobe warehouse. */
+    private void skSakinMonolith() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 540, 56);
+        FrameLayout slab = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
+        sbg.setCornerRadius(0f);
+        sbg.setColor(0xC8080809);
+        sbg.setStroke(Ui.px(1), (Ui.ACCENT & 0x00FFFFFF) | 0x66000000);
+        slab.setBackground(sbg);
+        main.addView(slab, box(416, 952, TL, 64, 64, 0, 0));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(118, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        info.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(18, .18f);
+        dt.setTypeface(Ui.sans500);
+        dt.setTextColor(Ui.ACCENT);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(12);
+        info.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(26);
+        info.addView(wx, wlp);
+        main.addView(info, box(-2, -2, TL, 96, 120, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(352, -2, TL, 96, 840, 0, 0));
+        }
+        List<View> apps = skBespokeApps("brutalist", Ui.pack.slot("apps").max, 560, 848, TL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Acid Pulse: top command deck + top medallion strip, leaving bottom 65% open for 303 acid lasers. */
+    private void skSakinSplitTop() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 88, 44);
+        LinearLayout topLeft = new LinearLayout(this);
+        topLeft.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(108, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        topLeft.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(18, .14f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.ACCENT);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        topLeft.addView(dt, dlp);
+        main.addView(topLeft, box(-2, -2, TL, 88, 92, 0, 0));
+        LinearLayout wx = skCompactWeather();
+        main.addView(wx, box(-2, -2, TL, 520, 124, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(520, -2, TL, 1300, 112, 0, 0));
+        }
+        main.addView(skLine((Ui.ACCENT & 0x00FFFFFF) | 0x44000000), box(1744, 1, TL, 88, 256, 0, 0));
+        List<View> apps = skBespokeApps("medallion", Ui.pack.slot("apps").max, 0, 286, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Lazer Katedrali: 68% open upper laser cathedral, bottom-center altar clock + flanked weather/music + prism rail. */
+    private void skSakinCathedral() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 48);
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView clk = makeClock(106, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        center.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(18, .18f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.INK_DIM | 0xFF000000);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(2);
+        center.addView(dt, dlp);
+        main.addView(center, box(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 704, 0, 0));
+        LinearLayout wx = skCompactWeather();
+        main.addView(wx, box(-2, -2, TL, 108, 766, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(520, -2, TL, 1292, 746, 0, 0));
+        }
+        List<View> apps = skBespokeApps("prism", Ui.pack.slot("apps").max, 0, 882, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Modular 909: left vertical Eurorack app list + bottom-right corner clock/music, open center synth matrix. */
+    private void skSakinRack() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 72, 48);
+        List<View> apps = skBespokeApps("row", Ui.pack.slot("apps").max, 72, 130, TL);
+        skRows.add(apps);
+        LinearLayout br = new LinearLayout(this);
+        br.setOrientation(LinearLayout.VERTICAL);
+        br.setGravity(Gravity.END);
+        TextView clk = makeClock(128, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        br.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(19, .14f);
+        dt.setTypeface(Ui.sans500);
+        dt.setTextColor(Ui.ACCENT);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        br.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(12);
+        br.addView(wx, wlp);
+        main.addView(br, box(-2, -2, Gravity.TOP | Gravity.END, 0, 680, 96, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(520, -2, TL, 1304, 926, 0, 0));
+        }
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Kizil Frekans: diagonal cross-corner layout (top-right clock, top-left music, bottom-left apps), open center frequency ribbon. */
+    private void skSakinDiagonal() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 48);
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(500, -2, TL, 88, 112, 0, 0));
+        }
+        LinearLayout tr = new LinearLayout(this);
+        tr.setOrientation(LinearLayout.VERTICAL);
+        tr.setGravity(Gravity.END);
+        TextView clk = makeClock(136, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        tr.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(20, .14f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.ACCENT);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        tr.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(12);
+        tr.addView(wx, wlp);
+        main.addView(tr, box(-2, -2, Gravity.TOP | Gravity.END, 0, 110, 96, 0));
+        List<View> apps = skBespokeApps("prism", Ui.pack.slot("apps").max, 88, 840, TL);
         skRows.add(apps);
         main.post(() -> {
             Skeletons.link(skRows);
