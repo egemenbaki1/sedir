@@ -1,0 +1,178 @@
+{
+  "format": 2,
+  "id": "acid-pulse",
+  "name": {
+    "tr": "Asit Nabzı",
+    "en": "Acid Pulse"
+  },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
+  "skeleton": "sakin",
+  "colors": {
+    "text": "#F2FFE8",
+    "muted": "#9AB89E",
+    "accent": "#D8FF3E",
+    "surface": "#99050906"
+  },
+  "fonts": {
+    "text": "manrope",
+    "clock": "spacegrotesk",
+    "clockWeight": 300
+  },
+  "background": {
+    "type": "video",
+    "file": "media/acid-pulse.mp4",
+    "poster": "media/acid-pulse-poster.jpg",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "scale": 1.0,
+    "dim": 0.2,
+    "cropBottom": 0.0,
+    "color": "#050906"
+  },
+  "cards": {
+    "material": "glass",
+    "radius": 16
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#D8FF3E"
+  },
+  "reflection": false,
+  "icons": {
+    "style": "duotone",
+    "cornerRadius": 16,
+    "strokeWidth": 1.8,
+    "fallbackTint": true,
+    "dock": {
+      "light": "media/icons/dock-light.webp",
+      "dim": "media/icons/dock-dim.webp",
+      "sleep": "media/icons/dock-sleep.webp",
+      "alarm": "media/icons/dock-alarm.webp",
+      "music": "media/icons/dock-music.webp",
+      "today": "media/icons/dock-today.webp",
+      "catalog": "media/icons/dock-catalog.webp",
+      "cast": "media/icons/dock-cast.webp",
+      "clean": "media/icons/dock-clean.webp",
+      "wall": "media/icons/dock-wall.webp",
+      "theme": "media/icons/dock-theme.webp",
+      "apps": "media/icons/dock-apps.webp",
+      "settings": "media/icons/dock-settings.webp"
+    },
+    "apps": {
+      "com.zapla.tv": "media/icons/app-zapla.webp",
+      "com.google.android.youtube.tv": "media/icons/app-video.webp",
+      "com.netflix.ninja": "media/icons/app-cinema.webp",
+      "com.amazon.amazonvideo.livingroom": "media/icons/app-cinema.webp",
+      "com.disney.disneyplus": "media/icons/app-cinema.webp",
+      "com.google.android.youtube.tvmusic": "media/icons/app-music.webp",
+      "com.spotify.tv.android": "media/icons/app-music.webp",
+      "com.android.vending": "media/icons/app-store.webp",
+      "com.android.tv.settings": "media/icons/app-settings.webp",
+      "com.android.settings": "media/icons/app-settings.webp"
+    }
+  },
+  "decor": [
+    {
+      "file": "media/decor/acid-glow.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.36,
+      "motion": {
+        "kind": "breathe",
+        "speed": 0.08,
+        "amplitude": 0.12,
+        "phase": 0.0
+      }
+    },
+    {
+      "file": "media/decor/laser-fan.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.18,
+      "motion": {
+        "kind": "drift",
+        "speed": 0.05,
+        "amplitude": 0.03,
+        "phase": 0.25
+      }
+    },
+    {
+      "file": "media/decor/bass-haze.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.26,
+      "motion": {
+        "kind": "breathe",
+        "speed": 0.06,
+        "amplitude": 0.08,
+        "phase": 0.5
+      }
+    },
+    {
+      "file": "media/decor/vignette-acid.webp",
+      "zone": "stage",
+      "blend": "normal",
+      "opacity": 0.38,
+      "motion": {
+        "kind": "parallax",
+        "speed": 0.18,
+        "amplitude": 0.02,
+        "phase": 0.0
+      }
+    }
+  ],
+  "particles": {
+    "kind": "ember",
+    "count": 24,
+    "sizeMin": 2.0,
+    "sizeMax": 5.5,
+    "speed": 0.24,
+    "angle": -92,
+    "drift": 0.3,
+    "color": "#D8FF3E",
+    "color2": "#00FFA3",
+    "sprite": "media/decor/acid-spark.webp"
+  },
+  "transitions": {
+    "panel": "rise",
+    "curve": "overshoot-soft",
+    "durationMs": 240,
+    "staggerMs": 22
+  },
+  "micro": {
+    "clock": "breathe",
+    "card": "ambient-shimmer",
+    "dock": "wave-pulse"
+  },
+  "slots": {
+    "scene": {
+      "style": "split-top"
+    },
+    "bar": {
+      "style": "dock"
+    },
+    "brand": {
+      "zone": "top",
+      "show": true
+    },
+    "clock": {
+      "zone": "top-left",
+      "style": "digital",
+      "size": "m"
+    },
+    "weather": {
+      "style": "compact",
+      "show": true
+    },
+    "music": {
+      "zone": "top-right",
+      "show": true
+    },
+    "apps": {
+      "zone": "top",
+      "style": "medallion",
+      "max": 5
+    }
+  }
+}

@@ -40,18 +40,28 @@ final class ThemePacks {
             }
         }
         File[] dirs = dir(c).listFiles();
-        if (dirs != null) for (File d : dirs) {
+        scanImportedDirs(dirs, out);
+        File ext = c.getExternalFilesDir("v2themes");
+        if (ext != null && ext.isDirectory()) scanImportedDirs(ext.listFiles(), out);
+        return cache = out;
+    }
+
+    private static void scanImportedDirs(File[] dirs, List<ThemePack> out) {
+        if (dirs == null) return;
+        for (File d : dirs) {
             if (!d.isDirectory() || d.getName().startsWith(".")) continue;
             try {
-                ThemePack p = ThemePack.parse(read(new File(d, "theme.json")), f -> new File(d, f).isFile());
+                ThemePack p = ThemePack.parse(read(new File(d, "theme.json")), f -> new File(d, f).isFile(), true);
                 if (isBuiltIn(p.id)) continue;
+                boolean dup = false;
+                for (ThemePack existing : out) if (existing.id.equals(p.id)) { dup = true; break; }
+                if (dup) continue;
                 p.root = d.getAbsolutePath();
                 out.add(p);
             } catch (Exception e) {
                 android.util.Log.w("SedirHome", "imported theme " + d.getName() + " skipped: " + e.getMessage());
             }
         }
-        return cache = out;
     }
 
     static synchronized void invalidate() { cache = null; }

@@ -1,7 +1,10 @@
 {
   "format": 2,
   "id": "kapadokya",
-  "name": { "tr": "Kapadokya Sabahı", "en": "Cappadocia Dawn" },
+  "name": {
+    "tr": "Kapadokya Sabahı",
+    "en": "Cappadocia Dawn"
+  },
   "author": "Sedir",
   "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
   "skeleton": "sakin",
@@ -82,28 +85,48 @@
       "zone": "stage",
       "blend": "screen",
       "opacity": 0.26,
-      "motion": { "kind": "breathe", "speed": 0.05, "amplitude": 0.06, "phase": 0.0 }
+      "motion": {
+        "kind": "breathe",
+        "speed": 0.05,
+        "amplitude": 0.06,
+        "phase": 0.0
+      }
     },
     {
       "file": "media/decor/canyon-haze.webp",
       "zone": "stage",
       "blend": "screen",
       "opacity": 0.28,
-      "motion": { "kind": "drift", "speed": 0.04, "amplitude": 0.05, "phase": 0.25 }
+      "motion": {
+        "kind": "drift",
+        "speed": 0.04,
+        "amplitude": 0.05,
+        "phase": 0.25
+      }
     },
     {
       "file": "media/decor/balloon-warmth.webp",
       "zone": "stage",
       "blend": "add",
       "opacity": 0.22,
-      "motion": { "kind": "breathe", "speed": 0.07, "amplitude": 0.08, "phase": 0.5 }
+      "motion": {
+        "kind": "breathe",
+        "speed": 0.07,
+        "amplitude": 0.08,
+        "phase": 0.5
+      }
     },
     {
       "file": "media/decor/vignette-stone.webp",
       "zone": "stage",
       "blend": "normal",
       "opacity": 0.36,
-      "motion": { "kind": "parallax", "speed": 0.18, "amplitude": 0.02, "phase": 0.0 }
+      "motion": {
+        "kind": "parallax",
+        "speed": 0.18,
+        "amplitude": 0.02,
+        "phase": 0.0
+      }
     }
   ],
   "particles": {
@@ -130,12 +153,32 @@
     "dock": "wave-pulse"
   },
   "slots": {
-    "scene":   { "style": "pillar" },
-    "bar":     { "style": "none" },
-    "brand":   { "zone": "top", "show": true },
-    "clock":   { "zone": "right-pillar", "style": "digital", "size": "m" },
-    "weather": { "zone": "right-pillar", "style": "compact" },
-    "music":   { "zone": "right-pillar" },
-    "apps":    { "zone": "right-pillar", "style": "row", "max": 5 }
+    "scene": {
+      "style": "pillar"
+    },
+    "bar": {
+      "style": "dock"
+    },
+    "brand": {
+      "zone": "top",
+      "show": true
+    },
+    "clock": {
+      "zone": "right-pillar",
+      "style": "digital",
+      "size": "m"
+    },
+    "weather": {
+      "zone": "right-pillar",
+      "style": "compact"
+    },
+    "music": {
+      "zone": "right-pillar"
+    },
+    "apps": {
+      "zone": "right-pillar",
+      "style": "row",
+      "max": 5
+    }
   }
 }

@@ -1,7 +1,10 @@
 {
   "format": 2,
   "id": "kuzey-isiklari",
-  "name": { "tr": "Kuzey Işıkları", "en": "Aurora Borealis" },
+  "name": {
+    "tr": "Kuzey Işıkları",
+    "en": "Aurora Borealis"
+  },
   "author": "Sedir",
   "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
   "skeleton": "sakin",
@@ -82,28 +85,48 @@
       "zone": "stage",
       "blend": "add",
       "opacity": 0.24,
-      "motion": { "kind": "breathe", "speed": 0.06, "amplitude": 0.09, "phase": 0.0 }
+      "motion": {
+        "kind": "breathe",
+        "speed": 0.06,
+        "amplitude": 0.09,
+        "phase": 0.0
+      }
     },
     {
       "file": "media/decor/ice-crystal-veil.webp",
       "zone": "stage",
       "blend": "screen",
       "opacity": 0.16,
-      "motion": { "kind": "drift", "speed": 0.04, "amplitude": 0.05, "phase": 0.25 }
+      "motion": {
+        "kind": "drift",
+        "speed": 0.04,
+        "amplitude": 0.05,
+        "phase": 0.25
+      }
     },
     {
       "file": "media/decor/polar-mist.webp",
       "zone": "stage",
       "blend": "screen",
-      "opacity": 0.20,
-      "motion": { "kind": "drift", "speed": 0.03, "amplitude": 0.04, "phase": 0.6 }
+      "opacity": 0.2,
+      "motion": {
+        "kind": "drift",
+        "speed": 0.03,
+        "amplitude": 0.04,
+        "phase": 0.6
+      }
     },
     {
       "file": "media/decor/vignette-arctic.webp",
       "zone": "stage",
       "blend": "normal",
       "opacity": 0.34,
-      "motion": { "kind": "parallax", "speed": 0.18, "amplitude": 0.02, "phase": 0.0 }
+      "motion": {
+        "kind": "parallax",
+        "speed": 0.18,
+        "amplitude": 0.02,
+        "phase": 0.0
+      }
     }
   ],
   "particles": {
@@ -130,12 +153,32 @@
     "dock": "wave-pulse"
   },
   "slots": {
-    "scene":   { "style": "aurora" },
-    "bar":     { "style": "none" },
-    "brand":   { "zone": "top", "show": true },
-    "clock":   { "zone": "bottom-left", "style": "digital", "size": "l" },
-    "weather": { "zone": "bottom-left", "style": "compact" },
-    "music":   { "zone": "bottom-right" },
-    "apps":    { "zone": "top", "style": "medallion", "max": 5 }
+    "scene": {
+      "style": "aurora"
+    },
+    "bar": {
+      "style": "dock"
+    },
+    "brand": {
+      "zone": "top",
+      "show": true
+    },
+    "clock": {
+      "zone": "bottom-left",
+      "style": "digital",
+      "size": "l"
+    },
+    "weather": {
+      "zone": "bottom-left",
+      "style": "compact"
+    },
+    "music": {
+      "zone": "bottom-right"
+    },
+    "apps": {
+      "zone": "top",
+      "style": "medallion",
+      "max": 5
+    }
   }
 }
