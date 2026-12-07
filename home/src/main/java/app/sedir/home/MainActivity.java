@@ -184,6 +184,7 @@ public class MainActivity extends Activity {
         if (modRack != null) modRack.setActive(true);
         if (modCable != null) modCable.setActive(true);
         if (flPoster != null) { flPoster.setActive(true); flRefreshPair(); flRefreshMusic(); }
+        if (rkScene != null) rkScene.setActive(true);
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (effectsHost != null) {
             effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
@@ -299,6 +300,7 @@ public class MainActivity extends Activity {
         if (modRack != null) modRack.setActive(false);
         if (modCable != null) modCable.setActive(false);
         if (flPoster != null) flPoster.setActive(false);
+        if (rkScene != null) rkScene.setActive(false);
     }
 
     private Hub hub;
@@ -694,6 +696,7 @@ public class MainActivity extends Activity {
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
         modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
         flPoster = null; flMenu = null; flRooms.clear(); flKeys.clear(); flLastRoom = flLastKey = null;
+        rkScene = null; rkWx = null; rkLastApp = rkLastKey = null; rkForeAt = 0;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
         shelfSignature = "";
@@ -742,6 +745,7 @@ public class MainActivity extends Activity {
             case "lazer": skLazer(); break;
             case "moduler": skModuler(); break;
             case "flyer": skFlyer(); break;
+            case "reaktor": skReaktor(); break;
             default: skVitrin();
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
@@ -780,6 +784,7 @@ public class MainActivity extends Activity {
             case "lazer": return L.t("Lazer: sis içinde iki başlık, vektör saat, hüzme odağı", "Laser: two heads in haze, vector clock, beam lock");
             case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row Eurorack synth chassis");
             case "flyer": return L.t("Flyer: gece ilanı, oda programı, riso baskı", "Flyer: a night flyer, room lineup, riso print");
+            case "reaktor": return L.t("Reaktör: hareketli sibernetik çekirdek ve lazer hüzmeleri", "Reactor: animated cybernetic core and laser flares");
             default: return L.t("Vitrin: büyük sahne, uygulama sırası", "Showcase: a big stage, a row of apps");
         }
     }
@@ -958,6 +963,7 @@ public class MainActivity extends Activity {
         if (pkWeather != null) { pkWeatherFill(); return; }
         if (lzWx != null) { lzWeatherFill(); return; }
         if (modRack != null) { modWeatherFill(); return; }
+        if (rkWx != null) { rkWeatherFill(); return; }
         if (hkTemp == null || weatherText.isEmpty()) return;
         hkTemp.setText(wxTemp() + "C");
         String[] parts = wxDesc().split("·");
@@ -2100,8 +2106,6 @@ public class MainActivity extends Activity {
             postUi(() -> { if (pkWeather == wv) wv.setDays(f); });
         });
     }
-        });
-    }
 
     // ================================================================== Ufuk (Şafak): a sky over a sea
     private Ufuk.Sky ufSky;
@@ -3041,6 +3045,144 @@ public class MainActivity extends Activity {
         } catch (SecurityException ignored) {
         } catch (Exception ignored) { }
         flPoster.setMusic(playing, title, artist);
+    }
+
+    // ================================================================== Reaktör: biomechanical cybernetic core
+    private Reaktor.Scene rkScene;
+    private Reaktor.Weather rkWx;
+    private View rkLastApp, rkLastKey;
+    private volatile long rkForeAt;
+
+    private boolean reaktor() { return Ui.pack != null && "reaktor".equals(Ui.pack.skeleton); }
+
+    private void skReaktor() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        rkLastApp = rkLastKey = null;
+        rkForeAt = 0;
+
+        rkScene = new Reaktor.Scene(this);
+        rkScene.setVariant(prefs.getInt("reaktor_variant", 0));
+        rkScene.setActive(resumed);
+        main.addView(rkScene, new FrameLayout.LayoutParams(-1, -1));
+
+        // Top-right ☰
+        List<View> nav = skRow();
+        Reaktor.MenuKey menu = new Reaktor.MenuKey(this);
+        menu.setOnClickListener(v -> openControlCenter());
+        main.addView(menu, box(Reaktor.MenuKey.W, Reaktor.MenuKey.H, TL, 1816, 44, 0, 0));
+        skStop(nav, menu);
+
+        // Top-left: Clock + Date + Weather + Music
+        TextView clk = makeClock(168, Reaktor.font(this, "spacegrotesk", 300));
+        clk.setLetterSpacing(-.02f);
+        clk.setTextColor(Reaktor.INK);
+        clk.setIncludeFontPadding(false);
+        main.addView(clk, at(TL, 96, 62, 0, 0));
+
+        TextView dt = makeDate(22, .22f);
+        dt.setTypeface(Reaktor.font(this, "jetbrainsmono", 400));
+        dt.setTextColor(Reaktor.MUTED);
+        main.addView(dt, at(TL, 100, 254, 0, 0));
+
+        rkWx = new Reaktor.Weather(this);
+        main.addView(rkWx, at(TL, 96, 314, 0, 0));
+        if (!weatherText.isEmpty()) rkWeatherFill();
+
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            MusicCard mc = new MusicCard(this, MusicCard.SLIM);
+            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
+            rkScene.playing = mc::playing;
+        }
+
+        // Apps row (5 cards: 4 apps + All apps)
+        List<View> apps = new ArrayList<>();
+        LinearLayout appRow = new LinearLayout(this);
+        appRow.setClipChildren(false);
+        appRow.setClipToPadding(false);
+        int max = Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
+        List<String[]> list = skAppList(max);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        for (int j = 0; j < list.size(); j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final Reaktor.AppCard card = new Reaktor.AppCard(this, pkg, label, icon);
+            card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            card.onFocused = () -> rkLastApp = card;
+            card.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && rkLastKey != null && rkLastKey.isAttachedToWindow()) {
+                    rkLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Reaktor.AppCard.W), Ui.px(Reaktor.AppCard.H));
+            if (j > 0) lp.leftMargin = Ui.px(26);
+            appRow.addView(card, lp);
+            apps.add(card);
+            skStops.add(card);
+        }
+        actionRow = appRow;
+        main.addView(appRow, box(-2, Reaktor.AppCard.H, TL, 96, 668, 0, 0));
+
+        // Bottom dock (9 keys in 3 groups)
+        List<View> bar = new ArrayList<>();
+        LinearLayout dockRow = new LinearLayout(this);
+        dockRow.setClipChildren(false);
+        dockRow.setClipToPadding(false);
+        List<Features.F> all = features();
+        boolean gap = false;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Reaktor.DockKey.W), Ui.px(Reaktor.DockKey.H));
+            if (gap) { kl.leftMargin = Ui.px(28); gap = false; }
+            else if (dockRow.getChildCount() > 0) kl.leftMargin = Ui.px(10);
+            Reaktor.DockKey k = new Reaktor.DockKey(this, ft.id, ft.icon, ft.label());
+            k.setOnClickListener(v -> {
+                if ("wall".equals(ft.id)) {
+                    int next = (prefs.getInt("reaktor_variant", 0) + 1) % Reaktor.VARIANTS.length;
+                    prefs.edit().putInt("reaktor_variant", next).apply();
+                    if (rkScene != null) rkScene.setVariant(next);
+                } else ft.open.run();
+            });
+            k.setOnFocusChangeListener((v, has) -> { if (has) rkLastKey = v; });
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && rkLastApp != null && rkLastApp.isAttachedToWindow()) {
+                    rkLastApp.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            dockRow.addView(k, kl);
+            skStop(bar, k);
+        }
+        dock = dockRow;
+        main.addView(dockRow, box(-2, Reaktor.DockKey.H, TC, 0, 916, 0, 0));
+
+        skRows.add(apps);
+        skRows.add(bar);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    private void rkWeatherFill() {
+        if (rkWx == null || weatherText.isEmpty()) return;
+        rkWx.setNow(wxTemp(), wxDesc().replace("  ", " "));
+        if (System.currentTimeMillis() - rkForeAt < 1_800_000L) return;
+        rkForeAt = System.currentTimeMillis();
+        final Reaktor.Weather wx = rkWx;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { rkForeAt = 0; return; }
+            postUi(() -> { if (rkWx == wx) wx.setDays(f); });
+        });
     }
     // ---------------------------------------------------------------- Background panel (every theme)
     private LinearLayout wallPanel;
@@ -6721,7 +6863,7 @@ public class MainActivity extends Activity {
     }
 
     private void showWallpaper(boolean fade) {
-        boolean sky = ufuk() || depo() || moduler() || flyer();
+        boolean sky = ufuk() || depo() || moduler() || flyer() || reaktor();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak / Depo / Modüler / Flyer draw their own full-screen canvas: no photo or video under them
             if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);

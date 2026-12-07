@@ -168,6 +168,16 @@ public class ThemePackTest {
         assertEquals(1080 - 930, Skeletons.zone("flyer", "band")[3]);
     }
 
+    @Test public void acceptsReaktorSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"reaktor-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"reaktor\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("reaktor", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("reaktor"));
+        assertEquals("top", Skeletons.zoneOf(p, "clock"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(672, Skeletons.zone("reaktor", "apps")[1]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");

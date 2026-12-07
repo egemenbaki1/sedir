@@ -5,11 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
-<<<<<<< HEAD
- * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer, Modüler): zone boxes on the 1920×1080 design canvas,
-=======
- * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Flyer): zone boxes on the 1920×1080 design canvas,
->>>>>>> ordu/flyer
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer, Modüler, Flyer): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -78,6 +74,10 @@ final class Skeletons {
             case "flyer/music":   return new int[]{1342, 420, 500, 150};
             case "flyer/apps":    return new int[]{72, 640, 1776, 268};
             case "flyer/band":    return new int[]{0, 930, 1920, 150};
+            // Reaktör: biomechanical skeleton hero on right, HUD clock/weather/music on left, apps & dock below
+            case "reaktor/top":   return new int[]{96, 64, 820, 520};
+            case "reaktor/apps":  return new int[]{96, 672, 860, 176};
+            case "reaktor/dock":  return new int[]{96, 916, 1728, 90};
             default: return null;
         }
     }
@@ -111,7 +111,6 @@ final class Skeletons {
             case "weather": case "music": return "weather";
             case "apps": return "apps";
         }
-<<<<<<< HEAD
         if (skeleton.equals("depo")) switch (slot) {
             case "clock": case "weather": case "music": return "wall";
             case "apps": return "stage";
@@ -124,22 +123,24 @@ final class Skeletons {
         }
         if (skeleton.equals("lazer")) switch (slot) {
             case "clock": return "center";
-=======
-        if (skeleton.equals("flyer")) switch (slot) {
-            case "clock": return "clock";
->>>>>>> ordu/flyer
             case "weather": return "weather";
             case "music": return "music";
             case "apps": return "apps";
         }
-<<<<<<< HEAD
         if (skeleton.equals("moduler")) switch (slot) {
             case "clock": case "weather": case "music": return "top";
             case "apps": return "apps";
+        }
+        if (skeleton.equals("flyer")) switch (slot) {
+            case "clock": return "clock";
+            case "weather": return "weather";
+            case "music": return "music";
             case "apps": return "apps";
         }
-=======
->>>>>>> ordu/flyer
+        if (skeleton.equals("reaktor")) switch (slot) {
+            case "clock": case "weather": case "music": return "top";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("sakin")) switch (slot) {
             case "brand": return "top";
             case "clock": return "center";
@@ -151,11 +152,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-<<<<<<< HEAD
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton)) return "dock";
-=======
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "flyer".equals(skeleton)) return "dock";
->>>>>>> ordu/flyer
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
