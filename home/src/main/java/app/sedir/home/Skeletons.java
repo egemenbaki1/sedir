@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer, Modüler): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -64,6 +64,10 @@ final class Skeletons {
             case "lazer/center":  return new int[]{560, 214, 800, 280};
             case "lazer/apps":    return new int[]{0, 648, 1920, 190};
             case "lazer/dock":    return new int[]{230, 906, 1460, 120};
+            // Modüler: a three-row synth rack; clock, weather, scope and ☰ on top, apps as modules, the dock as key modules
+            case "moduler/top":  return new int[]{44, 36, 1832, 344};
+            case "moduler/apps": return new int[]{44, 424, 1832, 372};
+            case "moduler/dock": return new int[]{44, 836, 1832, 200};
             default: return null;
         }
     }
@@ -113,6 +117,11 @@ final class Skeletons {
             case "music": return "music";
             case "apps": return "apps";
         }
+        if (skeleton.equals("moduler")) switch (slot) {
+            case "clock": case "weather": case "music": return "top";
+            case "apps": return "apps";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("sakin")) switch (slot) {
             case "brand": return "top";
             case "clock": return "center";
@@ -124,7 +133,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }

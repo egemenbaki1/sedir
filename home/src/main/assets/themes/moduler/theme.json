@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "moduler",
+  "name": { "tr": "Modüler", "en": "Modular" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "moduler",
+  "colors": { "text": "#ECE8DF", "muted": "#B3ECE8DF", "accent": "#FF6B1A", "surface": "#F51B1D20" },
+  "fonts": { "text": "spacegrotesk", "clock": "jetbrainsmono", "clockWeight": 700 },
+  "background": { "type": "color", "color": "#17181A", "color2": "#0B0C0D" },
+  "cards": { "material": "metal", "radius": 6 },
+  "focus": { "effect": "glow", "color": "#FF9A2E" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": true },
+    "clock":   { "style": "digital" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}
