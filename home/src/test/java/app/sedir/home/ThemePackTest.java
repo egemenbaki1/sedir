@@ -120,6 +120,16 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
+    @Test public void acceptsModulerSkeletonWithItsDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"moduler-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"moduler\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"alarm\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("moduler", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "alarm", "|", "wall", "settings"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("moduler"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(424, Skeletons.zone("moduler", "apps")[1]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");
