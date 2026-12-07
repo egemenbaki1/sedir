@@ -1142,35 +1142,53 @@ public class MainActivity extends Activity {
                 android.widget.FrameLayout ringBox = new android.widget.FrameLayout(this);
                 ringBox.setFocusable(true);
                 ringBox.setClickable(true);
-                ringBox.setBackground(Ui.rounded(999, 0x18FFFFFF, 0x33FFFFFF));
-                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28), Ui.px(28), Gravity.CENTER));
+                android.graphics.drawable.GradientDrawable dg = new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{0x38FFFFFF, 0x160A0B10});
+                dg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                dg.setStroke(Ui.px(1.5f), 0x48FFFFFF);
+                ringBox.setBackground(dg);
+                ringBox.setElevation(Ui.px(6));
+                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(36), Ui.px(36), Gravity.CENTER));
                 r = ringBox;
             } else {
-                r = new Heykel.Round(this, f.icon, 24);
+                r = new Heykel.Round(this, f.icon, 26);
             }
             r.setContentDescription(f.label());
             r.setOnClickListener(v -> f.open.run());
-            cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56), Ui.px(56)));
-            TextView l = skText(15, Ui.INK_DIM, Ui.sans500);
+            cell.addView(r, new LinearLayout.LayoutParams(Ui.px(62), Ui.px(62)));
+            TextView l = skText(15, Ui.INK_DIM, Ui.sans600);
+            l.setShadowLayer(Ui.px(6), 0, Ui.px(2), 0xCC000000);
             l.setText(f.label());
             l.setSingleLine(true);
-            l.setPadding(0, Ui.px(8), 0, 0);
+            l.setPadding(0, Ui.px(7), 0, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.addView(l, new LinearLayout.LayoutParams(-1, -2));
             r.setOnFocusChangeListener((v, has) -> {
                 v.invalidate();
                 l.setTextColor(has ? Ui.INK : Ui.INK_DIM);
+                v.animate().scaleX(has ? 1.12f : 1f).scaleY(has ? 1.12f : 1f).setDuration(150).start();
                 if (v instanceof android.widget.FrameLayout && v.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x33FFFFFF);
+                    android.graphics.drawable.GradientDrawable bgd = (android.graphics.drawable.GradientDrawable) v.getBackground();
+                    bgd.setColors(has ? new int[]{((Ui.ACCENT & 0x00FFFFFF) | 0x55000000), 0xD00B0C12} : new int[]{0x38FFFFFF, 0x160A0B10});
+                    bgd.setStroke(Ui.px(has ? 2.5f : 1.5f), has ? Ui.FOCUS : 0x48FFFFFF);
                 }
             });
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(118), -2);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(114), -2);
             row.addView(cell, cl);
             skStop(bar, r);
         }
         skDockRow = row;
+        android.graphics.drawable.GradientDrawable dockBg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xC8181A24, 0xE6090A0F});
+        dockBg.setCornerRadius(Ui.px(32));
+        dockBg.setStroke(Ui.px(1.5f), 0x42FFFFFF);
+        row.setBackground(dockBg);
+        row.setElevation(Ui.px(14));
+        row.setPadding(Ui.px(24), Ui.px(12), Ui.px(24), Ui.px(10));
         // above the photo credit line (bottom 18), so the two never overlap
-        main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
+        main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 38));
         return bar;
     }
 
@@ -1613,18 +1631,23 @@ public class MainActivity extends Activity {
     }
 
     private View buildBespokeAppItem(String style, String pkg, String label) {
+        final int glassTop = ((Ui.PANEL & 0x00FFFFFF) | 0x99000000);
+        final int glassBot = 0xE606070B;
+        final int focusTop = ((Ui.ACCENT & 0x00FFFFFF) | 0x55000000);
+        final int rimIdle = ((Ui.ACCENT & 0x00FFFFFF) | 0x66000000);
         if ("row".equals(style)) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setFocusable(true);
             row.setFocusableInTouchMode(true);
-            row.setPadding(Ui.px(18), Ui.px(10), Ui.px(18), Ui.px(10));
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(Ui.px(14));
-            bg.setColor((Ui.PANEL & 0x00FFFFFF) | 0xA6000000);
-            bg.setStroke(Ui.px(1), (Ui.ACCENT & 0x00FFFFFF) | 0x44000000);
+            row.setPadding(Ui.px(20), Ui.px(11), Ui.px(20), Ui.px(11));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{glassTop, glassBot});
+            bg.setCornerRadius(Ui.px(16));
+            bg.setStroke(Ui.px(1.5f), rimIdle);
             row.setBackground(bg);
+            row.setElevation(Ui.px(8));
             View ic;
             if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
             else {
@@ -1632,17 +1655,18 @@ public class MainActivity extends Activity {
                 PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
                 ic = iv;
             }
-            row.addView(ic, new LinearLayout.LayoutParams(Ui.px(40), Ui.px(40)));
-            TextView tv = skText(19, Ui.INK, Ui.sans600);
+            row.addView(ic, new LinearLayout.LayoutParams(Ui.px(44), Ui.px(44)));
+            TextView tv = skText(20, Ui.INK, Ui.sans600);
+            tv.setShadowLayer(Ui.px(6), 0, Ui.px(2), 0xCC000000);
             tv.setSingleLine(true);
             tv.setText(label);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
             tlp.leftMargin = Ui.px(18);
             row.addView(tv, tlp);
             row.setOnFocusChangeListener((v, has) -> {
-                bg.setColor(has ? ((Ui.ACCENT & 0x00FFFFFF) | 0x33000000) : ((Ui.PANEL & 0x00FFFFFF) | 0xA6000000));
-                bg.setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : ((Ui.ACCENT & 0x00FFFFFF) | 0x44000000));
-                v.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f).setDuration(150).start();
+                bg.setColors(has ? new int[]{focusTop, glassBot} : new int[]{glassTop, glassBot});
+                bg.setStroke(Ui.px(has ? 2.5f : 1.5f), has ? Ui.FOCUS : rimIdle);
+                v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(150).start();
             });
             return row;
         }
@@ -1652,12 +1676,13 @@ public class MainActivity extends Activity {
             box.setGravity(Gravity.CENTER_HORIZONTAL);
             box.setFocusable(true);
             box.setFocusableInTouchMode(true);
-            box.setPadding(Ui.px(20), Ui.px(14), Ui.px(20), Ui.px(12));
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            box.setPadding(Ui.px(22), Ui.px(15), Ui.px(22), Ui.px(13));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xD91A1B22, 0xF2070709});
             bg.setCornerRadius(0f);
-            bg.setColor(0xC80C0C0F);
-            bg.setStroke(Ui.px(1), (Ui.ACCENT & 0x00FFFFFF) | 0x55000000);
+            bg.setStroke(Ui.px(1.5f), rimIdle);
             box.setBackground(bg);
+            box.setElevation(Ui.px(12));
             View ic;
             if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
             else {
@@ -1665,8 +1690,9 @@ public class MainActivity extends Activity {
                 PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
                 ic = iv;
             }
-            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(54), Ui.px(54)));
-            TextView tv = skText(15, Ui.INK, Ui.sans600);
+            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(60), Ui.px(60)));
+            TextView tv = skText(15, Ui.INK, Ui.sans700);
+            tv.setShadowLayer(Ui.px(6), 0, Ui.px(2), 0xCC000000);
             tv.setAllCaps(true);
             tv.setLetterSpacing(.12f);
             tv.setSingleLine(true);
@@ -1675,9 +1701,9 @@ public class MainActivity extends Activity {
             tlp.topMargin = Ui.px(10);
             box.addView(tv, tlp);
             box.setOnFocusChangeListener((v, has) -> {
-                bg.setColor(has ? 0xEB22080B : 0xC80C0C0F);
-                bg.setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : ((Ui.ACCENT & 0x00FFFFFF) | 0x55000000));
-                v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
+                bg.setColors(has ? new int[]{0xEB300A10, 0xF20A0607} : new int[]{0xD91A1B22, 0xF2070709});
+                bg.setStroke(Ui.px(has ? 3 : 1.5f), has ? Ui.FOCUS : rimIdle);
+                v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
             });
             return box;
         }
@@ -1687,12 +1713,13 @@ public class MainActivity extends Activity {
             box.setGravity(Gravity.CENTER_HORIZONTAL);
             box.setFocusable(true);
             box.setFocusableInTouchMode(true);
-            box.setPadding(Ui.px(18), Ui.px(14), Ui.px(18), Ui.px(10));
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(Ui.px(14));
-            bg.setColor((Ui.PANEL & 0x00FFFFFF) | 0xB8000000);
-            bg.setStroke(Ui.px(1), (Ui.ACCENT & 0x00FFFFFF) | 0x55000000);
+            box.setPadding(Ui.px(20), Ui.px(15), Ui.px(20), Ui.px(11));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{glassTop, glassBot});
+            bg.setCornerRadius(Ui.px(16));
+            bg.setStroke(Ui.px(1.5f), rimIdle);
             box.setBackground(bg);
+            box.setElevation(Ui.px(12));
             View ic;
             if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
             else {
@@ -1700,8 +1727,9 @@ public class MainActivity extends Activity {
                 PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
                 ic = iv;
             }
-            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(56), Ui.px(56)));
+            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(62), Ui.px(62)));
             TextView tv = skText(16, Ui.INK, Ui.sans600);
+            tv.setShadowLayer(Ui.px(6), 0, Ui.px(2), 0xCC000000);
             tv.setSingleLine(true);
             tv.setText(label);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
@@ -1709,19 +1737,19 @@ public class MainActivity extends Activity {
             box.addView(tv, tlp);
             View bar = new View(this);
             bar.setBackgroundColor(Ui.FOCUS);
-            bar.setAlpha(0.25f);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.px(72), Ui.px(3));
+            bar.setAlpha(0.35f);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.px(78), Ui.px(3));
             blp.topMargin = Ui.px(8);
             box.addView(bar, blp);
             box.setOnFocusChangeListener((v, has) -> {
-                bg.setColor(has ? ((Ui.ACCENT & 0x00FFFFFF) | 0x38000000) : ((Ui.PANEL & 0x00FFFFFF) | 0xB8000000));
-                bg.setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : ((Ui.ACCENT & 0x00FFFFFF) | 0x55000000));
-                bar.animate().alpha(has ? 1f : 0.25f).setDuration(140).start();
-                v.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(150).start();
+                bg.setColors(has ? new int[]{focusTop, glassBot} : new int[]{glassTop, glassBot});
+                bg.setStroke(Ui.px(has ? 2.5f : 1.5f), has ? Ui.FOCUS : rimIdle);
+                bar.animate().alpha(has ? 1f : 0.35f).setDuration(140).start();
+                v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(150).start();
             });
             return box;
         }
-        // "medallion": rich glass seal disc with accent ring + label below
+        // "medallion": 3D beveled glass disc with top sheen + drop shadow
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1729,11 +1757,12 @@ public class MainActivity extends Activity {
         col.setFocusableInTouchMode(true);
         col.setClipChildren(false);
         FrameLayout disc = new FrameLayout(this);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{glassTop, glassBot});
         bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor((Ui.PANEL & 0x00FFFFFF) | 0xBF000000);
-        bg.setStroke(Ui.px(2), (Ui.ACCENT & 0x00FFFFFF) | 0x66000000);
+        bg.setStroke(Ui.px(2), rimIdle);
         disc.setBackground(bg);
+        disc.setElevation(Ui.px(12));
         View ic;
         if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
         else {
@@ -1741,18 +1770,19 @@ public class MainActivity extends Activity {
             PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
             ic = iv;
         }
-        disc.addView(ic, new FrameLayout.LayoutParams(Ui.px(54), Ui.px(54), Gravity.CENTER));
-        col.addView(disc, new LinearLayout.LayoutParams(Ui.px(102), Ui.px(102)));
+        disc.addView(ic, new FrameLayout.LayoutParams(Ui.px(60), Ui.px(60), Gravity.CENTER));
+        col.addView(disc, new LinearLayout.LayoutParams(Ui.px(108), Ui.px(108)));
         TextView tv = skText(16, Ui.INK, Ui.sans600);
+        tv.setShadowLayer(Ui.px(6), 0, Ui.px(2), 0xCC000000);
         tv.setSingleLine(true);
         tv.setText(label);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
         tlp.topMargin = Ui.px(10);
         col.addView(tv, tlp);
         col.setOnFocusChangeListener((v, has) -> {
-            bg.setColor(has ? ((Ui.ACCENT & 0x00FFFFFF) | 0x44000000) : ((Ui.PANEL & 0x00FFFFFF) | 0xBF000000));
-            bg.setStroke(Ui.px(has ? 3 : 2), has ? Ui.FOCUS : ((Ui.ACCENT & 0x00FFFFFF) | 0x66000000));
-            v.animate().scaleX(has ? 1.09f : 1f).scaleY(has ? 1.09f : 1f).setDuration(150).start();
+            bg.setColors(has ? new int[]{focusTop, glassBot} : new int[]{glassTop, glassBot});
+            bg.setStroke(Ui.px(has ? 3 : 2), has ? Ui.FOCUS : rimIdle);
+            v.animate().scaleX(has ? 1.10f : 1f).scaleY(has ? 1.10f : 1f).setDuration(150).start();
         });
         return col;
     }
