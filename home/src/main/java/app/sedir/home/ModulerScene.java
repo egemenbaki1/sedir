@@ -587,6 +587,7 @@ final class ModulerScene {
             float low = Math.max(y0, y1) + sag;
             p.moveTo(x0, y0);
             p.cubicTo(x0, low, x1, low, x1, y1);
+            stroke.setStyle(Paint.Style.STROKE);
             stroke.setStrokeCap(Paint.Cap.ROUND);
             stroke.setStrokeWidth(10);
             stroke.setColor(0x55000000);
