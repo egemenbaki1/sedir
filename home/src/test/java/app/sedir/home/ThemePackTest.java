@@ -120,6 +120,19 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
+    @Test public void acceptsLazerSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"lazer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"lazer\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("lazer", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("lazer"));
+        assertEquals("center", Skeletons.zoneOf(p, "clock"));
+        assertEquals("music", Skeletons.zoneOf(p, "music"));
+        assertEquals("weather", Skeletons.zoneOf(p, "weather"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(648, Skeletons.zone("lazer", "apps")[1]);
+        assertEquals(906, Skeletons.zone("lazer", "dock")[1]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");

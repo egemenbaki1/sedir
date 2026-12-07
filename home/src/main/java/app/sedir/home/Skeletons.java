@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the five skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the six skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Lazer): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -46,6 +46,13 @@ final class Skeletons {
             case "ufuk/center":  return new int[]{0, 400, 1920, 240};
             case "ufuk/apps":    return new int[]{0, 716, 1920, 210};
             case "ufuk/dock":    return new int[]{200, 944, 1520, 100};
+            // Lazer: two laser heads over a hazy hall; music top left, weather top right, the vector clock in the middle,
+            // apps as light nodes the beams lock onto, the dock on a floor beam
+            case "lazer/music":   return new int[]{112, 118, 520, 220};
+            case "lazer/weather": return new int[]{1328, 118, 480, 240};
+            case "lazer/center":  return new int[]{560, 214, 800, 280};
+            case "lazer/apps":    return new int[]{0, 648, 1920, 190};
+            case "lazer/dock":    return new int[]{230, 906, 1460, 120};
             default: return null;
         }
     }
@@ -79,6 +86,12 @@ final class Skeletons {
             case "weather": case "music": return "weather";
             case "apps": return "apps";
         }
+        if (skeleton.equals("lazer")) switch (slot) {
+            case "clock": return "center";
+            case "weather": return "weather";
+            case "music": return "music";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("sakin")) switch (slot) {
             case "brand": return "top";
             case "clock": return "center";
@@ -90,7 +103,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "lazer".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
