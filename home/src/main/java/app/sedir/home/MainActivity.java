@@ -164,6 +164,8 @@ public class MainActivity extends Activity {
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
+        if (modRack != null) modRack.setActive(true);
+        if (modCable != null) modCable.setActive(true);
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
@@ -268,6 +270,8 @@ public class MainActivity extends Activity {
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
         if (ufSky != null) ufSky.setActive(false);
+        if (modRack != null) modRack.setActive(false);
+        if (modCable != null) modCable.setActive(false);
     }
 
     private Hub hub;
@@ -612,6 +616,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null;
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
+        modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
         shelfSignature = "";
@@ -655,6 +660,7 @@ public class MainActivity extends Activity {
             case "sakin": skSakin(); break;
             case "kokpit": skKokpit(); break;
             case "ufuk": skUfuk(); break;
+            case "moduler": skModuler(); break;
             default: skVitrin();
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
@@ -687,6 +693,7 @@ public class MainActivity extends Activity {
             case "sakin": return L.t("Sakin: büyük saat, sade ekran", "Calm: a big clock, a quiet screen");
             case "kokpit": return L.t("Kokpit: gösterge paneli, hava, uygulamalar", "Cockpit: an instrument panel, weather, apps");
             case "ufuk": return L.t("Ufuk: gerçek saatin gökyüzü, denizde ışık uygulamalar", "Horizon: the sky of the real hour, apps as lights on the sea");
+            case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row Eurorack synth chassis");
             default: return L.t("Vitrin: büyük sahne, uygulama sırası", "Showcase: a big stage, a row of apps");
         }
     }
@@ -861,6 +868,7 @@ public class MainActivity extends Activity {
     /** Fills the weather card from the hub's text; every 30 minutes also the 3-day forecast. */
     private void skWeatherFill() {
         if (ufTemp != null) { ufWeatherFill(); return; }
+        if (modRack != null) { modWeatherFill(); return; }
         if (hkTemp == null || weatherText.isEmpty()) return;
         hkTemp.setText(wxTemp() + "C");
         String[] parts = wxDesc().split("·");
@@ -1647,6 +1655,186 @@ public class MainActivity extends Activity {
         return bar;
     }
 
+    // ================================================================== Modüler: 3U Eurorack synth chassis
+    private ModulerScene.Rack modRack;
+    private ModulerScene.CableLayer modCable;
+    private MusicCard modMusic;
+    private ModulerScene.MenuKey modMenu;
+    private final List<ModulerScene.AppSlot> modApps = new ArrayList<>();
+    private final List<ModulerScene.StepKey> modKeys = new ArrayList<>();
+    private View modLastApp, modLastKey;
+    private volatile long modForeAt;
+    private int modFinish;
+
+    private boolean moduler() { return Ui.pack != null && "moduler".equals(Ui.pack.skeleton); }
+
+    private void skModuler() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        modFinish = prefs.getInt("moduler_finish", ModulerScene.FINISH_ALU);
+        modRack = new ModulerScene.Rack(this);
+        modRack.setFinish(modFinish);
+        modRack.setBrand(homeName());
+        modRack.setActive(resumed);
+        main.addView(modRack, new FrameLayout.LayoutParams(-1, -1));
+
+        modCable = new ModulerScene.CableLayer(this);
+        modCable.setActive(resumed);
+
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            modMusic = new MusicCard(this, MusicCard.MODULER);
+            modMusic.tint(ModulerScene.ink(modFinish), ModulerScene.inkDim(modFinish));
+            main.addView(modMusic, box(430, -2, TL, ModulerScene.SCOPE_X + 26, ModulerScene.ROW1_Y + 234, 0, 0));
+            final MusicCard mc = modMusic;
+            modRack.playing = mc::playing;
+        }
+
+        // Row 1: Control ☰ button
+        List<View> nav = skRow();
+        modMenu = new ModulerScene.MenuKey(this);
+        modMenu.setFinish(modFinish);
+        modMenu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
+        modMenu.setOnClickListener(v -> openControlCenter());
+        modMenu.onFocused = () -> {
+            if (modCable != null) modCable.aim(ModulerScene.SCOPE_JACK_X, ModulerScene.SCOPE_JACK_Y,
+                    ModulerScene.MENU_JACK_X, ModulerScene.MENU_JACK_Y, 28, false);
+        };
+        main.addView(modMenu, box(ModulerScene.MenuKey.W, ModulerScene.MenuKey.H, TL,
+                ModulerScene.CTRL_X, ModulerScene.ROW1_Y + 32, 0, 0));
+        skStop(nav, modMenu);
+
+        // Row 2: 5 app modules (4 apps + All apps)
+        List<View> apps = new ArrayList<>();
+        int max = Ui.pack.slot("apps").max > 0 ? Math.min(4, Ui.pack.slot("apps").max) : 4;
+        List<String[]> list = skAppList(max);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        modRack.setAppCount(list.size());
+        for (int j = 0; j < list.size(); j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final ModulerScene.AppSlot slot = new ModulerScene.AppSlot(this, j, pkg, label, icon);
+            slot.setFinish(modFinish);
+            slot.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            slot.onFocused = () -> {
+                modLastApp = slot;
+                if (modCable != null) modCable.aim(ModulerScene.MASTER_JACK_X, ModulerScene.MASTER_JACK_Y,
+                        slot.jackX(), slot.jackY(), 36, false);
+            };
+            slot.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN
+                        && modLastKey != null && modLastKey.isAttachedToWindow()) {
+                    modLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            main.addView(slot, box(ModulerScene.AppSlot.W, ModulerScene.AppSlot.H, TL,
+                    ModulerScene.APP_X0 + j * (ModulerScene.APP_W + ModulerScene.APP_GAP), ModulerScene.ROW2_Y, 0, 0));
+            modApps.add(slot);
+            apps.add(slot);
+            skStops.add(slot);
+        }
+
+        // Row 3: 3 command modules (GÖRÜNTÜ / GÜN / SİSTEM)
+        List<View> bar = new ArrayList<>();
+        List<Features.F> all = features();
+        float gx = ModulerScene.POWER_X + ModulerScene.POWER_W + ModulerScene.CMD_GAP;
+        float kx = gx + ModulerScene.CMD_PAD;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) {
+                kx += ModulerScene.CMD_PAD * 2 + ModulerScene.CMD_GAP;
+                continue;
+            }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            final float x = kx, y = ModulerScene.ROW3_Y + 32;
+            ModulerScene.StepKey k = new ModulerScene.StepKey(this, ft.id, ft.label(), x, y);
+            k.setFinish(modFinish);
+            k.setOnClickListener(v -> {
+                if ("wall".equals(ft.id)) modCycleFinish();
+                else ft.open.run();
+            });
+            k.onFocused = () -> {
+                modLastKey = k;
+                if (modCable != null) modCable.aim(ModulerScene.POWER_JACK_X, ModulerScene.POWER_JACK_Y,
+                        k.jackX(), k.jackY(), 32, false);
+            };
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN
+                        && modLastApp != null && modLastApp.isAttachedToWindow()) {
+                    modLastApp.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            main.addView(k, box(ModulerScene.StepKey.W, ModulerScene.StepKey.H, TL, x, y, 0, 0));
+            modKeys.add(k);
+            skStop(bar, k);
+            kx += ModulerScene.StepKey.W;
+        }
+
+        // Cable overlay on top of all modules
+        main.addView(modCable, new FrameLayout.LayoutParams(-1, -1));
+        skRows.add(apps);
+        skRows.add(bar);
+        modUpdateClock();
+        if (!weatherText.isEmpty()) modWeatherFill();
+
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if (f instanceof ModulerScene.AppSlot) {
+                ModulerScene.AppSlot s = (ModulerScene.AppSlot) f;
+                modCable.aim(ModulerScene.MASTER_JACK_X, ModulerScene.MASTER_JACK_Y, s.jackX(), s.jackY(), 36, true);
+            } else if (!modApps.isEmpty()) {
+                ModulerScene.AppSlot s = modApps.get(0);
+                modCable.aim(ModulerScene.MASTER_JACK_X, ModulerScene.MASTER_JACK_Y, s.jackX(), s.jackY(), 36, true);
+            }
+            if ((f == null || f == modMenu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    private void modCycleFinish() {
+        modFinish = (modFinish + 1) % 3;
+        prefs.edit().putInt("moduler_finish", modFinish).apply();
+        if (modRack != null) modRack.setFinish(modFinish);
+        if (modMenu != null) modMenu.setFinish(modFinish);
+        for (ModulerScene.AppSlot s : modApps) s.setFinish(modFinish);
+        for (ModulerScene.StepKey k : modKeys) k.setFinish(modFinish);
+        if (modMusic != null) modMusic.tint(ModulerScene.ink(modFinish), ModulerScene.inkDim(modFinish));
+        Toast.makeText(this, ModulerScene.finishName(modFinish), Toast.LENGTH_SHORT).show();
+    }
+
+    private void modUpdateClock() {
+        if (modRack == null) return;
+        Calendar c = Calendar.getInstance();
+        int h = c.get(Calendar.HOUR_OF_DAY), m = c.get(Calendar.MINUTE), s = c.get(Calendar.SECOND);
+        modRack.setNight(h >= 19 || h < 7);
+        modRack.setTime(h, m, s, dateText, colonDim);
+    }
+
+    private void modWeatherFill() {
+        if (modRack == null || weatherText.isEmpty()) return;
+        modRack.setWeather(wxTemp(), wxDesc().replace("  ", " "), null, null);
+        if (System.currentTimeMillis() - modForeAt < 1_800_000L) return;
+        modForeAt = System.currentTimeMillis();
+        final ModulerScene.Rack rack = modRack;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { modForeAt = 0; return; }
+            String[] names = new String[3], temps = new String[3];
+            for (int i = 0; i < 3 && i + 1 < f.length; i++) {
+                names[i] = f[i + 1][0];
+                temps[i] = f[i + 1][1];
+            }
+            postUi(() -> {
+                if (modRack == rack) rack.setWeather(null, null, names, temps);
+            });
+        });
+    }
+
     private static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
         return (v, has) -> { if (a != null) a.onFocusChange(v, has); b.onFocusChange(v, has); };
     }
@@ -2263,6 +2451,8 @@ public class MainActivity extends Activity {
             }
             int n = Integer.parseInt(f.substring(f.indexOf(':') + 1));
             if (f.startsWith("card") && shelf != null && n < shelf.getChildCount()) shelf.getChildAt(n).requestFocus();
+            if (f.startsWith("card") && !modApps.isEmpty() && n < modApps.size()) modApps.get(n).requestFocus();
+            if (f.startsWith("dock") && !modKeys.isEmpty() && n < modKeys.size()) { modKeys.get(n).requestFocus(); return; }
             if (f.startsWith("dock") && dock != null) {
                 int k = 0;
                 for (int i = 0; i < dock.getChildCount(); i++) if (dock.getChildAt(i).isFocusable() && k++ == n) { dock.getChildAt(i).requestFocus(); return; }
@@ -5007,6 +5197,7 @@ public class MainActivity extends Activity {
         if (picker != null) return;
         if (shelf != null && shelf.getChildCount() > 0) shelf.getChildAt(0).requestFocus();
         else if (actionRow != null && actionRow.getChildCount() > 0) actionRow.getChildAt(0).requestFocus();
+        else if (!modApps.isEmpty()) modApps.get(0).requestFocus();
         else if (dock != null && dock.isAttachedToWindow() && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 
@@ -5249,6 +5440,7 @@ public class MainActivity extends Activity {
         if (kokClock != null) kokClock.set(clockText);
         if (noktaClock != null) noktaClock.set(clockText, colonDim);
         if (boardClock != null) boardClock.set(clockText);
+        modUpdateClock();
     }
     private final Runnable blinkRunnable = new Runnable() {
         @Override public void run() {
@@ -5376,7 +5568,7 @@ public class MainActivity extends Activity {
     }
 
     private void showWallpaper(boolean fade) {
-        boolean sky = ufuk();
+        boolean sky = ufuk() || moduler();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak draws its own sky over the whole screen: no photo or video under it
             if (loopWall != null) loopWall.stop();

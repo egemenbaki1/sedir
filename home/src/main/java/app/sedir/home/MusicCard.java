@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 final class MusicCard extends FrameLayout {
     static final String YTM = "com.google.android.youtube.tvmusic";
-    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5;   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
+    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5, MODULER = 6;   // MODULER: printed on the scope module, title over artist · time, no keys   // UFUK: two quiet lines of capitals, no keys (Şafak)   // HEYKEL: zeminsiz, ses çubukları + ad, altında yuvarlak tuşlar   // STAGE: dev kapak + büyük başlık (Salon)
     // açık temada (Braun) çalar koyu bir "ekran penceresi" olarak durur: zemin koyu, yazılar açık
     static int ink() { return Ui.LIGHT ? 0xFFF6F5F1 : Ui.INK; }
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
@@ -174,6 +174,31 @@ final class MusicCard extends FrameLayout {
             al2.topMargin = Ui.px(11);
             col.addView(artist, al2);
             addView(col, new LayoutParams(-1, -2));
+        } else if (mode == MODULER) {   // Modüler: the track printed on the oscilloscope module; the dock's Music key opens the lists
+            setWillNotDraw(true);
+            info.removeView(title);
+            info.removeView(artist);
+            info.removeView(time);
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            title.setTypeface(Ui.sans700);
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(26));
+            for (TextView t : new TextView[]{artist, time}) {
+                t.setTypeface(Ui.sans600);
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(19));
+            }
+            for (TextView t : new TextView[]{title, artist, time}) t.setIncludeFontPadding(false);
+            col.addView(title, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout line = new LinearLayout(c);
+            line.addView(artist, new LinearLayout.LayoutParams(-2, -2, 0));
+            artist.setMaxWidth(Ui.px(250));
+            LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(-2, -2);
+            tl2.leftMargin = Ui.px(14);
+            line.addView(time, tl2);
+            LinearLayout.LayoutParams ll2 = new LinearLayout.LayoutParams(-1, -2);
+            ll2.topMargin = Ui.px(13);
+            col.addView(line, ll2);
+            addView(col, new LayoutParams(-1, -2));
         } else if (mode == HEYKEL) {   // Heykel: solda ses çubukları, yanında ad ve sanatçı; altında üç yuvarlak tuş
             setWillNotDraw(true);
             info.removeView(title);   // ortak düzenden al: bu modda başka yerde duruyorlar
@@ -256,6 +281,13 @@ final class MusicCard extends FrameLayout {
             addView(row, new LayoutParams(-1, -1));
         }
         showIdle();
+    }
+
+    /** Modüler: the print colours follow the panel's finish (aluminium, black anodised, ivory). */
+    void tint(int ink, int dim) {
+        title.setTextColor(ink);
+        artist.setTextColor(dim);
+        time.setTextColor(dim);
     }
 
     /** Şu an çalıyor mu? (Heykel'in ses dalgası) */
@@ -482,7 +514,7 @@ final class MusicCard extends FrameLayout {
         if (dur > 0) {
             pos = Math.max(0, Math.min(dur, pos));
             bar.set(pos / (float) dur);
-            time.setText(fmt(pos) + "  /  " + fmt(dur) + (bar.isFocused() ? "      ◀ ▶  10 sn sar" : ""));
+            time.setText(mode == MODULER ? "·  " + fmt(pos) + " / " + fmt(dur) : fmt(pos) + "  /  " + fmt(dur) + (bar.isFocused() ? "      ◀ ▶  10 sn sar" : ""));
         } else {
             bar.set(-1);
             time.setText(playing ? L.t("Canlı", "Live") : "");
@@ -495,7 +527,7 @@ final class MusicCard extends FrameLayout {
         String t = prefs.getString("own_title", "");
         label.setText(granted || !asked ? L.t("♪  MÜZİK", "♪  MUSIC") : L.t("♪  MÜZİK  ·  İZİN BEKLENİYOR", "♪  MUSIC  ·  WAITING FOR PERMISSION"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
-        if (mode == UFUK) {
+        if (mode == UFUK || mode == MODULER) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
             artist.setText(t.isEmpty() || !has ? L.t("Müzik tuşuyla bir liste seç", "Pick a list with the Music key") : t);
         } else if (t.isEmpty() || !has) {

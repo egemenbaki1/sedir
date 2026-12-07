@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the five skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Modüler): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -46,6 +46,10 @@ final class Skeletons {
             case "ufuk/center":  return new int[]{0, 400, 1920, 240};
             case "ufuk/apps":    return new int[]{0, 716, 1920, 210};
             case "ufuk/dock":    return new int[]{200, 944, 1520, 100};
+            // Modüler: a three-row synth rack; clock, weather, scope and ☰ on top, apps as modules, the dock as key modules
+            case "moduler/top":  return new int[]{44, 36, 1832, 344};
+            case "moduler/apps": return new int[]{44, 424, 1832, 372};
+            case "moduler/dock": return new int[]{44, 836, 1832, 200};
             default: return null;
         }
     }
@@ -79,6 +83,10 @@ final class Skeletons {
             case "weather": case "music": return "weather";
             case "apps": return "apps";
         }
+        if (skeleton.equals("moduler")) switch (slot) {
+            case "clock": case "weather": case "music": return "top";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("sakin")) switch (slot) {
             case "brand": return "top";
             case "clock": return "center";
@@ -90,7 +98,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "moduler".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
