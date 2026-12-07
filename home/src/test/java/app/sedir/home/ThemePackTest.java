@@ -120,6 +120,18 @@ public class ThemePackTest {
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
     }
 
+    @Test public void acceptsDepoSkeletonWithItsFusebox() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"depo-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"depo\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("depo", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "wall"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("depo"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("stage", Skeletons.zoneOf(p, "apps"));
+        assertEquals(372, Skeletons.zone("depo", "wall")[3]);   // the rail hangs under the wall band
+        assertEquals(902, Skeletons.zone("depo", "dock")[1]);
+    }
+
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
         StringBuilder sb = new StringBuilder("{\"format\":1,\"id\":\"f1\",\"name\":{\"tr\":\"F1\"},\"skeleton\":\"vitrin\",");
         sb.append("\"decor\":[");
