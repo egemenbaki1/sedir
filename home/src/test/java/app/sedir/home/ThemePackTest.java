@@ -91,18 +91,10 @@ public class ThemePackTest {
         assertFalse(msg.contains("-1"));
     }
 
-    @Test public void format2GatedAtRuntimeUntilStage1c() throws Exception {
-        String f2 = "{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"}";
-        assertFalse(ThemePack.FORMAT_2_RUNTIME);
-        try {
-            ThemePack.parse(f2, f -> true);
-            fail("format 2 runtime should be gated until Stage 1c");
-        } catch (ThemePack.ThemeError expected) {
-            String low = expected.getMessage().toLowerCase(java.util.Locale.ROOT);
-            assertTrue(low.contains("format 2"));
-            assertFalse(low.contains("too old"));
-        }
-        assertEquals(2, parse(f2).format);
+    @Test public void format2ParsesWithRuntimeEnabled() throws Exception {
+        assertTrue(ThemePack.FORMAT_2_RUNTIME);
+        ThemePack p = ThemePack.parse("{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"}", f -> true);
+        assertEquals(2, p.format);
     }
 
     @Test public void acceptsKokpitSkeleton() throws Exception {
@@ -118,6 +110,72 @@ public class ThemePackTest {
         assertEquals("dock", Skeletons.defaultBar("ufuk"));
         assertEquals("center", Skeletons.zoneOf(p, "clock"));
         assertEquals(667, Skeletons.zone("ufuk", "sky")[3]);
+    }
+
+    @Test public void acceptsDepoSkeletonWithItsFusebox() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"depo-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"depo\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("depo", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "wall"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("depo"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("stage", Skeletons.zoneOf(p, "apps"));
+        assertEquals(372, Skeletons.zone("depo", "wall")[3]);   // the rail hangs under the wall band
+        assertEquals(902, Skeletons.zone("depo", "dock")[1]);
+    }
+
+    @Test public void acceptsPikapSkeletonWithItsPads() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"pikap-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"pikap\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("pikap", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("pikap"));
+        assertEquals("crate", Skeletons.zoneOf(p, "apps"));
+        assertEquals("deck", Skeletons.zoneOf(p, "music"));
+        assertEquals(1180, Skeletons.zone("pikap", "crate")[2]);
+        assertEquals(1316, Skeletons.zone("pikap", "deck")[0]);
+    }
+
+    @Test public void acceptsLazerSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"lazer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"lazer\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("lazer", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("lazer"));
+        assertEquals("center", Skeletons.zoneOf(p, "clock"));
+        assertEquals("music", Skeletons.zoneOf(p, "music"));
+        assertEquals("weather", Skeletons.zoneOf(p, "weather"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(648, Skeletons.zone("lazer", "apps")[1]);
+        assertEquals(906, Skeletons.zone("lazer", "dock")[1]);
+    }
+
+    @Test public void acceptsModulerSkeletonWithItsDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"moduler-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"moduler\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"alarm\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("moduler", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "alarm", "|", "wall", "settings"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("moduler"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(424, Skeletons.zone("moduler", "apps")[1]);
+    }
+
+    @Test public void acceptsFlyerSkeletonWithItsDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"flyer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"flyer\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("flyer", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "|", "wall", "settings"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("flyer"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(1080 - 930, Skeletons.zone("flyer", "band")[3]);
+    }
+
+    @Test public void acceptsReaktorSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"reaktor-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"reaktor\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("reaktor", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("reaktor"));
+        assertEquals("top", Skeletons.zoneOf(p, "clock"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(672, Skeletons.zone("reaktor", "apps")[1]);
     }
 
     @Test public void format1CapsDecorAndIgnoresV2Blocks() throws Exception {
@@ -210,6 +268,18 @@ public class ThemePackTest {
 
     @Test public void ignoresUnknownFields() throws Exception {
         assertEquals("heykel", parse(HEYKEL.replace("\"reflection\": false", "\"reflection\": false, \"foo\": 1")).id);
+    }
+
+    @Test public void acceptsArtworkAnimatedSkeletons() throws Exception {
+        for (String id : new String[]{"reaktor", "fragman", "teras", "moai", "tekillik"}) {
+            ThemePack p = parse("{\"format\":1,\"id\":\"" + id + "\",\"name\":{\"tr\":\"" + id + "\"},\"skeleton\":\"" + id + "\","
+                    + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+            assertEquals(id, p.skeleton);
+            assertEquals("dock", Skeletons.defaultBar(id));
+            assertEquals("top", Skeletons.zoneOf(p, "clock"));
+            assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+            assertNotNull(Skeletons.zone(id, "dock"));
+        }
     }
 
     @Test public void defaultsWhenAbsent() throws Exception {

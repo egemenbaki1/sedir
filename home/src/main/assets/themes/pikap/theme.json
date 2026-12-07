@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "pikap",
+  "name": { "tr": "Pikap", "en": "Turntable" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "pikap",
+  "colors": { "text": "#F3EAD9", "muted": "#9EF3EAD9", "accent": "#FFC46B", "surface": "#F51A1411" },
+  "fonts": { "text": "spacegrotesk", "clock": "spacegrotesk", "clockWeight": 300 },
+  "background": { "type": "color", "color": "#17110D", "color2": "#0B0806" },
+  "cards": { "material": "solid", "radius": 14 },
+  "focus": { "effect": "glow", "color": "#FFC46B" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

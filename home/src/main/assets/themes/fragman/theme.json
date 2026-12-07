@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "fragman",
+  "name": { "tr": "Fragman", "en": "Fragment" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - bespoke animated scene by Sedir",
+  "skeleton": "fragman",
+  "colors": { "text": "#ECEFF2", "muted": "#909BA6", "accent": "#F28D49", "surface": "#DE13181F" },
+  "fonts": { "text": "spacegrotesk", "clock": "spacegrotesk", "clockWeight": 300 },
+  "background": { "type": "color", "color": "#1A2127", "color2": "#0D1015" },
+  "cards": { "material": "metal", "radius": 6 },
+  "focus": { "effect": "glow", "color": "#F28D49" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

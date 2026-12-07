@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "reaktor",
+  "name": { "tr": "Reaktör", "en": "Reactor" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - bespoke animated scene by Sedir",
+  "skeleton": "reaktor",
+  "colors": { "text": "#EEF3F2", "muted": "#9AA8A8", "accent": "#FF245C", "surface": "#E6181F20" },
+  "fonts": { "text": "spacegrotesk", "clock": "spacegrotesk", "clockWeight": 300 },
+  "background": { "type": "color", "color": "#293535", "color2": "#131919" },
+  "cards": { "material": "metal", "radius": 14 },
+  "focus": { "effect": "glow", "color": "#FF245C" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

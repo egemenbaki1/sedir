@@ -1,0 +1,217 @@
+package app.sedir.home;
+
+import android.content.Context;
+import android.view.Choreographer;
+import android.view.View;
+import android.view.ViewGroup;
+
+import java.util.concurrent.ExecutorService;
+
+/**
+ * Coordinates Stage 1b/1c animated decor layers, particles, and optional micro-animations on a
+ * single Choreographer tick, pausing on background, Asleep prompt, and DreamService screensaver.
+ */
+final class EffectsHost implements Choreographer.FrameCallback {
+    private static final long REDUCED_STEP_NS = 34_000_000L;   // ~29 fps cap in reduced-effects mode
+    private static final float TWO_PI = (float) (Math.PI * 2.0);
+
+    private final Context ctx;
+    private final DecorLayerView decorView;
+    private final ParticleView particleView;
+    private final MotionBudget budget = new MotionBudget();
+    private final Choreographer choreographer = Choreographer.getInstance();
+
+    private MotionBudget.Mode mode = MotionBudget.Mode.FULL;
+    private ThemePack currentPack;
+    private View clockTarget;
+    private ViewGroup cardRowTarget, dockRowTarget;
+    private boolean resumed;
+    private boolean pausedByOverlay;
+    private boolean scheduled;
+    private long startNs = -1L;
+    private long lastTickNs = -1L;
+    private long lastStepNs = -1L;
+    private float focusNormX = 0.5f;
+
+    EffectsHost(Context ctx, DecorLayerView decorView, ParticleView particleView) {
+        this.ctx = ctx;
+        this.decorView = decorView;
+        this.particleView = particleView;
+        this.mode = budget.currentMode(ctx);
+    }
+
+    void bind(ThemePack pack, int w, int h, ExecutorService bg) {
+        currentPack = pack;
+        mode = budget.currentMode(ctx);
+        decorView.bind(pack, w, h, bg);
+        particleView.bind(pack, w, h, mode, bg);
+        startNs = -1L;
+        lastTickNs = -1L;
+        lastStepNs = -1L;
+        budget.resetResumeWindow(System.nanoTime());
+        decorView.applyMotion(0f, focusNormX, mode);
+        syncLoop();
+    }
+
+    void bindMicroTargets(View clockView, ViewGroup cardRow, ViewGroup dockRow) {
+        clockTarget = clockView;
+        cardRowTarget = cardRow;
+        dockRowTarget = dockRow;
+        resetMicroViews();
+        syncLoop();
+    }
+
+    MotionBudget.Mode currentMode() { return mode; }
+
+    void refreshMode() {
+        mode = budget.currentMode(ctx);
+        particleView.refreshMode(mode);
+        if (mode != MotionBudget.Mode.FULL) resetMicroViews();
+        if (mode == MotionBudget.Mode.OFF) decorView.applyMotion(0f, 0.5f, mode);
+        syncLoop();
+    }
+
+    void setResumed(boolean r) {
+        resumed = r;
+        if (r) {
+            mode = budget.currentMode(ctx);
+            particleView.refreshMode(mode);
+            budget.resetResumeWindow(System.nanoTime());
+            lastTickNs = -1L;
+            lastStepNs = -1L;
+        }
+        syncLoop();
+    }
+
+    void setOverlayPaused(boolean overlayActive) {
+        if (pausedByOverlay == overlayActive) return;
+        pausedByOverlay = overlayActive;
+        if (!overlayActive && resumed) {
+            budget.resetResumeWindow(System.nanoTime());
+            lastTickNs = -1L;
+            lastStepNs = -1L;
+        }
+        syncLoop();
+    }
+
+    void setFocusNormX(float normX) {
+        focusNormX = normX < 0f ? 0f : Math.min(1f, normX);
+    }
+
+    void release() {
+        stopLoop();
+        resetMicroViews();
+        decorView.release();
+        decorView.invalidateBinding();
+        particleView.release();
+    }
+
+    private boolean hasMicro() {
+        if (mode != MotionBudget.Mode.FULL || currentPack == null || currentPack.micro == null) return false;
+        ThemePack.Micro m = currentPack.micro;
+        return !"none".equals(m.clock) || !"none".equals(m.card) || !"none".equals(m.dock);
+    }
+
+    private boolean wantsTick() {
+        if (!resumed || pausedByOverlay || mode == MotionBudget.Mode.OFF || currentPack == null) return false;
+        return decorView.hasAnimatedLayers() || particleView.isActive() || hasMicro();
+    }
+
+    private void syncLoop() {
+        if (wantsTick()) {
+            if (!scheduled) {
+                scheduled = true;
+                choreographer.postFrameCallback(this);
+            }
+        } else {
+            stopLoop();
+        }
+    }
+
+    private void stopLoop() {
+        if (scheduled) {
+            scheduled = false;
+            choreographer.removeFrameCallback(this);
+        }
+    }
+
+    @Override
+    public void doFrame(long frameTimeNanos) {
+        scheduled = false;
+        if (!wantsTick()) return;
+        if (startNs < 0L) startNs = frameTimeNanos;
+        if (lastTickNs < 0L) lastTickNs = frameTimeNanos;
+        if (lastStepNs < 0L) lastStepNs = frameTimeNanos;
+
+        if (budget.recordFrame(frameTimeNanos, mode)) {
+            mode = budget.currentMode(ctx);
+            particleView.refreshMode(mode);
+        }
+
+        if (mode == MotionBudget.Mode.REDUCED && (frameTimeNanos - lastStepNs) < REDUCED_STEP_NS) {
+            lastTickNs = frameTimeNanos;
+            scheduled = true;
+            choreographer.postFrameCallback(this);
+            return;
+        }
+
+        float dt = Math.min(0.1f, Math.max(0f, (frameTimeNanos - lastStepNs) / 1_000_000_000f));
+        float total = Math.max(0f, (frameTimeNanos - startNs) / 1_000_000_000f);
+        lastTickNs = frameTimeNanos;
+        lastStepNs = frameTimeNanos;
+
+        decorView.applyMotion(total, focusNormX, mode);
+        particleView.step(dt, total);
+        applyMicro(total);
+
+        scheduled = true;
+        choreographer.postFrameCallback(this);
+    }
+
+    private void applyMicro(float total) {
+        if (mode != MotionBudget.Mode.FULL || currentPack == null || currentPack.micro == null) return;
+        ThemePack.Micro m = currentPack.micro;
+        if (clockTarget != null && !"none".equals(m.clock)) {
+            if ("tick-glow".equals(m.clock)) {
+                float p = (float) Math.pow(0.5 + 0.5 * Math.sin(total * TWO_PI), 4.0);
+                clockTarget.setAlpha(0.92f + 0.08f * p);
+            } else {
+                float p = 0.5f + 0.5f * (float) Math.sin(total * (TWO_PI / 6.0f));
+                clockTarget.setAlpha(0.90f + 0.10f * p);
+            }
+        }
+        if (cardRowTarget != null && !"none".equals(m.card)) {
+            for (int i = 0; i < cardRowTarget.getChildCount(); i++) {
+                View v = cardRowTarget.getChildAt(i);
+                if (v == null) continue;
+                if (v.isFocused()) {
+                    float s = 0.96f + 0.04f * (0.5f + 0.5f * (float) Math.sin(total * 2.2f));
+                    v.setAlpha(s);
+                } else if (v.getAlpha() != 1f) {
+                    v.setAlpha(1f);
+                }
+            }
+        }
+        if (dockRowTarget != null && !"none".equals(m.dock)) {
+            int n = dockRowTarget.getChildCount();
+            for (int i = 0; i < n; i++) {
+                View v = dockRowTarget.getChildAt(i);
+                if (v == null || !v.isFocusable()) continue;
+                float p = 0.5f + 0.5f * (float) Math.sin(total * 1.8f - i * 0.45f);
+                v.setAlpha(v.isFocused() ? 1f : (0.84f + 0.16f * p));
+            }
+        }
+    }
+
+    private void resetMicroViews() {
+        if (clockTarget != null) clockTarget.setAlpha(1f);
+        if (cardRowTarget != null) for (int i = 0; i < cardRowTarget.getChildCount(); i++) {
+            View v = cardRowTarget.getChildAt(i);
+            if (v != null) v.setAlpha(1f);
+        }
+        if (dockRowTarget != null) for (int i = 0; i < dockRowTarget.getChildCount(); i++) {
+            View v = dockRowTarget.getChildAt(i);
+            if (v != null) v.setAlpha(1f);
+        }
+    }
+}
