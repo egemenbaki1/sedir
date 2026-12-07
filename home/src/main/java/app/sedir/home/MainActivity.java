@@ -74,6 +74,9 @@ public class MainActivity extends Activity {
     private FrameLayout root, main;
     private ImageView wallA, wallB, wallFront;
     private VideoWall loopWall;
+    private DecorLayerView decorLayer;
+    private ParticleView particleView;
+    private EffectsHost effectsHost;
 
     private Bitmap frontBitmap;
     private int shownWall = -1;
@@ -100,6 +103,11 @@ public class MainActivity extends Activity {
         // focus back to it when it closes. Moves made while a panel is open, and the automatic jump when a
         // focused panel is removed (the old view is already detached), are not recorded.
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> {
+            if (effectsHost != null && n != null && n.isShown() && screenW > 0) {
+                int[] p = new int[2];
+                n.getLocationInWindow(p);
+                effectsHost.setFocusNormX((p[0] + n.getWidth() * 0.5f) / (float) screenW);
+            }
             if (n == null || o == null || !o.isAttachedToWindow() || panelOpen()) return;
             if (drawer != null && drawer.getVisibility() == View.VISIBLE) return;
             lastDock = n;
@@ -138,6 +146,12 @@ public class MainActivity extends Activity {
         rebuildShelf(true);
         refreshZaplaShelf();
         rebuildGrid();
+        Runnable overlaySync = () -> {
+            if (effectsHost != null) effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
+        };
+        Asleep.setStateListener(overlaySync);
+        Screensaver.setStateListener(overlaySync);
+        overlaySync.run();
         showWallpaper(false);
         // süreç yeniden başladıysa (ör. arka planda kapatıldıysa) açılış isteğindeki tema/panel seçimini de uygula
         Intent start = getIntent();
@@ -165,6 +179,10 @@ public class MainActivity extends Activity {
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
+        if (effectsHost != null) {
+            effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
+            effectsHost.setResumed(true);
+        }
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
@@ -268,6 +286,7 @@ public class MainActivity extends Activity {
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
         if (ufSky != null) ufSky.setActive(false);
+        if (effectsHost != null) effectsHost.setResumed(false);
     }
 
     private Hub hub;
@@ -426,6 +445,21 @@ public class MainActivity extends Activity {
             if (fo != null) ui.postDelayed(() -> testFocus(fo), 700);
             return;
         }
+        if (intent != null && intent.hasExtra("v2test")) {
+            String dir = intent.getStringExtra("v2test");
+            if (dir != null && !dir.isEmpty()) {
+                try {
+                    ThemePack p = ThemePacks.loadStage1bPreview(new java.io.File(dir));
+                    Ui.applyPack(this, p);
+                    previewWall = -1;
+                    shownPackKey = "";
+                    rebuildAll();
+                } catch (Exception e) {
+                    android.util.Log.w("SedirHome", "v2test load failed: " + e.getMessage(), e);
+                }
+            }
+            return;
+        }
         if (intent != null && intent.hasExtra("themeid")) {
             String reqId = intent.getStringExtra("themeid");
             int idx = ThemePacks.findIndex(this, reqId);
@@ -520,6 +554,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (effectsHost != null) effectsHost.release();
+        PackIcons.clearCache();
+        Asleep.setStateListener(null);
+        Screensaver.setStateListener(null);
         if (loopWall != null) loopWall.stop();
         if (hub != null) hub.stop();
         ui.removeCallbacksAndMessages(null);
@@ -576,6 +614,14 @@ public class MainActivity extends Activity {
         loopWall = new VideoWall(this);   // hareketli arka plan (temanın döngü videosu)
         root.addView(loopWall, new FrameLayout.LayoutParams(-1, -1));
 
+        decorLayer = new DecorLayerView(this);
+        root.addView(decorLayer, new FrameLayout.LayoutParams(-1, -1));
+
+        particleView = new ParticleView(this);
+        root.addView(particleView, new FrameLayout.LayoutParams(-1, -1));
+
+        effectsHost = new EffectsHost(this, decorLayer, particleView);
+
         main = new FrameLayout(this);
         main.setClipChildren(false);
         root.addView(main, new FrameLayout.LayoutParams(-1, -1));
@@ -610,7 +656,7 @@ public class MainActivity extends Activity {
         main.removeAllViews();
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
-        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null;
+        lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
@@ -664,6 +710,7 @@ public class MainActivity extends Activity {
         main.addView(dockTip, at(Gravity.TOP | Gravity.START, 0, 0, 0, 0));
         if (music != null) music.onLists = this::openMusicPanel;
         showWallpaper(false);
+        if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
         if (skRows != null) main.post(() -> { if (skRows != null) Skeletons.link(skRows); });
     }
 
@@ -946,7 +993,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             final Features.F f = picked.get(i);
             Heykel.Cell cell = new Heykel.Cell(this);
-            cell.addView(new Heykel.Icon(this, f.icon, Ui.INK), box(40, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
+            cell.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), box(40, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
             TextView l = skText(16, Ui.INK, Ui.sans500);
             l.setText(f.label());
             l.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1090,7 +1137,17 @@ public class MainActivity extends Activity {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setClipChildren(false);
-            Heykel.Round r = new Heykel.Round(this, f.icon, 24);
+            View r;
+            if (Ui.pack != null && Ui.pack.icons != null && Ui.pack.icons.dock.containsKey(f.id)) {
+                android.widget.FrameLayout ringBox = new android.widget.FrameLayout(this);
+                ringBox.setFocusable(true);
+                ringBox.setClickable(true);
+                ringBox.setBackground(Ui.rounded(999, 0x18FFFFFF, 0x33FFFFFF));
+                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28), Ui.px(28), Gravity.CENTER));
+                r = ringBox;
+            } else {
+                r = new Heykel.Round(this, f.icon, 24);
+            }
             r.setContentDescription(f.label());
             r.setOnClickListener(v -> f.open.run());
             cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56), Ui.px(56)));
@@ -1100,14 +1157,29 @@ public class MainActivity extends Activity {
             l.setPadding(0, Ui.px(8), 0, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.addView(l, new LinearLayout.LayoutParams(-1, -2));
-            r.setOnFocusChangeListener((v, has) -> { v.invalidate(); l.setTextColor(has ? Ui.INK : Ui.INK_DIM); });
+            r.setOnFocusChangeListener((v, has) -> {
+                v.invalidate();
+                l.setTextColor(has ? Ui.INK : Ui.INK_DIM);
+                if (v instanceof android.widget.FrameLayout && v.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
+                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x33FFFFFF);
+                }
+            });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(118), -2);
             row.addView(cell, cl);
             skStop(bar, r);
         }
+        skDockRow = row;
         // above the photo credit line (bottom 18), so the two never overlap
         main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
         return bar;
+    }
+
+    private LinearLayout skDockRow;
+
+    private void presentPanel(View panel, FrameLayout.LayoutParams lp, ViewGroup staggerParent) {
+        root.addView(panel, lp);
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        PanelTransitions.enter(panel, Ui.pack, effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL, staggerParent);
     }
 
     /** Wave bar: voice, the music's sound wave, volume, brightness, full screen. */
@@ -1387,6 +1459,11 @@ public class MainActivity extends Activity {
 
     /** Sakin: the home name at the top, a big clock with the date and weather, music, one quiet row of apps. */
     private void skSakin() {
+        String sc = Ui.pack.slot("scene").style;
+        if ("editorial".equals(sc)) { skSakinEditorial(); return; }
+        if ("hud".equals(sc)) { skSakinHud(); return; }
+        if ("aurora".equals(sc)) { skSakinAurora(); return; }
+        if ("pillar".equals(sc)) { skSakinPillar(); return; }
         skBegin();
         int TL = Gravity.TOP | Gravity.START;
         List<View> nav = skRow();
@@ -1458,6 +1535,344 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Common header helper for bespoke Sakin art scenes (brand + menu). */
+    private void skSceneHeader(int brandGravity, int brandLeftMargin, int brandTopMargin) {
+        List<View> nav = skRow();
+        ThemePack.Slot bs = Ui.pack.slot("brand");
+        String name = homeName();
+        if (bs.show && !name.isEmpty()) {
+            TextView b = skText(20, Ui.INK_DIM | 0xFF000000, Ui.sans600);
+            b.setText(name.toUpperCase(L.locale()));
+            b.setLetterSpacing(.42f);
+            main.addView(b, at(brandGravity, brandLeftMargin, brandTopMargin, 0, 0));
+        }
+        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 30);
+        menu.setOnClickListener(v -> openControlCenter());
+        main.addView(menu, box(52, 52, Gravity.TOP | Gravity.START, 1820, 48, 0, 0));
+        skStop(nav, menu);
+    }
+
+    /** Compact single-line weather widget for bespoke scenes. */
+    private LinearLayout skCompactWeather() {
+        LinearLayout wl = new LinearLayout(this);
+        wl.setGravity(Gravity.CENTER_VERTICAL);
+        hkWx = new Heykel.Icon(this, Heykel.MOONCLOUD, Ui.INK);
+        wl.addView(hkWx, new LinearLayout.LayoutParams(Ui.px(32), Ui.px(28)));
+        hkTemp = skText(24, Ui.INK, Ui.sans500);
+        hkTemp.setText("--°C");
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.leftMargin = Ui.px(10);
+        wl.addView(hkTemp, tl);
+        hkDesc = skText(20, Ui.INK_DIM | 0xFF000000, Ui.sans300);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+        dl.leftMargin = Ui.px(14);
+        wl.addView(hkDesc, dl);
+        hkCity = skText(20, Ui.INK_DIM | 0xFF000000, Ui.sans300);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+        cl.leftMargin = Ui.px(14);
+        wl.addView(hkCity, cl);
+        if (!weatherText.isEmpty()) skWeatherFill();
+        return wl;
+    }
+
+    /**
+     * Renders custom borderless app controls ("medallion", "prism", or "row") so each
+     * signature theme has distinct icon geometry instead of generic 232x128 boxes.
+     */
+    private List<View> skBespokeApps(String style, int max, int x, int y, int gravity) {
+        List<View> out = new ArrayList<>();
+        boolean vertical = "row".equals(style);
+        actionRow = new LinearLayout(this);
+        actionRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actionRow.setClipChildren(false);
+        actionRow.setClipToPadding(false);
+        List<String[]> list = skAppList(max > 0 ? max : 5);
+        list.add(new String[]{null, L.t("Tüm Uygulamalar", "All apps")});
+        for (int j = 0; j < list.size(); j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            View item = buildBespokeAppItem(style, pkg, label);
+            item.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            LinearLayout.LayoutParams lp = vertical
+                    ? new LinearLayout.LayoutParams(Ui.px(428), Ui.px(64))
+                    : new LinearLayout.LayoutParams(-2, -2);
+            if (j > 0) {
+                if (vertical) lp.topMargin = Ui.px(12);
+                else lp.leftMargin = Ui.px("prism".equals(style) ? 26 : 34);
+            }
+            actionRow.addView(item, lp);
+            out.add(item);
+            skStops.add(item);
+        }
+        main.addView(actionRow, box(-2, -2, gravity, x, y, 0, 0));
+        return out;
+    }
+
+    private View buildBespokeAppItem(String style, String pkg, String label) {
+        if ("row".equals(style)) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setFocusable(true);
+            row.setFocusableInTouchMode(true);
+            row.setPadding(Ui.px(18), Ui.px(8), Ui.px(18), Ui.px(8));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(Ui.px(14));
+            bg.setColor(0x38000000);
+            bg.setStroke(Ui.px(1), 0x26FFFFFF);
+            row.setBackground(bg);
+            View ic;
+            if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
+            else {
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
+                ic = iv;
+            }
+            row.addView(ic, new LinearLayout.LayoutParams(Ui.px(36), Ui.px(36)));
+            TextView tv = skText(19, Ui.INK, Ui.sans500);
+            tv.setSingleLine(true);
+            tv.setText(label);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.leftMargin = Ui.px(18);
+            row.addView(tv, tlp);
+            row.setOnFocusChangeListener((v, has) -> {
+                bg.setColor(has ? 0x661C120E : 0x38000000);
+                bg.setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x26FFFFFF);
+                v.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f).setDuration(160).start();
+            });
+            return row;
+        }
+        if ("prism".equals(style)) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setFocusable(true);
+            box.setFocusableInTouchMode(true);
+            box.setPadding(Ui.px(14), Ui.px(12), Ui.px(14), Ui.px(8));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(Ui.px(10));
+            bg.setColor(0x6608051A);
+            bg.setStroke(Ui.px(1), 0x383CF2FF);
+            box.setBackground(bg);
+            View ic;
+            if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
+            else {
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
+                ic = iv;
+            }
+            box.addView(ic, new LinearLayout.LayoutParams(Ui.px(52), Ui.px(52)));
+            TextView tv = skText(16, Ui.INK, Ui.sans500);
+            tv.setSingleLine(true);
+            tv.setText(label);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.topMargin = Ui.px(10);
+            box.addView(tv, tlp);
+            View bar = new View(this);
+            bar.setBackgroundColor(Ui.FOCUS);
+            bar.setAlpha(0f);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.px(64), Ui.px(3));
+            blp.topMargin = Ui.px(8);
+            box.addView(bar, blp);
+            box.setOnFocusChangeListener((v, has) -> {
+                bg.setColor(has ? 0x99120A2E : 0x6608051A);
+                bg.setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x383CF2FF);
+                bar.animate().alpha(has ? 1f : 0f).setDuration(140).start();
+                v.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(160).start();
+            });
+            return box;
+        }
+        // "medallion": circular floating seal icon with label below
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setFocusable(true);
+        col.setFocusableInTouchMode(true);
+        col.setClipChildren(false);
+        FrameLayout disc = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor((Ui.PANEL & 0x00FFFFFF) | 0x88000000);
+        bg.setStroke(Ui.px(1), 0x44FFFFFF);
+        disc.setBackground(bg);
+        View ic;
+        if (pkg == null) ic = PackIcons.dockIcon(this, Ui.pack, "apps", Heykel.GRID, Ui.INK);
+        else {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            PackIcons.bindAppIcon(iv, this, Ui.pack, pkg);
+            ic = iv;
+        }
+        disc.addView(ic, new FrameLayout.LayoutParams(Ui.px(50), Ui.px(50), Gravity.CENTER));
+        col.addView(disc, new LinearLayout.LayoutParams(Ui.px(96), Ui.px(96)));
+        TextView tv = skText(16, Ui.INK, Ui.sans500);
+        tv.setSingleLine(true);
+        tv.setText(label);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.topMargin = Ui.px(10);
+        col.addView(tv, tlp);
+        col.setOnFocusChangeListener((v, has) -> {
+            bg.setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : 0x44FFFFFF);
+            v.animate().scaleX(has ? 1.09f : 1f).scaleY(has ? 1.09f : 1f).setDuration(160).start();
+        });
+        return col;
+    }
+
+    /** Hat ve Varak: asymmetric editorial gallery (left-third serif clock, vertical gold hairline, right medallions). */
+    private void skSakinEditorial() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 140, 58);
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(186, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        left.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(24, .08f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.INK_DIM | 0xFF000000);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(8);
+        left.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(26);
+        left.addView(wx, wlp);
+        main.addView(left, box(-2, -2, TL, 140, 260, 0, 0));
+        // Vertical gold architectural hairline divider
+        main.addView(skLine((Ui.ACCENT & 0x00FFFFFF) | 0x66000000), box(1, 560, TL, 740, 230, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(580, -2, TL, 1220, 250, 0, 0));
+        }
+        List<View> apps = skBespokeApps("medallion", Ui.pack.slot("apps").max, 820, 740, TL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Gece Otobani: widescreen synthwave HUD (top/bottom neon rails, corner tabular clock, open center sun/road, bottom prism badges). */
+    private void skSakinHud() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 42);
+        int railColor = (Ui.ACCENT & 0x00FFFFFF) | 0x4D000000;
+        main.addView(skLine(railColor), box(1760, 1, TL, 80, 96, 0, 0));
+        main.addView(skLine(railColor), box(1760, 1, TL, 80, 1006, 0, 0));
+        LinearLayout corner = new LinearLayout(this);
+        corner.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(112, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        corner.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(19, .14f);
+        dt.setTypeface(Ui.sans500);
+        dt.setTextColor(Ui.ACCENT);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        corner.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(10);
+        corner.addView(wx, wlp);
+        main.addView(corner, box(-2, -2, TL, 96, 120, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(580, -2, TL, 1244, 132, 0, 0));
+        }
+        List<View> apps = skBespokeApps("prism", Ui.pack.slot("apps").max, 0, 828, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Kuzey Isiklari: Apple TV ambient layout (bottom-left bare clock, bottom-right music, top-center floating medallions, 75% open aurora sky). */
+    private void skSakinAurora() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 96, 52);
+        List<View> apps = skBespokeApps("medallion", Ui.pack.slot("apps").max, 0, 88, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        skRows.add(apps);
+        LinearLayout bl = new LinearLayout(this);
+        bl.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(148, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        bl.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(22, .10f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.INK_DIM | 0xFF000000);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        bl.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(14);
+        bl.addView(wx, wlp);
+        main.addView(bl, box(-2, -2, TL, 96, 720, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(560, -2, TL, 1264, 880, 0, 0));
+        }
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Kapadokya Sabahi: right-side frosted limestone glass pillar (clock + music + vertical app list) + 70% open left balloon valley. */
+    private void skSakinPillar() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        skSceneHeader(TL, 96, 54);
+        // Right architectural frosted stone pillar
+        FrameLayout pillar = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable pbg = new android.graphics.drawable.GradientDrawable();
+        pbg.setCornerRadius(Ui.px(22));
+        pbg.setColor((Ui.PANEL & 0x00FFFFFF) | 0xB8000000);
+        pbg.setStroke(Ui.px(1), (Ui.ACCENT & 0x00FFFFFF) | 0x44000000);
+        pillar.setBackground(pbg);
+        main.addView(pillar, box(488, 932, TL, 1348, 74, 0, 0));
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        TextView clk = makeClock(116, Ui.clockBold);
+        clk.setTextColor(Ui.INK);
+        clk.setIncludeFontPadding(false);
+        head.addView(clk, new LinearLayout.LayoutParams(-2, -2));
+        TextView dt = makeDate(19, .08f);
+        dt.setTypeface(Ui.sans300);
+        dt.setTextColor(Ui.INK_DIM | 0xFF000000);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+        dlp.topMargin = Ui.px(4);
+        head.addView(dt, dlp);
+        LinearLayout wx = skCompactWeather();
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = Ui.px(14);
+        head.addView(wx, wlp);
+        main.addView(head, box(-2, -2, TL, 1380, 128, 0, 0));
+        if (Ui.pack.slot("music").show) {
+            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
+            music = mc;
+            main.addView(mc, box(428, -2, TL, 1380, 368, 0, 0));
+        }
+        List<View> apps = skBespokeApps("row", Ui.pack.slot("apps").max, 1378, 488, TL);
+        skRows.add(apps);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
     // ================================================================== Ufuk (Şafak): a sky over a sea
     private Ufuk.Sky ufSky;
     private Ufuk.DayArc ufArc;
@@ -1480,10 +1895,12 @@ public class MainActivity extends Activity {
         skBegin();
         int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
         ufLastBuoy = ufLastKey = null;
-        ufSky = new Ufuk.Sky(this);
-        ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app")));
-        ufSky.setActive(resumed);
-        main.addView(ufSky, new FrameLayout.LayoutParams(-1, -1));
+        if ("code".equals(Ui.pack.bg.type)) {
+            ufSky = new Ufuk.Sky(this);
+            ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app")));
+            ufSky.setActive(resumed);
+            main.addView(ufSky, new FrameLayout.LayoutParams(-1, -1));
+        }
         // brand and ☰
         List<View> nav = skRow();
         String name = homeName();
@@ -1543,7 +1960,7 @@ public class MainActivity extends Activity {
             ufMusic = new MusicCard(this, MusicCard.UFUK);
             main.addView(ufMusic, box(560, -2, TL, 1920 - 110 - 560, 392, 0, 0));
             final MusicCard mc = ufMusic;
-            ufSky.playing = mc::playing;
+            if (ufSky != null) ufSky.playing = mc::playing;
         }
         // the clock rests on the horizon
         TextView clk = makeClock(210, Ui.clockBold);
@@ -1772,8 +2189,7 @@ public class MainActivity extends Activity {
             sv.addView(wallGroup(L.t("Fotoğraflar", "Photos"), chips, 4));
             wallPanel.addView(sv, new LinearLayout.LayoutParams(-1, chips.size() > 20 ? Ui.px(5 * 72 + 60) : -2));
         }
-        root.addView(wallPanel, new FrameLayout.LayoutParams(Ui.px(1240), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(wallPanel, new FrameLayout.LayoutParams(Ui.px(1240), -2, Gravity.CENTER), wallPanel);
         first.requestFocus();
     }
 
@@ -1941,7 +2357,7 @@ public class MainActivity extends Activity {
             }
             final Features.F f = all.get(i);
             Heykel.Cell cell = new Heykel.Cell(this);
-            cell.addView(new Heykel.Icon(this, f.icon, Ui.INK), box(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 28, 0, 0));
+            cell.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), box(44, 44, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 28, 0, 0));
             TextView l = skText(17, Ui.INK, Ui.sans500);
             l.setText(f.label());
             cell.addView(l, box(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 92, 0, 0));
@@ -1965,8 +2381,7 @@ public class MainActivity extends Activity {
             rows.get(rows.size() - 1).add(cell);
             if (first == null) first = cell;
         }
-        root.addView(controlCenter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(controlCenter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), controlCenter);
         if (first != null) first.requestFocus();
         controlCenter.post(() -> { if (controlCenter != null) Skeletons.link(rows); });
     }
@@ -1993,6 +2408,7 @@ public class MainActivity extends Activity {
 
     private void showPackWallpaper(boolean fade) {
         final ThemePack p = Ui.pack;
+        if (effectsHost != null) effectsHost.bind(p, screenW, screenH, bg);
         final ThemePack.Background b = p.bg;
         String media = null;
         if (b.type.equals("video")) {
@@ -2145,8 +2561,7 @@ public class MainActivity extends Activity {
         sv.addView(grid);
         musicPanel.addView(sv, new LinearLayout.LayoutParams(-1, rows > 6 ? Ui.px(6 * 72 + 6) : -2));
         for (int i = 0; i < grid.getChildCount(); i++) backCloses(grid.getChildAt(i));
-        root.addView(musicPanel, new FrameLayout.LayoutParams(Ui.px(1200), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(musicPanel, new FrameLayout.LayoutParams(Ui.px(1200), -2, Gravity.CENTER), grid);
         first.requestFocus();
     }
 
@@ -2784,8 +3199,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
         rl.topMargin = Ui.px(26);
         readerPanel.addView(src, rl);
-        root.addView(readerPanel, new FrameLayout.LayoutParams(Ui.px(1100), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(readerPanel, new FrameLayout.LayoutParams(Ui.px(1100), -2, Gravity.CENTER), null);
         readerPanel.requestFocus();
     }
 
@@ -3197,8 +3611,7 @@ public class MainActivity extends Activity {
         ll.topMargin = Ui.px(20);
         alarmPanel.addView(alarmList, ll);
         fillAlarms();
-        root.addView(alarmPanel, new FrameLayout.LayoutParams(Ui.px(1300), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(alarmPanel, new FrameLayout.LayoutParams(Ui.px(1300), -2, Gravity.CENTER), alarmList);
         (alarmList.getChildCount() > 0 && Alarms.all(this).size() > 0 ? alarmList : close).requestFocus();
     }
 
@@ -3330,8 +3743,7 @@ public class MainActivity extends Activity {
         row.addView(ram);
         row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
 
-        root.addView(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER), null);
         speed.requestFocus();
         fillMaint();
     }
@@ -3467,8 +3879,7 @@ public class MainActivity extends Activity {
         cl.topMargin = Ui.px(26);
         todayPanel.addView(todayCols, cl);
         fillToday();
-        root.addView(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER), null);
         close.requestFocus();
         if (!Today.fresh()) runBg(() -> { Today.load(); postUi(() -> { if (todayPanel != null) fillToday(); }); });
     }
@@ -3677,8 +4088,7 @@ public class MainActivity extends Activity {
         String[] names = {"5 dk sonra", "15 dk sonra", "30 dk sonra", "1 saat sonra", "2 saat sonra"};
         for (int k = 0; k < mins.length; k++) row.addView(sleepChip(names[k], mins[k]));
         row.addView(sleepChip(L.t("İptal", "Cancel"), -1));
-        root.addView(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), row);
         row.getChildAt(SleepReceiver.remaining(this) < 0 ? 2 : row.getChildCount() - 1).requestFocus();
     }
 
@@ -3777,8 +4187,7 @@ public class MainActivity extends Activity {
                 default: return false;
             }
         });
-        root.addView(dimPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(dimPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), null);
         dimPanel.requestFocus();
         showDim();
         if (!Dim.allowed(this)) grantOverlay();
@@ -4094,8 +4503,7 @@ public class MainActivity extends Activity {
         r6.addView(lightChip(L.t("Durdur", "Stop"), 0, v -> { stopEffect(); showLight(null); refreshLight(); }));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER);
-        root.addView(lightPanel, lp);
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(lightPanel, lp, lightPanel);
         r1.getChildAt(lightOn != null && lightOn ? 1 : 0).requestFocus();
         refreshLight();
     }
@@ -4195,8 +4603,7 @@ public class MainActivity extends Activity {
         picker.addView(keys, kl);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.px(330), -2, Gravity.END | Gravity.CENTER_VERTICAL);
         pl.rightMargin = Ui.px(24);
-        root.addView(picker, pl);
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        presentPanel(picker, pl, col);
         col.getChildAt(saved).requestFocus();
     }
 
@@ -5361,6 +5768,7 @@ public class MainActivity extends Activity {
         // ana ekran şu an görünüyorsa hiçbir şeyi bırakma (yoksa kartlar ve arka plan boş kalıyordu)
         if (level < TRIM_MEMORY_UI_HIDDEN || resumed) return;
         if (drift != null) drift.pause();
+        if (effectsHost != null) effectsHost.release();
         for (ImageView w : new ImageView[]{wallA, wallB}) { w.animate().cancel(); w.setImageDrawable(null); }
         if (frontBitmap != null) { frontBitmap.recycle(); frontBitmap = null; }
         shownWall = -1;
@@ -5379,6 +5787,7 @@ public class MainActivity extends Activity {
         boolean sky = ufuk();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak draws its own sky over the whole screen: no photo or video under it
+            if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);
             if (loopWall != null) loopWall.stop();
             wallName.setText("");
             shownPackKey = "";

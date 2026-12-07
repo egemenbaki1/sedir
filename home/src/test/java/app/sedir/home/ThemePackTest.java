@@ -91,18 +91,10 @@ public class ThemePackTest {
         assertFalse(msg.contains("-1"));
     }
 
-    @Test public void format2GatedAtRuntimeUntilStage1c() throws Exception {
-        String f2 = "{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"}";
-        assertFalse(ThemePack.FORMAT_2_RUNTIME);
-        try {
-            ThemePack.parse(f2, f -> true);
-            fail("format 2 runtime should be gated until Stage 1c");
-        } catch (ThemePack.ThemeError expected) {
-            String low = expected.getMessage().toLowerCase(java.util.Locale.ROOT);
-            assertTrue(low.contains("format 2"));
-            assertFalse(low.contains("too old"));
-        }
-        assertEquals(2, parse(f2).format);
+    @Test public void format2ParsesWithRuntimeEnabled() throws Exception {
+        assertTrue(ThemePack.FORMAT_2_RUNTIME);
+        ThemePack p = ThemePack.parse("{\"format\":2,\"id\":\"v2\",\"name\":{\"tr\":\"V2\"},\"skeleton\":\"vitrin\"}", f -> true);
+        assertEquals(2, p.format);
     }
 
     @Test public void acceptsKokpitSkeleton() throws Exception {
