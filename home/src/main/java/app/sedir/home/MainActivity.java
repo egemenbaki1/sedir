@@ -164,6 +164,7 @@ public class MainActivity extends Activity {
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
+        if (dpScene != null) dpScene.setActive(true);
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
@@ -268,6 +269,7 @@ public class MainActivity extends Activity {
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
         if (ufSky != null) ufSky.setActive(false);
+        if (dpScene != null) dpScene.setActive(false);
     }
 
     private Hub hub;
@@ -343,7 +345,7 @@ public class MainActivity extends Activity {
         Calendar c = Calendar.getInstance();
         int dow = c.get(Calendar.DAY_OF_WEEK) - 1, day = c.get(Calendar.DAY_OF_MONTH), mon = c.get(Calendar.MONTH);
         String w = weatherText;
-        if (ufuk()) { date.setText((DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale())); return; }
+        if (ufuk() || depo()) { date.setText((DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale())); return; }
         if (Ui.pack != null) {   // v2: the date alone; the weather has its own card
             date.setText(DAYS[dow] + ", " + day + " " + MONTHS[mon]);
             return;
@@ -612,6 +614,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null;
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
+        dpScene = null; dpWeather = null; dpMusic = null; dpApps = null; dpLastApp = dpLastKey = null; dpForeAt = 0;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
         shelfSignature = "";
@@ -655,6 +658,7 @@ public class MainActivity extends Activity {
             case "sakin": skSakin(); break;
             case "kokpit": skKokpit(); break;
             case "ufuk": skUfuk(); break;
+            case "depo": skDepo(); break;
             default: skVitrin();
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
@@ -687,6 +691,7 @@ public class MainActivity extends Activity {
             case "sakin": return L.t("Sakin: büyük saat, sade ekran", "Calm: a big clock, a quiet screen");
             case "kokpit": return L.t("Kokpit: gösterge paneli, hava, uygulamalar", "Cockpit: an instrument panel, weather, apps");
             case "ufuk": return L.t("Ufuk: gerçek saatin gökyüzü, denizde ışık uygulamalar", "Horizon: the sky of the real hour, apps as lights on the sea");
+            case "depo": return L.t("Depo: ham beton, tek ray, spot ışıklı uygulamalar", "Warehouse: raw concrete, one steel rail, spotlit apps");
             default: return L.t("Vitrin: büyük sahne, uygulama sırası", "Showcase: a big stage, a row of apps");
         }
     }
@@ -861,6 +866,7 @@ public class MainActivity extends Activity {
     /** Fills the weather card from the hub's text; every 30 minutes also the 3-day forecast. */
     private void skWeatherFill() {
         if (ufTemp != null) { ufWeatherFill(); return; }
+        if (dpWeather != null) { dpWeatherFill(); return; }
         if (hkTemp == null || weatherText.isEmpty()) return;
         hkTemp.setText(wxTemp() + "C");
         String[] parts = wxDesc().split("·");
@@ -1698,6 +1704,170 @@ public class MainActivity extends Activity {
                     ((TextView) col.getChildAt(1)).setText(f[i + 1][1]);
                 }
             });
+        });
+    }
+
+    // ================================================================== Depo: concrete wall, steel rail, spotlights, fusebox
+    private Depo.Scene dpScene;
+    private Depo.Weather dpWeather;
+    private MusicCard dpMusic;
+    private LinearLayout dpApps;
+    private View dpLastApp, dpLastKey;
+    private long dpForeAt;
+
+    private boolean depo() { return Ui.pack != null && "depo".equals(Ui.pack.skeleton); }
+
+    private void skDepo() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
+        dpLastApp = dpLastKey = null;
+        dpScene = new Depo.Scene(this);
+        dpScene.setWall(prefs.getInt("depo_wall", Depo.WALL_BETON));
+        dpScene.setActive(resumed);
+        main.addView(dpScene, new FrameLayout.LayoutParams(-1, -1));
+
+        // Top-left: stencil clock + date
+        TextView clk = makeClock(262, Depo.font(this, "bigshoulders", 800));
+        clk.setLetterSpacing(-.02f);
+        clk.setTextColor(Depo.PAINT);
+        clk.setIncludeFontPadding(false);
+        main.addView(clk, at(TL, 104, 46, 0, 0));
+        TextView dt = makeDate(34, .18f);
+        dt.setTypeface(Depo.font(this, "bigshoulders", 700));
+        dt.setTextColor(Depo.MUTED);
+        main.addView(dt, at(TL, 108, 308, 0, 0));
+
+        // Top-center: music readout under the red caged lamp
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            dpMusic = new MusicCard(this, MusicCard.DEPO);
+            main.addView(dpMusic, box(600, -2, TC, 0, 224, 0, 0));
+            final MusicCard mc = dpMusic;
+            dpScene.playing = mc::playing;
+        }
+
+        // Top-right: ☰ steel button + stencil weather
+        List<View> nav = skRow();
+        Depo.MenuKey menu = new Depo.MenuKey(this);
+        menu.setOnClickListener(v -> openControlCenter());
+        menu.setOnFocusChangeListener(chain(menu.getOnFocusChangeListener(), (v, has) -> {
+            if (has && dpScene != null) dpScene.setZone(1);
+        }));
+        main.addView(menu, box(Depo.MenuKey.W, Depo.MenuKey.H, TL, 1808, 44, 0, 0));
+        skStop(nav, menu);
+
+        dpWeather = new Depo.Weather(this);
+        main.addView(dpWeather, at(TR, 0, 108, 112, 0));
+        dpForeAt = 0;
+        if (!weatherText.isEmpty()) dpWeatherFill();
+
+        // Stage: max 5 apps (4 + All apps) as cast-metal plates under hanging spotlights
+        List<View> apps = new ArrayList<>();
+        dpApps = new LinearLayout(this);
+        dpApps.setClipChildren(false);
+        dpApps.setClipToPadding(false);
+        int max = Math.min(5, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
+        List<String[]> list = skAppList(max);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        for (int j = 0; j < list.size(); j++) {
+            final int idx = j;
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final Depo.AppPlate plate = new Depo.AppPlate(this, pkg, label, icon);
+            plate.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            plate.onFocused = () -> { dpLastApp = plate; if (dpScene != null) dpScene.setApp(idx); };
+            plate.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && dpLastKey != null && dpLastKey.isAttachedToWindow()) {
+                    dpLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Depo.AppPlate.W), Ui.px(Depo.AppPlate.H));
+            if (j > 0) lp.leftMargin = Ui.px(32);
+            dpApps.addView(plate, lp);
+            apps.add(plate);
+            skStops.add(plate);
+        }
+        actionRow = dpApps;
+        main.addView(dpApps, box(-2, Depo.AppPlate.H, TC, 0, 560, 0, 0));
+
+        // Fusebox dock: 9 breaker keys in 3 groups
+        List<View> bar = dpDock();
+        skRows.add(apps);
+        skRows.add(bar);
+        main.post(() -> {
+            Skeletons.link(skRows);
+            if (dpScene != null && dpApps != null && dpApps.getChildCount() > 0) {
+                float[] xs = new float[dpApps.getChildCount()];
+                for (int i = 0; i < xs.length; i++) {
+                    View ch = dpApps.getChildAt(i);
+                    xs[i] = (dpApps.getLeft() + ch.getLeft() + ch.getWidth() / 2f) / Ui.s;
+                }
+                dpScene.setAppXs(xs);
+            }
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    private List<View> dpDock() {
+        List<View> bar = new ArrayList<>();
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        List<Features.F> all = features();
+        boolean gap = false;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Depo.BreakerKey.W), Ui.px(Depo.BreakerKey.H));
+            if (gap) { kl.leftMargin = Ui.px(24); gap = false; }
+            else if (row.getChildCount() > 0) kl.leftMargin = Ui.px(8);
+            Depo.BreakerKey k = new Depo.BreakerKey(this, ft.id, ft.icon, ft.label());
+            k.setOnClickListener(v -> {
+                if ("wall".equals(ft.id)) dpCycleWall();
+                else ft.open.run();
+            });
+            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> {
+                if (has) {
+                    dpLastKey = v;
+                    if (dpScene != null) dpScene.setZone(1);
+                }
+            }));
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && dpLastApp != null && dpLastApp.isAttachedToWindow()) {
+                    dpLastApp.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            row.addView(k, kl);
+            skStop(bar, k);
+        }
+        dock = row;
+        main.addView(row, box(-2, Depo.BreakerKey.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 910, 0, 0));
+        return bar;
+    }
+
+    private void dpCycleWall() {
+        int next = (prefs.getInt("depo_wall", Depo.WALL_BETON) + 1) % 3;
+        prefs.edit().putInt("depo_wall", next).apply();
+        if (dpScene != null) dpScene.setWall(next);
+    }
+
+    private void dpWeatherFill() {
+        if (dpWeather == null || weatherText.isEmpty()) return;
+        dpWeather.setNow(wxTemp(), wxDesc().replace("  ", " "));
+        if (System.currentTimeMillis() - dpForeAt < 1_800_000L) return;
+        dpForeAt = System.currentTimeMillis();
+        final Depo.Weather wx = dpWeather;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { dpForeAt = 0; return; }
+            postUi(() -> { if (dpWeather == wx) wx.setDays(f); });
         });
     }
 
@@ -3618,6 +3788,13 @@ public class MainActivity extends Activity {
             g.setStroke(Math.max(1, Ui.px(1.2f)), 0x59FFD699);
             p.setBackground(g);
             p.setElevation(Ui.px(24));
+        } else if (depo()) {   // Depo: bolted steel cover, sharp edges, no blur
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFA2A2D30, 0xFA1E2023});
+            g.setCornerRadius(Ui.px(4));
+            g.setStroke(Math.max(1, Ui.px(1)), 0xFF4A4E52);
+            p.setBackground(g);
+            p.setElevation(Ui.px(24));
         } else if (L == Theme.CAM) {
             p.setBackground(new Glass(p, Ui.px(40), 0xB30C0E16, 0xD90C0E16, 0x4DFFFFFF));
             p.setElevation(Ui.px(24));
@@ -5376,7 +5553,7 @@ public class MainActivity extends Activity {
     }
 
     private void showWallpaper(boolean fade) {
-        boolean sky = ufuk();
+        boolean sky = ufuk() || depo();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak draws its own sky over the whole screen: no photo or video under it
             if (loopWall != null) loopWall.stop();
