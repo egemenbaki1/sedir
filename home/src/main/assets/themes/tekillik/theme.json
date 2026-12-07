@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "tekillik",
+  "name": { "tr": "Tekillik", "en": "Singularity" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - bespoke animated scene by Sedir",
+  "skeleton": "tekillik",
+  "colors": { "text": "#F3F5FA", "muted": "#9CA6BC", "accent": "#FF8C3B", "surface": "#DC0A0D15" },
+  "fonts": { "text": "spacegrotesk", "clock": "spacegrotesk", "clockWeight": 300 },
+  "background": { "type": "color", "color": "#04060A", "color2": "#090B12" },
+  "cards": { "material": "glass", "radius": 16 },
+  "focus": { "effect": "glow", "color": "#FF8C3B" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

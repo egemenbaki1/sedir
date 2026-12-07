@@ -270,6 +270,18 @@ public class ThemePackTest {
         assertEquals("heykel", parse(HEYKEL.replace("\"reflection\": false", "\"reflection\": false, \"foo\": 1")).id);
     }
 
+    @Test public void acceptsArtworkAnimatedSkeletons() throws Exception {
+        for (String id : new String[]{"reaktor", "fragman", "teras", "moai", "tekillik"}) {
+            ThemePack p = parse("{\"format\":1,\"id\":\"" + id + "\",\"name\":{\"tr\":\"" + id + "\"},\"skeleton\":\"" + id + "\","
+                    + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
+            assertEquals(id, p.skeleton);
+            assertEquals("dock", Skeletons.defaultBar(id));
+            assertEquals("top", Skeletons.zoneOf(p, "clock"));
+            assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+            assertNotNull(Skeletons.zone(id, "dock"));
+        }
+    }
+
     @Test public void defaultsWhenAbsent() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"sade\",\"name\":{\"tr\":\"Sade\"},\"skeleton\":\"sakin\"}");
         assertEquals("color", p.bg.type);

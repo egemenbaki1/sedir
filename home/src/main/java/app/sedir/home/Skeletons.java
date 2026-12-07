@@ -74,10 +74,13 @@ final class Skeletons {
             case "flyer/music":   return new int[]{1342, 420, 500, 150};
             case "flyer/apps":    return new int[]{72, 640, 1776, 268};
             case "flyer/band":    return new int[]{0, 930, 1920, 150};
-            // Reaktör: biomechanical skeleton hero on right, HUD clock/weather/music on left, apps & dock below
-            case "reaktor/top":   return new int[]{96, 64, 820, 520};
-            case "reaktor/apps":  return new int[]{96, 672, 860, 176};
-            case "reaktor/dock":  return new int[]{96, 916, 1728, 90};
+            // Reaktör & custom animated artwork concepts: hero scene on right, HUD clock/weather/music on left, apps & dock below
+            case "reaktor/top": case "fragman/top": case "teras/top": case "moai/top": case "tekillik/top":
+                return new int[]{96, 64, 820, 520};
+            case "reaktor/apps": case "fragman/apps": case "teras/apps": case "moai/apps": case "tekillik/apps":
+                return new int[]{96, 672, 860, 176};
+            case "reaktor/dock": case "fragman/dock": case "teras/dock": case "moai/dock": case "tekillik/dock":
+                return new int[]{96, 916, 1728, 90};
             default: return null;
         }
     }
@@ -137,7 +140,7 @@ final class Skeletons {
             case "music": return "music";
             case "apps": return "apps";
         }
-        if (skeleton.equals("reaktor")) switch (slot) {
+        if (skeleton.equals("reaktor") || skeleton.equals("fragman") || skeleton.equals("teras") || skeleton.equals("moai") || skeleton.equals("tekillik")) switch (slot) {
             case "clock": case "weather": case "music": return "top";
             case "apps": return "apps";
         }
@@ -152,7 +155,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }

@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "teras",
+  "name": { "tr": "Teras", "en": "Rooftop" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - bespoke animated scene by Sedir",
+  "skeleton": "teras",
+  "colors": { "text": "#FAF3F7", "muted": "#C4B9DB", "accent": "#F06A9E", "surface": "#CC1A2242" },
+  "fonts": { "text": "manrope", "clock": "outfit", "clockWeight": 300 },
+  "background": { "type": "color", "color": "#454175", "color2": "#19223E" },
+  "cards": { "material": "frost", "radius": 20 },
+  "focus": { "effect": "glow", "color": "#F06A9E" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}
