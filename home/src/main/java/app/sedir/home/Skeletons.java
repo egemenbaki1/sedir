@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the five skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Flyer): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -46,6 +46,12 @@ final class Skeletons {
             case "ufuk/center":  return new int[]{0, 400, 1920, 240};
             case "ufuk/apps":    return new int[]{0, 716, 1920, 210};
             case "ufuk/dock":    return new int[]{200, 944, 1520, 100};
+            // Flyer: a photocopied night flyer; the clock as the night's date, rooms (apps) above an info band
+            case "flyer/clock":   return new int[]{56, 88, 860, 540};
+            case "flyer/weather": return new int[]{1318, 110, 530, 276};
+            case "flyer/music":   return new int[]{1342, 420, 500, 150};
+            case "flyer/apps":    return new int[]{72, 640, 1776, 268};
+            case "flyer/band":    return new int[]{0, 930, 1920, 150};
             default: return null;
         }
     }
@@ -79,6 +85,12 @@ final class Skeletons {
             case "weather": case "music": return "weather";
             case "apps": return "apps";
         }
+        if (skeleton.equals("flyer")) switch (slot) {
+            case "clock": return "clock";
+            case "weather": return "weather";
+            case "music": return "music";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("sakin")) switch (slot) {
             case "brand": return "top";
             case "clock": return "center";
@@ -90,7 +102,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "flyer".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
