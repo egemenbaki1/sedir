@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 final class MusicCard extends FrameLayout {
     static final String YTM = "com.google.android.youtube.tvmusic";
-    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5, DEPO = 6, PIKAP = 7, MODULER = 8;   // DEPO: centered two lines under red lamp; PIKAP: headless session tracker; MODULER: printed on the scope module
+    static final int WIDE = 0, TALL = 1, SLIM = 2, STAGE = 3, HEYKEL = 4, UFUK = 5, DEPO = 6, PIKAP = 7, MODULER = 8, LAZER = 9;   // DEPO: centered two lines under red lamp; PIKAP: headless session tracker; MODULER: printed on the scope module
     // açık temada (Braun) çalar koyu bir "ekran penceresi" olarak durur: zemin koyu, yazılar açık
     static int ink() { return Ui.LIGHT ? 0xFFF6F5F1 : Ui.INK; }
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
@@ -163,27 +163,40 @@ final class MusicCard extends FrameLayout {
             info.addView(col);
             return;
         }
-        if (mode == UFUK || mode == DEPO) {   // Şafak / Depo: two lines, no keys; the dock's Music key opens the lists
-            boolean dp = mode == DEPO;
+        if (mode == UFUK || mode == DEPO || mode == LAZER) {   // Şafak / Depo / Lazer: two lines, no keys; the dock's Music key opens the lists
+            boolean dp = mode == DEPO, lz = mode == LAZER;   // Lazer: left-aligned under its MÜZİK label, clear of the centred clock
             setWillNotDraw(true);
             info.removeView(title);
             info.removeView(artist);
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(dp ? Gravity.CENTER_HORIZONTAL : Gravity.END);
+            col.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
             for (TextView t : new TextView[]{title, artist}) {
                 t.setTypeface(dp ? Ui.sans600 : Ui.sans300);
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(dp ? 17 : 16));
                 t.setLetterSpacing(dp ? .10f : .18f);
                 t.setAllCaps(true);
-                t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : Gravity.END);
+                t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
+                t.setSingleLine(lz);
+                if (lz) t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 t.setTextColor(dp ? 0xFFD6D1C6 : 0xA6F7F1E8);
             }
             if (dp) artist.setTypeface(Ui.sans500);
+            if (lz) {   // lazer-konsept: title 28px regular, sub line 18px light
+                title.setAllCaps(false);
+                title.setLetterSpacing(0f);
+                title.setTypeface(Ui.sans300);
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(28));
+                title.setTextColor(0xFFE8F3EE);
+                artist.setAllCaps(false);
+                artist.setLetterSpacing(.08f);
+                artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(18));
+                artist.setTextColor(0xFF8FA19B);
+            }
             artist.setTextColor(dp ? 0xFF8E8A82 : 0x73F7F1E8);
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout.LayoutParams al2 = new LinearLayout.LayoutParams(-1, -2);
-            al2.topMargin = Ui.px(dp ? 8 : 11);
+            al2.topMargin = Ui.px(dp ? 8 : lz ? 6 : 11);
             col.addView(artist, al2);
             addView(col, new LayoutParams(-1, -2));
         } else if (mode == MODULER) {   // Modüler: the track printed on the oscilloscope module; the dock's Music key opens the lists
@@ -569,7 +582,7 @@ final class MusicCard extends FrameLayout {
         String t = prefs.getString("own_title", "");
         label.setText(granted || !asked ? L.t("♪  MÜZİK", "♪  MUSIC") : L.t("♪  MÜZİK  ·  İZİN BEKLENİYOR", "♪  MUSIC  ·  WAITING FOR PERMISSION"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
-        if (mode == UFUK || mode == DEPO || mode == MODULER) {
+        if (mode == UFUK || mode == DEPO || mode == MODULER || mode == LAZER) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
             artist.setText(t.isEmpty() || !has ? L.t("Kontrol merkezinden bir liste seç", "Pick a list from Control centre") : t);
         } else if (t.isEmpty() || !has) {

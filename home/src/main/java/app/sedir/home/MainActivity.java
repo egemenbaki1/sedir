@@ -2340,8 +2340,8 @@ public class MainActivity extends Activity {
         if (!weatherText.isEmpty()) lzWeatherFill();
 
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            MusicCard mc = new MusicCard(this, MusicCard.UFUK);
-            main.addView(mc, box(520, -2, TL, 112, 236, 0, 0));
+            MusicCard mc = new MusicCard(this, MusicCard.LAZER);
+            main.addView(mc, box(440, -2, TL, 112, 236, 0, 0));
             lzScene.playing = mc::playing;
         }
 
