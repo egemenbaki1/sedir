@@ -124,6 +124,19 @@ public class ThemePackTest {
         assertEquals(902, Skeletons.zone("depo", "dock")[1]);
     }
 
+    @Test public void acceptsAnadoluSkeletonWithItsKilimDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"anadolu-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"anadolu\","
+                + "\"fonts\":{\"text\":\"fraunces\"},"
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("anadolu", p.skeleton);
+        assertEquals("fraunces", p.textFont);
+        assertEquals("dock", Skeletons.defaultBar("anadolu"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("wall", Skeletons.zoneOf(p, "music"));
+        assertEquals("string", Skeletons.zoneOf(p, "apps"));
+        assertEquals(828, Skeletons.zone("anadolu", "dock")[1]);   // the kilim band starts under the names
+    }
+
     @Test public void acceptsPikapSkeletonWithItsPads() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"pikap-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"pikap\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
