@@ -204,26 +204,31 @@ final class Depo {
         void setActive(boolean a) {
             if (active == a) return;
             active = a;
-            if (!a) removeCallbacks(frame);
-            else invalidate();
+            kick();
         }
 
         @Override public void onWindowFocusChanged(boolean has) {
             super.onWindowFocusChanged(has);
             focused = has;
-            if (!has) removeCallbacks(frame);
-            else if (active) invalidate();
+            kick();
         }
 
         @Override protected void onWindowVisibilityChanged(int v) {
             super.onWindowVisibilityChanged(v);
             visible = v == VISIBLE;
-            if (!visible) removeCallbacks(frame);
-            else if (active) invalidate();
+            kick();
         }
 
+        @Override protected void onDetachedFromWindow() { removeCallbacks(frame); super.onDetachedFromWindow(); }
+
         private boolean running() {
-            return active && focused && visible;
+            return active && focused && visible && isAttachedToWindow() && Motion.on();
+        }
+
+        /** One frame callback at most: drop any pending one, restart only while the scene is on screen. */
+        private void kick() {
+            removeCallbacks(frame);
+            if (running()) invalidate();
         }
 
         private float spotIntensity(int idx, long now) {
@@ -240,6 +245,7 @@ final class Depo {
             float s = getWidth() / 1920f;
             if (s <= 0) return;
             long now = SystemClock.uptimeMillis();
+            if (!Motion.on()) { strikeAt = -1; dousingApp = -1; douseAt = -1; workAt = -1; }   // animations off: lights switch at once
             boolean isPlay = running() && playing.getAsBoolean();
             if (isPlay && !wasPlaying) musicStartMs = now;
             wasPlaying = isPlay;
@@ -301,6 +307,7 @@ final class Depo {
 
             // Schedule next frame at <= 30 fps only when running and either music plays, a spot is lit (fog/dust), or transitioning
             if (running() && (isPlay || (zone == 0) || animating)) {
+                removeCallbacks(frame);
                 postOnAnimationDelayed(frame, Nabiz.FRAME_MS);
             }
         }

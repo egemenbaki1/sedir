@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         rebuildGrid();
         Runnable overlaySync = () -> {
             if (effectsHost != null) effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
+            syncSceneMotion();
         };
         Asleep.setStateListener(overlaySync);
         Screensaver.setStateListener(overlaySync);
@@ -186,6 +187,7 @@ public class MainActivity extends Activity {
         if (flPoster != null) { flPoster.setActive(true); flRefreshPair(); flRefreshMusic(); }
         if (rkScene != null) rkScene.setActive(true);
         if (artScene != null) artScene.setActive(true);
+        syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (effectsHost != null) {
             effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
@@ -303,6 +305,22 @@ public class MainActivity extends Activity {
         if (flPoster != null) flPoster.setActive(false);
         if (rkScene != null) rkScene.setActive(false);
         if (artScene != null) artScene.setActive(false);
+    }
+
+    /**
+     * Theme scene loops run only while the home is resumed and no screensaver or "asleep" prompt covers it
+     * (on Android 9 both open as windows and the activity stays resumed).
+     */
+    private void syncSceneMotion() {
+        boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive();
+        if (dpScene != null) dpScene.setActive(on);
+        if (pkScene != null) pkScene.setActive(on);
+        if (lzScene != null) lzScene.setActive(on);
+        if (modRack != null) modRack.setActive(on);
+        if (modCable != null) modCable.setActive(on);
+        if (flPoster != null) flPoster.setActive(on);
+        if (rkScene != null) rkScene.setActive(on);
+        if (artScene != null) artScene.setActive(on);
     }
 
     private Hub hub;

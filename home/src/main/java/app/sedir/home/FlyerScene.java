@@ -109,7 +109,7 @@ final class FlyerScene {
     static final class Poster extends View {
         private static final long GRAIN_INTERVAL_MS = 125L; // 8 fps
         private int pairIdx = 0;
-        private boolean active = false;
+        private boolean active = false, focused = true, visible = true;
 
         // Data
         private String clockText = "00:00";
@@ -167,7 +167,7 @@ final class FlyerScene {
 
         private final Runnable ticker = new Runnable() {
             @Override public void run() {
-                if (!active) return;
+                if (!running()) return;
                 grainMatrix.setTranslate(rng.nextInt(240) * Ui.s, rng.nextInt(240) * Ui.s);
                 if (grainShader != null) grainShader.setLocalMatrix(grainMatrix);
                 invalidate();
@@ -287,8 +287,18 @@ final class FlyerScene {
         void setActive(boolean on) {
             if (this.active == on) return;
             this.active = on;
+            kick();
+        }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
+
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        /** One grain ticker at most: drop any pending run, restart only while the poster is on screen. */
+        private void kick() {
             removeCallbacks(ticker);
-            if (on) post(ticker);
+            if (running()) post(ticker);
         }
 
         void setTime(String clock, String date, int hour, int dayOfYear, String alarmHm) {
@@ -344,8 +354,8 @@ final class FlyerScene {
 
         @Override
         protected void onDetachedFromWindow() {
+            removeCallbacks(ticker);
             super.onDetachedFromWindow();
-            setActive(false);
         }
 
         @Override
