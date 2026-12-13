@@ -244,6 +244,25 @@ small in the top right.
 
 The Background key picks one of three prints (orange-brown, purple-mustard, petrol-cream); it is kept in `anadolu_baski`.
 
+### Disko: a velvet curtain, a mirror ball, a lit glass dance floor (built-in, drawn in code)
+
+```
+[ mini floor + track ][ mirror ball ][ chrome clock + date ][ weather ]
+[ ☰ KONTROL ]
+================ chrome skirting (y 566) =================
+   perspective floor, 15 × 3 glass tiles; apps as lenses on the front row
+================ chrome lip (y 905), bulb strip ============
+        [ 2 · 3 · 4 lacquer tile keys sunk in the step ]
+```
+
+| Zone | x, y, w, h | Default slot |
+|---|---|---|
+| `wall` | 0, 0, 1920, 566 | clock, weather, music |
+| `floor` | 0, 566, 1920, 339 | apps (lenses) |
+| `dock` | 0, 905, 1920, 175 | lacquer step dock |
+
+The Background key cycles four floor and velvet colours (Gün batımı, Gece mavisi, Altın çağ, Kadife); it is kept in `disko_variant`.
+
 ## Format 2 extensions (custom icons, animated layers, particles & choreography)
 
 > **Stage 1c status (Format 2 live):** Schema validation (1a), `DecorLayerView` motion, `ParticleView`, lifecycle pause (`onPause`/`Asleep`/`Screensaver`), `"Hafif efektler"` / `"Reduced effects"` gating (1b), custom `icons` (`apps`/`dock` + `fallbackTint`), `transitions` and `micro` (1c) are enabled (`ThemePack.FORMAT_2_RUNTIME = true`).
