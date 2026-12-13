@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "moai",
+  "name": { "tr": "Moai", "en": "Moai" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - bespoke animated scene by Sedir",
+  "skeleton": "moai",
+  "colors": { "text": "#F5F2EE", "muted": "#B0B7CE", "accent": "#E89892", "surface": "#C40F172E" },
+  "fonts": { "text": "manrope", "clock": "cormorant", "clockWeight": 400 },
+  "background": { "type": "color", "color": "#0A1128", "color2": "#1F2B4D" },
+  "cards": { "material": "glass", "radius": 14 },
+  "focus": { "effect": "glow", "color": "#E89892" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

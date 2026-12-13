@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "depo",
+  "name": { "tr": "Depo", "en": "Warehouse" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media; clock in Big Shoulders Stencil Display (SIL OFL 1.1)",
+  "skeleton": "depo",
+  "colors": { "text": "#D6D1C6", "muted": "#8E8A82", "accent": "#F4EEE2", "surface": "#F51E2023" },
+  "fonts": { "text": "spacegrotesk", "clock": "spacegrotesk", "clockWeight": 600 },
+  "background": { "type": "color", "color": "#151514", "color2": "#0B0B0B" },
+  "cards": { "material": "metal", "radius": 4 },
+  "focus": { "effect": "line", "color": "#F4EEE2" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

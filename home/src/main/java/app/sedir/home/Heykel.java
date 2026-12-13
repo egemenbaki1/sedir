@@ -527,7 +527,7 @@ final class Heykel {
                 glow = new Paint(Paint.ANTI_ALIAS_FLAG), bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG),
                 inner = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF(), d = new RectF();
-        private final float rad = Ui.px(16);
+        private final float rad = Ui.px(Ui.pack != null && Ui.pack.format >= 2 ? Math.min(28f, Ui.RADIUS) : 16f);
         Runnable onFocusMoved;
 
         Tile(Context c, String pkg, String label, int logoRes) { this(c, pkg, label, decode(c, logoRes), false); }
@@ -614,10 +614,9 @@ final class Heykel {
     /** Logosu çizilmemiş kurulu bir uygulama: TV afişi varsa onu, yoksa simgesi ve adı. */
     static Tile app(Context c, String pkg, String label) {
         // one look for every box: the app's icon and its name (banners differ in colour and style, so none are used)
-        android.content.pm.PackageManager pm = c.getPackageManager();
         Tile t = new Tile(c, pkg, label, null, false);
         android.widget.ImageView ic = new android.widget.ImageView(c);
-        try { ic.setImageDrawable(pm.getApplicationIcon(pkg)); } catch (Exception ignored) { }
+        PackIcons.bindAppIcon(ic, c, Ui.pack, pkg);
         FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(Ui.px(52), Ui.px(52), android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.TOP);
         gl.topMargin = Ui.px(20);
         t.addView(ic, gl);
@@ -639,7 +638,7 @@ final class Heykel {
 
     static Tile allApps(Context c) {
         Tile t = new Tile(c, null, L.t("Tüm Uygulamalar", "All apps"), 0);
-        Icon g = new Icon(c, GRID, INK);
+        View g = PackIcons.dockIcon(c, Ui.pack, "apps", GRID, INK);
         FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(Ui.px(40), Ui.px(40), android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.TOP);
         gl.topMargin = Ui.px(28);
         t.addView(g, gl);

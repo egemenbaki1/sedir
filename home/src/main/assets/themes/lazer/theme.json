@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "lazer",
+  "name": { "tr": "Lazer", "en": "Laser" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "lazer",
+  "colors": { "text": "#DCE6E2", "muted": "#B9C8C2", "accent": "#2BFF88", "surface": "#E6040608" },
+  "fonts": { "text": "spacegrotesk", "clock": "jetbrainsmono", "clockWeight": 400 },
+  "background": { "type": "color", "color": "#020304", "color2": "#020304" },
+  "cards": { "material": "solid", "radius": 60 },
+  "focus": { "effect": "glow", "color": "#2BFF88" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 5 }
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "format": 2,
+  "id": "kapadokya",
+  "name": { "tr": "Kapadokya Sabahı", "en": "Cappadocia Dawn" },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
+  "skeleton": "sakin",
+  "colors": {
+    "text": "#FAF1E6",
+    "muted": "#D4BFA8",
+    "accent": "#F2B872",
+    "surface": "#BF171110"
+  },
+  "fonts": {
+    "text": "manrope",
+    "clock": "cormorant",
+    "clockWeight": 400
+  },
+  "background": {
+    "type": "video",
+    "file": "media/kapadokya.mp4",
+    "poster": "media/kapadokya-poster.jpg",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "scale": 1.0,
+    "dim": 0.16,
+    "cropBottom": 0.0,
+    "color": "#1A1423"
+  },
+  "cards": {
+    "material": "glass",
+    "radius": 16
+  },
+  "focus": {
+    "effect": "line",
+    "color": "#F2B872"
+  },
+  "reflection": false,
+  "icons": {
+    "style": "duotone",
+    "cornerRadius": 16,
+    "strokeWidth": 2.2,
+    "fallbackTint": true,
+    "dock": {
+      "light": "media/icons/dock-light.webp",
+      "dim": "media/icons/dock-dim.webp",
+      "sleep": "media/icons/dock-sleep.webp",
+      "alarm": "media/icons/dock-alarm.webp",
+      "music": "media/icons/dock-music.webp",
+      "today": "media/icons/dock-today.webp",
+      "catalog": "media/icons/dock-catalog.webp",
+      "cast": "media/icons/dock-cast.webp",
+      "clean": "media/icons/dock-clean.webp",
+      "wall": "media/icons/dock-wall.webp",
+      "theme": "media/icons/dock-theme.webp",
+      "apps": "media/icons/dock-apps.webp",
+      "settings": "media/icons/dock-settings.webp"
+    },
+    "apps": {
+      "com.zapla.tv": "media/icons/app-zapla.webp",
+      "com.google.android.youtube.tv": "media/icons/app-video.webp",
+      "com.google.android.youtube.tvmusic": "media/icons/app-music.webp",
+      "com.netflix.ninja": "media/icons/app-cinema.webp",
+      "com.amazon.amazonvideo.livingroom": "media/icons/app-cinema.webp",
+      "com.disney.disneyplus": "media/icons/app-cinema.webp",
+      "com.apple.atve.androidtv.appletv": "media/icons/app-cinema.webp",
+      "tv.twitch.android.app": "media/icons/app-video.webp",
+      "org.xbmc.kodi": "media/icons/app-files.webp",
+      "com.plexapp.android": "media/icons/app-cinema.webp",
+      "org.videolan.vlc": "media/icons/app-video.webp",
+      "com.mxtech.videoplayer.ad": "media/icons/app-video.webp",
+      "com.spotify.tv.android": "media/icons/app-music.webp",
+      "com.google.android.apps.mediashell": "media/icons/app-cast.webp",
+      "com.bubblesoft.android.bubbleupnp": "media/icons/app-cast.webp",
+      "com.android.vending": "media/icons/app-store.webp",
+      "com.android.tv.settings": "media/icons/app-settings.webp"
+    }
+  },
+  "decor": [
+    {
+      "file": "media/decor/sun-beam-valley.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.26,
+      "motion": { "kind": "breathe", "speed": 0.05, "amplitude": 0.06, "phase": 0.0 }
+    },
+    {
+      "file": "media/decor/canyon-haze.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.28,
+      "motion": { "kind": "drift", "speed": 0.04, "amplitude": 0.05, "phase": 0.25 }
+    },
+    {
+      "file": "media/decor/balloon-warmth.webp",
+      "zone": "stage",
+      "blend": "add",
+      "opacity": 0.22,
+      "motion": { "kind": "breathe", "speed": 0.07, "amplitude": 0.08, "phase": 0.5 }
+    },
+    {
+      "file": "media/decor/vignette-stone.webp",
+      "zone": "stage",
+      "blend": "normal",
+      "opacity": 0.36,
+      "motion": { "kind": "parallax", "speed": 0.18, "amplitude": 0.02, "phase": 0.0 }
+    }
+  ],
+  "particles": {
+    "kind": "dust",
+    "count": 22,
+    "sizeMin": 1.8,
+    "sizeMax": 4.8,
+    "speed": 0.16,
+    "angle": -65,
+    "drift": 0.38,
+    "color": "#F6C88F",
+    "color2": "#D98A63",
+    "sprite": "media/decor/sun-pollen.webp"
+  },
+  "transitions": {
+    "panel": "rise",
+    "curve": "ease-out-cubic",
+    "durationMs": 280,
+    "staggerMs": 24
+  },
+  "micro": {
+    "clock": "breathe",
+    "card": "ambient-shimmer",
+    "dock": "wave-pulse"
+  },
+  "slots": {
+    "scene":   { "style": "pillar" },
+    "bar":     { "style": "none" },
+    "brand":   { "zone": "top", "show": true },
+    "clock":   { "zone": "right-pillar", "style": "digital", "size": "m" },
+    "weather": { "zone": "right-pillar", "style": "compact" },
+    "music":   { "zone": "right-pillar" },
+    "apps":    { "zone": "right-pillar", "style": "row", "max": 5 }
+  }
+}

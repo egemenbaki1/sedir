@@ -1,0 +1,141 @@
+{
+  "format": 2,
+  "id": "kuzey-isiklari",
+  "name": { "tr": "Kuzey Işıkları", "en": "Aurora Borealis" },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - Original vector and motion assets created for Sedir",
+  "skeleton": "sakin",
+  "colors": {
+    "text": "#ECF8F5",
+    "muted": "#9EC2BC",
+    "accent": "#34F5B5",
+    "surface": "#88061318"
+  },
+  "fonts": {
+    "text": "manrope",
+    "clock": "outfit",
+    "clockWeight": 200
+  },
+  "background": {
+    "type": "video",
+    "file": "media/kuzey-isiklari.mp4",
+    "poster": "media/kuzey-isiklari-poster.jpg",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "scale": 1.0,
+    "dim": 0.16,
+    "cropBottom": 0.0,
+    "color": "#030A10"
+  },
+  "cards": {
+    "material": "glass",
+    "radius": 20
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#34F5B5"
+  },
+  "reflection": false,
+  "icons": {
+    "style": "duotone",
+    "cornerRadius": 16,
+    "strokeWidth": 2.0,
+    "fallbackTint": true,
+    "dock": {
+      "light": "media/icons/dock-light.webp",
+      "dim": "media/icons/dock-dim.webp",
+      "sleep": "media/icons/dock-sleep.webp",
+      "alarm": "media/icons/dock-alarm.webp",
+      "music": "media/icons/dock-music.webp",
+      "today": "media/icons/dock-today.webp",
+      "catalog": "media/icons/dock-catalog.webp",
+      "cast": "media/icons/dock-cast.webp",
+      "clean": "media/icons/dock-clean.webp",
+      "wall": "media/icons/dock-wall.webp",
+      "theme": "media/icons/dock-theme.webp",
+      "apps": "media/icons/dock-apps.webp",
+      "settings": "media/icons/dock-settings.webp"
+    },
+    "apps": {
+      "com.zapla.tv": "media/icons/app-zapla.webp",
+      "com.google.android.youtube.tv": "media/icons/app-video.webp",
+      "com.google.android.youtube.tvmusic": "media/icons/app-music.webp",
+      "com.netflix.ninja": "media/icons/app-cinema.webp",
+      "com.amazon.amazonvideo.livingroom": "media/icons/app-cinema.webp",
+      "com.disney.disneyplus": "media/icons/app-cinema.webp",
+      "com.apple.atve.androidtv.appletv": "media/icons/app-cinema.webp",
+      "tv.twitch.android.app": "media/icons/app-video.webp",
+      "org.xbmc.kodi": "media/icons/app-files.webp",
+      "com.plexapp.android": "media/icons/app-cinema.webp",
+      "org.videolan.vlc": "media/icons/app-video.webp",
+      "com.mxtech.videoplayer.ad": "media/icons/app-video.webp",
+      "com.spotify.tv.android": "media/icons/app-music.webp",
+      "com.google.android.apps.mediashell": "media/icons/app-cast.webp",
+      "com.bubblesoft.android.bubbleupnp": "media/icons/app-cast.webp",
+      "com.android.vending": "media/icons/app-store.webp",
+      "com.android.tv.settings": "media/icons/app-settings.webp"
+    }
+  },
+  "decor": [
+    {
+      "file": "media/decor/aurora-curtain.webp",
+      "zone": "stage",
+      "blend": "add",
+      "opacity": 0.24,
+      "motion": { "kind": "breathe", "speed": 0.06, "amplitude": 0.09, "phase": 0.0 }
+    },
+    {
+      "file": "media/decor/ice-crystal-veil.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.16,
+      "motion": { "kind": "drift", "speed": 0.04, "amplitude": 0.05, "phase": 0.25 }
+    },
+    {
+      "file": "media/decor/polar-mist.webp",
+      "zone": "stage",
+      "blend": "screen",
+      "opacity": 0.20,
+      "motion": { "kind": "drift", "speed": 0.03, "amplitude": 0.04, "phase": 0.6 }
+    },
+    {
+      "file": "media/decor/vignette-arctic.webp",
+      "zone": "stage",
+      "blend": "normal",
+      "opacity": 0.34,
+      "motion": { "kind": "parallax", "speed": 0.18, "amplitude": 0.02, "phase": 0.0 }
+    }
+  ],
+  "particles": {
+    "kind": "snow",
+    "count": 26,
+    "sizeMin": 2.0,
+    "sizeMax": 5.5,
+    "speed": 0.22,
+    "angle": 96,
+    "drift": 0.45,
+    "color": "#ECF8F5",
+    "color2": "#34F5B5",
+    "sprite": "media/decor/ice-mote.webp"
+  },
+  "transitions": {
+    "panel": "fade",
+    "curve": "ease-out-cubic",
+    "durationMs": 300,
+    "staggerMs": 28
+  },
+  "micro": {
+    "clock": "breathe",
+    "card": "ambient-shimmer",
+    "dock": "wave-pulse"
+  },
+  "slots": {
+    "scene":   { "style": "aurora" },
+    "bar":     { "style": "none" },
+    "brand":   { "zone": "top", "show": true },
+    "clock":   { "zone": "bottom-left", "style": "digital", "size": "l" },
+    "weather": { "zone": "bottom-left", "style": "compact" },
+    "music":   { "zone": "bottom-right" },
+    "apps":    { "zone": "top", "style": "medallion", "max": 5 }
+  }
+}

@@ -1,0 +1,380 @@
+package app.sedir.home;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
+
+/**
+ * Shared HUD components (AppCard, DockKey, MenuKey, Weather) and helpers for the bespoke animated
+ * artwork themes (Fragman, Teras, Moai, Tekillik). Each theme supplies its own {@link Style} so
+ * typography, card radius, glass/reticle details, and live accent color stay unique per concept.
+ */
+final class ArtHud {
+    private ArtHud() { }
+
+    static final float W = 1920f, H = 1080f;
+
+    interface LiveScene {
+        View view();
+        void setVariant(int v);
+        int variantCount();
+        void setActive(boolean on);
+        void setPlaying(BooleanSupplier p);
+        int accent();
+    }
+
+    static final class Style {
+        final int ink, muted;
+        final int cardFillIdle, cardFillFocus, cardRingIdle;
+        final int dockFillIdle, dockFillFocus, dockRingIdle;
+        final float cardRadius, dockRadius;
+        final boolean reticle, glassSheen;
+        final String clockFont, dateFont, weatherFont, labelFont;
+        final int clockWeight, clockSize, dateY, weatherY;
+        final float clockTracking, dateTracking;
+        final IntSupplier accent;
+
+        Style(int ink, int muted,
+              int cardFillIdle, int cardFillFocus, int cardRingIdle,
+              int dockFillIdle, int dockFillFocus, int dockRingIdle,
+              float cardRadius, float dockRadius, boolean reticle, boolean glassSheen,
+              String clockFont, int clockWeight, int clockSize, float clockTracking,
+              String dateFont, float dateTracking, int dateY,
+              String weatherFont, int weatherY, String labelFont,
+              IntSupplier accent) {
+            this.ink = ink;
+            this.muted = muted;
+            this.cardFillIdle = cardFillIdle;
+            this.cardFillFocus = cardFillFocus;
+            this.cardRingIdle = cardRingIdle;
+            this.dockFillIdle = dockFillIdle;
+            this.dockFillFocus = dockFillFocus;
+            this.dockRingIdle = dockRingIdle;
+            this.cardRadius = cardRadius;
+            this.dockRadius = dockRadius;
+            this.reticle = reticle;
+            this.glassSheen = glassSheen;
+            this.clockFont = clockFont;
+            this.clockWeight = clockWeight;
+            this.clockSize = clockSize;
+            this.clockTracking = clockTracking;
+            this.dateFont = dateFont;
+            this.dateTracking = dateTracking;
+            this.dateY = dateY;
+            this.weatherFont = weatherFont;
+            this.weatherY = weatherY;
+            this.labelFont = labelFont;
+            this.accent = accent;
+        }
+    }
+
+    static Typeface font(Context c, String name, int weight) {
+        return Lazer.font(c, name, weight);
+    }
+
+    static int alpha(int col, float a) {
+        int ia = Math.max(0, Math.min(255, Math.round(a * 255f)));
+        return (col & 0x00FFFFFF) | (ia << 24);
+    }
+
+    static float pulse(double uptimeMs, boolean playing, float idleRate) {
+        if (playing) {
+            double beatMs = 60000.0 / 124.0;
+            double b = uptimeMs / beatMs;
+            float f = (float) (b - Math.floor(b));
+            return (float) (0.35 + 0.65 * Math.exp(-3.6 * f));
+        }
+        return (float) (0.45 + 0.35 * (0.5 - 0.5 * Math.cos(uptimeMs * idleRate)));
+    }
+
+    static Bitmap makeRadial(int size, int col, int hot) {
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas k = new Canvas(b);
+        Paint p = new Paint();
+        float r = size / 2f;
+        p.setShader(new RadialGradient(r, r, r,
+                new int[]{alpha(hot, .86f), alpha(col, .42f), alpha(col, .10f), 0},
+                new float[]{0f, .24f, .62f, 1f}, Shader.TileMode.CLAMP));
+        k.drawCircle(r, r, r, p);
+        return b;
+    }
+
+    // ================================================================== AppCard
+    static final class AppCard extends View {
+        static final float W = 132, H = 166, BOX = 116, ICON = 54;
+        private final Style st;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint detail = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rf = new RectF((W - BOX) / 2f, 4, (W + BOX) / 2f, 4 + BOX);
+        private final RectF iconDst = new RectF(W / 2f - 32, 4 + BOX / 2f - 32, W / 2f + 32, 4 + BOX / 2f + 32);
+        private final Ufuk.GlyphPainter glyph = new Ufuk.GlyphPainter();
+        private final Bitmap appBmp;
+        private final String shown;
+        private float t;
+        private ValueAnimator anim;
+        Runnable onFocused;
+
+        AppCard(Context c, Style st, String pkg, String label, Drawable icon) {
+            super(c);
+            this.st = st;
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(label);
+            Ufuk.Glyph g = Lazer.glyph(pkg);
+            glyph.set(g);
+            if (g == null && icon != null) {
+                int px = 72;
+                appBmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+                icon.setBounds(0, 0, px, px);
+                icon.draw(new Canvas(appBmp));
+            } else appBmp = null;
+
+            fill.setStyle(Paint.Style.FILL);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(2.6f);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+            stroke.setStrokeWidth(3.4f);
+            detail.setStyle(Paint.Style.STROKE);
+            detail.setStrokeWidth(2f);
+
+            title.setTypeface(font(c, st.labelFont, 500));
+            title.setTextSize(19);
+            title.setTextAlign(Paint.Align.CENTER);
+            shown = TextUtils.ellipsize(label, title, W + 24, TextUtils.TruncateAt.END).toString();
+
+            setOnFocusChangeListener((v, has) -> {
+                if (anim != null) anim.cancel();
+                anim = ValueAnimator.ofFloat(t, has ? 1 : 0);
+                anim.setDuration(220);
+                anim.addUpdateListener(a -> { t = (float) a.getAnimatedValue(); invalidate(); });
+                anim.start();
+                if (has && onFocused != null) onFocused.run();
+            });
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            c.save();
+            c.scale(getWidth() / W, getHeight() / H);
+            c.translate(0, -4f * t);
+            int acc = st.accent.getAsInt();
+            fill.setColor(Ui.lerpColor(st.cardFillIdle, st.cardFillFocus, t));
+            c.drawRoundRect(rf, st.cardRadius, st.cardRadius, fill);
+
+            if (st.glassSheen) {
+                detail.setColor(alpha(0xFFFFFFFF, .10f + .16f * t));
+                detail.setStrokeWidth(1.4f);
+                c.drawLine(rf.left + st.cardRadius * .7f, rf.top + 1.5f,
+                        rf.right - st.cardRadius * .7f, rf.top + 1.5f, detail);
+            }
+
+            ring.setColor(Ui.lerpColor(st.cardRingIdle, acc, t));
+            c.drawRoundRect(rf, st.cardRadius, st.cardRadius, ring);
+
+            if (st.reticle && t > 0.05f) {
+                detail.setColor(alpha(acc, .85f * t));
+                detail.setStrokeWidth(2.2f);
+                float tick = 10f;
+                c.drawLine(rf.left - 3, rf.top + tick, rf.left - 3, rf.top - 3, detail);
+                c.drawLine(rf.left - 3, rf.top - 3, rf.left + tick, rf.top - 3, detail);
+                c.drawLine(rf.right + 3, rf.bottom - tick, rf.right + 3, rf.bottom + 3, detail);
+                c.drawLine(rf.right + 3, rf.bottom + 3, rf.right - tick, rf.bottom + 3, detail);
+            }
+
+            float cx = W / 2f, cy = 4 + BOX / 2f;
+            if (appBmp != null) {
+                bmpPaint.setAlpha(Math.round(255 * (.80f + .20f * t)));
+                c.drawBitmap(appBmp, null, iconDst, bmpPaint);
+            } else {
+                stroke.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
+                glyph.draw(c, cx, cy, ICON, stroke);
+            }
+            title.setColor(Ui.lerpColor(alpha(st.muted, .82f), st.ink, t));
+            c.drawText(shown, cx, 148, title);
+            c.restore();
+        }
+    }
+
+    // ================================================================== DockKey
+    static final class DockKey extends View {
+        static final float W = 104, H = 76;
+        private final Style st;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint label = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rf = new RectF(2, 2, W - 2, H - 2);
+        private final Ufuk.GlyphPainter glyph = new Ufuk.GlyphPainter();
+        private final Heykel.Icon fallback;
+        private final String txt;
+        private float t;
+        private ValueAnimator anim;
+
+        DockKey(Context c, Style st, String id, int iconRes, String name) {
+            super(c);
+            this.st = st;
+            this.txt = name;
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(name);
+            Ufuk.Glyph g = Lazer.glyph(id);
+            glyph.set(g);
+            fallback = g == null ? new Heykel.Icon(c, iconRes, st.ink) : null;
+            if (fallback != null) fallback.layout(0, 0, 26, 26);
+
+            fill.setStyle(Paint.Style.FILL);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(2f);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+            stroke.setStrokeWidth(2.1f);
+            label.setTypeface(font(c, st.labelFont, 500));
+            label.setTextSize(14);
+            label.setTextAlign(Paint.Align.CENTER);
+
+            setOnFocusChangeListener((v, has) -> {
+                if (anim != null) anim.cancel();
+                anim = ValueAnimator.ofFloat(t, has ? 1 : 0);
+                anim.setDuration(200);
+                anim.addUpdateListener(a -> { t = (float) a.getAnimatedValue(); invalidate(); });
+                anim.start();
+            });
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            c.save();
+            c.scale(getWidth() / W, getHeight() / H);
+            fill.setColor(Ui.lerpColor(st.dockFillIdle, st.dockFillFocus, t));
+            c.drawRoundRect(rf, st.dockRadius, st.dockRadius, fill);
+            ring.setColor(Ui.lerpColor(st.dockRingIdle, st.accent.getAsInt(), t));
+            c.drawRoundRect(rf, st.dockRadius, st.dockRadius, ring);
+
+            if (fallback == null) {
+                stroke.setColor(Ui.lerpColor(alpha(st.muted, .85f), st.ink, t));
+                glyph.draw(c, W / 2f, 27, 26, stroke);
+            } else {
+                c.save();
+                c.translate(W / 2f - 13, 14);
+                fallback.draw(c);
+                c.restore();
+            }
+            label.setColor(Ui.lerpColor(alpha(st.muted, .76f), st.ink, t));
+            c.drawText(txt, W / 2f, 61, label);
+            c.restore();
+        }
+    }
+
+    // ================================================================== MenuKey
+    static final class MenuKey extends View {
+        static final float W = 56, H = 56;
+        private final Style st;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rf = new RectF(2, 2, W - 2, H - 2);
+        private float t;
+
+        MenuKey(Context c, Style st) {
+            super(c);
+            this.st = st;
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(L.t("Kontrol merkezi", "Control centre"));
+            fill.setStyle(Paint.Style.FILL);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(2f);
+            bar.setStrokeWidth(2.4f);
+            bar.setStrokeCap(Paint.Cap.ROUND);
+            setOnFocusChangeListener((v, has) -> { t = has ? 1 : 0; invalidate(); });
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            c.save();
+            c.scale(getWidth() / W, getHeight() / H);
+            fill.setColor(Ui.lerpColor(st.dockFillIdle, st.dockFillFocus, t));
+            c.drawRoundRect(rf, st.dockRadius, st.dockRadius, fill);
+            ring.setColor(Ui.lerpColor(st.dockRingIdle, st.accent.getAsInt(), t));
+            c.drawRoundRect(rf, st.dockRadius, st.dockRadius, ring);
+            bar.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
+            c.drawLine(17, 19, 39, 19, bar);
+            c.drawLine(21, 28, 35, 28, bar);
+            c.drawLine(17, 37, 39, 37, bar);
+            c.restore();
+        }
+    }
+
+    // ================================================================== Weather
+    static final class Weather extends LinearLayout {
+        private final TextView temp, desc;
+        private final TextView[] day = new TextView[3], val = new TextView[3];
+
+        Weather(Context c, Style st) {
+            super(c);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            temp = Ui.text(c, font(c, st.weatherFont, 300), 62, st.ink);
+            temp.setText("--°");
+            addView(temp);
+
+            LinearLayout right = new LinearLayout(c);
+            right.setOrientation(VERTICAL);
+            LayoutParams rl = new LayoutParams(-2, -2);
+            rl.leftMargin = Ui.px(22);
+            desc = Ui.text(c, font(c, st.labelFont, 400), 20, st.muted);
+            right.addView(desc);
+
+            LinearLayout row = new LinearLayout(c);
+            LayoutParams fpl = new LayoutParams(-2, -2);
+            fpl.topMargin = Ui.px(8);
+            for (int i = 0; i < 3; i++) {
+                LinearLayout col = new LinearLayout(c);
+                col.setOrientation(HORIZONTAL);
+                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, st.muted);
+                day[i].setText("--");
+                col.addView(day[i]);
+                val[i] = Ui.text(c, font(c, st.labelFont, 500), 16, st.ink);
+                val[i].setText(" --°");
+                col.addView(val[i]);
+                LayoutParams cl = new LayoutParams(-2, -2);
+                if (i > 0) cl.leftMargin = Ui.px(18);
+                row.addView(col, cl);
+            }
+            right.addView(row, fpl);
+            addView(right, rl);
+        }
+
+        void setNow(String t, String d) {
+            temp.setText(t);
+            desc.setText(d);
+        }
+
+        void setDays(String[][] f) {
+            for (int i = 0; i < 3 && i + 1 < f.length; i++) {
+                day[i].setText(f[i + 1][0].toUpperCase(L.locale()) + " ");
+                val[i].setText(f[i + 1][1]);
+            }
+        }
+    }
+}

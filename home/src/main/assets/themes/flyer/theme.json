@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "flyer",
+  "name": { "tr": "Flyer", "en": "Flyer" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "flyer",
+  "colors": { "text": "#16389E", "muted": "#B316389E", "accent": "#FF4FA0", "surface": "#F0EEE8DA" },
+  "fonts": { "text": "jetbrainsmono", "clock": "media/fonts/anton.ttf", "clockWeight": 400 },
+  "background": { "type": "color", "color": "#EEE8DA", "color2": "#F7F3EA" },
+  "cards": { "material": "paper", "radius": 0 },
+  "focus": { "effect": "line", "color": "#FF4FA0" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": true },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

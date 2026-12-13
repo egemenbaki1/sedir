@@ -6,6 +6,8 @@ Theme packs that are not built into Sedir. Each folder is one theme in the [them
 | Theme | Skeleton | What it shows |
 |---|---|---|
 | [`murekkep`](murekkep/theme.json) (Mürekkep / Ink) | Sakin | A theme with no media at all: a deep ink-blue gradient, a Cormorant clock, warm ivory text, brass focus. CC0, so you can copy it freely. |
+| [`hat-varak`](hat-varak/theme.json) (Hat ve Varak / Ink & Gold Leaf) | Sakin | Signature Theme Engine v2 (`format: 2`) showcase: seamless marbled ink & gold leaf video loop, 4 animated `decor` layers, `dust` gold-flake particles with sprite, 20 bespoke `duotone` dock & app category seal icons, `scale` staggered transitions, and `micro` animations (`CC BY 4.0`). |
+| [`gece-otobani`](gece-otobani/theme.json) (Gece Otobanı / Night Highway) | Pano | Kinetic outrun perspective-grid loop (`format: 2`) on the 6-tile `Pano` layout: 21 bespoke `duotone` neon-prism icons (`13/13` dock + `8` app seals), 4 animated HUD/bloom `decor` layers, rising prism sparks, and `slide` + `overshoot-soft` staggered transitions (`CC BY 4.0`). |
 
 The unit tests load every example with the same loader the TV uses, so an example that no longer fits the format
 fails the build.
