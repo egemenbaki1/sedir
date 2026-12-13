@@ -148,6 +148,18 @@ public class ThemePackTest {
         assertEquals(906, Skeletons.zone("lazer", "dock")[1]);
     }
 
+    @Test public void acceptsDiskoSkeletonWithItsDanceFloor() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"disko-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"disko\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("disko", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("disko"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("wall", Skeletons.zoneOf(p, "music"));
+        assertEquals("floor", Skeletons.zoneOf(p, "apps"));
+        assertEquals(566, Skeletons.zone("disko", "floor")[1]);   // the chrome skirting where the velvet meets the floor
+        assertEquals(905, Skeletons.zone("disko", "dock")[1]);    // the chrome lip of the step
+    }
+
     @Test public void acceptsModulerSkeletonWithItsDock() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"moduler-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"moduler\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"alarm\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
