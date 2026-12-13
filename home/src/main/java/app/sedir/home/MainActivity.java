@@ -179,6 +179,7 @@ public class MainActivity extends Activity {
         if (loopWall != null) loopWall.resume();
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
         if (dpScene != null) dpScene.setActive(true);
+        if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
         if (pkScene != null) pkScene.setActive(true);
         if (lzScene != null) lzScene.setActive(true);
         if (modRack != null) modRack.setActive(true);
@@ -296,6 +297,7 @@ public class MainActivity extends Activity {
         if (ufSky != null) ufSky.setActive(false);
         if (effectsHost != null) effectsHost.setResumed(false);
         if (dpScene != null) dpScene.setActive(false);
+        if (czScene != null) { czScene.setActive(false); for (Caz.Candle cd : czCandles) cd.setActive(false); }
         if (pkScene != null) pkScene.setActive(false);
         if (lzScene != null) lzScene.setActive(false);
         if (modRack != null) modRack.setActive(false);
@@ -505,6 +507,7 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (intent != null && intent.hasExtra("cazdemo")) { czDemo(intent.getStringExtra("cazdemo")); return; }   // adb: ara | sahnede | sonset | off [,curtain]
         if (intent != null && intent.hasExtra("controlcenter")) { if (intent.getBooleanExtra("controlcenter", false)) openControlCenter(); else closeControlCenter(); return; }
         if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); rememberFocus(); return; }   // onResume keeps it
         if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }   // adb ile seçiciyi açmak için
@@ -694,6 +697,7 @@ public class MainActivity extends Activity {
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
         dpScene = null; dpWeather = null; dpMusic = null; dpApps = null; dpLastApp = dpLastKey = null; dpForeAt = 0;
+        czScene = null; czPoster = null; czWeather = null; czDim = null; czMusic = null; czCandles.clear(); czLastApp = czLastKey = null; czForeAt = 0; czDemoLate = false;
         pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
         modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
@@ -744,6 +748,7 @@ public class MainActivity extends Activity {
             case "kokpit": skKokpit(); break;
             case "ufuk": skUfuk(); break;
             case "depo": skDepo(); break;
+            case "caz": skCaz(); break;
             case "pikap": skPikap(); break;
             case "lazer": skLazer(); break;
             case "moduler": skModuler(); break;
@@ -787,6 +792,7 @@ public class MainActivity extends Activity {
             case "kokpit": return L.t("Kokpit: gösterge paneli, hava, uygulamalar", "Cockpit: an instrument panel, weather, apps");
             case "ufuk": return L.t("Ufuk: gerçek saatin gökyüzü, denizde ışık uygulamalar", "Horizon: the sky of the real hour, apps as lights on the sea");
             case "depo": return L.t("Depo: ham beton, tek ray, spot ışıklı uygulamalar", "Warehouse: raw concrete, one steel rail, spotlit apps");
+            case "caz": return L.t("Caz Kulübü: kadife perde, pirinç kampanalar, piyano tuşları", "Jazz Club: velvet curtain, brass bells, piano keys");
             case "pikap": return L.t("Pikap: plak kasası, pikap gövdesi, cue pad'ler", "Turntable: record crate, deck, cue pads");
             case "lazer": return L.t("Lazer: sis içinde iki başlık, vektör saat, hüzme odağı", "Laser: two heads in haze, vector clock, beam lock");
             case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row modular synth chassis");
@@ -971,6 +977,7 @@ public class MainActivity extends Activity {
     private void skWeatherFill() {
         if (ufTemp != null) { ufWeatherFill(); return; }
         if (dpWeather != null) { dpWeatherFill(); return; }
+        if (czWeather != null) { czWeatherFill(); return; }
         if (pkWeather != null) { pkWeatherFill(); return; }
         if (lzWx != null) { lzWeatherFill(); return; }
         if (modRack != null) { modWeatherFill(); return; }
@@ -2846,6 +2853,226 @@ public class MainActivity extends Activity {
             if (f == null) { dpForeAt = 0; return; }
             postUi(() -> { if (dpWeather == wx) wx.setDays(f); });
         });
+    }
+
+    // ================================================================== Caz Kulübü: velvet curtain, brass bells, piano keys
+    private Caz.Scene czScene;
+    private Caz.Poster czPoster;
+    private Caz.Weather czWeather;
+    private Caz.Dim czDim;
+    private MusicCard czMusic;
+    private final List<Caz.Candle> czCandles = new ArrayList<>();
+    private View czLastApp, czLastKey;
+    private volatile long czForeAt;
+    private boolean czDemoLate;
+
+    private boolean caz() { return Ui.pack != null && "caz".equals(Ui.pack.skeleton); }
+
+    private void skCaz() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        czLastApp = czLastKey = null;
+        czForeAt = 0;
+        czCandles.clear();
+        int curtain = Caz.variant(prefs.getInt("caz_perde", 0));
+
+        czScene = new Caz.Scene(this);
+        czScene.setVariant(curtain);
+        czScene.mode = () -> effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL;
+        czScene.setActive(resumed);
+        main.addView(czScene, new FrameLayout.LayoutParams(-1, -1));
+
+        // the curtain follows the real player: a headless session tracker
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            final MusicCard mc = new MusicCard(this, MusicCard.PIKAP);
+            czMusic = mc;
+            mc.onState = () -> {
+                if (czScene != null && czMusic == mc)
+                    czScene.setTrack(mc.playing(), mc.trackTitle(), mc.trackArtist(), mc.trackPositionMs(), mc.trackDurationMs());
+            };
+            mc.onLists = this::openMusicPanel;
+            main.addView(mc, box(1, 1, TL, 0, 0, 0, 0));
+            mc.setAlpha(0f);
+            mc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+
+        // two table candles in the hall, out of focus
+        for (int i = 0; i < 2; i++) {
+            Caz.Candle cd = new Caz.Candle(this, i == 0 ? 0 : 1300);
+            cd.setActive(resumed);
+            czCandles.add(cd);
+            main.addView(cd, box(Caz.Candle.SIZE, Caz.Candle.SIZE, TL, (i == 0 ? 96 : 1830) - 110, (i == 0 ? 1000 : 986) - 110, 0, 0));
+        }
+
+        // the programme poster on the wall carries the clock; the weather is set on the right curtain
+        czPoster = new Caz.Poster(this);
+        czPoster.setVariant(curtain);
+        main.addView(czPoster, box(Caz.Poster.W, Caz.Poster.H, TL, Caz.Poster.X, Caz.Poster.Y, 0, 0));
+        czWeather = new Caz.Weather(this);
+        main.addView(czWeather, box(Caz.Weather.W, Caz.Weather.H, TL, 1920 - 96 - Caz.Weather.W, 150, 0, 0));
+        if (!weatherText.isEmpty()) czWeatherFill();
+
+        // ☰ brass cartouche on the valance
+        List<View> nav = skRow();
+        Caz.Menu menu = new Caz.Menu(this);
+        menu.setOnClickListener(v -> openControlCenter());
+        menu.setOnKeyListener((v, code, e) -> {   // ↓ from the cartouche returns to the set you came from
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && czLastApp != null && czLastApp.isAttachedToWindow()) {
+                czLastApp.requestFocus();
+                return true;
+            }
+            return false;
+        });
+        main.addView(menu, box(Caz.Menu.W, Caz.Menu.H, TL, Caz.Menu.X, Caz.Menu.Y, 0, 0));
+        skStop(nav, menu);
+
+        // the sets: up to 4 apps + All apps as brass bells, I.–V. SET
+        List<View> apps = new ArrayList<>();
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        int max = Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
+        List<String[]> list = skAppList(max);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        for (int j = 0; j < list.size(); j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final Caz.Bell bell = new Caz.Bell(this, j, pkg, label, icon);
+            bell.first = j == 0;
+            bell.last = j == list.size() - 1;
+            bell.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            bell.onFocused = () -> czLastApp = bell;
+            bell.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && czLastKey != null && czLastKey.isAttachedToWindow()) {
+                    czLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            row.addView(bell, new LinearLayout.LayoutParams(Ui.px(Caz.Bell.W), Ui.px(Caz.Bell.H)));
+            apps.add(bell);
+            skStops.add(bell);
+        }
+        actionRow = row;
+        main.addView(row, box(-2, Caz.Bell.H, TC, 0, 646, 0, 0));
+
+        List<View> bar = czDock();
+        skRows.add(apps);
+        skRows.add(bar);
+
+        // after midnight: the last set, house lights down
+        czDim = new Caz.Dim(this);
+        main.addView(czDim, new FrameLayout.LayoutParams(-1, -1));
+        czDim.set(czDemoLate || Caz.isLate(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), false);
+        czUpdateTime();
+        main.post(() -> {
+            Skeletons.link(skRows);
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    /** Piano dock: ivory keys from the theme's bar; a black key inside a group, none across a group's edge. */
+    private List<View> czDock() {
+        List<View> bar = new ArrayList<>();
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        List<Features.F> all = features();
+        List<Float> blacks = new ArrayList<>();
+        boolean gap = false;
+        float x = 14, prevX = -1;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Caz.Key.W), Ui.px(Caz.Key.H));
+            if (row.getChildCount() > 0) {
+                float m = gap ? 16 : 2;
+                kl.leftMargin = Ui.px(m);
+                x = prevX + Caz.Key.W + m;
+                if (!gap) blacks.add(prevX + 121);
+            }
+            gap = false;
+            prevX = x;
+            Caz.Key k = new Caz.Key(this, ft.id, ft.label());
+            k.setOnClickListener(v -> {
+                if ("wall".equals(ft.id)) czCycleCurtain();
+                else ft.open.run();
+            });
+            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) czLastKey = v; }));
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && czLastApp != null && czLastApp.isAttachedToWindow()) {
+                    czLastApp.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            row.addView(k, kl);
+            skStop(bar, k);
+        }
+        dock = row;
+        main.addView(row, box(-2, Caz.Key.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 932, 0, 0));
+        float feltW = prevX < 0 ? 0 : prevX + Caz.Key.W + 14;
+        Caz.Keybed bed = new Caz.Keybed(this, Math.max(1, feltW));
+        float[] xs = new float[blacks.size()];
+        for (int i = 0; i < xs.length; i++) xs[i] = blacks.get(i);
+        bed.setBlacks(xs);
+        if (feltW > 0) main.addView(bed, box(feltW, Caz.Keybed.H, Gravity.TOP | Gravity.START, (1920 - feltW) / 2f, 920, 0, 0));
+        return bar;
+    }
+
+    /** Background key: velvet and poster colours cycle Bordo → Gece mavisi → Zümrüt, kept across restarts. */
+    private void czCycleCurtain() {
+        int next = Caz.nextVariant(prefs.getInt("caz_perde", 0));
+        prefs.edit().putInt("caz_perde", next).apply();
+        if (czScene != null) czScene.setVariant(next);
+        if (czPoster != null) czPoster.setVariant(next);
+    }
+
+    private void czUpdateTime() {
+        if (czPoster == null) return;
+        Calendar c = Calendar.getInstance();
+        int h = c.get(Calendar.HOUR_OF_DAY);
+        boolean late = czDemoLate || Caz.isLate(h);
+        Calendar d = (Calendar) c.clone();
+        if (h < 5) d.add(Calendar.DAY_OF_MONTH, -1);   // 01:30 is still Saturday night
+        String dt = Caz.dateLine(DAYS[d.get(Calendar.DAY_OF_WEEK) - 1], d.get(Calendar.DAY_OF_MONTH), MONTHS[d.get(Calendar.MONTH)], Caz.isNight(h));
+        czPoster.setTime(clockText, dt, late);
+        if (czScene != null) czScene.setLate(late);
+        if (czDim != null) czDim.set(late, true);
+    }
+
+    private void czWeatherFill() {
+        if (czWeather == null || weatherText.isEmpty()) return;
+        czWeather.setNow(wxTemp(), wxDesc().replace("  ", " "));
+        if (System.currentTimeMillis() - czForeAt < 1_800_000L) return;
+        czForeAt = System.currentTimeMillis();
+        final Caz.Weather wx = czWeather;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { czForeAt = 0; return; }
+            postUi(() -> { if (czWeather == wx) wx.setDays(f); });
+        });
+    }
+
+    /** adb test hook for screenshots without playing music: ara | sahnede | sonset | off, optionally ",<curtain 0-2>". */
+    private void czDemo(String arg) {
+        if (czScene == null || arg == null) return;
+        String[] a = arg.split(",");
+        String st = a[0].trim();
+        if (a.length > 1) try {
+            int v = Caz.variant(Integer.parseInt(a[1].trim()));
+            prefs.edit().putInt("caz_perde", v).apply();
+            czScene.setVariant(v);
+            if (czPoster != null) czPoster.setVariant(v);
+        } catch (NumberFormatException ignored) { }
+        czDemoLate = "sonset".equals(st);
+        czScene.setDemo("off".equals(st) ? null : st);
+        czUpdateTime();
+        if ("off".equals(st) && czMusic != null && czMusic.onState != null) czMusic.onState.run();
     }
 
     // ================================================================== Flyer: photocopied 90s night flyer
@@ -5257,6 +5484,14 @@ public class MainActivity extends Activity {
             g.setStroke(Math.max(1, Ui.px(1.2f)), 0x59FFD699);
             p.setBackground(g);
             p.setElevation(Ui.px(24));
+        } else if (caz()) {   // Caz: dark lacquer card in a double brass frame
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFC1C1312, 0xFC120C0C});
+            g.setCornerRadius(Ui.px(6));
+            g.setStroke(Math.max(1, Ui.px(2)), 0xFFB88A40);
+            p.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{g, Ui.rounded(4, 0x00000000, 0x80E7C47C)}));
+            ((android.graphics.drawable.LayerDrawable) p.getBackground()).setLayerInset(1, Ui.px(9), Ui.px(9), Ui.px(9), Ui.px(9));
+            p.setElevation(Ui.px(24));
         } else if (depo()) {   // Depo: bolted steel cover, sharp edges, no blur
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFA2A2D30, 0xFA1E2023});
@@ -6917,6 +7152,7 @@ public class MainActivity extends Activity {
         ufUpdateSky(true);   // Şafak: the light of the new minute
         if (lzScene != null) lzScene.setClock(h, m, dateText.toUpperCase(L.locale()));
         flUpdateTime();
+        czUpdateTime();
         ui.removeCallbacks(tickRunnable);
         ui.postDelayed(tickRunnable, 60000 - (c.get(Calendar.SECOND) * 1000L + c.get(Calendar.MILLISECOND)) + 50);
         ui.removeCallbacks(blinkRunnable);
@@ -7023,7 +7259,7 @@ public class MainActivity extends Activity {
     }
 
     private void showWallpaper(boolean fade) {
-        boolean sky = ufuk() || depo() || moduler() || flyer() || reaktor() || isArt();
+        boolean sky = ufuk() || depo() || caz() || moduler() || flyer() || reaktor() || isArt();
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak / Depo / Modüler / Flyer draw their own full-screen canvas: no photo or video under them
             if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);

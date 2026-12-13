@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer, Modüler, Flyer): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Caz, Pikap, Lazer, Modüler, Flyer): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -50,6 +50,10 @@ final class Skeletons {
             case "depo/wall":    return new int[]{0, 0, 1920, 372};
             case "depo/stage":   return new int[]{0, 406, 1920, 454};
             case "depo/dock":    return new int[]{407, 902, 1106, 158};
+            // Caz: a club stage behind a velvet curtain (poster clock, sign or now playing, weather), brass bells, a piano
+            case "caz/stage":    return new int[]{0, 0, 1920, 652};
+            case "caz/apps":     return new int[]{0, 646, 1920, 290};
+            case "caz/dock":     return new int[]{257, 920, 1406, 112};
             // Pikap: a DJ booth; the clock reads like a deck, a record crate on the left, the turntable on the right, cue pads below
             case "pikap/readout": return new int[]{96, 54, 700, 200};
             case "pikap/weather": return new int[]{1240, 54, 600, 160};
@@ -118,6 +122,10 @@ final class Skeletons {
             case "clock": case "weather": case "music": return "wall";
             case "apps": return "stage";
         }
+        if (skeleton.equals("caz")) switch (slot) {
+            case "clock": case "weather": case "music": return "stage";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("pikap")) switch (slot) {
             case "clock": return "readout";
             case "weather": return "weather";
@@ -155,7 +163,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "caz".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
