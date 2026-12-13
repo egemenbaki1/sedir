@@ -280,7 +280,6 @@ When `"format": 2`, a theme can declare rich visual and animated layers using da
 The five themes that ship with Sedir are good starting points. Copy one and change it:
 
 - [`heykel`](../home/src/main/assets/themes/heykel/theme.json): Vitrin, a looping statue video moved with `focusY` and `cropBottom`.
-- [`afis`](../home/src/main/assets/themes/afis/theme.json): Vitrin, photos, the home name as a headline.
 - [`kokpit`](../home/src/main/assets/themes/kokpit/theme.json): Pano, a dial clock and gauges on metal cards.
 - [`sinema`](../home/src/main/assets/themes/sinema/theme.json): Sakin, a projector-beam video.
 - [`safak`](../home/src/main/assets/themes/safak/theme.json): Ufuk, a procedural sky over a sea following real solar twilight (`Gunes` + `Ufuk`).
