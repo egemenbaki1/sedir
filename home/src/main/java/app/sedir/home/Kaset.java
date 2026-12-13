@@ -456,8 +456,8 @@ final class Kaset {
         sh.setMaskFilter(new BlurMaskFilter(40, BlurMaskFilter.Blur.NORMAL));
         c.drawRoundRect(new RectF(84, 62, 1836, 518), 46, 46, sh);
         Paint hd = stroke(0xFFD9D6CF, 10);
-        hd.setShader(new LinearGradient(720, 0, 1200, 0, new int[]{0xFF8A8780, 0xFFE6E3DC, 0xFFD9D6CF, 0xFF8A8780}, null, Shader.TileMode.CLAMP));
-        c.drawRoundRect(new RectF(725, 7, 1195, 80), 20, 20, hd);
+        hd.setShader(new LinearGradient(790, 0, 1130, 0, new int[]{0xFF8A8780, 0xFFE6E3DC, 0xFFD9D6CF, 0xFF8A8780}, null, Shader.TileMode.CLAMP));
+        c.drawRoundRect(new RectF(800, 7, 1120, 62), 20, 20, hd);
         RectF bb = new RectF(64, 22, 1856, 488);
         p.setShader(new LinearGradient(0, 22, 0, 488, new int[]{body1, body2, body3}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
         c.drawRoundRect(bb, 46, 46, p);
@@ -486,7 +486,7 @@ final class Kaset {
         if (night) {   // body, handle and speakers sink to ~45 %
             Paint n = fill(dimBody);
             c.drawRoundRect(bb, 46, 46, n);
-            c.drawRect(715, 0, 1205, 40, n);
+            c.drawRect(790, 0, 1130, 40, n);
         }
 
         // instruments keep their light at night
