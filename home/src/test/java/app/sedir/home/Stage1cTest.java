@@ -48,6 +48,26 @@ public class Stage1cTest {
         assertEquals(8, PanelTransitions.MAX_STAGGER_STEPS);
     }
 
+    @Test public void staggerDelayNeverExceeds300ms() {
+        assertEquals(300, PanelTransitions.MAX_TOTAL_STAGGER_MS);
+        // the theme maximum (80 ms a step) would reach 640 ms on the 8th cell without the total cap
+        int worst = ThemePack.MAX_STAGGER_MS;
+        for (int i = 0; i < 40; i++) {
+            assertTrue(PanelTransitions.staggerDelay(i, worst) <= 300);
+        }
+        assertEquals(0, PanelTransitions.staggerDelay(0, worst));
+        assertEquals(80, PanelTransitions.staggerDelay(1, worst));
+        assertEquals(300, PanelTransitions.staggerDelay(4, worst));
+        assertEquals(300, PanelTransitions.staggerDelay(25, worst));
+        // a short stagger keeps its even steps, and still stops growing after MAX_STAGGER_STEPS
+        assertEquals(32 * 3, PanelTransitions.staggerDelay(3, 32));
+        assertEquals(32 * 8, PanelTransitions.staggerDelay(8, 32));
+        assertEquals(32 * 8, PanelTransitions.staggerDelay(20, 32));
+        // no stagger, or a bad index, means no delay
+        assertEquals(0, PanelTransitions.staggerDelay(5, 0));
+        assertEquals(0, PanelTransitions.staggerDelay(-1, 32));
+    }
+
     @Test public void fallbackTintMatrixDesaturatesUniformly() {
         float[] mat = PackIcons.computeFallbackTintMatrix(0.32f, 0xFFE2BC6C);
         assertEquals(20, mat.length);
