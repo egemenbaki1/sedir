@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "caz",
+  "name": { "tr": "Caz Kulübü", "en": "Jazz Club" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media; Playfair Display, Manrope and Caveat (SIL OFL 1.1)",
+  "skeleton": "caz",
+  "colors": { "text": "#F1E6CF", "muted": "#B5A88F", "accent": "#E7C47C", "surface": "#FC1C1312" },
+  "fonts": { "text": "manrope", "clock": "playfair", "clockWeight": 800 },
+  "background": { "type": "color", "color": "#0B0708", "color2": "#1A1012" },
+  "cards": { "material": "metal", "radius": 6 },
+  "focus": { "effect": "line", "color": "#E7C47C" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

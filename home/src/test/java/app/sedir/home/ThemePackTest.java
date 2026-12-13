@@ -137,6 +137,18 @@ public class ThemePackTest {
         assertEquals(828, Skeletons.zone("anadolu", "dock")[1]);   // the kilim band starts under the names
     }
 
+    @Test public void acceptsCazSkeletonWithItsPiano() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"caz-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"caz\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("caz", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "wall"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("caz"));
+        assertEquals("stage", Skeletons.zoneOf(p, "clock"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(646, Skeletons.zone("caz", "apps")[1]);   // the bells stand just under the stage lip
+        assertEquals(920, Skeletons.zone("caz", "dock")[1]);
+    }
+
     @Test public void acceptsPikapSkeletonWithItsPads() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"pikap-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"pikap\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
