@@ -789,7 +789,7 @@ public class MainActivity extends Activity {
             case "depo": return L.t("Depo: ham beton, tek ray, spot ışıklı uygulamalar", "Warehouse: raw concrete, one steel rail, spotlit apps");
             case "pikap": return L.t("Pikap: plak kasası, pikap gövdesi, cue pad'ler", "Turntable: record crate, deck, cue pads");
             case "lazer": return L.t("Lazer: sis içinde iki başlık, vektör saat, hüzme odağı", "Laser: two heads in haze, vector clock, beam lock");
-            case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row Eurorack synth chassis");
+            case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row modular synth chassis");
             case "flyer": return L.t("Flyer: gece ilanı, oda programı, riso baskı", "Flyer: a night flyer, room lineup, riso print");
             case "reaktor": return L.t("Reaktör: hareketli sibernetik çekirdek ve lazer hüzmeleri", "Reactor: animated cybernetic core and laser flares");
             case "fragman": return L.t("Fragman: parçalanan bazalt heykel, devre izleri ve yüzen tozlar", "Fragment: fractured basalt sculpture, circuit traces and floating shards");
@@ -2450,7 +2450,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================================================================== Modüler: 3U Eurorack synth chassis
+    // ================================================================== Modüler: 3U modular synth chassis
     private ModulerScene.Rack modRack;
     private ModulerScene.CableLayer modCable;
     private MusicCard modMusic;

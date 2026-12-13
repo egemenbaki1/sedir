@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Modüler ("moduler" skeleton): a 3U Eurorack synthesizer chassis at midnight.
+ * Modüler ("moduler" skeleton): a 3U modular synthesizer chassis at midnight.
  * <ul>
  *   <li>{@link Rack} draws the static pre-baked chassis/panels/screws/decorative cables plus the live 7-segment
  *   clock, 16-step sequencer LEDs, weather faders, acid oscilloscope, VU meters and filter knobs.</li>
