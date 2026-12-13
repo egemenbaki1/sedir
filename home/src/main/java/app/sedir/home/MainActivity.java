@@ -70,6 +70,22 @@ public class MainActivity extends Activity {
 
     private void postUi(Runnable r) { ui.post(() -> { if (!isDestroyed()) r.run(); }); }
 
+    /** adb test hooks that read files are honoured only in debuggable (agent / TV test) builds. */
+    private boolean debugBuild() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+
+    /** {@code f} in canonical form if it lies inside the app's own files or external files folder, else null. */
+    private java.io.File ownDir(java.io.File f) {
+        try {
+            java.io.File c = f.getCanonicalFile();
+            for (java.io.File root : new java.io.File[]{getFilesDir(), getExternalFilesDir(null)}) {
+                if (root == null) continue;
+                String r = root.getCanonicalPath();
+                if (c.getPath().equals(r) || c.getPath().startsWith(r + java.io.File.separator)) return c;
+            }
+        } catch (java.io.IOException ignored) { }
+        return null;
+    }
+
     private int screenW, screenH;
     private FrameLayout root, main;
     private ImageView wallA, wallB, wallFront;
@@ -479,14 +495,17 @@ public class MainActivity extends Activity {
             if (fo != null) ui.postDelayed(() -> testFocus(fo), 700);
             return;
         }
-        // adb: push a .sedirtema into the app's own external folder, then  am start ... --es importtheme name.sedirtema
-        // Only files inside getExternalFilesDir("temalar") are read; other apps cannot write there (Android 11+).
+        // adb (debug builds only): push a .sedirtema into the app's own external folder, then
+        //   am start ... --es importtheme name.sedirtema
+        // Only a plain file name inside getExternalFilesDir("temalar") is read. That folder is not private: adb and,
+        // on older Android, apps holding the storage permission can write there, so release builds ignore this hook.
         if (intent != null && intent.hasExtra("importtheme")) {
             String name = intent.getStringExtra("importtheme");
-            java.io.File base = getExternalFilesDir("temalar");
+            intent.removeExtra("importtheme");   // recreate() replays the launch intent: import once
+            java.io.File base = debugBuild() ? getExternalFilesDir("temalar") : null;
             if (name != null && base != null && !name.contains("/") && !name.contains("..")) {
                 java.io.File zf = new java.io.File(base, name);
-                bg.execute(() -> {
+                runBg(() -> {
                     try (java.io.InputStream in = new java.io.FileInputStream(zf)) {
                         ThemePack p = ThemePacks.importZip(this, in);
                         prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
@@ -498,23 +517,32 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        // adb (debug builds only): preview an unpacked v2 theme folder that lives under the app's own directories
         if (intent != null && intent.hasExtra("v2test")) {
             String dir = intent.getStringExtra("v2test");
-            if (dir != null && !dir.isEmpty()) {
-                try {
-                    ThemePack p = ThemePacks.loadStage1bPreview(new java.io.File(dir));
-                    Ui.applyPack(this, p);
-                    previewWall = -1;
-                    shownPackKey = "";
-                    rebuildAll();
-                } catch (Exception e) {
-                    android.util.Log.w("SedirHome", "v2test load failed: " + e.getMessage(), e);
-                }
+            java.io.File d = debugBuild() && dir != null && !dir.isEmpty() ? ownDir(new java.io.File(dir)) : null;
+            if (d != null) {
+                runBg(() -> {
+                    try {
+                        ThemePack p = ThemePacks.loadStage1bPreview(d);
+                        postUi(() -> {
+                            Ui.applyPack(this, p);
+                            previewWall = -1;
+                            shownPackKey = "";
+                            rebuildAll();
+                        });
+                    } catch (Exception e) {
+                        android.util.Log.w("SedirHome", "v2test load failed: " + e.getMessage(), e);
+                    }
+                });
+            } else if (dir != null) {
+                android.util.Log.w("SedirHome", "v2test ignored: " + dir);
             }
             return;
         }
         if (intent != null && intent.hasExtra("themeid")) {
             String reqId = intent.getStringExtra("themeid");
+            intent.removeExtra("themeid");   // recreate() replays the launch intent: switch once
             int idx = ThemePacks.findIndex(this, reqId);
             if (idx >= 0) commitTheme(idx);
             else {
