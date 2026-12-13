@@ -36,6 +36,8 @@ final class Moai {
     };
 
     static final String[] VARIANT_TAG = {"SAMANYOLU", "KUTUP", "TUTULMA"};
+    static final String[] VARIANT_TAG_EN = {"MILKY WAY", "POLAR", "ECLIPSE"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -209,7 +211,7 @@ final class Moai {
 
             // 5. Left HUD header tag
             hudPaint.setColor(ArtHud.alpha(pal[4], .68f + .24f * p));
-            c.drawText("MOAİ // " + VARIANT_TAG[variant], 96, 52, hudPaint);
+            c.drawText(L.t("MOAİ", "MOAI") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

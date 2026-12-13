@@ -228,7 +228,7 @@ final class Reaktor {
 
             // 6. Subtle left HUD telemetry label
             hudPaint.setColor(alpha(pal[3], .55f + .3f * p));
-            c.drawText(play ? "REAKTÖR // AKTİF" : "REAKTÖR // BEKLEME", 96, 52, hudPaint);
+            c.drawText(play ? L.t("REAKTÖR // AKTİF", "REACTOR // ACTIVE") : L.t("REAKTÖR // BEKLEME", "REACTOR // STANDBY"), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);
