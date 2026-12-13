@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "kaset",
+  "name": { "tr": "Kaset", "en": "Mixtape" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media",
+  "skeleton": "kaset",
+  "colors": { "text": "#F3E9D2", "muted": "#B3F3E9D2", "accent": "#FFC447", "surface": "#F52B2824" },
+  "fonts": { "text": "manrope", "clock": "jetbrainsmono", "clockWeight": 800 },
+  "background": { "type": "color", "color": "#1B1713", "color2": "#0E0C0A" },
+  "cards": { "material": "solid", "radius": 6 },
+  "focus": { "effect": "glow", "color": "#FFC447" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "music", "|", "clean", "wall", "theme", "settings"] },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

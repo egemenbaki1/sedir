@@ -135,6 +135,18 @@ public class ThemePackTest {
         assertEquals(1316, Skeletons.zone("pikap", "deck")[0]);
     }
 
+    @Test public void acceptsKasetSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"kaset-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"kaset\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("kaset", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("kaset"));
+        assertEquals("shelf", Skeletons.zoneOf(p, "apps"));
+        assertEquals("boombox", Skeletons.zoneOf(p, "clock"));
+        assertEquals("boombox", Skeletons.zoneOf(p, "music"));
+        assertEquals(466, Skeletons.zone("kaset", "boombox")[3]);
+        assertEquals(884, Skeletons.zone("kaset", "dock")[1]);
+    }
+
     @Test public void acceptsLazerSkeletonWithItsZones() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"lazer-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"lazer\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\",\"settings\"]},\"apps\":{\"max\":4}}}");
