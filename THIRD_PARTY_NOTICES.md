@@ -14,6 +14,8 @@ Zapla includes the following open-source components. Each is used under its own 
 | Caveat Brush typeface — © 2015 Google Inc. (`home/src/main/assets/fonts/caveatbrush-OFL.txt`) | home | SIL Open Font License 1.1 |
 | Shrikhand typeface — © 2015 Jonny Pinhorn (`home/src/main/assets/fonts/shrikhand-OFL.txt`) | home | SIL Open Font License 1.1 |
 | Fraunces typeface — © 2018 The Fraunces Project Authors (`home/src/main/assets/fonts/fraunces-OFL.txt`) | home | SIL Open Font License 1.1 |
+| Permanent Marker typeface — © 2010 Font Diner, Inc (`home/src/main/assets/fonts/permanentmarker-LICENSE.txt`) | home | Apache License 2.0 |
+| Caveat typeface — © 2014 The Caveat Project Authors (`home/src/main/assets/fonts/caveat-OFL.txt`) | home | SIL Open Font License 1.1 |
 
 - Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 - SIL Open Font License 1.1: https://openfontlicense.org

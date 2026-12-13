@@ -198,6 +198,7 @@ public class MainActivity extends Activity {
         if (dpScene != null) dpScene.setActive(true);
         if (adScene != null) { adScene.setActive(true); adUpdateTime(); }
         if (pkScene != null) pkScene.setActive(true);
+        if (ksScene != null) { ksScene.setActive(true); ksScene.setNight(ksNight()); }
         if (lzScene != null) lzScene.setActive(true);
         if (modRack != null) modRack.setActive(true);
         if (modCable != null) modCable.setActive(true);
@@ -317,6 +318,7 @@ public class MainActivity extends Activity {
         if (dpScene != null) dpScene.setActive(false);
         if (adScene != null) adScene.setActive(false);
         if (pkScene != null) pkScene.setActive(false);
+        if (ksScene != null) ksScene.setActive(false);
         if (lzScene != null) lzScene.setActive(false);
         if (modRack != null) modRack.setActive(false);
         if (modCable != null) modCable.setActive(false);
@@ -744,6 +746,7 @@ public class MainActivity extends Activity {
         dpScene = null; dpWeather = null; dpMusic = null; dpApps = null; dpLastApp = dpLastKey = null; dpForeAt = 0;
         adScene = null; adTeller = null; adIsik = null; adSaat = null; adHava = null; adKapak = null; adMusic = null; adLastApp = adLastKey = null; adViews.clear();
         pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
+        ksScene = null; ksMusic = null; ksLastCase = null; ksLastKey = null; ksFocusIdx = 0; ksForeAt = 0;
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
         modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
         flPoster = null; flMenu = null; flRooms.clear(); flKeys.clear(); flLastRoom = flLastKey = null;
@@ -794,6 +797,7 @@ public class MainActivity extends Activity {
             case "ufuk": skUfuk(); break;
             case "depo": skDepo(); break;
             case "pikap": skPikap(); break;
+            case "kaset": skKaset(); break;
             case "lazer": skLazer(); break;
             case "moduler": skModuler(); break;
             case "flyer": skFlyer(); break;
@@ -838,6 +842,7 @@ public class MainActivity extends Activity {
             case "ufuk": return L.t("Ufuk: gerçek saatin gökyüzü, denizde ışık uygulamalar", "Horizon: the sky of the real hour, apps as lights on the sea");
             case "depo": return L.t("Depo: ham beton, tek ray, spot ışıklı uygulamalar", "Warehouse: raw concrete, one steel rail, spotlit apps");
             case "pikap": return L.t("Pikap: plak kasası, pikap gövdesi, cue pad'ler", "Turntable: record crate, deck, cue pads");
+            case "kaset": return L.t("Kaset: teyp, mixtape rafı, piyano tuşları", "Mixtape: a boombox, a shelf of tapes, piano keys");
             case "lazer": return L.t("Lazer: sis içinde iki başlık, vektör saat, hüzme odağı", "Laser: two heads in haze, vector clock, beam lock");
             case "moduler": return L.t("Modüler: üç sıralı modüler sentezör kasası", "Modular: a three-row modular synth chassis");
             case "flyer": return L.t("Flyer: gece ilanı, oda programı, riso baskı", "Flyer: a night flyer, room lineup, riso print");
@@ -1024,6 +1029,7 @@ public class MainActivity extends Activity {
         if (dpWeather != null) { dpWeatherFill(); return; }
         if (adHava != null) { adWeatherFill(); return; }
         if (pkWeather != null) { pkWeatherFill(); return; }
+        if (ksScene != null) { ksWeatherFill(); return; }
         if (lzWx != null) { lzWeatherFill(); return; }
         if (modRack != null) { modWeatherFill(); return; }
         if (rkWx != null) { rkWeatherFill(); return; }
@@ -1300,6 +1306,7 @@ public class MainActivity extends Activity {
         root.addView(panel, lp);
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         PanelTransitions.enter(panel, Ui.pack, effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL, staggerParent);
+        if (ksScene != null) Kaset.unfold(panel);
     }
 
     /** Wave bar: voice, the music's sound wave, volume, brightness, full screen. */
@@ -2168,6 +2175,174 @@ public class MainActivity extends Activity {
             String[][] f = Heykel.forecast();
             if (f == null) { pkForeAt = 0; return; }
             postUi(() -> { if (pkWeather == wv) wv.setDays(f); });
+        });
+    }
+
+    // ================================================================== Kaset (Mixtape): a boombox, a shelf of tapes, piano keys
+    private Kaset.Scene ksScene;
+    private MusicCard ksMusic;
+    private View ksLastCase, ksLastKey;
+    private int ksFocusIdx;
+    private volatile long ksForeAt;
+
+    private boolean ksNight() { return Plak.night(prefs.getString("kaset_night", "auto"), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); }
+
+    /**
+     * Kaset: a boombox crowns the screen (radio dial = weather, drum counter = clock, tape door + VU + VFD = music),
+     * a shelf of mixtape cases (the selected one turns its front to you), piano-type deck keys. All drawing lives in
+     * Kaset.java; this only wires real data, focus and the features.
+     */
+    private void skKaset() {
+        skBegin();
+        int TL = Gravity.TOP | Gravity.START;
+        main.setClipChildren(false);
+        ksScene = new Kaset.Scene(this);
+        ksScene.setBody(prefs.getInt("kaset_body", 0));
+        main.addView(ksScene, new FrameLayout.LayoutParams(-1, -1));
+        ksScene.capL = new Kaset.Cap(this);
+        ksScene.capR = new Kaset.Cap(this);
+        main.addView(ksScene.capL, box(Kaset.Cap.W, Kaset.Cap.W, TL, 290 - Kaset.Cap.W / 2, 262 - Kaset.Cap.W / 2, 0, 0));
+        main.addView(ksScene.capR, box(Kaset.Cap.W, Kaset.Cap.W, TL, 1630 - Kaset.Cap.W / 2, 262 - Kaset.Cap.W / 2, 0, 0));
+        ksScene.counter = new Kaset.Counter(this);
+        main.addView(ksScene.counter, box(Kaset.Counter.W, Kaset.Counter.H, TL, 500, 172, 0, 0));
+        ksScene.door = new Kaset.Door(this);
+        main.addView(ksScene.door, box(Kaset.Door.W, Kaset.Door.H, TL, 904, 172, 0, 0));
+        ksScene.vu = new Kaset.Vu(this);
+        main.addView(ksScene.vu, box(Kaset.Vu.W, Kaset.Vu.H, TL, 1224, 172, 0, 0));
+        ksScene.vfd = new Kaset.Vfd(this);
+        main.addView(ksScene.vfd, box(Kaset.Vfd.W, Kaset.Vfd.H, TL, 500, 418, 0, 0));
+
+        List<View> nav = skRow();
+        Kaset.Menu menu = new Kaset.Menu(this);
+        menu.setOnClickListener(v -> openControlCenter());
+        main.addView(menu, box(Kaset.Menu.W, Kaset.Menu.W, TL, 1774, 36, 0, 0));
+        ksScene.menu = menu;
+        skStop(nav, menu);
+
+        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
+            ksMusic = new MusicCard(this, MusicCard.PIKAP);   // headless tracker: the boombox draws the music
+            ksMusic.onState = () -> {
+                if (ksScene != null && ksMusic != null) ksScene.setTrack(ksMusic.playing(), ksMusic.trackTitle(), ksMusic.trackArtist(),
+                        ksMusic.trackPositionMs(), ksMusic.trackDurationMs());
+            };
+            ksMusic.onLists = this::openMusicPanel;
+            main.addView(ksMusic, box(1, 1, TL, 0, 0, 0, 0));
+            ksMusic.setAlpha(0f);
+            ksMusic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            ksMusic.onState.run();
+        }
+
+        // the shelf: 4 apps + All apps as mixtape cases
+        List<View> apps = new ArrayList<>();
+        LinearLayout shelfRow = new LinearLayout(this);
+        shelfRow.setClipChildren(false);
+        shelfRow.setClipToPadding(false);
+        List<String[]> list = skAppList(Math.max(1, Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4)));
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        List<String> names = new ArrayList<>();
+        for (int j = 0; j < list.size(); j++) {
+            final int idx = j;
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            names.add(label);
+            Drawable icon = null;
+            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            final Kaset.Case k = new Kaset.Case(this, idx, pkg, label, icon);
+            k.edge = j == 0 ? -1 : j == list.size() - 1 ? 1 : 0;
+            k.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            k.setOnFocusChangeListener((v, has) -> {
+                if (!has) return;
+                ksLastCase = k;
+                ksFocusIdx = idx;
+                ksUpdateShelf(true);
+            });
+            k.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && ksLastKey != null && ksLastKey.isAttachedToWindow()) {
+                    ksLastKey.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            shelfRow.addView(k, new LinearLayout.LayoutParams(Ui.px(Kaset.Case.W), Ui.px(Kaset.Case.H)));
+            ksScene.cases.add(k);
+            apps.add(k);
+            skStops.add(k);
+        }
+        actionRow = shelfRow;
+        int n = list.size();
+        main.addView(shelfRow, box(-2, Kaset.Case.H, TL, 960 - n * Kaset.Case.W / 2f, 480, 0, 0));
+        ksScene.tags = new Kaset.Tags(this, names);
+        main.addView(ksScene.tags, box(Kaset.Tags.W, Kaset.Tags.H, TL, 104 + (5 - n) * 150, 800, 0, 0));
+
+        List<View> bar = ksDock();
+        skRows.add(apps);
+        skRows.add(bar);
+        ksScene.setNight(ksNight());
+        ksScene.setActive(resumed);
+        if (!weatherText.isEmpty()) ksWeatherFill();
+        main.post(() -> {
+            Skeletons.link(skRows);
+            ksUpdateShelf(true);
+            View f = getCurrentFocus();
+            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+        });
+    }
+
+    private void ksUpdateShelf(boolean onShelf) {
+        if (ksScene == null) return;
+        for (Kaset.Case k : ksScene.cases) k.applyPose(ksFocusIdx, onShelf, true);
+        if (ksScene.tags != null) ksScene.tags.setFocus(onShelf ? ksFocusIdx : -1);
+    }
+
+    /** Nine piano-type deck keys in three groups: dim, sleep | alarm, today, music | clean, wall, theme, settings. */
+    private List<View> ksDock() {
+        List<View> bar = new ArrayList<>();
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        List<Features.F> all = features();
+        boolean gap = false;
+        for (String id : Ui.pack.slot("bar").keys) {
+            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
+            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
+            if (f.isEmpty()) continue;
+            final Features.F ft = f.get(0);
+            Kaset.Key key = new Kaset.Key(this, ft.id, ft.label());
+            key.setOnClickListener(v -> ft.open.run());
+            key.setOnFocusChangeListener(chain(key.getOnFocusChangeListener(), (v, has) -> {
+                if (!has) return;
+                ksLastKey = v;
+                ksUpdateShelf(false);
+            }));
+            key.setOnKeyListener((v, code, e) -> {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && ksLastCase != null && ksLastCase.isAttachedToWindow()) {
+                    ksLastCase.requestFocus();
+                    return true;
+                }
+                return false;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Kaset.Key.W), Ui.px(Kaset.Key.H));
+            if (gap) { lp.leftMargin = Ui.px(52); gap = false; }
+            else if (row.getChildCount() > 0) lp.leftMargin = Ui.px(8);
+            row.addView(key, lp);
+            ksScene.keys.add(key);
+            skStop(bar, key);
+        }
+        for (int i = 0; i < ksScene.keys.size(); i++) ksScene.keys.get(i).edge = i == 0 ? -1 : i == ksScene.keys.size() - 1 ? 1 : 0;
+        dock = row;
+        main.addView(row, box(-2, Kaset.Key.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 892, 0, 0));
+        return bar;
+    }
+
+    private void ksWeatherFill() {
+        if (ksScene == null || weatherText.isEmpty()) return;
+        ksScene.setWeather(wxTemp(), wxDesc().replace("  ", " "));
+        if (System.currentTimeMillis() - ksForeAt < 1_800_000L) return;
+        ksForeAt = System.currentTimeMillis();
+        final Kaset.Scene sc = ksScene;
+        runBg(() -> {
+            String[][] f = Heykel.forecast();
+            if (f == null) { ksForeAt = 0; return; }
+            postUi(() -> { if (ksScene == sc) sc.setDays(f); });
         });
     }
 
@@ -3610,7 +3785,28 @@ public class MainActivity extends Activity {
         dl.topMargin = Ui.px(6);
         wallPanel.addView(d, dl);
         View first;
-        if (ufuk()) {
+        if (ksScene != null) {   // Kaset: the boombox body colour and the night lamp
+            final int saved = ksScene.body();
+            String[] names = Kaset.bodyNames();
+            List<View> bodies = new ArrayList<>();
+            for (int i = 0; i < names.length; i++) {
+                final int v = i;
+                bodies.add(wallChip(names[i], i == saved, has -> { if (has && ksScene != null) ksScene.setBody(v); },
+                        () -> prefs.edit().putInt("kaset_body", v).apply()));
+            }
+            first = bodies.get(saved);
+            wallPanel.addView(wallGroup(L.t("Teyp gövdesi", "Boombox body"), bodies, 3));
+            String nm = prefs.getString("kaset_night", "auto");
+            String[] modes = {"auto", "off", "on"};
+            String[] mn = {L.t("Otomatik · 22:00–07:00", "Auto · 22:00–07:00"), L.t("Hep gündüz", "Always day"), L.t("Gece lambası", "Night lamp")};
+            List<View> night = new ArrayList<>();
+            for (int i = 0; i < modes.length; i++) {
+                final String m = modes[i];
+                night.add(wallChip(mn[i], m.equals(nm), has -> { if (has && ksScene != null) ksScene.setNight(Plak.night(m, Calendar.getInstance().get(Calendar.HOUR_OF_DAY))); },
+                        () -> prefs.edit().putString("kaset_night", m).apply()));
+            }
+            wallPanel.addView(wallGroup(L.t("Oda ışığı", "Room light"), night, 3));
+        } else if (ufuk()) {
             String mode = prefs.getString("sky_mode", "live");
             String[] modes = Gunes.MODES;
             String[] names = {L.t("Canlı · gerçek saat", "Live · real time"), L.t("Şafak", "Dawn"), L.t("Gündüz", "Day"), L.t("Gün batımı", "Sunset"), L.t("Gece", "Night")};
@@ -3749,6 +3945,7 @@ public class MainActivity extends Activity {
         // whatever was only previewed goes back to the saved choice
         ufPreviewMode = null;
         if (adPreview >= 0) { adPreview = -1; adShowBaski(prefs.getInt("anadolu_baski", 0)); }
+        if (ksScene != null) { ksScene.setBody(prefs.getInt("kaset_body", 0)); ksScene.setNight(ksNight()); }
         if (ufSky != null) { ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app"))); ufUpdateSky(true); }
         if (previewWall != -2) { previewWall = -2; showWallpaper(true); }
         focusBack();
@@ -5507,7 +5704,10 @@ public class MainActivity extends Activity {
     /** Panel zemini temaya göre: Cam'de koyu buzlu cam, Konsol'da derin mavi kart, diğerlerinde opak panel. */
     private void panelBg(View p) {
         int L = Ui.theme.layout;
-        if (ufuk()) {   // Şafak: a deep night-blue glass with a warm hairline, like the sky above the horizon
+        if (ksScene != null) {   // Kaset: an opening J-card leaf, the spine coloured by the panel
+            p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == musicPanel ? "music" : p == todayPanel ? "today" : "menu")));
+            p.setElevation(Ui.px(24));
+        } else if (ufuk()) {   // Şafak: a deep night-blue glass with a warm hairline, like the sky above the horizon
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF51A1838, 0xF70A0B1A});
             g.setCornerRadius(Ui.px(28));

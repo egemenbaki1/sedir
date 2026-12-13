@@ -57,6 +57,10 @@ final class Skeletons {
             case "pikap/crate":   return new int[]{90, 318, 1180, 470};
             case "pikap/deck":    return new int[]{1316, 240, 524, 600};
             case "pikap/dock":    return new int[]{0, 884, 1920, 140};
+            // Kaset: a boombox crowns the screen (radio dial, counter clock, tape door, VU, VFD), a shelf of tape cases, piano keys
+            case "kaset/boombox": return new int[]{64, 22, 1792, 466};
+            case "kaset/shelf":   return new int[]{104, 520, 1712, 338};
+            case "kaset/dock":    return new int[]{176, 884, 1568, 146};
             // Lazer: two laser heads over a hazy hall; music top left, weather top right, the vector clock in the middle,
             // apps as light nodes the beams lock onto, the dock on a floor beam
             case "lazer/music":   return new int[]{112, 118, 520, 220};
@@ -128,6 +132,10 @@ final class Skeletons {
             case "music": return "deck";
             case "apps": return "crate";
         }
+        if (skeleton.equals("kaset")) switch (slot) {
+            case "clock": case "weather": case "music": return "boombox";
+            case "apps": return "shelf";
+        }
         if (skeleton.equals("lazer")) switch (slot) {
             case "clock": return "center";
             case "weather": return "weather";
@@ -163,7 +171,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "anadolu".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "kaset".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "anadolu".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }
