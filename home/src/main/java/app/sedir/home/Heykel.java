@@ -717,7 +717,9 @@ final class Heykel {
 
         @Override public boolean onKeyDown(int code, KeyEvent e) {
             if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_LEFT) {
-                set(value + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? .0667f : -.0667f));
+                boolean up = code == KeyEvent.KEYCODE_DPAD_RIGHT;
+                if (up ? value >= .999f : value <= .001f) return false;   // at the end: the arrow moves on to the next key
+                set(value + (up ? .0667f : -.0667f));
                 if (onChange != null) onChange.set(value);
                 return true;
             }

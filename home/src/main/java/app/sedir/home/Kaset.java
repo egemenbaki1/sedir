@@ -1323,7 +1323,8 @@ final class Kaset {
                 p.setColor(0x8CD6463C);
                 c.drawRect(30, 0, 32, 272, p);
                 TextPaint pen = text(pen(ctx), 19, PEN, 0);
-                String[] rows = {"A1 Sabah Vapuru", "A2 Dolmuş Camı", "A3 Kordon'da", "B1 Yağmurdan", "      Sonra"};
+                String[] rows = L.tr() ? new String[]{"A1 Sabah Kahvesi", "A2 Uzun Yol", "A3 Sahil Yolu", "B1 Yağmurdan", "      Sonra"}
+                        : new String[]{"A1 Morning Coffee", "A2 Long Drive", "A3 Coast Road", "B1 After the", "      Rain"};
                 for (int i = 0; i < rows.length; i++) c.drawText(rows[i], 84, 38 + i * 22.5f, pen);
                 break;
             }

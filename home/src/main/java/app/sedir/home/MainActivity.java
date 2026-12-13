@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(this::barFocusLift);
         instance = new java.lang.ref.WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         // The last home-screen button the user moved to. Every panel (sleep, dim, alarm, today, ...) gives the
@@ -557,6 +558,31 @@ public class MainActivity extends Activity {
                 android.util.Log.w("SedirHome", "unknown themeid: " + reqId);
                 Toast.makeText(this, L.t("Tema bulunamadı", "Theme not found"), Toast.LENGTH_SHORT).show();
             }
+            return;
+        }
+        if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
+        // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
+        if (intent != null && intent.getBooleanExtra("listthemes", false)) {
+            intent.removeExtra("listthemes");
+            for (ThemePack p : ThemePacks.all(this)) android.util.Log.i("SedirThemes", p.id + " | " + p.nameTr + " | " + p.nameEn + (p.builtIn ? " | built-in" : " | imported"));
+            return;
+        }
+        if (intent != null && intent.hasExtra("deletetheme")) {
+            String id = intent.getStringExtra("deletetheme");
+            intent.removeExtra("deletetheme");
+            boolean ok = id != null && ThemePacks.delete(this, id);
+            android.util.Log.i("SedirThemes", "delete " + id + " -> " + ok);
+            if (ok && Ui.pack != null && id.equals(Ui.pack.id)) { prefs.edit().remove("theme_id").apply(); recreate(); }
+            return;
+        }
+        if (intent != null && (intent.hasExtra("homename") || intent.hasExtra("ownername"))) {
+            SharedPreferences.Editor ed = prefs.edit();
+            if (intent.hasExtra("homename")) ed.putString("home_name", String.valueOf(intent.getStringExtra("homename")).trim());
+            if (intent.hasExtra("ownername")) ed.putString("owner_name", String.valueOf(intent.getStringExtra("ownername")).trim());
+            ed.apply();
+            intent.removeExtra("homename");
+            intent.removeExtra("ownername");
+            recreate();
             return;
         }
         if (intent != null && intent.hasExtra("cazdemo")) { czDemo(intent.getStringExtra("cazdemo")); return; }   // adb: ara | sahnede | sonset | off [,curtain]
@@ -1341,7 +1367,8 @@ public class MainActivity extends Activity {
         wave.playing = () -> music != null && music.playing();
         main.addView(wave, box(907, 110, TL, 310, 915, 0, 0));
         main.addView(new Heykel.Icon(this, Heykel.VOLUME, Ui.INK), box(34, 34, TL, 1295, 994, 0, 0));
-        main.addView(Heykel.volume(this), box(168, 36, TL, 1340, 993, 0, 0));
+        Heykel.Slider volume = Heykel.volume(this);
+        main.addView(volume, box(168, 36, TL, 1340, 993, 0, 0));
         main.addView(new Heykel.Icon(this, Heykel.BRIGHT, Ui.INK), box(34, 34, TL, 1545, 994, 0, 0));
         Heykel.Slider bright = new Heykel.Slider(this, (Dim.level(this) - 20) / 80f);
         bright.onChange = v -> { if (!Dim.apply(this, Math.round(20 + v * 80))) Toast.makeText(this, L.t("Ekran karartma için izin gerekli", "Dimming needs a permission"), Toast.LENGTH_SHORT).show(); };
@@ -1350,6 +1377,8 @@ public class MainActivity extends Activity {
         full.setOnClickListener(v -> skZen(full));
         main.addView(full, box(46, 46, TL, 1826, 988, 0, 0));
         skStop(bar, mic);
+        skStop(bar, volume);   // left/right change the value; at either end they move on
+        skStop(bar, bright);
         skStop(bar, full);
         return bar;
     }
@@ -2101,7 +2130,7 @@ public class MainActivity extends Activity {
                 }
             });
             s.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && pkLastPad != null && pkLastPad.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && pkLastPad != null && pkLastPad.isAttachedToWindow()) {
                     pkLastPad.requestFocus();
                     return true;
                 }
@@ -2166,7 +2195,7 @@ public class MainActivity extends Activity {
                 }
             }));
             pad.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && pkLastSleeve != null && pkLastSleeve.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && pkLastSleeve != null && pkLastSleeve.isAttachedToWindow()) {
                     pkLastSleeve.requestFocus();
                     return true;
                 }
@@ -2274,7 +2303,7 @@ public class MainActivity extends Activity {
                 ksUpdateShelf(true);
             });
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && ksLastKey != null && ksLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ksLastKey != null && ksLastKey.isAttachedToWindow()) {
                     ksLastKey.requestFocus();
                     return true;
                 }
@@ -2332,7 +2361,7 @@ public class MainActivity extends Activity {
                 ksUpdateShelf(false);
             }));
             key.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && ksLastCase != null && ksLastCase.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ksLastCase != null && ksLastCase.isAttachedToWindow()) {
                     ksLastCase.requestFocus();
                     return true;
                 }
@@ -2481,7 +2510,7 @@ public class MainActivity extends Activity {
             b.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             b.onFocused = () -> { ufLastBuoy = b; ufSunTo(b); };
             b.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && ufLastKey != null && ufLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ufLastKey != null && ufLastKey.isAttachedToWindow()) {
                     ufLastKey.requestFocus();
                     return true;
                 }
@@ -2541,7 +2570,7 @@ public class MainActivity extends Activity {
             k.setOnClickListener(v -> ft.open.run());
             k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) ufLastKey = v; }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && ufLastBuoy != null && ufLastBuoy.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ufLastBuoy != null && ufLastBuoy.isAttachedToWindow()) {
                     ufLastBuoy.requestFocus();
                     return true;
                 }
@@ -2607,7 +2636,7 @@ public class MainActivity extends Activity {
             node.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             node.onFocused = () -> { lzLastNode = node; lzScene.focusApp(cx); };
             node.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && lzLastKey != null && lzLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && lzLastKey != null && lzLastKey.isAttachedToWindow()) {
                     lzLastKey.requestFocus();
                     return true;
                 }
@@ -2657,7 +2686,7 @@ public class MainActivity extends Activity {
                 }
             }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && lzLastNode != null && lzLastNode.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && lzLastNode != null && lzLastNode.isAttachedToWindow()) {
                     lzLastNode.requestFocus();
                     return true;
                 }
@@ -2763,7 +2792,7 @@ public class MainActivity extends Activity {
             };
             slot.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN
-                        && modLastKey != null && modLastKey.isAttachedToWindow()) {
+                        && NAV_MEMORY && modLastKey != null && modLastKey.isAttachedToWindow()) {
                     modLastKey.requestFocus();
                     return true;
                 }
@@ -2803,7 +2832,7 @@ public class MainActivity extends Activity {
             };
             k.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN
-                        && modLastApp != null && modLastApp.isAttachedToWindow()) {
+                        && NAV_MEMORY && modLastApp != null && modLastApp.isAttachedToWindow()) {
                     modLastApp.requestFocus();
                     return true;
                 }
@@ -2999,7 +3028,7 @@ public class MainActivity extends Activity {
             plate.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             plate.onFocused = () -> { dpLastApp = plate; if (dpScene != null) dpScene.setApp(idx); };
             plate.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && dpLastKey != null && dpLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dpLastKey != null && dpLastKey.isAttachedToWindow()) {
                     dpLastKey.requestFocus();
                     return true;
                 }
@@ -3060,7 +3089,7 @@ public class MainActivity extends Activity {
                 }
             }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && dpLastApp != null && dpLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dpLastApp != null && dpLastApp.isAttachedToWindow()) {
                     dpLastApp.requestFocus();
                     return true;
                 }
@@ -3180,7 +3209,7 @@ public class MainActivity extends Activity {
             m.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             m.onFocused = () -> { adLastApp = m; adGlow(node); };
             m.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && adLastKey != null && adLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && adLastKey != null && adLastKey.isAttachedToWindow()) {
                     adLastKey.requestFocus();
                     return true;
                 }
@@ -3215,7 +3244,7 @@ public class MainActivity extends Activity {
             k.setOnClickListener(v -> ft.open.run());
             k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) { adLastKey = v; adGlow(-1); } }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && adLastApp != null && adLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && adLastApp != null && adLastApp.isAttachedToWindow()) {
                     adLastApp.requestFocus();
                     return true;
                 }
@@ -3358,7 +3387,7 @@ public class MainActivity extends Activity {
             a.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             a.onFocused = () -> { dkLastApp = a; if (dkScene != null) dkScene.focusApp(idx); };
             a.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && dkLastKey != null && dkLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dkLastKey != null && dkLastKey.isAttachedToWindow()) {
                     dkLastKey.requestFocus();
                     return true;
                 }
@@ -3405,7 +3434,7 @@ public class MainActivity extends Activity {
                 if (dkScene != null) dkScene.focusKey((dockRow.getLeft() + k.getLeft() + k.getWidth() / 2f) / Ui.s);
             };
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && dkLastApp != null && dkLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dkLastApp != null && dkLastApp.isAttachedToWindow()) {
                     dkLastApp.requestFocus();
                     return true;
                 }
@@ -3525,7 +3554,7 @@ public class MainActivity extends Activity {
         Caz.Menu menu = new Caz.Menu(this);
         menu.setOnClickListener(v -> openControlCenter());
         menu.setOnKeyListener((v, code, e) -> {   // ↓ from the cartouche returns to the set you came from
-            if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && czLastApp != null && czLastApp.isAttachedToWindow()) {
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastApp != null && czLastApp.isAttachedToWindow()) {
                 czLastApp.requestFocus();
                 return true;
             }
@@ -3552,7 +3581,7 @@ public class MainActivity extends Activity {
             bell.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             bell.onFocused = () -> czLastApp = bell;
             bell.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && czLastKey != null && czLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastKey != null && czLastKey.isAttachedToWindow()) {
                     czLastKey.requestFocus();
                     return true;
                 }
@@ -3612,7 +3641,7 @@ public class MainActivity extends Activity {
             });
             k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) czLastKey = v; }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && czLastApp != null && czLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastApp != null && czLastApp.isAttachedToWindow()) {
                     czLastApp.requestFocus();
                     return true;
                 }
@@ -3732,7 +3761,7 @@ public class MainActivity extends Activity {
                 if (flPoster != null) flPoster.setFocusedRoom(idx);
             };
             col.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && flLastKey != null && flLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && flLastKey != null && flLastKey.isAttachedToWindow()) {
                     flLastKey.requestFocus();
                     return true;
                 }
@@ -3777,7 +3806,7 @@ public class MainActivity extends Activity {
             });
             k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) flLastKey = v; }));
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && flLastRoom != null && flLastRoom.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && flLastRoom != null && flLastRoom.isAttachedToWindow()) {
                     flLastRoom.requestFocus();
                     return true;
                 }
@@ -3959,7 +3988,7 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             card.onFocused = () -> rkLastApp = card;
             card.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && rkLastKey != null && rkLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && rkLastKey != null && rkLastKey.isAttachedToWindow()) {
                     rkLastKey.requestFocus();
                     return true;
                 }
@@ -3999,7 +4028,7 @@ public class MainActivity extends Activity {
             });
             k.setOnFocusChangeListener((v, has) -> { if (has) rkLastKey = v; });
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && rkLastApp != null && rkLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && rkLastApp != null && rkLastApp.isAttachedToWindow()) {
                     rkLastApp.requestFocus();
                     return true;
                 }
@@ -4103,7 +4132,7 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             card.onFocused = () -> artLastApp = card;
             card.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && artLastKey != null && artLastKey.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && artLastKey != null && artLastKey.isAttachedToWindow()) {
                     artLastKey.requestFocus();
                     return true;
                 }
@@ -4146,7 +4175,7 @@ public class MainActivity extends Activity {
             });
             k.setOnFocusChangeListener((v, has) -> { if (has) artLastKey = v; });
             k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && artLastApp != null && artLastApp.isAttachedToWindow()) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && artLastApp != null && artLastApp.isAttachedToWindow()) {
                     artLastApp.requestFocus();
                     return true;
                 }
@@ -7500,7 +7529,7 @@ public class MainActivity extends Activity {
                 if (L == Theme.KONSOL && code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN
                         && konCards != null && konCards.getChildCount() > 0) { konCards.getChildAt(0).requestFocus(); return true; }
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && dock != null && dock.isAttachedToWindow() && dock.getOrientation() == LinearLayout.HORIZONTAL) {
-                    View target = lastDock != null && lastDock.isAttachedToWindow() ? lastDock : dock.getChildAt(0);
+                    View target = NAV_MEMORY && lastDock != null && lastDock.isAttachedToWindow() ? lastDock : nearestChild(dock, v);
                     if (target != null) { target.requestFocus(); return true; }
                 }
                 // yukarı: kartın üstündeki haber kutusu
@@ -8045,4 +8074,163 @@ public class MainActivity extends Activity {
             c.drawRect(0, 0, getWidth(), getHeight(), bottom);
         }
     }
+    // ------------------------------------------------------------------ navcheck: a remote-free focus map
+    /** For every focusable on screen: focus it, play each arrow key through the activity like the system would
+     *  (key listeners first, then the default focus search) and log where the focus lands. No input is injected. */
+    private int navWait = 160;
+
+    private void navCheck() {
+        final ArrayList<View> all = getWindow().getDecorView().getFocusables(View.FOCUS_FORWARD);
+        final ArrayList<View> fs = new ArrayList<>();
+        for (View v : all) if (v.isShown() && v.getWidth() > 0) fs.add(v);
+        java.util.Collections.sort(fs, (x, y) -> {   // top row first: the first DOWN runs before any key was ever focused
+            int[] p = new int[2], q = new int[2];
+            x.getLocationInWindow(p); y.getLocationInWindow(q);
+            int dy = (p[1] + x.getHeight() / 2) - (q[1] + y.getHeight() / 2);
+            return Math.abs(dy) > 40 ? dy : p[0] - q[0];
+        });
+        final int[] codes = {KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT};
+        final int[] dirs = {View.FOCUS_DOWN, View.FOCUS_UP, View.FOCUS_LEFT, View.FOCUS_RIGHT};
+        final String[] nm = {"D", "U", "L", "R"};
+        final String id = Ui.pack != null ? Ui.pack.id : "?";
+        StringBuilder head = new StringBuilder();
+        for (int i = 0; i < fs.size(); i++) head.append(navName(fs, fs.get(i))).append(' ');
+        android.util.Log.i("NAV", "BEGIN " + id + " n=" + fs.size() + " " + head);
+        final int[] step = {0};
+        final StringBuilder line = new StringBuilder();
+        Runnable r = new Runnable() { @Override public void run() {
+            int vi = step[0] / 4, k = step[0] % 4;
+            if (vi >= fs.size()) { android.util.Log.i("NAV", "END " + id); if (!fs.isEmpty()) fs.get(0).requestFocus(); return; }
+            View v = fs.get(vi);
+            if (k == 0) line.setLength(0);
+            String res;
+            if (!v.isShown()) res = "gone";
+            else {
+                v.requestFocus();
+                if (getCurrentFocus() != v) res = "nofocus";
+                else {
+                    boolean h = dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, codes[k]));
+                    dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, codes[k]));
+                    if (!h) {
+                        View f = getCurrentFocus();
+                        if (f != null) { View n = f.focusSearch(dirs[k]); if (n != null && n != f) n.requestFocus(dirs[k]); }
+                    }
+                    res = null;
+                }
+            }
+            final String pre = res;
+            ui.postDelayed(() -> {
+                String out = pre;
+                if (out == null) {
+                    View c = getCurrentFocus();
+                    out = panelOpen() ? "PANEL" : c == null ? "null" : c == v ? "-" : navName(fs, c);
+                }
+                if (panelOpen()) onBackPressed();
+                line.append(nm[k]).append('=').append(out).append(' ');
+                if (k == 3) android.util.Log.i("NAV", navName(fs, v) + " : " + line);
+                step[0]++;
+                ui.postDelayed(this, panelOpen() ? 400 : 60);
+            }, navWait);
+        }};
+        ui.post(r);
+    }
+
+    private String navName(List<View> fs, View v) {
+        int[] p = new int[2];
+        v.getLocationInWindow(p);
+        int i = fs.indexOf(v);
+        return (i >= 0 ? "#" + i : "x") + "[" + v.getClass().getSimpleName() + "@" + (p[0] + v.getWidth() / 2) + "," + (p[1] + v.getHeight() / 2) + "]";
+    }
+
+    /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int c = e.getKeyCode();
+        boolean arrow = c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT || c == KeyEvent.KEYCODE_DPAD_CENTER;
+        View before = arrow ? getCurrentFocus() : null;
+        boolean r = super.dispatchKeyEvent(e);
+        if (arrow) {
+            android.util.Log.i("NAVKEY", (e.getAction() == KeyEvent.ACTION_DOWN ? "down " : "up ") + KeyEvent.keyCodeToString(c) + " rep=" + e.getRepeatCount()
+                    + " src=0x" + Integer.toHexString(e.getSource()) + " handled=" + r + " from=" + navDesc(before) + " now=" + navDesc(getCurrentFocus()));
+            if (e.getAction() == KeyEvent.ACTION_DOWN) ui.postDelayed(() -> android.util.Log.i("NAVKEY", "   +400ms " + navDesc(getCurrentFocus())), 400);
+        }
+        return r;
+    }
+
+    private static String navDesc(View v) {
+        if (v == null) return "null";
+        int[] p = new int[2];
+        v.getLocationInWindow(p);
+        return v.getClass().getSimpleName() + "@" + (p[0] + v.getWidth() / 2) + "," + (p[1] + v.getHeight() / 2) + " id=" + v.getId()
+                + " nd=" + v.getNextFocusDownId();
+    }
+
+    /** Arrow keys between rows go to the nearest key straight above or below, not to the one last visited. */
+    static final boolean NAV_MEMORY = false;
+
+    private static View nearestChild(ViewGroup row, View from) {
+        int[] p = new int[2];
+        from.getLocationOnScreen(p);
+        float x = p[0] + from.getWidth() / 2f, best = Float.MAX_VALUE;
+        View pick = null;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View c = row.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE || !c.isFocusable()) continue;
+            c.getLocationOnScreen(p);
+            float d = Math.abs(p[0] + c.getWidth() / 2f - x);
+            if (d < best) { best = d; pick = c; }
+        }
+        return pick != null ? pick : row.getChildAt(0);
+    }
+
+    /** Every theme: the focused key of the bottom bar grows a little, so moving down is always visible. */
+    private void barFocusLift(View old, View now) {
+        if (skRows == null || skRows.isEmpty()) return;
+        List<View> bar = skRows.get(skRows.size() - 1);
+        if (old != null && bar.contains(old)) old.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+        if (now != null && bar.contains(now)) {
+            now.setPivotX(now.getWidth() / 2f);
+            now.setPivotY(now.getHeight() / 2f);
+            now.animate().scaleX(1.16f).scaleY(1.16f).setDuration(160).start();
+            showBarRing(now);
+        } else if (barRing != null) barRing.animate().alpha(0f).setDuration(120).start();
+    }
+
+    /** A ring in the theme's focus colour around the focused bar key, drawn above everything. */
+    private View barRing;
+
+    private void showBarRing(View key) {
+        if (root == null) return;
+        if (barRing == null || barRing.getParent() != root) {
+            barRing = new View(this) {
+                final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(android.graphics.Canvas c) {
+                    float sw = Ui.px(3);
+                    pt.setStyle(android.graphics.Paint.Style.STROKE);
+                    pt.setStrokeWidth(sw);
+                    pt.setColor(Ui.FOCUS);
+                    float w = getWidth(), h = getHeight();
+                    float r = Math.abs(w - h) < Ui.px(12) ? Math.min(w, h) / 2f : Math.min(Ui.px(18), Math.min(w, h) / 2f);
+                    c.drawRoundRect(sw / 2, sw / 2, w - sw / 2, h - sw / 2, r, r, pt);
+                }
+            };
+            barRing.setFocusable(false);
+            barRing.setAlpha(0f);
+            root.addView(barRing, new FrameLayout.LayoutParams(1, 1));
+        }
+        int[] rp = new int[2], kp = new int[2];
+        root.getLocationInWindow(rp);
+        key.getLocationInWindow(kp);
+        float grow = 1.16f, pad = Ui.px(7);
+        float w = key.getWidth() * grow + 2 * pad, h = key.getHeight() * grow + 2 * pad;
+        float cx = kp[0] - rp[0] + key.getWidth() / 2f, cy = kp[1] - rp[1] + key.getHeight() / 2f;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w), Math.round(h));
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.leftMargin = Math.round(cx - w / 2f);
+        lp.topMargin = Math.round(cy - h / 2f);
+        barRing.setLayoutParams(lp);
+        barRing.bringToFront();
+        barRing.invalidate();
+        barRing.animate().alpha(1f).setDuration(160).start();
+    }
+
 }
