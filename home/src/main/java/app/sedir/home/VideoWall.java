@@ -47,8 +47,8 @@ final class VideoWall extends FrameLayout {
     }
 
     /** A theme pack's video: placed by the theme's focus point and scale, bottom hidden by cropBottom, dimmed. */
-    void playPack(java.io.File file, ThemePack.Background b, int screenW, int screenH) {
-        String key = "pack:" + file.getAbsolutePath() + "@" + b.focusX + "," + b.focusY + "," + b.scale + "," + b.cropBottom + "," + b.dim;
+    void playPack(java.util.List<java.io.File> clips, ThemePack.Background b, int screenW, int screenH) {
+        String key = "pack:" + clips.toString() + "@" + b.focusX + "," + b.focusY + "," + b.scale + "," + b.cropBottom + "," + b.dim;
         if (key.equals(current) && player != null) { player.play(); return; }
         stop();
         current = key;
@@ -56,7 +56,7 @@ final class VideoWall extends FrameLayout {
         sw = screenW;
         sh = screenH;
         setVisibility(View.VISIBLE);
-        surface.setVisibility(View.INVISIBLE);   // until the size is known, the poster underneath shows
+        surface.setVisibility(View.VISIBLE);   // MediaCodec needs a surface before reporting video size on Mi Box.
         player = new ExoPlayer.Builder(getContext()).build();
         player.setVolume(0f);
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
@@ -77,7 +77,17 @@ final class VideoWall extends FrameLayout {
                 stop();
             }
         });
-        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)));
+        java.util.List<MediaItem> items = new java.util.ArrayList<>();
+        for (java.io.File clip : clips) items.add(MediaItem.fromUri(Uri.fromFile(clip)));
+        if (items.size() > 1) {
+            player.setRepeatMode(Player.REPEAT_MODE_ALL);
+            player.addListener(new Player.Listener() {
+                @Override public void onMediaItemTransition(MediaItem item, int reason) {
+                    if (player != null) android.util.Log.i("SedirPlaylist", "Clip " + (player.getCurrentMediaItemIndex()+1) + "/" + items.size());
+                }
+            });
+        }
+        player.setMediaItems(items);
         player.prepare();
         player.play();
     }

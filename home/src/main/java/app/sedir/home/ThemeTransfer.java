@@ -34,11 +34,24 @@ public class ThemeTransfer extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         Context c = getContext();
         if (c == null) return err("Sedir is not ready");
-        if (!METHOD_INSTALL.equals(method)) return err("unknown method");
+
         if (!Policy.isAllowedCaller(getCallingPackage())) {
             Log.w("SedirHome", "theme transfer rejected caller: " + getCallingPackage());
             return err("only Zapla TV may send themes");
         }
+        if ("alarm-song".equals(method)) {
+            String id = extras == null ? "" : extras.getString("id", "");
+            String q = extras == null ? "" : extras.getString("query", "").trim();
+            if (!(id.matches("[a-zA-Z0-9_-]{11}") && q.isEmpty() ||
+                    id.isEmpty() && !q.isEmpty() && q.length() <= 120)) return err("invalid song");
+            c.getSharedPreferences("alarmAudio", 0).edit().putString("id", id)
+                    .putString("query", q).putBoolean("music", extras.getBoolean("music")).apply();
+            showToast(c, L.t("Alarm için alındı · Yeni alarm → Telefondan seç", "Received · New alarm → From phone"), true);
+            Bundle reply = new Bundle();
+            reply.putBoolean("ok", true);
+            return reply;
+        }
+        if (!METHOD_INSTALL.equals(method)) return err("unknown method");
         @SuppressWarnings("deprecation")
         Object raw = extras == null ? null : extras.getParcelable(EXTRA_ZIP);
         ParcelFileDescriptor pfd = raw instanceof ParcelFileDescriptor ? (ParcelFileDescriptor) raw : null;

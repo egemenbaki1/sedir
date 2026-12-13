@@ -1191,8 +1191,28 @@ public class MainActivity extends Activity {
         int[] az = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "apps"));
         float zw = az == null ? 1760 : az[2];
         float tw = Math.min(232, (zw - 25 * (tiles.size() - 1)) / tiles.size()), th = tw * 128 / 232;
+        boolean compact = "s".equals(s.size);
+        if (compact) th = tw = Math.min(120, tw);
         for (int j = 0; j < tiles.size(); j++) {
             Heykel.Tile t = tiles.get(j);
+            if (compact) {
+                for (int k = 0; k < t.getChildCount(); k++) {
+                    View child = t.getChildAt(k);
+                    FrameLayout.LayoutParams cell = (FrameLayout.LayoutParams) child.getLayoutParams();
+                    if (child instanceof android.widget.TextView) {
+                        android.widget.TextView label = (android.widget.TextView) child;
+                        if (t.pkg == null) label.setText(L.t("Tümü", "All apps"));
+                        else if ("com.google.android.youtube.tvmusic".equals(t.pkg)) label.setText("YT Music");
+                        label.setSingleLine(true);
+                        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        label.setMaxWidth(Ui.px(tw - 8));
+                        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(16));
+                        cell.bottomMargin = Ui.px(14);
+                    } else {
+                        cell.topMargin = Ui.px(t.pkg == null ? 26 : 20);
+                    }
+                }
+            }
             if (t.pkg == null) t.setOnClickListener(v -> openDrawer());
             else t.setOnClickListener(v -> launchPkg(t.pkg, t.label));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(tw), Ui.px(th));
@@ -1201,7 +1221,7 @@ public class MainActivity extends Activity {
             out.add(t);
             skStops.add(t);
         }
-        if ("sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
+        if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
         return out;
     }
@@ -4539,7 +4559,12 @@ public class MainActivity extends Activity {
         String media = null;
         if (b.type.equals("video")) {
             media = b.poster;
-            try { loopWall.playPack(ThemePacks.file(this, p, b.file), b, screenW, screenH); }
+            try {
+                java.util.List<java.io.File> clips = new java.util.ArrayList<>();
+                clips.add(ThemePacks.file(this, p, b.file));
+                for (String extra : b.files) clips.add(ThemePacks.file(this, p, extra));
+                loopWall.playPack(clips, b, screenW, screenH);
+            }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme video", e); loopWall.stop(); }
             wallName.setText("");
         } else {
@@ -7948,6 +7973,9 @@ public class MainActivity extends Activity {
 
     private void showWallpaper(boolean fade) {
         boolean sky = ufuk() || depo() || caz() || anadolu() || disko() || moduler() || flyer() || reaktor() || isArt();
+        boolean autoPhoto = !sky && Ui.pack != null && Ui.pack.bg.photoMotion &&
+                (previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0));
+        if (effectsHost != null) effectsHost.setPhotoMotion(autoPhoto, wallA, wallB);
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
         if (sky) {   // Şafak / Depo / Modüler / Flyer draw their own full-screen canvas: no photo or video under them
             if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);

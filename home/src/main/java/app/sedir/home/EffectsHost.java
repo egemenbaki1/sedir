@@ -112,9 +112,41 @@ final class EffectsHost implements Choreographer.FrameCallback {
         return !"none".equals(m.clock) || !"none".equals(m.card) || !"none".equals(m.dock);
     }
 
+    private View[] movingPhotos;
+    private float photoTime;
+
+    void setPhotoMotion(boolean enabled, View first, View second) {
+        if (enabled == (movingPhotos != null)) return;
+        if (enabled) {
+            movingPhotos = new View[] {first, second};
+            photoTime = 0f;
+        } else {
+            for (View v : movingPhotos) {
+                v.setScaleX(1f);
+                v.setScaleY(1f);
+                v.setPivotX(v.getWidth() * .5f);
+                v.setPivotY(v.getHeight() * .5f);
+            }
+            movingPhotos = null;
+        }
+        syncLoop();
+    }
+
+    private void movePhoto(float dt) {
+        if (movingPhotos == null) return;
+        photoTime = (photoTime + dt) % 48f;
+        float z = 1f + .044f * (1f - (float)Math.cos(photoTime * TWO_PI / 24f));
+        for (View v : movingPhotos) {
+            v.setPivotX(v.getWidth() * (.55f + .29f * (float)Math.sin(photoTime * TWO_PI / 48f)));
+            v.setPivotY(v.getHeight() * .20f);
+            v.setScaleX(z);
+            v.setScaleY(z);
+        }
+    }
+
     private boolean wantsTick() {
         if (!resumed || pausedByOverlay || mode == MotionBudget.Mode.OFF || currentPack == null) return false;
-        return decorView.hasAnimatedLayers() || particleView.isActive() || hasMicro();
+        return movingPhotos != null || decorView.hasAnimatedLayers() || particleView.isActive() || hasMicro();
     }
 
     private void syncLoop() {
@@ -161,6 +193,7 @@ final class EffectsHost implements Choreographer.FrameCallback {
         lastStepNs = frameTimeNanos;
 
         decorView.applyMotion(total, focusNormX, mode);
+        movePhoto(dt);
         particleView.step(dt, total);
         applyMicro(total);
 

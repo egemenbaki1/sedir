@@ -147,7 +147,15 @@ public class SettingsActivity extends Activity {
             l.setTextColor(has ? Ui.DARK : Ui.INK);
             h.setTextColor(has ? 0x9914121A : Ui.INK_DIM);
             v.setTextColor(has ? Ui.DARK : Ui.INK);
-            if (has) scrollTo(x);
+            if (has) {
+                if (x.isLaidOut()) scrollTo(x);
+                else x.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                    @Override public void onLayoutChange(View view, int a, int b, int c, int d, int e, int f, int g, int h) {
+                        view.removeOnLayoutChangeListener(this);
+                        view.post(() -> { if (view.hasFocus() && view.isAttachedToWindow()) scrollTo(view); });
+                    }
+                });
+            }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = Ui.px(8);
@@ -409,7 +417,7 @@ public class SettingsActivity extends Activity {
                     .setSingleChoiceItems(names, Math.min(editSrc, n - 1), (d, w) -> {
                         d.dismiss();
                         setSource(w, lists);
-                        showEditor(w == 2 ? "edit:list" : "edit:url");
+                        showEditor(w == 2 ? "edit:list" : "edit:search");
                     }).show();
         });
         list.addView(src);
@@ -436,6 +444,7 @@ public class SettingsActivity extends Activity {
             list.addView(pick);
         } else {
             final boolean music = editSrc == 1;
+            songControls(x);
             String hint = x.title.isEmpty() ? L.t("Şarkının ya da canlı yayının adresi", "Address of a song or live stream") : x.title;
             LinearLayout link = row("edit:url", music ? L.t("YouTube Music bağlantısı", "YouTube Music link") : L.t("YouTube bağlantısı", "YouTube link"),
                     hint, x.url.isEmpty() ? L.t("Boş", "Empty") : x.url.replaceFirst("^https?://(www\\.)?", ""));
@@ -537,6 +546,175 @@ public class SettingsActivity extends Activity {
         editSrc = w;
     }
 
+    private android.content.SharedPreferences audioPrefs() {
+        return getSharedPreferences("alarmAudio", MODE_PRIVATE);
+    }
+
+    private AlertDialog.Builder audioDialog(String title) {
+        return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title);
+    }
+
+    private void audioRow(String key, String label, String help, Runnable run) {
+        LinearLayout v = row("edit:" + key, label, help, "›");
+        v.setOnClickListener(view -> run.run());
+        list.addView(v);
+    }
+
+    private void songControls(Alarms.Alarm x) {
+        String service = editSrc == 1 ? "YouTube Music" : "YouTube";
+        audioRow("search", L.t(editSrc == 1 ? "YouTube Music’te ara" : "YouTube’da ara", "Search " + service),
+                L.t("Şarkı, sanatçı veya canlı yayın", "Song, artist or live stream"), () -> queryBox(""));
+        audioRow("voice", L.t("Sesli ara", "Voice search"),
+                L.t("Kumanda veya telefon mikrofonuyla", "Use the remote or phone microphone"), this::voiceSearch);
+        audioRow("phone", L.t("Telefondan seç", "From phone"),
+                L.t("YouTube → Paylaş → Zapla → Sedir’de alarm olarak ayarla", "YouTube → Share → Zapla → Use as a Sedir alarm"), this::phoneSong);
+        audioRow("favorites", L.t("Favorilerim", "Favorites"),
+                L.t("Kayıtlı alarm sesleri", "Your saved alarm sounds"), this::favoriteList);
+        if (Yt.idOf(x.url) == null) return;
+        audioRow("preview", L.t("Önizle", "Preview"), x.title.isEmpty() ? service : x.title, () -> preview(x.url));
+        boolean starred = favorites().has(x.url);
+        audioRow("star", starred ? L.t("Favorilerden çıkar", "Remove from favorites") : L.t("Favorilere ekle", "Add to favorites"),
+                x.title, () -> {
+                    JSONObject items = favorites();
+                    try {
+                        if (items.has(x.url)) items.remove(x.url);
+                        else items.put(x.url, x.title.isEmpty() ? x.url : x.title);
+                        audioPrefs().edit().putString("stars", items.toString()).apply();
+                        showEditor("edit:star");
+                    } catch (Exception ignored) { toast(L.t("Kaydedilemedi", "Could not save")); }
+                });
+    }
+
+    private JSONObject favorites() {
+        try { return new JSONObject(audioPrefs().getString("stars", "{}")); }
+        catch (Exception ignored) { return new JSONObject(); }
+    }
+
+    private void favoriteList() {
+        JSONObject f = favorites();
+        if (f.length() == 0) { toast(L.t("Bir şarkı seçip Favorilere ekle’ye basın", "Select a song and choose Add to favorites")); return; }
+        JSONArray keys = f.names();
+        String[] titles = new String[keys.length()];
+        for (int i = 0; i < titles.length; i++) titles[i] = f.optString(keys.optString(i));
+        audioDialog(L.t("Favorilerim", "Favorites")).setItems(titles, (d,i) -> {
+            String url = keys.optString(i);
+            chooseSong(url, titles[i].equals(url) ? "" : titles[i], url.contains("music.youtube.com"));
+        }).show();
+    }
+
+    private void chooseSong(String url, String title, boolean music) {
+        String id = Yt.idOf(url);
+        if (editing == null || id == null) return;
+        editSrc = music ? 1 : 0;
+        editing.url = (music ? "https://music.youtube.com/watch?v=" : "https://www.youtube.com/watch?v=") + id;
+        editing.title = title == null ? "" : title;
+        showEditor("edit:preview");
+        if (editing.title.isEmpty()) fetchTitle(editing);
+    }
+
+    private void phoneSong() {
+        android.content.SharedPreferences prefs = audioPrefs();
+        String id = prefs.getString("id", "");
+        String q = prefs.getString("query", "");
+        if (id.isEmpty() && q.isEmpty()) {
+            audioDialog(L.t("Telefondan seç", "From phone"))
+                .setMessage(L.t("YouTube’da Paylaş → Zapla → Sedir’de alarm olarak ayarla. Sesli aramak için Zapla ayarlarında Sedir alarmı’nı açın. Gönderdikten sonra Yenile’ye basın.",
+                        "On YouTube choose Share → Zapla → Use as a Sedir alarm. For voice search use Sedir alarm in Zapla settings. Refresh after sending."))
+                .setPositiveButton(L.t("Yenile", "Refresh"), (d,w) -> phoneSong()).setNegativeButton(android.R.string.cancel,null).show();
+            return;
+        }
+        prefs.edit().remove("query").remove("id").remove("music").apply();
+        if (!q.isEmpty()) searchSongs(q);
+        else chooseSong("https://youtu.be/" + id, "", prefs.getBoolean("music", false));
+    }
+
+    private void preview(String url) {
+        String id = Yt.idOf(url);
+        if (id == null) return;
+        boolean music = url.contains("music.youtube.com") && Alarms.installed(this, Alarms.YT_MUSIC);
+        Intent play = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                (music ? "https://music.youtube.com/watch?v=" : "https://www.youtube.com/watch?v=") + id));
+        try { startActivity(play.setPackage(music ? Alarms.YT_MUSIC : Alarms.YT)); }
+        catch (RuntimeException ignored) { toast(L.t("YouTube açılamadı", "Could not open YouTube")); }
+    }
+
+    private void voiceSearch() {
+        try {
+            startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, L.t("Şarkı veya sanatçı", "Song or artist")), 9173);
+        } catch (android.content.ActivityNotFoundException | SecurityException e) { queryBox(L.t(
+                "Klavyenin mikrofonunu kullanın veya Zapla’dan sesli arama gönderip Telefondan seç’e basın.",
+                "Use the keyboard microphone or send a voice search from Zapla and choose From phone.")); }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != 9173 || result != RESULT_OK || data == null || editing == null) return;
+        List<String> words = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+        if (words != null && !words.isEmpty()) searchSongs(words.get(0));
+    }
+
+    private void queryBox(String help) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(L.t("Şarkı veya sanatçı", "Song or artist"));
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        AlertDialog.Builder b = audioDialog(editSrc == 1 ? "YouTube Music" : "YouTube");
+        if (!help.isEmpty()) b.setMessage(help);
+        AlertDialog dialog = b.setView(input).setPositiveButton(L.t("Ara", "Search"), (d,w) -> searchSongs(input.getText().toString()))
+                .setNegativeButton(android.R.string.cancel,null).create();
+        input.setOnEditorActionListener((v, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            dialog.dismiss();
+            searchSongs(input.getText().toString());
+            return true;
+        });
+        dialog.show();
+        input.requestFocus();
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+    }
+
+    private void searchSongs(String text) {
+        String q = text.trim();
+        if (q.isEmpty()) { toast(L.t("Arama sözcüğü girin", "Enter a search term")); return; }
+        final Alarms.Alarm draft = editing;
+        final boolean music = editSrc == 1;
+        AlertDialog progress = audioDialog(L.t("Aranıyor…", "Searching…")).setMessage(q)
+                .setNegativeButton(android.R.string.cancel,null).show();
+        new Thread(() -> {
+            java.util.ArrayList<Yt.Track> results = new java.util.ArrayList<>();
+            boolean failed = false;
+            try {
+                for (Yt.Track t : music ? Yt.search(q) : Yt.videoSearch(q)) {
+                    if (Yt.idOf(t.url) != null) results.add(t);
+                    if (results.size() == 18) break;
+                }
+            } catch (Exception e) { failed = true; android.util.Log.w("AlarmSearch", e.getClass().getSimpleName()); }
+            final boolean error = failed;
+            main.post(() -> {
+                if (isFinishing() || isDestroyed() || !progress.isShowing() || editing != draft) return;
+                progress.dismiss();
+                if (results.isEmpty()) {
+                    audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
+                        .setMessage(L.t("Başka bir arama deneyin ya da Zapla ile gönderin.", "Try another search or send from Zapla."))
+                        .setPositiveButton(L.t("Tekrar ara", "Search again"), (d,i) -> queryBox(""))
+                        .setNegativeButton(L.t("Telefondan seç", "From phone"), (d,i) -> phoneSong()).show();
+                    return;
+                }
+                String[] options = new String[results.size()];
+                for (int i=0; i<options.length; i++) {
+                    Yt.Track t = results.get(i);
+                    options[i] = t.title + (t.artist.isEmpty() ? "" : "  ·  " + t.artist);
+                }
+                audioDialog(q).setItems(options, (d,i) -> {
+                    Yt.Track t = results.get(i);
+                    chooseSong(t.url, t.title, music);
+                }).show();
+            });
+        }, "alarm-search").start();
+    }
+
     private void fetchTitle(Alarms.Alarm x) {
         final String url = x.url;
         new Thread(() -> {
@@ -557,8 +735,8 @@ public class SettingsActivity extends Activity {
         if (saving || editing == null) return;
         final Alarms.Alarm x = editing.copy();   // the save thread gets its own copy; the page cannot change it mid-save
         if (x.url.isEmpty()) {
-            toast(editSrc == 2 ? L.t("Önce bir liste seçin", "Pick a list first") : L.t("Önce bağlantıyı girin", "Enter the link first"));
-            View f = list.findViewWithTag(editSrc == 2 ? "edit:list" : "edit:url");
+            toast(editSrc == 2 ? L.t("Önce bir liste seçin", "Pick a list first") : L.t("Önce bir şarkı seçin", "Choose a song first"));
+            View f = list.findViewWithTag(editSrc == 2 ? "edit:list" : "edit:search");
             if (f != null) f.requestFocus();
             return;
         }

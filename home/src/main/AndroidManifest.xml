@@ -96,6 +96,8 @@
             </intent-filter>
         </service>
         <!-- YouTube alarmı: saatinde TV'yi uyandırır ve şarkıyı / canlı yayını açar -->
+        <activity android:name=".AlarmGuard$Screen" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <receiver android:name=".Alarms$Fire" android:exported="false" />
         <receiver android:name=".Ambi" android:exported="true" android:permission="com.zapla.tv.permission.SHARE">
             <intent-filter><action android:name="app.sedir.home.AMBI" /></intent-filter>

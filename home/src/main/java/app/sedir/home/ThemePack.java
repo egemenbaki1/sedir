@@ -50,6 +50,7 @@ final class ThemePack {
     static final class Background {
         String type = "color", file, poster;
         List<String> files = new ArrayList<>();
+        boolean photoMotion;
         float focusX = .5f, focusY = .5f, scale = 1f, dim;
         /** Part of the media's bottom hidden behind the background colour (soft edge), e.g. a floor reflection. */
         float cropBottom;
@@ -183,11 +184,21 @@ final class ThemePack {
             g.focusY = frac(b, "focusY", g.focusY);
             g.scale = (float) Math.max(.5, Math.min(3, b.optDouble("scale", g.scale)));
             g.dim = frac(b, "dim", g.dim);
+            g.photoMotion = "photos".equals(g.type) && b.optBoolean("photoMotion", false);
             g.cropBottom = Math.min(.9f, frac(b, "cropBottom", 0));
             g.colorA = colour(b, "color", g.colorA, "background.color");
             g.colorB = colour(b, "color2", g.colorA, "background.color2");
             if (g.type.equals("video")) {
                 g.file = media(b.optString("file", null), hasFile, "background.file", true);
+                if (b.has("playlist")) {
+                    JSONArray extra = b.optJSONArray("playlist");
+                    if (extra == null || extra.length() > 11) throw new ThemeError("Expected up to 11 additional videos");
+                    for (int i = 0; i < extra.length(); i++) {
+                        String item = media(extra.optString(i, null), hasFile, "background.playlist", true);
+                        if (!item.endsWith(".mp4") && !item.endsWith(".webm")) throw new ThemeError("Invalid playlist video");
+                        g.files.add(item);
+                    }
+                }
                 g.poster = media(b.optString("poster", null), hasFile, "background.poster", false);
             } else if (g.type.equals("photos")) {
                 JSONArray a = b.optJSONArray("files");
