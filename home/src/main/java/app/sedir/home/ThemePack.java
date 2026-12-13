@@ -26,7 +26,7 @@ final class ThemePack {
     static final long MAX_ICON_BYTES = 128 * 1024L, MAX_DECOR_BYTES = 1_500_000L;
     /** Format 2 runtime is enabled now that Stages 1a, 1b and 1c are in place. */
     static final boolean FORMAT_2_RUNTIME = true;
-    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk", "depo", "pikap", "lazer", "moduler", "flyer", "reaktor", "fragman", "teras", "moai", "tekillik"};
+    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk", "depo", "pikap", "lazer", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik"};
     static final String[] MATERIALS = {"glass", "frost", "metal", "paper", "solid"};
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
     static final String[] BG_TYPES = {"color", "photos", "video"};
@@ -376,7 +376,7 @@ final class ThemePack {
         return v;
     }
 
-    static final String[] BUILT_IN_FONTS = {"outfit", "manrope", "spacegrotesk", "playfair", "jetbrainsmono", "cormorant"};
+    static final String[] BUILT_IN_FONTS = {"outfit", "manrope", "spacegrotesk", "playfair", "jetbrainsmono", "cormorant", "fraunces"};
 
     private static String font(String v, Predicate<String> hasFile, String field) throws ThemeError {
         for (String b : BUILT_IN_FONTS) if (b.equals(v)) return v;

@@ -12,6 +12,8 @@ Zapla includes the following open-source components. Each is used under its own 
 | Big Shoulders Stencil Display typeface — © 2019 The Big Shoulders Project Authors (`home/src/main/assets/fonts/bigshoulders-OFL.txt`) | home | SIL Open Font License 1.1 |
 | Anton typeface — © 2020 The Anton Project Authors (`home/src/main/assets/fonts/anton-OFL.txt`) | home | SIL Open Font License 1.1 |
 | Caveat Brush typeface — © 2015 Google Inc. (`home/src/main/assets/fonts/caveatbrush-OFL.txt`) | home | SIL Open Font License 1.1 |
+| Shrikhand typeface — © 2015 Jonny Pinhorn (`home/src/main/assets/fonts/shrikhand-OFL.txt`) | home | SIL Open Font License 1.1 |
+| Fraunces typeface — © 2018 The Fraunces Project Authors (`home/src/main/assets/fonts/fraunces-OFL.txt`) | home | SIL Open Font License 1.1 |
 
 - Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 - SIL Open Font License 1.1: https://openfontlicense.org
