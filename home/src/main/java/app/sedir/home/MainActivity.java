@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
         showWallpaper(false);
         // süreç yeniden başladıysa (ör. arka planda kapatıldıysa) açılış isteğindeki tema/panel seçimini de uygula
         Intent start = getIntent();
-        if (start != null && start.getExtras() != null) ui.post(() -> onNewIntent(start));
+        if (debugBuild() && start != null && start.getExtras() != null) ui.post(() -> onNewIntent(start));
     }
 
     @Override
@@ -402,7 +402,7 @@ public class MainActivity extends Activity {
         final String[] keys = {"show_music", "asleep_on", "show_welcome", "show_meters", "show_credit"};
         final String[] names = {L.t("Müzik çalar (YouTube Music)", "Music player (YouTube Music)"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
         final boolean[] on = new boolean[keys.length];
-        for (int i = 0; i < keys.length; i++) on[i] = prefs.getBoolean(keys[i], true);
+        for (int i = 0; i < keys.length; i++) on[i] = prefs.getBoolean(keys[i], !"asleep_on".equals(keys[i]));
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Bölümleri göster / gizle", "Show / hide sections"))
                 .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
@@ -490,6 +490,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // Only local debug builds accept QA commands through the exported Home activity.
+        handleHomeIntent(debugBuild() ? intent : null);
+    }
+
+    private void handleHomeIntent(Intent intent) {
         if (intent != null && intent.hasExtra("lang")) {
             String lg = intent.getStringExtra("lang");
             intent.removeExtra("lang");
@@ -1221,7 +1226,8 @@ public class MainActivity extends Activity {
             out.add(t);
             skStops.add(t);
         }
-        if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
+        if ("heykel".equals(Ui.pack.id)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 801, 0, 0));
+        else if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
         return out;
     }
@@ -1269,6 +1275,11 @@ public class MainActivity extends Activity {
         List<View> cuts = skShortcuts();
         List<View> apps = skApps();
         List<View> bar = skBar();
+        if ("heykel".equals(Ui.pack.id)) {
+            Heykel.Wave wave = new Heykel.Wave(this, 82);
+            wave.playing = () -> music != null && music.playing();
+            main.addView(wave, box(526, 82, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 700, 0, 0));
+        }
         // rows: the music keys and the shortcut cells share the middle band
         main.post(() -> {
             if (music != null) for (View k : music.keys()) { mid.add(k); skStops.add(k); }
@@ -7366,6 +7377,7 @@ public class MainActivity extends Activity {
             NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
             if (nc == null) netMeter.frac(0, "yok", false);
             else if (nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) netMeter.frac(1, "kablo", false);
+            else if (android.os.Build.VERSION.SDK_INT < 29) netMeter.frac(1, "Wi-Fi", false);
             else {
                 int dbm = nc.getSignalStrength();   // genelde -30 (çok iyi) .. -90 (zayıf)
                 float q = Maint.pct(dbm) / 100f;

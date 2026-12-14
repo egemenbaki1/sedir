@@ -56,6 +56,8 @@ final class CastLink {
 
     static List<Shelf> shelf(Context c) {
         List<Shelf> out = new ArrayList<>();
+        if (!c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("show_zapla_history", true)
+                || !installed(c)) return out;
         Map<String, String> posters = posters(c);
         List<String> fetch = new ArrayList<>();
         try (Cursor cur = c.getContentResolver().query(LIBRARY, null, null, null, null)) {

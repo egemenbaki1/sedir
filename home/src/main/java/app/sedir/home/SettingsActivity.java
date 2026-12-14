@@ -70,11 +70,6 @@ public class SettingsActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ screen
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == 731 && result == RESULT_OK) finish();
-    }
-
     private void build(String focusTag) {
         editing = null;
         list.removeAllViews();
@@ -260,6 +255,20 @@ public class SettingsActivity extends Activity {
     // ------------------------------------------------------------------ alarms
     private void alarms() {
         heading(L.t("Alarmlar", "Alarms"));
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                !getSystemService(android.app.AlarmManager.class).canScheduleExactAlarms()) {
+            View exact = row("exact-alarm", L.t("Tam saatinde çalma izni", "Exact alarm access"),
+                    L.t("İzin yoksa Android alarmı geciktirebilir.", "Android may delay alarms without this access."), "›");
+            exact.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {
+                    toast(L.t("TV ayarlarında alarm izinlerini kontrol et.", "Check alarm access in TV settings."));
+                }
+            });
+            list.addView(exact);
+        }
         for (Alarms.Alarm a : Alarms.all(this)) {
             String rep = a.repeatText();
             LinearLayout r = row("alarm:" + a.id, a.time() + "   " + a.daysText(),
@@ -664,6 +673,10 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == 731) {
+            if (result == RESULT_OK) finish();
+            return;
+        }
         if (code != 9173 || result != RESULT_OK || data == null || editing == null) return;
         List<String> words = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
         if (words != null && !words.isEmpty()) searchSongs(words.get(0));

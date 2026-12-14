@@ -63,6 +63,7 @@ public class MusicService extends Service {
     private String status = "";
 
     @Override
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);

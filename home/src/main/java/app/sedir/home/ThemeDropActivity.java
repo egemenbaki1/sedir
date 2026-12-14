@@ -37,6 +37,7 @@ public final class ThemeDropActivity extends Activity {
         int side = getResources().getDisplayMetrics().heightPixels / 2;
         TextView title = Ui.text(this, Ui.sans700, 44, 0xfff5c995);
         title.setText(L.t("Telefondan tema yükle", "Import a theme from your phone"));
+        title.setGravity(Gravity.CENTER);
         column.addView(title);
         code = new ImageView(this);
         column.addView(code, side, side);
@@ -96,12 +97,12 @@ public final class ThemeDropActivity extends Activity {
         if (cancelled || isFinishing()) { file.delete(); return; }
         ui.removeCallbacks(timeout);
         pending = file;
-        code.setImageDrawable(null);
+        code.setVisibility(android.view.View.GONE);
         status.setText("");
         AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setMessage(L.t("Yalnızca kendi gönderdiğin temayı kur. Aynı kimlikteki özel tema değiştirilecek. Devam edilsin mi?",
                         "Only install a theme you sent. A custom theme with the same ID will be replaced. Continue?")
-                        + " (" + file.length() + " B)")
+                        + String.format(L.locale(), " (%.2f MB)", file.length() / 1000000.0))
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), (dialog, w) -> finish())
                 .setOnCancelListener(dialog -> finish())
                 .setPositiveButton(L.t("Kur", "Install"), (dialog, w) -> install(file)).show();

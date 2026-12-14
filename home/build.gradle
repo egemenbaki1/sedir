@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId 'app.sedir.home'
         minSdk 26
-        targetSdk 33   // the launcher relies on background-start and overlay behaviour; raise with care
+        targetSdk 34
         versionCode rootProject.ext.sedirVersionCode
         versionName rootProject.ext.sedirVersionName
     }

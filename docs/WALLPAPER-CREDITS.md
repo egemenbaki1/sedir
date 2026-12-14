@@ -22,5 +22,5 @@ Sedir Home ships these photographs from Wikimedia Commons. Each is used under th
 
 | File | Theme | Origin | License |
 |---|---|---|---|
-| themes/heykel/media/heykel.mp4, heykel.jpg | Heykel | Made for Sedir with AI tools: the still image with ChatGPT, the animation most likely with Google Gemini. No third-party photo or footage. | CC BY 4.0 |
+| themes/heykel/media/atlas.mp4, heykel.jpg (extended marble torso and original animation) | Heykel | Made for Sedir with AI tools: the still image with ChatGPT, the animation most likely with Google Gemini. No third-party photo or footage. | CC BY 4.0 |
 | loops/huzme.mp4, huzme.jpg | Sinema | Made for Sedir with Claude (Anthropic's AI). No third-party photo or footage. | CC BY 4.0 |

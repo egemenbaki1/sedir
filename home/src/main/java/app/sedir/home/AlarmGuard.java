@@ -32,9 +32,9 @@ final class AlarmGuard {
 
     static void begin(Context context, Alarms.Alarm a, int volume, Runnable open) {
         if (active != null) active.stop(false);
-        RemoteService.start(context);
         AlarmGuard g = new AlarmGuard(context, a, volume);
         active = g;
+        RemoteService.start(context);
         g.timer.postDelayed(() -> g.ready(open), 2500);
     }
 
@@ -149,9 +149,12 @@ final class AlarmGuard {
         timer.postDelayed(() -> stop(false), 180000);
     }
 
+    static boolean running() { return active != null; }
+
     private void stop(boolean manual) {
         if (active != this) return;
         active = null;
+        if (!Asleep.enabled(app)) RemoteService.start(app);
         timer.removeCallbacksAndMessages(null);
         if (bell != null) bell.release();
         if (focus != null) audio.abandonAudioFocusRequest(focus);

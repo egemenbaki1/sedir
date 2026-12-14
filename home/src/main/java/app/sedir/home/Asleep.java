@@ -43,7 +43,7 @@ final class Asleep {
         if (r != null) UI.post(r);
     }
 
-    static boolean enabled(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("asleep_on", true); }
+    static boolean enabled(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean("asleep_on", false); }
 
     static int minutes(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getInt("asleep_min", 90); }
 
@@ -53,6 +53,8 @@ final class Asleep {
         UI.removeCallbacks(check);
         UI.postDelayed(check, CHECK_MS);
     }
+
+    static void stop() { UI.removeCallbacks(check); }
 
     private static boolean night() {
         Calendar c = Calendar.getInstance();

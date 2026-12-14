@@ -50,6 +50,8 @@ final class Settings {
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
             new Group("sections", "Bölümler", "Sections",
+                    b("show_zapla_history", true, "Zapla izleme geçmişi", "Zapla watch history",
+                            "Ana ekranda yarım kalan videoları göster", "Show unfinished videos on Home").apply(RELOAD),
                     b("show_music", true, "Müzik çalar", "Music player", "Duvardaki müzik kartı", "The music card on the wall").apply(RELOAD),
                     b("show_welcome", true, "Karşılama yazısı", "Greeting", "Saate göre selamlama", "A greeting that follows the time of day").apply(RELOAD),
                     b("show_meters", true, "Sistem göstergeleri", "System meters", "RAM, depolama ve Wi‑Fi", "Memory, storage and Wi‑Fi").apply(RELOAD),
@@ -59,7 +61,7 @@ final class Settings {
                     new Item("dim_level", "int", 100, "Ekran parlaklığı", "Screen brightness", "100: kısma yok", "100: no dimming").range(5, 100, 5, "%").apply(CUSTOM),
                     b("night_mode", false, "Gece modu", "Night mode", "22:30–07:00 arası ekran ve ışık kısılır", "Dims the screen and light from 22:30 to 07:00").apply(CUSTOM),
                     b("ambilight", false, "Ambilight", "Ambilight", "Ampul ekrandaki renge eşlik eder", "The bulb follows the colour on screen").apply(CUSTOM),
-                    b("asleep_on", true, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
+                    b("asleep_on", false, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
                     new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min")),
             new Group("bulb", "Akıllı ampul", "Smart bulb",
                     new Item("bulb_id", "text", "", "Cihaz kimliği", "Device ID", "Tuya uygulaması › cihaz › bilgiler", "Tuya app › device › info"),
@@ -134,6 +136,7 @@ final class Settings {
                     if ("night_mode".equals(key)) NightReceiver.set(c, v);
                     else if ("ambilight".equals(key)) Ambi.set(c, v);
                     else e.putBoolean(key, v).apply();
+                    if ("asleep_on".equals(key)) RemoteService.start(c);
                     break;
                 }
                 case "int": {
