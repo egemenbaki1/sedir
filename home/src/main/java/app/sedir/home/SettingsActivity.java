@@ -70,6 +70,11 @@ public class SettingsActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ screen
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 731 && result == RESULT_OK) finish();
+    }
+
     private void build(String focusTag) {
         editing = null;
         list.removeAllViews();
@@ -88,7 +93,16 @@ public class SettingsActivity extends Activity {
                 JSONObject grp = groups.getJSONObject(g);
                 heading(grp.optString("title"));
                 JSONArray items = grp.getJSONArray("items");
-                for (int i = 0; i < items.length(); i++) list.addView(item(items.getJSONObject(i)));
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject entry = items.getJSONObject(i);
+                    list.addView(item(entry));
+                    if ("theme".equals(entry.optString("key"))) {
+                        View send = row("theme-drop", L.t("Telefondan tema yükle", "Import theme from phone"),
+                                L.t("Telefonun kamerasıyla QR kodu tara. Zapla gerekmez.", "Scan a QR code with your phone. No Zapla required."), "QR");
+                        send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
+                        list.addView(send);
+                    }
+                }
             }
         } catch (Exception e) {
             android.util.Log.w("SedirHome", "settings schema", e);

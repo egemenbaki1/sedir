@@ -145,7 +145,12 @@ final class ThemePacks {
     }
 
     /** importZip into this themes folder (files/themes on the TV; a temp folder in tests). */
+    private static final Object IMPORT_LOCK = new Object();
     static ThemePack importZip(File themes, InputStream zip) throws ThemePack.ThemeError {
+        synchronized (IMPORT_LOCK) { return unpack(themes, zip); }
+    }
+
+    private static ThemePack unpack(File themes, InputStream zip) throws ThemePack.ThemeError {
         File tmp = new File(themes, ".tmp");
         deleteTree(tmp);
         if (!tmp.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
