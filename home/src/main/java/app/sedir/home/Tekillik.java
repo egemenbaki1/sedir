@@ -81,7 +81,7 @@ final class Tekillik {
             hudPaint.setTypeface(ArtHud.font(c, "jetbrainsmono", 400));
             hudPaint.setTextSize(13);
             hudPaint.setLetterSpacing(.22f);
-            try (InputStream in = c.getAssets().open("themes/tekillik/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/tekillik/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -171,7 +171,14 @@ final class Tekillik {
             }
 
             // 2. Hero event horizon + curved physics equations artwork
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, retaining a trace of the animated scene palette underneath.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(238);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                bmpPaint.setAlpha(255);
+                c.drawColor(0x1C040810);
+            }
 
             // 3. Pulsing molten accretion disk & ice-blue lensing aura around the event horizon
             if (hotGlow != null) {

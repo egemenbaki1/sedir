@@ -668,7 +668,7 @@ final class FlyerScene {
                 textPaint.setTextSize(Ui.px(17));
                 textPaint.setLetterSpacing(0.06f);
                 textPaint.setColor(alpha(inkB, 0.78f));
-                canvas.drawText(L.t("☰ menüden bir liste seç", "☰ pick a list from the menu"), l + Ui.px(20), b - Ui.px(26), textPaint);
+                canvas.drawText(L.t("OK · Çalma listeleri", "OK · Playlists"), l + Ui.px(20), b - Ui.px(26), textPaint);
 
                 drawRubberStamp(canvas, L.t("SESSİZ", "SILENT"), r - Ui.px(84), t + Ui.px(52), -8f, inkA);
             }

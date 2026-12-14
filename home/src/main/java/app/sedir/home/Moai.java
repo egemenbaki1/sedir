@@ -78,7 +78,7 @@ final class Moai {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.24f);
-            try (InputStream in = c.getAssets().open("themes/moai/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/moai/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -160,7 +160,14 @@ final class Moai {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
             if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, retaining a trace of the animated scene palette underneath.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(238);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                bmpPaint.setAlpha(255);
+                c.drawColor(0x52040810);
+            }
 
             double now = SystemClock.uptimeMillis();
             double elapsed = now - startMs;

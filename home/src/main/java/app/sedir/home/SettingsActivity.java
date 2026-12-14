@@ -73,6 +73,12 @@ public class SettingsActivity extends Activity {
     private void build(String focusTag) {
         editing = null;
         list.removeAllViews();
+        if (getIntent().getBooleanExtra("musicOnly", false)) {
+            musicLists();
+            View target = list.findViewWithTag(focusTag == null ? "list:new" : focusTag);
+            if (target != null) target.requestFocus();
+            return;
+        }
         TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
         title.setText(L.t("Ayarlar", "Settings"));
         list.addView(title);
@@ -103,7 +109,6 @@ public class SettingsActivity extends Activity {
             android.util.Log.w("SedirHome", "settings schema", e);
         }
         alarms();
-        musicLists();
         zapla();
         about();
 

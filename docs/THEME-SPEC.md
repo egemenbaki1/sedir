@@ -123,10 +123,10 @@ Each part of the screen is a slot. A slot takes these fields:
 | `system` | — | Pano only: RAM and storage gauges. |
 | `today` | — | Pano only: sleep timer and next alarm. |
 | `apps` | `banner` | The row of apps, then *All apps*. |
-| `bar` | `wave`, `dock`, `none` | The bottom bar. `wave`: voice, the music's sound wave, volume, brightness, full screen. `dock`: a row of labelled feature keys. Default by skeleton: Vitrin `wave`, Pano and Kokpit `dock`, Sakin `none`. A dock may list its keys in order with `"keys": ["dim", "sleep", "|", "alarm"]`; `"|"` draws a divider between groups. Ids: dim, sleep, light, alarm, music, today, catalog, cast, clean, theme, apps, settings. Set it explicitly; a theme never inherits another theme's bar. |
+| `bar` | `dock` | The bottom dock is always available. Legacy wave and hidden bars use the dock too. Set `"keys": ["dim", "sleep", "menu", "\|", "alarm"]` to group shortcuts. Supported keys include dim, sleep, light, alarm, menu, today, catalog, cast, clean, wall, theme, apps and settings. |
 
-The control centre (the ☰ button and the remote's Menu key) is always there, whatever the theme. It lists every
-feature: light, screen dimming, sleep timer, alarm, music, today, Zapla catalog (when Zapla is installed), Chromecast, upkeep, theme, apps, settings.
+The dock menu and the remote Menu key open the control centre. Older packs using
+`music` get `menu` instead. Playback and playlist management live on the music card.
 
 ## Skeletons and zones
 

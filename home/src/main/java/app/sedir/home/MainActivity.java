@@ -352,6 +352,61 @@ public class MainActivity extends Activity {
     private MusicCard music;
 
     /** Duvardaki müzik çaları ekler (Ana ekranı düzenle → bölümlerden kapatılabilir). */
+    private View playerTarget, playerReturn;
+
+    /** Some scenes paint their own player on a canvas. Give its exact area a focus outline. */
+    private void configurePlayer() {
+        playerTarget = playerReturn = null;
+        if (!prefs.getBoolean("show_music", true) || !Ui.pack.slot("music").show) return;
+        for (int i = 0; i < main.getChildCount(); i++) {
+            View v = main.getChildAt(i);
+            if (v instanceof MusicCard) { music = (MusicCard) v; break; }
+        }
+        int[] bounds = null;
+        switch (Ui.pack.skeleton) {
+            case "pikap": bounds = new int[]{1150, 120, 650, 700}; break;
+            case "kaset": bounds = new int[]{585, 115, 750, 310}; break;
+            case "anadolu": playerTarget = adKapak; break;
+            case "caz": bounds = new int[]{705, 204, 510, 251}; break;
+            case "disko": playerTarget = dkMusicView; break;
+            case "flyer": bounds = new int[]{1336, 407, 512, 181}; break;
+            case "kokpit":
+                TextView link = skText(21, Ui.ACCENT, Ui.sans600);
+                link.setText(L.t("♫  Müzik çalar", "♫  Music player"));
+                link.setGravity(Gravity.CENTER);
+                main.addView(link, box(255, 62, Gravity.TOP | Gravity.START, 1580, 52, 0, 0));
+                playerTarget = link;
+                break;
+        }
+        if (music == null && (bounds != null || playerTarget != null)) {
+            music = new MusicCard(this, MusicCard.PIKAP);
+            main.addView(music, box(1, 1, Gravity.TOP | Gravity.START, 0, 0, 0, 0));
+        }
+        if (bounds != null) {
+            playerTarget = new View(this);
+            main.addView(playerTarget, box(bounds[2], bounds[3], Gravity.TOP | Gravity.START, bounds[0], bounds[1], 0, 0));
+        }
+        if (playerTarget == null && music != null && music.textOnly()) playerTarget = music;
+        if (playerTarget == null) return;
+        playerTarget.setFocusable(true);
+        playerTarget.setContentDescription(L.t("Müzik çalar ve listeler", "Player and playlists"));
+        playerTarget.setOnClickListener(v -> openMusicPanel());
+        playerTarget.setOnFocusChangeListener((v, focused) -> {
+            v.setForeground(focused ? Ui.rounded(14, 0x12000000 | (Ui.ACCENT & 0xffffff), Ui.FOCUS) : null);
+            v.animate().scaleX(focused ? 1.03f : 1f).scaleY(focused ? 1.03f : 1f).setDuration(140).start();
+        });
+    }
+
+    private void connectPlayer(List<List<View>> rows) {
+        if (music == null || rows.size() < 2) return;
+        List<View> controls = playerTarget == null ? music.keys() : java.util.Collections.singletonList(playerTarget);
+        if (controls.isEmpty()) return;
+        for (List<View> row : rows) if (row.contains(controls.get(0))) return;
+        for (View key : controls) if (!skStops.contains(key)) skStops.add(key);
+        int pos = "aurora".equals(Ui.pack.slot("scene").style) ? rows.size() - 1 : rows.size() - 2;
+        rows.add(pos, new ArrayList<>(controls));
+    }
+
     private void addMusic(int mode, FrameLayout.LayoutParams lp) {
         if (!prefs.getBoolean("show_music", true)) return;
         music = new MusicCard(this, mode);
@@ -859,10 +914,32 @@ public class MainActivity extends Activity {
         if (hub.getParent() == null) hub.speed = 0;   // haber kutusu olmayan temalarda akış hiç çalışmasın
         else if (!news) hub.setVisibility(View.GONE);
         main.addView(dockTip, at(Gravity.TOP | Gravity.START, 0, 0, 0, 0));
-        if (music != null) music.onLists = this::openMusicPanel;
+        configurePlayer();
+        if (music != null) {
+            music.onLists = this::openMusicPanel;
+            MusicCard card = music;
+            card.onKeysChanged = () -> {
+                if (music != card || playerTarget != null || skRows == null) return;
+                for (List<View> row : skRows) {
+                    int pos = -1;
+                    for (View key : card.allKeys()) if (row.contains(key)) { pos = row.indexOf(key); break; }
+                    if (pos < 0) continue;
+                    row.removeAll(card.allKeys());
+                    skStops.removeAll(card.allKeys());
+                    List<View> keys = card.keys();
+                    row.addAll(pos, keys);
+                    skStops.addAll(keys);
+                    Skeletons.link(skRows);
+                    break;
+                }
+            };
+        }
         showWallpaper(false);
         if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
-        if (skRows != null) main.post(() -> { if (skRows != null) Skeletons.link(skRows); });
+        if (skRows != null) {
+            final List<List<View>> rows = skRows;
+            main.post(() -> { if (skRows == rows) { connectPlayer(rows); Skeletons.link(rows); } });
+        }
     }
 
     // ================================================================== v2 skeletons (theme packs)
@@ -966,10 +1043,6 @@ public class MainActivity extends Activity {
             b.setGravity(Gravity.END);
             main.addView(b, box(-2, -2, Gravity.TOP | Gravity.END, 0, 64, 132, 0));
         }
-        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 30);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(52, 52, TL, 1820, 52, 0, 0));
-        skStop(row, menu);
     }
 
     /** Clock and date in the clock slot's zone. */
@@ -1196,8 +1269,8 @@ public class MainActivity extends Activity {
         int[] az = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "apps"));
         float zw = az == null ? 1760 : az[2];
         float tw = Math.min(232, (zw - 25 * (tiles.size() - 1)) / tiles.size()), th = tw * 128 / 232;
-        boolean compact = "s".equals(s.size);
-        if (compact) th = tw = Math.min(120, tw);
+        boolean compact = "s".equals(s.size) || "ayaz".equals(Ui.pack.id);
+        if (compact) th = tw = Math.min("ayaz".equals(Ui.pack.id) ? 132 : 120, tw);
         for (int j = 0; j < tiles.size(); j++) {
             Heykel.Tile t = tiles.get(j);
             if (compact) {
@@ -1226,7 +1299,8 @@ public class MainActivity extends Activity {
             out.add(t);
             skStops.add(t);
         }
-        if ("heykel".equals(Ui.pack.id)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 801, 0, 0));
+        if ("sakin".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 750, 0, 0));
+        else if ("heykel".equals(Ui.pack.id)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 801, 0, 0));
         else if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
         return out;
@@ -1274,7 +1348,7 @@ public class MainActivity extends Activity {
         skWeather();
         List<View> cuts = skShortcuts();
         List<View> apps = skApps();
-        List<View> bar = skBar();
+        List<View> bar = skDock();
         if ("heykel".equals(Ui.pack.id)) {
             Heykel.Wave wave = new Heykel.Wave(this, 82);
             wave.playing = () -> music != null && music.playing();
@@ -1297,21 +1371,24 @@ public class MainActivity extends Activity {
      * full screen), "dock" (a row of labelled feature keys) or "none". Each skeleton has its own default, so a
      * theme never shows another theme's bar by accident.
      */
-    private List<View> skBar() {
-        ThemePack.Slot s = Ui.pack.slot("bar");
-        String style = s.style != null ? s.style : Skeletons.defaultBar(Ui.pack.skeleton);
-        if (!s.show || "none".equals(style)) return new ArrayList<>();
-        return "dock".equals(style) ? skDock() : skWaveBar();
+    private List<String> dockKeys() {
+        List<String> out = new ArrayList<>();
+        for (String key : Ui.pack.slot("bar").keys) {
+            String id = "music".equals(key) ? "menu" : key;
+            if ("|".equals(id) || !out.contains(id)) out.add(id);
+        }
+        if (out.isEmpty()) java.util.Collections.addAll(out, "dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings");
+        else if (!out.contains("menu")) out.add("menu");
+        return out;
     }
 
-    /** Dock bar: feature keys with their names, centred along the bottom edge. */
     private List<View> skDock() {
         List<View> bar = new ArrayList<>();
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         row.setClipChildren(false);
         List<Features.F> keys = new ArrayList<>();
-        List<String> want = Ui.pack.slot("bar").keys;
+        List<String> want = dockKeys();
         if (!want.isEmpty()) {   // the theme's keys in its order; "|" starts a new group
             List<Features.F> all = features();
             for (String id : want) {
@@ -1382,36 +1459,6 @@ public class MainActivity extends Activity {
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         PanelTransitions.enter(panel, Ui.pack, effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL, staggerParent);
         if (ksScene != null) Kaset.unfold(panel);
-    }
-
-    /** Wave bar: voice, the music's sound wave, volume, brightness, full screen. */
-    private List<View> skWaveBar() {
-        int TL = Gravity.TOP | Gravity.START;
-        List<View> bar = new ArrayList<>();
-        Heykel.Round mic = new Heykel.Round(this, Heykel.MIC, 24);
-        mic.setOnClickListener(v -> skVoice());
-        main.addView(mic, box(46, 46, TL, 60, 988, 0, 0));
-        TextView micT = skText(19, Ui.INK, Ui.sans500);
-        micT.setText(L.t("Ses Komutu", "Voice"));
-        main.addView(micT, at(TL, 119, 999, 0, 0));
-        Heykel.Wave wave = new Heykel.Wave(this, 82);
-        wave.playing = () -> music != null && music.playing();
-        main.addView(wave, box(907, 110, TL, 310, 915, 0, 0));
-        main.addView(new Heykel.Icon(this, Heykel.VOLUME, Ui.INK), box(34, 34, TL, 1295, 994, 0, 0));
-        Heykel.Slider volume = Heykel.volume(this);
-        main.addView(volume, box(168, 36, TL, 1340, 993, 0, 0));
-        main.addView(new Heykel.Icon(this, Heykel.BRIGHT, Ui.INK), box(34, 34, TL, 1545, 994, 0, 0));
-        Heykel.Slider bright = new Heykel.Slider(this, (Dim.level(this) - 20) / 80f);
-        bright.onChange = v -> { if (!Dim.apply(this, Math.round(20 + v * 80))) Toast.makeText(this, L.t("Ekran karartma için izin gerekli", "Dimming needs a permission"), Toast.LENGTH_SHORT).show(); };
-        main.addView(bright, box(192, 36, TL, 1591, 993, 0, 0));
-        Heykel.Bare full = new Heykel.Bare(this, Heykel.FULL, 30);
-        full.setOnClickListener(v -> skZen(full));
-        main.addView(full, box(46, 46, TL, 1826, 988, 0, 0));
-        skStop(bar, mic);
-        skStop(bar, volume);   // left/right change the value; at either end they move on
-        skStop(bar, bright);
-        skStop(bar, full);
-        return bar;
     }
 
     /** Pano: six tiles (clock, weather, shortcuts / music, system, today) and the apps below. */
@@ -1485,7 +1532,7 @@ public class MainActivity extends Activity {
             skStops.add(tt);
         }
         List<View> apps = skApps();
-        List<View> bar = skBar();
+        List<View> bar = skDock();
         updateMeters();
         main.post(() -> {
             top.addAll(cuts);
@@ -1509,11 +1556,6 @@ public class MainActivity extends Activity {
         kokDay = skText(22, Ui.INK_DIM | 0xFF000000, Ui.sans500);
         kokDay.setText(dateText);
         main.addView(kokDay, at(TL, 92, 64, 0, 0));
-        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 30);
-        menu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(52, 52, TL, 1792, 52, 0, 0));
-        skStop(top, menu);
         // the instrument panel
         int[] dz = Skeletons.zone("kokpit", "dash");
         Heykel.Panel dash = new Heykel.Panel(this, Math.round(Ui.RADIUS));
@@ -1550,14 +1592,14 @@ public class MainActivity extends Activity {
         // the weather, the apps, the keys
         skWeather();
         List<View> apps = skApps();
-        List<View> bar = skBar();
+        List<View> bar = skDock();
         updateMeters();
         main.post(() -> {
             skRows.add(apps);
             skRows.add(bar);
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if ((f == null || f == menu) && !apps.isEmpty()) apps.get(0).requestFocus();   // start on the first app, not ☰
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();   // start on the first app, not ☰
         });
     }
 
@@ -1680,10 +1722,6 @@ public class MainActivity extends Activity {
             b.setLetterSpacing(.42f);
             main.addView(b, at(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 66, 0, 0));
         }
-        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 30);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(52, 52, TL, 1820, 52, 0, 0));
-        skStop(nav, menu);
         // the clock, the date and one line of weather, centred
         int[] cz = Skeletons.zone("sakin", "center");
         ThemePack.Slot cs = Ui.pack.slot("clock");
@@ -1726,17 +1764,18 @@ public class MainActivity extends Activity {
             col.addView(wl, wlp);
             if (!weatherText.isEmpty()) skWeatherFill();
         }
-        main.addView(col, box(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, cz[1] - 60, 0, 0));
+        main.addView(col, box(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, cz[1] - 122, 0, 0));
         List<View> mid = skRow();
-        if (Ui.pack.slot("music").show) addMusic(MusicCard.SLIM, zoneBox("music", 980, 164));
+        if (Ui.pack.slot("music").show) addMusic(MusicCard.SLIM, box(840, 162, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 540, 0, 0));
         List<View> apps = skApps();
         skRows.add(apps);
+        skRows.add(skDock());
         main.post(() -> {
             if (music != null) for (View k : music.keys()) { mid.add(k); skStops.add(k); }
             Skeletons.link(skRows);
             // after a theme switch the old focused view is gone: start on the first app so the focus is never invisible
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -1751,10 +1790,6 @@ public class MainActivity extends Activity {
             b.setLetterSpacing(.42f);
             main.addView(b, at(brandGravity, brandLeftMargin, brandTopMargin, 0, 0));
         }
-        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 30);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(52, 52, Gravity.TOP | Gravity.START, 1820, 48, 0, 0));
-        skStop(nav, menu);
     }
 
     /** Compact single-line weather widget for bespoke scenes. */
@@ -1952,6 +1987,7 @@ public class MainActivity extends Activity {
         }
         List<View> apps = skBespokeApps("medallion", Ui.pack.slot("apps").max, 820, 740, TL);
         skRows.add(apps);
+        skRows.add(skDock());
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
@@ -1966,7 +2002,7 @@ public class MainActivity extends Activity {
         skSceneHeader(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 42);
         int railColor = (Ui.ACCENT & 0x00FFFFFF) | 0x4D000000;
         main.addView(skLine(railColor), box(1760, 1, TL, 80, 96, 0, 0));
-        main.addView(skLine(railColor), box(1760, 1, TL, 80, 1006, 0, 0));
+        main.addView(skLine(railColor), box(1760, 1, TL, 80, 898, 0, 0));
         LinearLayout corner = new LinearLayout(this);
         corner.setOrientation(LinearLayout.VERTICAL);
         TextView clk = makeClock(112, Ui.clockBold);
@@ -1989,8 +2025,9 @@ public class MainActivity extends Activity {
             music = mc;
             main.addView(mc, box(580, -2, TL, 1244, 132, 0, 0));
         }
-        List<View> apps = skBespokeApps("prism", Ui.pack.slot("apps").max, 0, 828, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        List<View> apps = skBespokeApps("prism", Ui.pack.slot("apps").max, 0, 722, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         skRows.add(apps);
+        skRows.add(skDock());
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
@@ -2005,6 +2042,7 @@ public class MainActivity extends Activity {
         skSceneHeader(TL, 96, 52);
         List<View> apps = skBespokeApps("medallion", Ui.pack.slot("apps").max, 0, 88, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         skRows.add(apps);
+        skRows.add(skDock());
         LinearLayout bl = new LinearLayout(this);
         bl.setOrientation(LinearLayout.VERTICAL);
         TextView clk = makeClock(148, Ui.clockBold);
@@ -2021,11 +2059,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
         wlp.topMargin = Ui.px(14);
         bl.addView(wx, wlp);
-        main.addView(bl, box(-2, -2, TL, 96, 720, 0, 0));
+        main.addView(bl, box(-2, -2, TL, 96, 605, 0, 0));
         if (Ui.pack.slot("music").show) {
             MusicCard mc = new MusicCard(this, MusicCard.UFUK);
             music = mc;
-            main.addView(mc, box(560, -2, TL, 1264, 880, 0, 0));
+            main.addView(mc, box(560, -2, TL, 1264, 770, 0, 0));
         }
         main.post(() -> {
             Skeletons.link(skRows);
@@ -2069,8 +2107,9 @@ public class MainActivity extends Activity {
             music = mc;
             main.addView(mc, box(428, -2, TL, 1380, 368, 0, 0));
         }
-        List<View> apps = skBespokeApps("row", Ui.pack.slot("apps").max, 1378, 488, TL);
+        List<View> apps = skBespokeApps("row", Ui.pack.slot("apps").max, 1378, 429, TL);
         skRows.add(apps);
+        skRows.add(skDock());
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
@@ -2099,11 +2138,6 @@ public class MainActivity extends Activity {
         main.addView(pkScene, new FrameLayout.LayoutParams(-1, -1));
 
         List<View> nav = skRow();
-        Pikap.MenuKey menu = new Pikap.MenuKey(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(Pikap.MenuKey.W, Pikap.MenuKey.H, TL, 1760, 54, 0, 0));
-        pkScene.lit.add(menu);
-        skStop(nav, menu);
 
         TextView clk = makeClock(150, Pikap.font(this, "spacegrotesk", 300));
         clk.setTextColor(Pikap.BONE);
@@ -2186,7 +2220,7 @@ public class MainActivity extends Activity {
             Skeletons.link(skRows);
             pkUpdateSleeves(true, false);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -2203,7 +2237,7 @@ public class MainActivity extends Activity {
         List<Features.F> all = features();
         int group = 0;
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; group++; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -2291,11 +2325,6 @@ public class MainActivity extends Activity {
         main.addView(ksScene.vfd, box(Kaset.Vfd.W, Kaset.Vfd.H, TL, 500, 418, 0, 0));
 
         List<View> nav = skRow();
-        Kaset.Menu menu = new Kaset.Menu(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(Kaset.Menu.W, Kaset.Menu.W, TL, 1774, 36, 0, 0));
-        ksScene.menu = menu;
-        skStop(nav, menu);
 
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
             ksMusic = new MusicCard(this, MusicCard.PIKAP);   // headless tracker: the boombox draws the music
@@ -2361,7 +2390,7 @@ public class MainActivity extends Activity {
             Skeletons.link(skRows);
             ksUpdateShelf(true);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -2379,7 +2408,7 @@ public class MainActivity extends Activity {
         row.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -2462,11 +2491,6 @@ public class MainActivity extends Activity {
             b.setPadding(Ui.px(10), 0, 0, 0);   // the tracking after the last letter, mirrored: the word stays centred
             main.addView(b, at(TC, 0, 58, 0, 0));
         }
-        Heykel.Bare menu = new Heykel.Bare(this, Heykel.MENU, 36);
-        menu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(52, 52, TL, 1790, 34, 0, 0));
-        skStop(nav, menu);
         // the daylight arc
         ufArc = new Ufuk.DayArc(this);
         main.addView(ufArc, box(300, 150, TL, 110, 130, 0, 0));
@@ -2565,7 +2589,7 @@ public class MainActivity extends Activity {
             View f = getCurrentFocus();
             if (f instanceof Ufuk.Buoy) ufSunTo(f);
             else if (!apps.isEmpty()) ufSunTo(apps.get(0));
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -2584,7 +2608,7 @@ public class MainActivity extends Activity {
         row.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -2633,12 +2657,6 @@ public class MainActivity extends Activity {
         main.addView(lzScene, new FrameLayout.LayoutParams(-1, -1));
 
         List<View> nav = skRow();
-        Lazer.Menu menu = new Lazer.Menu(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        menu.setOnFocusChangeListener((v, has) -> { if (has) lzScene.focusOther(); });
-        main.addView(menu, box(Lazer.Menu.W, Lazer.Menu.H, TC, 0, 26, 0, 0));
-        lzScene.lit.add(menu);
-        skStop(nav, menu);
 
         lzWx = new Lazer.Weather(this);
         main.addView(lzWx, at(TR, 0, 118, 112, 0));
@@ -2689,7 +2707,7 @@ public class MainActivity extends Activity {
         dockRow.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -2737,7 +2755,7 @@ public class MainActivity extends Activity {
             View f = getCurrentFocus();
             if (!apps.isEmpty()) {
                 if (lzScene != null) lzScene.jumpTo(Huzme.appX(0, n));
-                if (f == null || f == menu || !skStops.contains(f)) apps.get(0).requestFocus();
+                if (f == null || !skStops.contains(f)) apps.get(0).requestFocus();
             }
         });
     }
@@ -2791,17 +2809,6 @@ public class MainActivity extends Activity {
 
         // Row 1: Control ☰ button
         List<View> nav = skRow();
-        modMenu = new ModulerScene.MenuKey(this);
-        modMenu.setFinish(modFinish);
-        modMenu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
-        modMenu.setOnClickListener(v -> openControlCenter());
-        modMenu.onFocused = () -> {
-            if (modCable != null) modCable.aim(ModulerScene.SCOPE_JACK_X, ModulerScene.SCOPE_JACK_Y,
-                    ModulerScene.MENU_JACK_X, ModulerScene.MENU_JACK_Y, 28, false);
-        };
-        main.addView(modMenu, box(ModulerScene.MenuKey.W, ModulerScene.MenuKey.H, TL,
-                ModulerScene.CTRL_X, ModulerScene.ROW1_Y + 32, 0, 0));
-        skStop(nav, modMenu);
 
         // Row 2: 5 app modules (4 apps + All apps)
         List<View> apps = new ArrayList<>();
@@ -2841,7 +2848,7 @@ public class MainActivity extends Activity {
         List<Features.F> all = features();
         float gx = ModulerScene.POWER_X + ModulerScene.POWER_W + ModulerScene.CMD_GAP;
         float kx = gx + ModulerScene.CMD_PAD;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) {
                 kx += ModulerScene.CMD_PAD * 2 + ModulerScene.CMD_GAP;
                 continue;
@@ -2892,7 +2899,7 @@ public class MainActivity extends Activity {
                 ModulerScene.AppSlot s = modApps.get(0);
                 modCable.aim(ModulerScene.MASTER_JACK_X, ModulerScene.MASTER_JACK_Y, s.jackX(), s.jackY(), 36, true);
             }
-            if ((f == null || f == modMenu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -3029,13 +3036,6 @@ public class MainActivity extends Activity {
 
         // Top-right: ☰ steel button + stencil weather
         List<View> nav = skRow();
-        Depo.MenuKey menu = new Depo.MenuKey(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        menu.setOnFocusChangeListener(chain(menu.getOnFocusChangeListener(), (v, has) -> {
-            if (has && dpScene != null) dpScene.setZone(1);
-        }));
-        main.addView(menu, box(Depo.MenuKey.W, Depo.MenuKey.H, TL, 1808, 44, 0, 0));
-        skStop(nav, menu);
 
         dpWeather = new Depo.Weather(this);
         main.addView(dpWeather, at(TR, 0, 108, 112, 0));
@@ -3089,7 +3089,7 @@ public class MainActivity extends Activity {
                 dpScene.setAppXs(xs);
             }
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -3100,7 +3100,7 @@ public class MainActivity extends Activity {
         row.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -3214,12 +3214,7 @@ public class MainActivity extends Activity {
         }
 
         List<View> nav = skRow();
-        Anadolu.Menu menu = new Anadolu.Menu(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        menu.setOnFocusChangeListener(chain(menu.getOnFocusChangeListener(), (v, has) -> { if (has) adGlow(-1); }));
-        main.addView(menu, box(Anadolu.Menu.W, Anadolu.Menu.W, TL, 1760, 44, 0, 0));
-        skStop(nav, menu);
-        adViews.add(menu);
+
 
         // Medallions strung on the string (at most 4 apps + All apps), names on one baseline
         List<View> apps = new ArrayList<>();
@@ -3262,7 +3257,7 @@ public class MainActivity extends Activity {
         List<Features.F> all = features();
         boolean gap = false;
         List<Anadolu.Anahtar> keys = new ArrayList<>();
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -3295,7 +3290,7 @@ public class MainActivity extends Activity {
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -3391,11 +3386,6 @@ public class MainActivity extends Activity {
 
         // ☰ under the music: a chrome-ringed button
         List<View> nav = skRow();
-        Disko.Menu menu = new Disko.Menu(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        menu.onFocused = () -> { if (dkScene != null) dkScene.focusOther(); };
-        main.addView(menu, box(Disko.Menu.W, Disko.Menu.H, TL, 56, 298, 0, 0));
-        skStop(nav, menu);
 
         // apps: lenses on the front-row tiles (columns -2…2)
         List<View> apps = new ArrayList<>();
@@ -3441,7 +3431,7 @@ public class MainActivity extends Activity {
         List<Features.F> all = features();
         boolean gap = false;
         int group = 0;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -3482,7 +3472,7 @@ public class MainActivity extends Activity {
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if (!apps.isEmpty() && (f == null || f == menu || !skStops.contains(f))) apps.get(0).requestFocus();
+            if (!apps.isEmpty() && (f == null || !skStops.contains(f))) apps.get(0).requestFocus();
         });
     }
 
@@ -3582,17 +3572,6 @@ public class MainActivity extends Activity {
 
         // ☰ brass cartouche on the valance
         List<View> nav = skRow();
-        Caz.Menu menu = new Caz.Menu(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        menu.setOnKeyListener((v, code, e) -> {   // ↓ from the cartouche returns to the set you came from
-            if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastApp != null && czLastApp.isAttachedToWindow()) {
-                czLastApp.requestFocus();
-                return true;
-            }
-            return false;
-        });
-        main.addView(menu, box(Caz.Menu.W, Caz.Menu.H, TL, Caz.Menu.X, Caz.Menu.Y, 0, 0));
-        skStop(nav, menu);
 
         // the sets: up to 4 apps + All apps as brass bells, I.–V. SET
         List<View> apps = new ArrayList<>();
@@ -3637,7 +3616,7 @@ public class MainActivity extends Activity {
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -3651,7 +3630,7 @@ public class MainActivity extends Activity {
         List<Float> blacks = new ArrayList<>();
         boolean gap = false;
         float x = 14, prevX = -1;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -3765,11 +3744,6 @@ public class MainActivity extends Activity {
 
         // ☰ MENÜ stamp (top-right, tilted -4°)
         List<View> nav = skRow();
-        flMenu = new FlyerScene.MenuStamp(this);
-        flMenu.setContentDescription(L.t("Kontrol merkezi", "Control centre"));
-        flMenu.setOnClickListener(v -> openControlCenter());
-        main.addView(flMenu, box(FlyerScene.MenuStamp.SIZE, FlyerScene.MenuStamp.SIZE, TL, 1772, 32, 0, 0));
-        skStop(nav, flMenu);
 
         // 5 room columns (ODA 1..4 + ARKA ODA)
         List<View> apps = new ArrayList<>();
@@ -3818,7 +3792,7 @@ public class MainActivity extends Activity {
         List<Features.F> all = features();
         final List<Integer> dividerAfter = new ArrayList<>();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -3877,7 +3851,7 @@ public class MainActivity extends Activity {
                 flPoster.setBandDividers(xs);
             }
             View f = getCurrentFocus();
-            if ((f == null || f == flMenu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -3975,10 +3949,6 @@ public class MainActivity extends Activity {
 
         // Top-right ☰
         List<View> nav = skRow();
-        Reaktor.MenuKey menu = new Reaktor.MenuKey(this);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(Reaktor.MenuKey.W, Reaktor.MenuKey.H, TL, 1816, 44, 0, 0));
-        skStop(nav, menu);
 
         // Top-left: Clock + Date + Weather + Music
         TextView clk = makeClock(168, Reaktor.font(this, "spacegrotesk", 300));
@@ -4041,7 +4011,7 @@ public class MainActivity extends Activity {
         dockRow.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String id : Ui.pack.slot("bar").keys) {
+        for (String id : dockKeys()) {
             if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
@@ -4076,7 +4046,7 @@ public class MainActivity extends Activity {
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -4119,10 +4089,6 @@ public class MainActivity extends Activity {
 
         // Top-right ☰
         List<View> nav = skRow();
-        ArtHud.MenuKey menu = new ArtHud.MenuKey(this, st);
-        menu.setOnClickListener(v -> openControlCenter());
-        main.addView(menu, box(ArtHud.MenuKey.W, ArtHud.MenuKey.H, TL, 1816, 44, 0, 0));
-        skStop(nav, menu);
 
         // Top-left: Clock + Date + Weather + Music
         TextView clk = makeClock(st.clockSize, ArtHud.font(this, st.clockFont, st.clockWeight));
@@ -4169,14 +4135,15 @@ public class MainActivity extends Activity {
                 }
                 return false;
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(ArtHud.AppCard.W), Ui.px(ArtHud.AppCard.H));
+            float size = "teras".equals(Ui.pack.id) ? .85f : "moai".equals(Ui.pack.id) ? 1.12f : 1f;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(ArtHud.AppCard.W * size), Ui.px(ArtHud.AppCard.H * size));
             if (j > 0) lp.leftMargin = Ui.px(26);
             appRow.addView(card, lp);
             apps.add(card);
             skStops.add(card);
         }
         actionRow = appRow;
-        main.addView(appRow, box(-2, ArtHud.AppCard.H, TL, 96, 668, 0, 0));
+        main.addView(appRow, box(-2, -2, TL, 96, 668, 0, 0));
 
         // Bottom dock (9 keys in 3 groups)
         final List<View> bar = new ArrayList<>();
@@ -4185,12 +4152,13 @@ public class MainActivity extends Activity {
         dockRow.setClipToPadding(false);
         List<Features.F> all = features();
         boolean gap = false;
-        for (String keyId : Ui.pack.slot("bar").keys) {
+        for (String keyId : dockKeys()) {
             if (keyId.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(keyId));
             if (f.isEmpty()) continue;
             final Features.F ft = f.get(0);
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(ArtHud.DockKey.W), Ui.px(ArtHud.DockKey.H));
+            float scale = "tekillik".equals(Ui.pack.id) ? 1.15f : "teras".equals(Ui.pack.id) ? 1.08f : 1f;
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(ArtHud.DockKey.W * scale), Ui.px(ArtHud.DockKey.H * scale));
             if (gap) { kl.leftMargin = Ui.px(28); gap = false; }
             else if (dockRow.getChildCount() > 0) kl.leftMargin = Ui.px(10);
             ArtHud.DockKey k = new ArtHud.DockKey(this, st, ft.id, ft.icon, ft.label());
@@ -4201,7 +4169,7 @@ public class MainActivity extends Activity {
                     artScene.setVariant(next);
                     for (View av : apps) av.invalidate();
                     for (View bv : bar) bv.invalidate();
-                    menu.invalidate();
+
                 } else ft.open.run();
             });
             k.setOnFocusChangeListener((v, has) -> { if (has) artLastKey = v; });
@@ -4216,14 +4184,14 @@ public class MainActivity extends Activity {
             skStop(bar, k);
         }
         dock = dockRow;
-        main.addView(dockRow, box(-2, ArtHud.DockKey.H, TC, 0, 916, 0, 0));
+        main.addView(dockRow, box(-2, -2, TC, 0, 916, 0, 0));
 
         skRows.add(apps);
         skRows.add(bar);
         main.post(() -> {
             Skeletons.link(skRows);
             View f = getCurrentFocus();
-            if ((f == null || f == menu || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
     }
 
@@ -4461,7 +4429,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("dim", Heykel.BRIGHT, "Ekran", "Screen", () -> true, this::openDimPanel));
         f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, this::openSleepPanel));
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, this::openAlarmPanel));
-        f.add(new Features.F("music", Heykel.EQ, "Müzik", "Music", () -> true, this::openMusicPanel));
+        f.add(new Features.F("menu", Heykel.MENU, "Menü", "Menu", () -> true, this::openControlCenter));
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
         f.add(new Features.F("catalog", Heykel.CATALOG, "Katalog", "Catalog", () -> CastLink.installed(this), () -> CastLink.openCatalog(this, null)));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
@@ -4496,7 +4464,7 @@ public class MainActivity extends Activity {
         dl.bottomMargin = Ui.px(14);
         controlCenter.addView(d, dl);
         List<Features.F> all = new ArrayList<>();
-        for (Features.F f : features()) if (f.available.getAsBoolean()) all.add(f);
+        for (Features.F f : features()) if (!"menu".equals(f.id) && f.available.getAsBoolean()) all.add(f);
         List<String> picked = Features.shortcutIds(prefs);
         List<List<View>> rows = new ArrayList<>();
         LinearLayout row = null;
@@ -4666,18 +4634,18 @@ public class MainActivity extends Activity {
     private LinearLayout musicPanel;
     private void openMusicPanel() {
         if (musicPanel != null) return;
+        playerReturn = getCurrentFocus();
         musicPanel = new LinearLayout(this);
         musicPanel.setOrientation(LinearLayout.VERTICAL);
         panelBg(musicPanel);
         musicPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
         TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
-        t.setText(L.t("Çalma listelerim", "My playlists"));
+        t.setText(L.t("Müzik çalar", "Music player"));
         musicPanel.addView(t);
         java.util.List<MusicLists.Item> lists = MusicLists.all(this);
-        TextView d = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
-        d.setText(lists.isEmpty()
-                ? L.t("Henüz liste eklenmedi. Ayarlar › Müzik listeleri › Liste ekle ile bir YouTube Music çalma listesi ya da kanal bağlantısı ekleyin. Liste Herkese açık ya da Liste dışı olmalı.", "No playlists yet. Add a YouTube Music playlist or channel link in Settings › Music lists › Add a list. The list must be Public or Unlisted.")
-                : L.t("Seçtiğin liste uygulamayı açmadan duvarda çalar. Yeni liste: Ayarlar › Müzik listeleri.", "The list you pick plays on the wall without opening the app. New lists: Settings › Music lists."));
+        TextView d = Ui.text(this, Ui.sans500, 19, Ui.INK_DIM);
+        d.setText(lists.isEmpty() ? L.t("Listelerim’den bir YouTube Music listesi veya kanal ekleyebilirsin.",
+                "Open My lists to add a YouTube Music playlist or channel.") : L.t("Çalma listelerim", "My playlists"));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
         dl.topMargin = Ui.px(6);
         dl.bottomMargin = Ui.px(lists.isEmpty() ? 22 : 18);
@@ -4710,13 +4678,25 @@ public class MainActivity extends Activity {
             cl.leftMargin = Ui.px(12);
             row.addView(new View(this), cl);
         }
-        if (lists.isEmpty()) {
-            View ok = todayChip(L.t("Tamam", "OK"), v -> closeMusicPanel());
-            LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(Ui.px(240), Ui.px(60));
-            ol.gravity = Gravity.CENTER_HORIZONTAL;
-            grid.addView(ok, ol);
-            first = ok;
+        LinearLayout tools = new LinearLayout(this);
+        View previous = todayChip(L.t("Önceki", "Previous"), v -> { if (music != null) music.skip(false); });
+        View toggle = todayChip(music != null && music.playing() ? L.t("Duraklat", "Pause") : L.t("Oynat", "Play"), v -> {
+            if (music != null) music.toggle();
+            closeMusicPanel();
+        });
+        View next = todayChip(L.t("Sonraki", "Next"), v -> { if (music != null) music.skip(true); });
+        View manage = todayChip(L.t("Listelerim", "My lists"), v -> {
+            closeMusicPanel();
+            startActivity(new Intent(this, SettingsActivity.class).putExtra("musicOnly", true));
+        });
+        for (View v : new View[]{previous, toggle, next, manage}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.px(65), 1f);
+            lp.setMargins(Ui.px(5), 0, Ui.px(5), Ui.px(16));
+            tools.addView(v, lp);
         }
+        musicPanel.addView(tools, 1);
+        backCloses(tools);
+        first = lists.isEmpty() ? manage : toggle;
         int rows = (lists.size() + per - 1) / per;
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -4741,7 +4721,7 @@ public class MainActivity extends Activity {
         root.removeView(musicPanel);
         musicPanel = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (music != null && music.isAttachedToWindow()) music.focusTarget().requestFocus(); else focusBack();
+        if (playerReturn != null && playerReturn.isAttachedToWindow()) playerReturn.requestFocus(); else focusBack();
         flushDeferredShelf();
     }
 
@@ -8184,6 +8164,8 @@ public class MainActivity extends Activity {
 
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0)
+            return super.dispatchKeyEvent(e);
         int c = e.getKeyCode();
         boolean arrow = c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT || c == KeyEvent.KEYCODE_DPAD_CENTER;
         View before = arrow ? getCurrentFocus() : null;

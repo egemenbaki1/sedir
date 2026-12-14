@@ -637,7 +637,7 @@ final class Anadolu {
         private String posText = "", durText = "", groupText = "";
         private int laidBaski = -1;
         private final String devirText = L.t("45 DEVİR", "45 RPM"), sideText = L.t("A YÜZÜ", "SIDE A"),
-                idleText = L.t("Müzik çalmıyor", "No music playing"), idleSubText = L.t("Müzik tuşuyla seç", "Pick with the Music key");
+                idleText = L.t("Müzik çalmıyor", "No music playing"), idleSubText = L.t("OK · Çalma listeleri", "OK · Playlists");
 
         Kapak(Context c) {
             super(c);
@@ -1181,6 +1181,9 @@ final class Anadolu {
                     s.addRoundRect(new RectF(5, 8, 35, 35), 2, 2, Path.Direction.CW);
                     Ufuk.Svg.append(s, "M5 15h30M13 4v7M27 4v7");
                     Ufuk.Svg.append(f, "M20 19 L25 25 L20 31 L15 25Z");
+                    return true;
+                case "menu":
+                    Ufuk.Svg.append(s, "M5 10h30M5 20h30M5 30h30");
                     return true;
                 case "music":   // a bağlama silhouette
                     s.addOval(new RectF(5, 21, 21, 35), Path.Direction.CW);

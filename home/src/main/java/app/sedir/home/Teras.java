@@ -83,7 +83,7 @@ final class Teras {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.20f);
-            try (InputStream in = c.getAssets().open("themes/teras/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/teras/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -193,7 +193,14 @@ final class Teras {
             }
 
             // 2. Hero artwork
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, retaining a trace of the animated scene palette underneath.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(238);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                bmpPaint.setAlpha(255);
+                c.drawColor(0x62040810);
+            }
 
             // 3. Flickering warm rooftop streetlamp halo + soft downward light cone
             float flicker = 0.86f + 0.14f * (float) Math.sin(elapsed * 0.0038) * (float) Math.cos(elapsed * 0.0019);

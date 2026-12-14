@@ -113,6 +113,7 @@ final class Lazer {
             GLYPHS.put("sleep", new Ufuk.Glyph().d("M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"));
             GLYPHS.put("alarm", new Ufuk.Glyph().circle(12, 13, 7.5f).d("M12 9v4l2.6 2M4.5 4.5 2.8 6.2M19.5 4.5l1.7 1.7"));
             GLYPHS.put("today", new Ufuk.Glyph().rrect(3.5f, 5, 17, 15.5f, 2).d("M3.5 10h17M8.5 3v4M15.5 3v4"));
+            GLYPHS.put("menu", new Ufuk.Glyph().d("M3 5h18M3 12h18M3 19h18"));
             GLYPHS.put("music", new Ufuk.Glyph().d("M9 17.5V6.5l11-2.2v11").circle(6.3f, 17.5f, 2.7f).circle(17.3f, 15.3f, 2.7f));
             GLYPHS.put("clean", new Ufuk.Glyph().d("M14.6 5.4a4 4 0 0 0-5.2 5.2L3.8 16.2l4 4 5.6-5.6a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.6-.6-.6-2.6z"));
             // the Background key: one point opening a fan of beams, the theme's own mark

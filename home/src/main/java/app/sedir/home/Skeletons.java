@@ -185,12 +185,8 @@ final class Skeletons {
         return null;
     }
 
-    /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
-    static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "caz".equals(skeleton) || "pikap".equals(skeleton) || "kaset".equals(skeleton) || "lazer".equals(skeleton) || "disko".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "anadolu".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
-        if ("sakin".equals(skeleton)) return "none";
-        return "wave";
-    }
+    /** Legacy wave and hidden bars also get the navigation dock. */
+    static String defaultBar(String skeleton) { return "dock"; }
 
     static String zoneOf(ThemePack p, String slot) {
         String z = p.slot(slot).zone;

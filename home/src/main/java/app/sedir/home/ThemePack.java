@@ -31,7 +31,7 @@ final class ThemePack {
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
     static final String[] BG_TYPES = {"color", "photos", "video"};
     static final String[] ICON_STYLES = {"line", "filled", "duotone", "custom"};
-    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "music", "today", "catalog", "cast", "clean", "wall", "theme", "apps", "settings"};
+    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "menu", "music", "today", "catalog", "cast", "clean", "wall", "theme", "apps", "settings"};
     static final String[] DECOR_BLENDS = {"normal", "screen", "add", "multiply"};
     static final String[] MOTION_KINDS = {"none", "drift", "breathe", "rotate", "parallax"};
     static final String[] PARTICLE_KINDS = {"dust", "ember", "bokeh", "petal", "snow"};

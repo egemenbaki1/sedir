@@ -110,6 +110,7 @@ final class Pikap {
         if (key == null) key = "apps";
         if (GLYPHS.isEmpty()) {
             // Music pad: a vinyl record
+            GLYPHS.put("menu", new Ufuk.Glyph().d("M3 5h18M3 12h18M3 19h18"));
             GLYPHS.put("music", new Ufuk.Glyph().circle(12, 12, 8.5f).circle(12, 12, 2.8f));
             // Background pad: a cabin lamp shade + beam
             GLYPHS.put("wall", new Ufuk.Glyph().d("M8 4h8l2.5 7H5.5zM12 11v9M8.5 20h7"));
@@ -665,7 +666,7 @@ final class Pikap {
 
             // Track title & artist
             String t = trackTitle.isEmpty() ? L.t("Plak seçilmedi", "No record spinning") : trackTitle;
-            String a = trackArtist.isEmpty() ? L.t("Müzik tuşundan çal", "Play from Music pad") : trackArtist;
+            String a = trackArtist.isEmpty() ? L.t("OK · Çalma listeleri", "OK · Playlists") : trackArtist;
             tpTitle.setColor(BONE);
             c.drawText(TextUtils.ellipsize(t, tpTitle, DECK_W - 150, TextUtils.TruncateAt.END).toString(), sx, sy + 32, tpTitle);
             tpSub.setColor(MUTED);

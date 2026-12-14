@@ -16,6 +16,10 @@ public class BuiltInPacksTest {
             String json = new String(Files.readAllBytes(new File(assets, "themes/" + id + "/theme.json").toPath()), StandardCharsets.UTF_8);
             ThemePack p = ThemePack.parse(json, f -> new File(assets, ThemePacks.builtInPath(id, f)).isFile());
             assertEquals(id, p.id);
+            assertEquals(id, "dock", p.slot("bar").style);
+            org.junit.Assert.assertFalse(id, p.slot("bar").keys.contains("music"));
+            if (!p.slot("bar").keys.isEmpty())
+                org.junit.Assert.assertTrue(id, p.slot("bar").keys.contains("menu"));
         }
     }
 }

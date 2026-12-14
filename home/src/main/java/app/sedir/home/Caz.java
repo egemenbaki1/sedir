@@ -200,6 +200,7 @@ final class Caz {
             KEY_GLYPHS.put("sleep", new Ufuk.Glyph().d("M24 18A10 10 0 1 1 12 6a8 8 0 0 0 12 12z"));
             KEY_GLYPHS.put("alarm", new Ufuk.Glyph().circle(15, 16, 10).d("M15 11v5l3 3M5 6l4-3M25 6l-4-3"));
             KEY_GLYPHS.put("today", new Ufuk.Glyph().rrect(4, 6, 22, 20, 2).d("M4 12h22M10 3v5M20 3v5"));
+            KEY_GLYPHS.put("menu", new Ufuk.Glyph().d("M3 5h18M3 12h18M3 19h18"));
             KEY_GLYPHS.put("music", new Ufuk.Glyph().d("M11 22V7l13-3v15").circle(8, 22, 3).circle(21, 19, 3));
             KEY_GLYPHS.put("clean", new Ufuk.Glyph().d("M19 4a6 6 0 0 0-5 8L5 21a2.5 2.5 0 0 0 4 4l9-9a6 6 0 0 0 8-5l-4 1-3-3z"));
             KEY_GLYPHS.put("wall", new Ufuk.Glyph().d("M15 4c-2 3-8 6-8 12a8 8 0 0 0 16 0c0-6-6-9-8-12zM15 26v-9"));
@@ -913,7 +914,7 @@ final class Caz {
             c.drawText(L.t("Müzik çalmıyor", "No music playing"), 225, top + 128, t);
             t = text(ctx, "manrope", 500, 24, alpha(KREM, .66f));
             t.setTextAlign(Paint.Align.CENTER);
-            c.drawText(L.t("Menüden bir liste seç", "Pick a list from the menu"), 225, top + 166, t);
+            c.drawText(L.t("OK · Çalma listeleri", "OK · Playlists"), 225, top + 166, t);
             return b;
         }
     }
