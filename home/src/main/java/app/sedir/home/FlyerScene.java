@@ -109,14 +109,14 @@ final class FlyerScene {
     static final class Poster extends View {
         private static final long GRAIN_INTERVAL_MS = 125L; // 8 fps
         private int pairIdx = 0;
-        private boolean active = false;
+        private boolean active = false, focused = true, visible = true;
 
         // Data
         private String clockText = "00:00";
         private String dateText = "";
         private int hourOfDay = 22;
         private String issueNum = "001";
-        private String cityLine = "SALON KATI";
+        private String cityLine = L.t("SALON KATI", "MAIN FLOOR");
         private String alarmTime = null; // non-null when alarmSoon
 
         private String wxTemp = "--°";
@@ -167,7 +167,7 @@ final class FlyerScene {
 
         private final Runnable ticker = new Runnable() {
             @Override public void run() {
-                if (!active) return;
+                if (!running()) return;
                 grainMatrix.setTranslate(rng.nextInt(240) * Ui.s, rng.nextInt(240) * Ui.s);
                 if (grainShader != null) grainShader.setLocalMatrix(grainMatrix);
                 invalidate();
@@ -287,8 +287,18 @@ final class FlyerScene {
         void setActive(boolean on) {
             if (this.active == on) return;
             this.active = on;
+            kick();
+        }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
+
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        /** One grain ticker at most: drop any pending run, restart only while the poster is on screen. */
+        private void kick() {
             removeCallbacks(ticker);
-            if (on) post(ticker);
+            if (running()) post(ticker);
         }
 
         void setTime(String clock, String date, int hour, int dayOfYear, String alarmHm) {
@@ -344,8 +354,8 @@ final class FlyerScene {
 
         @Override
         protected void onDetachedFromWindow() {
+            removeCallbacks(ticker);
             super.onDetachedFromWindow();
-            setActive(false);
         }
 
         @Override
@@ -380,11 +390,11 @@ final class FlyerScene {
             textPaint.setLetterSpacing(0.14f);
             textPaint.setTextAlign(Paint.Align.LEFT);
             textPaint.setColor(inkB);
-            canvas.drawText("SEDİR SES SİSTEMİ SUNAR", Ui.px(56), Ui.px(56), textPaint);
+            canvas.drawText(L.t("SEDİR SES SİSTEMİ SUNAR", "SEDIR SOUND SYSTEM PRESENTS"), Ui.px(56), Ui.px(56), textPaint);
 
             textPaint.setTypeface(mono700);
             textPaint.setColor(inkB);
-            canvas.drawText("SAYI " + issueNum + "  ·  " + cityLine, Ui.px(520), Ui.px(56), textPaint);
+            canvas.drawText(L.t("SAYI ", "ISSUE ") + issueNum + "  ·  " + cityLine, Ui.px(520), Ui.px(56), textPaint);
 
             // Thin header rule
             linePaint.setStyle(Paint.Style.STROKE);
@@ -421,11 +431,11 @@ final class FlyerScene {
             textPaint.setTextSize(Ui.px(20));
             textPaint.setLetterSpacing(0.1f);
             textPaint.setColor(inkB);
-            canvas.drawText("KAPILAR 22.00 / SABAHA KADAR / GİRİŞ SERBEST", Ui.px(56), Ui.px(608), textPaint);
+            canvas.drawText(L.t("KAPILAR 22.00 / SABAHA KADAR / GİRİŞ SERBEST", "DOORS 22.00 / TILL SUNRISE / FREE ENTRY"), Ui.px(56), Ui.px(608), textPaint);
 
             // "SABAHA KADAR" stamp after midnight, tucked between clock and music
             if (dp == Flyer.AFTER_MIDNIGHT) {
-                drawRubberStamp(canvas, "SABAHA KADAR", Ui.px(1080), Ui.px(500), -7f, inkA);
+                drawRubberStamp(canvas, L.t("SABAHA KADAR", "TILL SUNRISE"), Ui.px(1080), Ui.px(500), -7f, inkA);
             }
 
             // 7. Taped handwritten alarm note when alarm is soon
@@ -528,7 +538,7 @@ final class FlyerScene {
             textPaint.setTextSize(Ui.px(18));
             textPaint.setLetterSpacing(0.12f);
             textPaint.setColor(paper2);
-            canvas.drawText("HAVA", l + Ui.px(32), t - Ui.px(6), textPaint);
+            canvas.drawText(L.t("HAVA", "WEATHER"), l + Ui.px(32), t - Ui.px(6), textPaint);
 
             // Two tape pieces
             tapePaint.setColor(alpha(inkA, 0.4f));
@@ -608,7 +618,7 @@ final class FlyerScene {
             textPaint.setTextSize(Ui.px(17));
             textPaint.setLetterSpacing(0.12f);
             textPaint.setColor(paper2);
-            canvas.drawText("KASET · B", l + Ui.px(28), t - Ui.px(5), textPaint);
+            canvas.drawText(L.t("KASET · B", "TAPE · B"), l + Ui.px(28), t - Ui.px(5), textPaint);
 
             tapePaint.setColor(alpha(inkA, 0.42f));
             drawTape(canvas, r - Ui.px(56), t, Ui.px(70), Ui.px(18), -18f, tapePaint);
@@ -624,7 +634,7 @@ final class FlyerScene {
                 textPaintEllip.setTextSize(Ui.px(44));
                 textPaintEllip.setLetterSpacing(0f);
                 textPaintEllip.setColor(inkB);
-                String tStr = musicTitle.isEmpty() ? "MÜZİK" : musicTitle.toUpperCase(L.locale());
+                String tStr = musicTitle.isEmpty() ? L.t("MÜZİK", "MUSIC") : musicTitle.toUpperCase(L.locale());
                 CharSequence ct = TextUtils.ellipsize(tStr, textPaintEllip, w - Ui.px(44), TextUtils.TruncateAt.END);
                 canvas.drawText(ct, 0, ct.length(), l + Ui.px(20), t + Ui.px(88), textPaintEllip);
 
@@ -652,15 +662,15 @@ final class FlyerScene {
                 textPaint.setTextSize(Ui.px(36));
                 textPaint.setLetterSpacing(0f);
                 textPaint.setColor(inkB);
-                canvas.drawText("MÜZİK / ÇALMIYOR", l + Ui.px(20), t + Ui.px(66), textPaint);
+                canvas.drawText(L.t("MÜZİK / ÇALMIYOR", "MUSIC / NOT PLAYING"), l + Ui.px(20), t + Ui.px(66), textPaint);
 
                 textPaint.setTypeface(mono700);
                 textPaint.setTextSize(Ui.px(17));
                 textPaint.setLetterSpacing(0.06f);
                 textPaint.setColor(alpha(inkB, 0.78f));
-                canvas.drawText("☰ menüden bir liste seç", l + Ui.px(20), b - Ui.px(26), textPaint);
+                canvas.drawText(L.t("☰ menüden bir liste seç", "☰ pick a list from the menu"), l + Ui.px(20), b - Ui.px(26), textPaint);
 
-                drawRubberStamp(canvas, "SESSİZ", r - Ui.px(84), t + Ui.px(52), -8f, inkA);
+                drawRubberStamp(canvas, L.t("SESSİZ", "SILENT"), r - Ui.px(84), t + Ui.px(52), -8f, inkA);
             }
 
             canvas.restore();
@@ -705,7 +715,7 @@ final class FlyerScene {
             textPaint.setLetterSpacing(0.14f);
             textPaint.setTextAlign(Paint.Align.RIGHT);
             textPaint.setColor(inkB);
-            canvas.drawText("HARİTA · " + roomCenters.length + " ODA", Ui.px(1848), y - Ui.px(12), textPaint);
+            canvas.drawText(L.t("HARİTA · ", "MAP · ") + roomCenters.length + L.t(" ODA", " ROOMS"), Ui.px(1848), y - Ui.px(12), textPaint);
             textPaint.setTextAlign(Paint.Align.LEFT);
         }
 
@@ -777,7 +787,7 @@ final class FlyerScene {
         RoomCol(Context c, int roomIndex, String pkg, String label, Drawable icon) {
             super(c);
             this.roomIndex = roomIndex;
-            this.roomLabel = roomIndex < 4 ? "ODA " + (roomIndex + 1) : "ARKA ODA";
+            this.roomLabel = roomIndex < 4 ? L.t("ODA ", "ROOM ") + (roomIndex + 1) : L.t("ARKA ODA", "BACK ROOM");
             this.pkg = pkg;
             this.appName = (label != null ? label : "").toUpperCase(L.locale());
             this.appIcon = icon;
@@ -918,7 +928,7 @@ final class FlyerScene {
                 textPaint.setLetterSpacing(0.04f);
                 textPaint.setTextAlign(Paint.Align.CENTER);
                 textPaint.setColor(inkB);
-                canvas.drawText("ŞİMDİ", 0, Ui.px(7), textPaint);
+                canvas.drawText(L.t("ŞİMDİ", "NOW"), 0, Ui.px(7), textPaint);
                 textPaint.setTextAlign(Paint.Align.LEFT);
                 canvas.restore();
             }
@@ -1129,7 +1139,7 @@ final class FlyerScene {
             textPaint.setLetterSpacing(0.1f);
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setColor(inkB);
-            canvas.drawText("MENÜ", getWidth() * 0.5f, getHeight() * 0.79f, textPaint);
+            canvas.drawText(L.t("MENÜ", "MENU"), getWidth() * 0.5f, getHeight() * 0.79f, textPaint);
             canvas.restore();
         }
     }

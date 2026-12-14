@@ -36,7 +36,9 @@ final class Tekillik {
             {0xFF0B0508, 0xFF14090D, 0xFFFF3D5A, 0xFFFFBF5E, 0xFFFFE8EC}, // 2: Kızıl Kayma
     };
 
-    static final String[] VARIANT_TAG = {"GARGANTUA", "KUANTUM", "KIZIL KAYMA"};
+    static final String[] VARIANT_TAG = {"DEV KARADELİK", "KUANTUM", "KIZIL KAYMA"};
+    static final String[] VARIANT_TAG_EN = {"GIANT", "QUANTUM", "REDSHIFT"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -220,7 +222,7 @@ final class Tekillik {
 
             // 7. Scientific HUD telemetry header
             hudPaint.setColor(ArtHud.alpha(pal[2], .62f + .28f * p));
-            c.drawText("TEKİLLİK // " + VARIANT_TAG[variant] + " · Rs = 2GM/c²", 96, 52, hudPaint);
+            c.drawText(L.t("TEKİLLİK", "SINGULARITY") + " // " + tag(variant) + " · Rs = 2GM/c²", 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

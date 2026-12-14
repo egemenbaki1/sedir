@@ -64,7 +64,7 @@ Paths must stay under `media/`; paths containing `..`, `\` or `//` are rejected.
 | `id` | text | yes | 2–32 characters: `a-z`, `0-9` and `-`. Must be unique on the TV. |
 | `name` | `{ "tr": "…", "en": "…" }` or text | yes | The name shown in the theme picker. |
 | `author`, `license` | text | no | Shown in the picker. The license must cover every file in `media/`. |
-| `skeleton` | `vitrin` · `pano` · `sakin` · `kokpit` · `ufuk` | yes | The layout. See below. |
+| `skeleton` | `vitrin` · `pano` · `sakin` · `kokpit` · `ufuk` · built-in only: `anadolu` and the other coded scenes | yes | The layout. See below. |
 | `colors.text` | colour | no | Main text. |
 | `colors.muted` | colour | no | Secondary text. Default: `text` at 70 %. |
 | `colors.accent` | colour | no | Highlights, second hand, gauges. |
@@ -228,6 +228,41 @@ small in the top right.
 | `apps` | 0, 716, 1920, 210 | apps (buoys) |
 | `dock` | 200, 944, 1520, 100 | dock bar |
 
+### Anadolu: a concert poster wall, a string of tile medallions, a kilim dock (built-in, drawn in code)
+
+```
+[ arched clock + date ][ weather ][ 45 sleeve ][☰]
+==== five-coloured string with 5 tile medallions ====
+[      kilim band: 9 keys in 3 groups, ram's horns    ]
+```
+
+| Zone | x, y, w, h | Default slot |
+|---|---|---|
+| `wall` | 0, 0, 1920, 500 | clock, weather, music |
+| `string` | 0, 500, 1920, 328 | apps (medallions) |
+| `dock` | 0, 828, 1920, 252 | kilim dock |
+
+The Background key picks one of three prints (orange-brown, purple-mustard, petrol-cream); it is kept in `anadolu_baski`.
+
+### Disko: a velvet curtain, a mirror ball, a lit glass dance floor (built-in, drawn in code)
+
+```
+[ mini floor + track ][ mirror ball ][ chrome clock + date ][ weather ]
+[ ☰ KONTROL ]
+================ chrome skirting (y 566) =================
+   perspective floor, 15 × 3 glass tiles; apps as lenses on the front row
+================ chrome lip (y 905), bulb strip ============
+        [ 2 · 3 · 4 lacquer tile keys sunk in the step ]
+```
+
+| Zone | x, y, w, h | Default slot |
+|---|---|---|
+| `wall` | 0, 0, 1920, 566 | clock, weather, music |
+| `floor` | 0, 566, 1920, 339 | apps (lenses) |
+| `dock` | 0, 905, 1920, 175 | lacquer step dock |
+
+The Background key cycles four floor and velvet colours (Gün batımı, Gece mavisi, Altın çağ, Kadife); it is kept in `disko_variant`.
+
 ## Format 2 extensions (custom icons, animated layers, particles & choreography)
 
 > **Stage 1c status (Format 2 live):** Schema validation (1a), `DecorLayerView` motion, `ParticleView`, lifecycle pause (`onPause`/`Asleep`/`Screensaver`), `"Hafif efektler"` / `"Reduced effects"` gating (1b), custom `icons` (`apps`/`dock` + `fallbackTint`), `transitions` and `micro` (1c) are enabled (`ThemePack.FORMAT_2_RUNTIME = true`).
@@ -245,10 +280,10 @@ When `"format": 2`, a theme can declare rich visual and animated layers using da
 The five themes that ship with Sedir are good starting points. Copy one and change it:
 
 - [`heykel`](../home/src/main/assets/themes/heykel/theme.json): Vitrin, a looping statue video moved with `focusY` and `cropBottom`.
-- [`afis`](../home/src/main/assets/themes/afis/theme.json): Vitrin, photos, the home name as a headline.
 - [`kokpit`](../home/src/main/assets/themes/kokpit/theme.json): Pano, a dial clock and gauges on metal cards.
 - [`sinema`](../home/src/main/assets/themes/sinema/theme.json): Sakin, a projector-beam video.
 - [`safak`](../home/src/main/assets/themes/safak/theme.json): Ufuk, a procedural sky over a sea following real solar twilight (`Gunes` + `Ufuk`).
+- [`anadolu`](../home/src/main/assets/themes/anadolu/theme.json): Anadolu, a 70s Anatolian psych poster in code (`Anadolu`): Shrikhand clock on an arc, tile medallions on a string, a kilim dock.
 
 For a theme outside the app, start from the examples in [`examples/themes/`](../examples/themes/README.md):
 [`murekkep`](../examples/themes/murekkep/theme.json) is a Sakin theme with no media at all (a gradient

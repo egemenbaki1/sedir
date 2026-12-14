@@ -4,7 +4,7 @@
 
 *Türkçe: [README.tr.md](README.tr.md).*
 
-- **Themes, not just wallpapers.** Each theme sets the layout, colours, type, background (photos or a looping video) and its own bottom bar. Built in: Heykel, Afiş, Kokpit, Sinema. Make your own with [docs/THEME-SPEC.md](docs/THEME-SPEC.md).
+- **Themes, not just wallpapers.** Each theme sets the layout, colours, type, background (photos or a looping video) and its own bottom bar. Built in: Heykel, Kokpit, Sinema and more. Make your own with [docs/THEME-SPEC.md](docs/THEME-SPEC.md).
 - **Everything on the TV.** All settings are on the TV itself (control centre › Settings): theme, wallpaper, sections, screen brightness, night mode, "still watching?" prompt, alarms, music lists and a Tuya smart bulb. No phone app, no web page.
 - **A wall that does things.** Clock, weather, a YouTube Music player on the wall, alarms that turn the TV on with a song or a live stream, sleep timer, upkeep (free RAM, storage).
 - **Works with [Zapla](https://github.com/egemenbaki1/zapla).** With Zapla installed, the home screen shows its *continue watching* shelf (half-watched videos, next episodes, with posters) and opens Zapla's catalog of series and films sent from your phone. Without Zapla, Sedir is complete on its own.

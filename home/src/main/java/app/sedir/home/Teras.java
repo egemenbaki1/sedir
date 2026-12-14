@@ -39,6 +39,8 @@ final class Teras {
     };
 
     static final String[] VARIANT_TAG = {"ALACAKARANLIK", "GECE KARI", "ŞAFAK"};
+    static final String[] VARIANT_TAG_EN = {"DUSK", "NIGHT SNOW", "DAWN"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -229,7 +231,7 @@ final class Teras {
 
             // 6. Subtle editorial label
             hudPaint.setColor(ArtHud.alpha(pal[4], .70f + .22f * p));
-            c.drawText("TERAS // " + VARIANT_TAG[variant], 96, 52, hudPaint);
+            c.drawText(L.t("TERAS", "TERRACE") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

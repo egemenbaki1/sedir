@@ -11,7 +11,7 @@ A release ships only when every line below passes. Run it again after any change
 
 ## Look at every screenshot
 
-- [ ] Each theme shows **its own** bottom bar: Heykel and Afiş the sound wave, Kokpit the labelled dock, Sinema none.
+- [ ] Each theme shows **its own** bottom bar: Heykel the sound wave, Kokpit the labelled dock, Sinema none.
 - [ ] Nothing overlaps: the dock's labels sit centred under their keys, above the photo credit line.
 - [ ] The apps row, the clock and the weather are inside the screen on 1080p and 720p TVs.
 - [ ] No text points to things that no longer exist (the phone app, the QR remote).

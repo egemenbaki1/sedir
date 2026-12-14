@@ -5,7 +5,7 @@ import android.view.View;
 import java.util.List;
 
 /**
- * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Pikap, Lazer, Modüler, Flyer): zone boxes on the 1920×1080 design canvas,
+ * Shared rules of the skeletons (Vitrin, Pano, Sakin, Kokpit, Ufuk, Depo, Caz, Pikap, Lazer, Disko, Modüler, Flyer): zone boxes on the 1920×1080 design canvas,
  * D-pad focus wiring and where a background's media sits on screen. The views themselves are built by
  * MainActivity, which owns the data each slot shows.
  */
@@ -50,6 +50,10 @@ final class Skeletons {
             case "depo/wall":    return new int[]{0, 0, 1920, 372};
             case "depo/stage":   return new int[]{0, 406, 1920, 454};
             case "depo/dock":    return new int[]{407, 902, 1106, 158};
+            // Caz: a club stage behind a velvet curtain (poster clock, sign or now playing, weather), brass bells, a piano
+            case "caz/stage":    return new int[]{0, 0, 1920, 652};
+            case "caz/apps":     return new int[]{0, 646, 1920, 290};
+            case "caz/dock":     return new int[]{257, 920, 1406, 112};
             // Pikap: a DJ booth; the clock reads like a deck, a record crate on the left, the turntable on the right, cue pads below
             case "pikap/readout": return new int[]{96, 54, 700, 200};
             case "pikap/weather": return new int[]{1240, 54, 600, 160};
@@ -57,6 +61,10 @@ final class Skeletons {
             case "pikap/crate":   return new int[]{90, 318, 1180, 470};
             case "pikap/deck":    return new int[]{1316, 240, 524, 600};
             case "pikap/dock":    return new int[]{0, 884, 1920, 140};
+            // Kaset: a boombox crowns the screen (radio dial, counter clock, tape door, VU, VFD), a shelf of tape cases, piano keys
+            case "kaset/boombox": return new int[]{64, 22, 1792, 466};
+            case "kaset/shelf":   return new int[]{104, 520, 1712, 338};
+            case "kaset/dock":    return new int[]{176, 884, 1568, 146};
             // Lazer: two laser heads over a hazy hall; music top left, weather top right, the vector clock in the middle,
             // apps as light nodes the beams lock onto, the dock on a floor beam
             case "lazer/music":   return new int[]{112, 118, 520, 220};
@@ -64,6 +72,10 @@ final class Skeletons {
             case "lazer/center":  return new int[]{560, 214, 800, 280};
             case "lazer/apps":    return new int[]{0, 648, 1920, 190};
             case "lazer/dock":    return new int[]{230, 906, 1460, 120};
+            // Disko: a velvet curtain (music, ball, clock, weather), a lit glass dance floor, a lacquer step with the dock
+            case "disko/wall":  return new int[]{0, 0, 1920, 566};
+            case "disko/floor": return new int[]{0, 566, 1920, 339};
+            case "disko/dock":  return new int[]{0, 905, 1920, 175};
             // Modüler: a three-row synth rack; clock, weather, scope and ☰ on top, apps as modules, the dock as key modules
             case "moduler/top":  return new int[]{44, 36, 1832, 344};
             case "moduler/apps": return new int[]{44, 424, 1832, 372};
@@ -74,6 +86,10 @@ final class Skeletons {
             case "flyer/music":   return new int[]{1342, 420, 500, 150};
             case "flyer/apps":    return new int[]{72, 640, 1776, 268};
             case "flyer/band":    return new int[]{0, 930, 1920, 150};
+            // Anadolu: a poster wall (clock, weather, the 45 sleeve), a string of medallions across the screen, a kilim dock
+            case "anadolu/wall":   return new int[]{0, 0, 1920, 500};
+            case "anadolu/string": return new int[]{0, 500, 1920, 328};
+            case "anadolu/dock":   return new int[]{0, 828, 1920, 252};
             // Reaktör & custom animated artwork concepts: hero scene on right, HUD clock/weather/music on left, apps & dock below
             case "reaktor/top": case "fragman/top": case "teras/top": case "moai/top": case "tekillik/top":
                 return new int[]{96, 64, 820, 520};
@@ -118,11 +134,19 @@ final class Skeletons {
             case "clock": case "weather": case "music": return "wall";
             case "apps": return "stage";
         }
+        if (skeleton.equals("caz")) switch (slot) {
+            case "clock": case "weather": case "music": return "stage";
+            case "apps": return "apps";
+        }
         if (skeleton.equals("pikap")) switch (slot) {
             case "clock": return "readout";
             case "weather": return "weather";
             case "music": return "deck";
             case "apps": return "crate";
+        }
+        if (skeleton.equals("kaset")) switch (slot) {
+            case "clock": case "weather": case "music": return "boombox";
+            case "apps": return "shelf";
         }
         if (skeleton.equals("lazer")) switch (slot) {
             case "clock": return "center";
@@ -130,9 +154,17 @@ final class Skeletons {
             case "music": return "music";
             case "apps": return "apps";
         }
+        if (skeleton.equals("disko")) switch (slot) {
+            case "clock": case "weather": case "music": return "wall";
+            case "apps": return "floor";
+        }
         if (skeleton.equals("moduler")) switch (slot) {
             case "clock": case "weather": case "music": return "top";
             case "apps": return "apps";
+        }
+        if (skeleton.equals("anadolu")) switch (slot) {
+            case "clock": case "weather": case "music": return "wall";
+            case "apps": return "string";
         }
         if (skeleton.equals("flyer")) switch (slot) {
             case "clock": return "clock";
@@ -155,7 +187,7 @@ final class Skeletons {
 
     /** The bottom bar a skeleton shows when the theme does not choose one: Vitrin the wave, Pano the dock, Sakin none. */
     static String defaultBar(String skeleton) {
-        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "pikap".equals(skeleton) || "lazer".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
+        if ("pano".equals(skeleton) || "kokpit".equals(skeleton) || "ufuk".equals(skeleton) || "depo".equals(skeleton) || "caz".equals(skeleton) || "pikap".equals(skeleton) || "kaset".equals(skeleton) || "lazer".equals(skeleton) || "disko".equals(skeleton) || "moduler".equals(skeleton) || "flyer".equals(skeleton) || "anadolu".equals(skeleton) || "reaktor".equals(skeleton) || "fragman".equals(skeleton) || "teras".equals(skeleton) || "moai".equals(skeleton) || "tekillik".equals(skeleton)) return "dock";
         if ("sakin".equals(skeleton)) return "none";
         return "wave";
     }

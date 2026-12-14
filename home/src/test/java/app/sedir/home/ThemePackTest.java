@@ -124,6 +124,31 @@ public class ThemePackTest {
         assertEquals(902, Skeletons.zone("depo", "dock")[1]);
     }
 
+    @Test public void acceptsAnadoluSkeletonWithItsKilimDock() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"anadolu-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"anadolu\","
+                + "\"fonts\":{\"text\":\"fraunces\"},"
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("anadolu", p.skeleton);
+        assertEquals("fraunces", p.textFont);
+        assertEquals("dock", Skeletons.defaultBar("anadolu"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("wall", Skeletons.zoneOf(p, "music"));
+        assertEquals("string", Skeletons.zoneOf(p, "apps"));
+        assertEquals(828, Skeletons.zone("anadolu", "dock")[1]);   // the kilim band starts under the names
+    }
+
+    @Test public void acceptsCazSkeletonWithItsPiano() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"caz-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"caz\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("caz", p.skeleton);
+        assertEquals(java.util.Arrays.asList("dim", "sleep", "|", "wall"), p.slot("bar").keys);
+        assertEquals("dock", Skeletons.defaultBar("caz"));
+        assertEquals("stage", Skeletons.zoneOf(p, "clock"));
+        assertEquals("apps", Skeletons.zoneOf(p, "apps"));
+        assertEquals(646, Skeletons.zone("caz", "apps")[1]);   // the bells stand just under the stage lip
+        assertEquals(920, Skeletons.zone("caz", "dock")[1]);
+    }
+
     @Test public void acceptsPikapSkeletonWithItsPads() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"pikap-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"pikap\","
                 + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
@@ -133,6 +158,18 @@ public class ThemePackTest {
         assertEquals("deck", Skeletons.zoneOf(p, "music"));
         assertEquals(1180, Skeletons.zone("pikap", "crate")[2]);
         assertEquals(1316, Skeletons.zone("pikap", "deck")[0]);
+    }
+
+    @Test public void acceptsKasetSkeletonWithItsZones() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"kaset-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"kaset\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("kaset", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("kaset"));
+        assertEquals("shelf", Skeletons.zoneOf(p, "apps"));
+        assertEquals("boombox", Skeletons.zoneOf(p, "clock"));
+        assertEquals("boombox", Skeletons.zoneOf(p, "music"));
+        assertEquals(466, Skeletons.zone("kaset", "boombox")[3]);
+        assertEquals(884, Skeletons.zone("kaset", "dock")[1]);
     }
 
     @Test public void acceptsLazerSkeletonWithItsZones() throws Exception {
@@ -146,6 +183,18 @@ public class ThemePackTest {
         assertEquals("apps", Skeletons.zoneOf(p, "apps"));
         assertEquals(648, Skeletons.zone("lazer", "apps")[1]);
         assertEquals(906, Skeletons.zone("lazer", "dock")[1]);
+    }
+
+    @Test public void acceptsDiskoSkeletonWithItsDanceFloor() throws Exception {
+        ThemePack p = parse("{\"format\":1,\"id\":\"disko-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"disko\","
+                + "\"slots\":{\"bar\":{\"style\":\"dock\",\"keys\":[\"dim\",\"sleep\",\"|\",\"wall\"]},\"apps\":{\"max\":4}}}");
+        assertEquals("disko", p.skeleton);
+        assertEquals("dock", Skeletons.defaultBar("disko"));
+        assertEquals("wall", Skeletons.zoneOf(p, "clock"));
+        assertEquals("wall", Skeletons.zoneOf(p, "music"));
+        assertEquals("floor", Skeletons.zoneOf(p, "apps"));
+        assertEquals(566, Skeletons.zone("disko", "floor")[1]);   // the chrome skirting where the velvet meets the floor
+        assertEquals(905, Skeletons.zone("disko", "dock")[1]);    // the chrome lip of the step
     }
 
     @Test public void acceptsModulerSkeletonWithItsDock() throws Exception {

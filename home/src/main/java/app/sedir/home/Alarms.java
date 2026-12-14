@@ -372,23 +372,20 @@ final class Alarms {
                 if (view(app, AlarmPlan.musicUrl(a.url), YT_MUSIC)) return;
                 route = AlarmPlan.YOUTUBE;
             }
-            if (route == AlarmPlan.YOUTUBE && view(app, playable(AlarmPlan.youtubeUrl(a.url)), YT)) return;
-            if (route == AlarmPlan.OTHER && view(app, a.url, null)) return;
-            // çalma listesi ya da açılamayan bağlantı: kendi müzik çalarımızda çal
-            android.util.Log.i("SedirHome", "alarm: müzik çalarda " + a.url);
+            if (route == AlarmPlan.YOUTUBE || route == AlarmPlan.OTHER) {
+                boolean opened = route == AlarmPlan.YOUTUBE
+                        ? view(app, playable(AlarmPlan.youtubeUrl(a.url)), YT) : view(app, a.url, null);
+                if (!opened) AlarmGuard.failed();
+                return;
+            }
             MusicService.send(app, MusicService.A_REQUEST, a.url);
             try { app.startActivity(home); } catch (Exception ignored) { }
         };
-        if (a.brief) {   // önce sabah brifingi (Türkçe sesli özet), sonra müzik
-            ui.postDelayed(() -> new Thread(() -> {
-                String text = Brief.text();
-                ui.post(() -> Brief.speak(app, text, open));
-            }, "brifing").start(), 2500);
-        } else ui.postDelayed(open, 2500);
+        AlarmGuard.begin(app, a, target, open);
         if (fade) {   // 1'den hedefe yaklaşık 40 saniyede
             for (int k = 2; k <= target; k++) {
                 final int v = k;
-                ui.postDelayed(() -> am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0), 4000L + (k - 1) * 40_000L / Math.max(1, target));
+                ui.postDelayed(() -> AlarmGuard.fadeStep(a, am, v), 4000L + (k - 1) * 40_000L / Math.max(1, target));
             }
         }
     }

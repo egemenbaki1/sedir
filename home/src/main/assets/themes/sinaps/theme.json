@@ -1,0 +1,106 @@
+{
+  "format": 2,
+  "id": "sinaps",
+  "name": {
+    "tr": "Sinaps",
+    "en": "Synapse"
+  },
+  "author": "Codex",
+  "license": "AI-generated portrait",
+  "skeleton": "vitrin",
+  "colors": {
+    "text": "#F6F6FA",
+    "muted": "#C6CDD8",
+    "accent": "#F6B56C",
+    "surface": "#D4110F0F"
+  },
+  "fonts": {
+    "text": "spacegrotesk",
+    "clock": "spacegrotesk",
+    "clockWeight": 300
+  },
+  "background": {
+    "type": "photos",
+    "files": [
+      "media/portrait.png"
+    ],
+    "dim": 0,
+    "photoMotion": true
+  },
+  "cards": {
+    "material": "glass",
+    "radius": 12
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#FFC483"
+  },
+  "reflection": false,
+  "slots": {
+    "bar": {
+      "show": true,
+      "style": "dock",
+      "keys": [
+        "dim",
+        "sleep",
+        "|",
+        "alarm",
+        "today",
+        "music",
+        "|",
+        "clean",
+        "wall",
+        "theme",
+        "settings"
+      ]
+    },
+    "brand": {
+      "show": false
+    },
+    "clock": {
+      "zone": "left-top",
+      "style": "digital",
+      "size": "xl"
+    },
+    "weather": {
+      "zone": "right-top",
+      "style": "forecast"
+    },
+    "music": {
+      "zone": "left-middle"
+    },
+    "shortcuts": {
+      "show": false
+    },
+    "continue": {
+      "show": false
+    },
+    "apps": {
+      "style": "icon",
+      "max": 6,
+      "size": "s"
+    }
+  },
+  "transitions": {
+    "panel": "rise",
+    "curve": "ease-out-cubic",
+    "durationMs": 200,
+    "staggerMs": 15
+  },
+  "micro": {
+    "clock": "none",
+    "card": "none",
+    "dock": "glow-step"
+  },
+  "particles": {
+    "kind": "dust",
+    "count": 20,
+    "sizeMin": 1,
+    "sizeMax": 3.2,
+    "speed": 0.13,
+    "angle": -77,
+    "drift": 0.25,
+    "color": "#99FFC573",
+    "color2": "#77FFE3AC"
+  }
+}

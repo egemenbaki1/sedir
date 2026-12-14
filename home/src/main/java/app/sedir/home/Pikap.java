@@ -149,7 +149,7 @@ final class Pikap {
 
         // Track & playback state
         BooleanSupplier isPlaying = () -> false;
-        private boolean active, playingState, nightMode;
+        private boolean active, playingState, nightMode, focused = true, visible = true;
         private String trackTitle = "", trackArtist = "";
         private long trackDurationMs, trackPosMs;
         private float rpm = Plak.RPM33, bpm = 122f;
@@ -172,7 +172,7 @@ final class Pikap {
         final List<View> lit = new ArrayList<>();
 
         private final Runnable tick = () -> {
-            if (!active || !playingState) return;
+            if (!running()) return;   // onDraw decides whether another frame is needed (play or arm swing)
             invalidate();
         };
 
@@ -205,8 +205,19 @@ final class Pikap {
         void setActive(boolean on) {
             if (active == on) return;
             active = on;
+            kick();
+        }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
+        @Override protected void onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow(); }
+
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        /** Drops any pending frame and restarts the loop only while the deck is on screen. */
+        private void kick() {
             removeCallbacks(tick);
-            if (active && playingState) {
+            if (running() && playingState) {
                 lastFrameMs = SystemClock.uptimeMillis();
                 invalidate();
             }
@@ -279,7 +290,7 @@ final class Pikap {
                 armTarget = wantArm;
             }
 
-            if (active && playingState && !wasPlaying) {
+            if (running() && playingState && !wasPlaying) {
                 lastFrameMs = SystemClock.uptimeMillis();
                 removeCallbacks(tick);
                 invalidate();
@@ -487,13 +498,13 @@ final class Pikap {
             long dt = Math.min(100, Math.max(0, now - lastFrameMs));
             lastFrameMs = now;
 
-            if (active && playingState) {
+            if (running() && playingState) {
                 labelAngle = (labelAngle + Plak.degPerSec(rpm) * (dt / 1000f)) % 360f;
                 frameCount++;
             }
 
             if (armAnimAt >= 0) {
-                float u = Math.min(1f, (now - armAnimAt) / 1400f);
+                float u = Motion.on() ? Math.min(1f, (now - armAnimAt) / 1400f) : 1f;   // animations off: the arm lands at once
                 float e = armCurve.getInterpolation(u);
                 armAngle = armStart + (armTarget - armStart) * e;
                 if (u >= 1f) armAnimAt = -1L;
@@ -530,7 +541,8 @@ final class Pikap {
 
             c.restore();
 
-            if (active && (playingState || armAnimAt >= 0)) {
+            if (running() && (playingState || armAnimAt >= 0)) {
+                removeCallbacks(tick);
                 postDelayed(tick, FRAME_MS);
             }
         }

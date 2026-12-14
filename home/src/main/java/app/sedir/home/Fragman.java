@@ -35,6 +35,8 @@ final class Fragman {
     };
 
     static final String[] VARIANT_TAG = {"OBSİDYEN", "KROM", "KOR"};
+    static final String[] VARIANT_TAG_EN = {"OBSIDIAN", "CHROME", "EMBER"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -234,7 +236,7 @@ final class Fragman {
 
             // 5. Left HUD header tag
             hudPaint.setColor(ArtHud.alpha(pal[2], .60f + .28f * p));
-            c.drawText("FRAGMAN // " + VARIANT_TAG[variant], 96, 52, hudPaint);
+            c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);
