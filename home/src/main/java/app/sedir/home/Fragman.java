@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 final class Fragman {
     private Fragman() { }
 
-    static final float FIG_X = 1096f, FIG_W = 754f;
+    static final float FIG_X = 760f, FIG_W = 754f;
 
     static final int[][] VARIANTS = {
             // {bgTop, bgBot, accentA, accentB, dustColor}
@@ -169,14 +169,13 @@ final class Fragman {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
-            if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
+            if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
             if (figure != null) {
-                // Full-bleed artwork, retaining a trace of the animated scene palette underneath.
+                // Full-bleed artwork, no colour layer under the photograph.
                 dst.set(0, 0, 1920, 1080);
-                bmpPaint.setAlpha(238);
-                c.drawBitmap(figure, null, dst, bmpPaint);
                 bmpPaint.setAlpha(255);
-                c.drawColor(0x20040810);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                c.drawColor(0x49040810);
             }
 
             double now = SystemClock.uptimeMillis();
