@@ -28,7 +28,7 @@ public class Ambi extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         final Context app = context.getApplicationContext();
-        if (!enabled(app)) return;
+        if (!enabled(app) || !Bulb.configured(app)) return;   // ampul kurulu değilse her renk için iş parçacığı açılmaz
         final boolean end = intent.getBooleanExtra("end", false);
         final int rgb = intent.getIntExtra("rgb", 0);
         final PendingResult pr = goAsync();

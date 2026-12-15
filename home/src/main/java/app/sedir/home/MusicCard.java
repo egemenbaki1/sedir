@@ -388,6 +388,7 @@ final class MusicCard extends FrameLayout {
     private final Runnable watch = new Runnable() {
         @Override public void run() {
             if (!isAttachedToWindow()) return;
+            if (getWindowVisibility() != VISIBLE) { postDelayed(this, 1000); return; }   // ana ekran arkadayken oturum yoklanmaz
             try {
                 if (ctl == null || ++watchN % 5 == 0) connect();   // oturum değiştiyse yeniden bağlan
                 else {
@@ -410,6 +411,12 @@ final class MusicCard extends FrameLayout {
         String t = md == null ? "" : md.getString(MediaMetadata.METADATA_KEY_TITLE) + "|" + md.getString(MediaMetadata.METADATA_KEY_ARTIST)
                 + "|" + (md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) != null);
         return t + "|" + (s == null ? -1 : s.getState());
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(v);
+        if (v == VISIBLE) idleSig = null;   // ana ekrana dönünce boşta ekranı (listeler vb.) bir kez tazele
     }
 
     @Override
@@ -489,6 +496,7 @@ final class MusicCard extends FrameLayout {
         ui.removeCallbacks(ticker);
         MediaMetadata md = ctl == null ? null : ctl.getMetadata();
         if (md == null || TextUtils.isEmpty(md.getString(MediaMetadata.METADATA_KEY_TITLE))) { showIdle(); return; }
+        idleSig = null;
         PlaybackState s = ctl.getPlaybackState();
         boolean playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
         String t = md.getString(MediaMetadata.METADATA_KEY_TITLE);
@@ -553,9 +561,17 @@ final class MusicCard extends FrameLayout {
         if (onState != null) onState.run();
     }
 
+    /** Boşta ekranının son hâli; değişmediyse bekçi her saniye yeniden çizip kapak dosyasını okumaz. */
+    private String idleSig;
+
     private void showIdle() {
         ui.removeCallbacks(ticker);
         String t = prefs.getString("own_title", "");
+        File artFile = new File(getContext().getFilesDir(), "music_art.png");
+        String sig = t + "|" + prefs.getString("own_artist", "") + "|" + prefs.getString("music_last", "")  + "|"
+                + "|" + mode + "|" + artFile.lastModified() + "|" + L.tr();
+        if (sig.equals(idleSig)) return;
+        idleSig = sig;
         label.setText(L.t("♪  MÜZİK", "♪  MUSIC"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
         if (mode == UFUK || mode == DEPO || mode == MODULER || mode == LAZER) {
@@ -578,7 +594,7 @@ final class MusicCard extends FrameLayout {
         artKey = "";
         artSet = false;
         Bitmap last = null;
-        try { last = BitmapFactory.decodeFile(new File(getContext().getFilesDir(), "music_art.png").getPath()); } catch (Exception ignored) { }
+        if (artFile.isFile()) try { last = BitmapFactory.decodeFile(artFile.getPath()); } catch (Exception ignored) { }
         setArt(last, false);
         if (onState != null) onState.run();
     }
