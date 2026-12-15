@@ -1,6 +1,5 @@
 package app.sedir.home;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -16,7 +15,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -79,15 +77,12 @@ final class MusicCard extends FrameLayout {
     private String artKey = "";
     private boolean artSet;
 
-    private MediaSessionManager msm;
     private MediaController ctl;
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { refresh(); }
         @Override public void onMetadataChanged(MediaMetadata m) { refresh(); }
-        @Override public void onSessionDestroyed() { pick(null); }
+        @Override public void onSessionDestroyed() { connect(); }
     };
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessions = this::pick;
-    private boolean granted, asked;
 
     MusicCard(Context c, int mode) {
         super(c);
@@ -394,7 +389,7 @@ final class MusicCard extends FrameLayout {
         @Override public void run() {
             if (!isAttachedToWindow()) return;
             try {
-                if (ctl == null || ++watchN % 5 == 0) pick(null);   // oturum değiştiyse yeniden bağlan
+                if (ctl == null || ++watchN % 5 == 0) connect();   // oturum değiştiyse yeniden bağlan
                 else {
                     String k = stateKey();
                     if (!k.equals(shownKey)) refresh();
@@ -422,53 +417,17 @@ final class MusicCard extends FrameLayout {
         super.onDetachedFromWindow();
         removeCallbacks(watch);
         ui.removeCallbacksAndMessages(null);
-        try { if (msm != null) msm.removeOnActiveSessionsChangedListener(sessions); } catch (Exception ignored) { }
         if (ctl != null) try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
         ctl = null;
     }
 
+    // The card controls this process's own player. No global notification access is needed.
     private void connect() {
-        msm = getContext().getSystemService(MediaSessionManager.class);
-        ComponentName cn = new ComponentName(getContext(), MediaListener.class);
-        try {
-            msm.addOnActiveSessionsChangedListener(sessions, cn, ui);
-            granted = true;
-            pick(msm.getActiveSessions(cn));
-        } catch (SecurityException e) {
-            granted = false;
-            showIdle();
-            if (asked) return;
-            asked = true;
-            final Context app = getContext().getApplicationContext();
-            new Thread(() -> {   // izin ilk kez: cihazın kendi ADB'siyle bildirim dinleyicisini aç
-                try {
-                    AdbLocal.shell(app, "cmd notification allow_listener " + app.getPackageName() + "/" + MediaListener.class.getName(), 5555);
-                    ui.postDelayed(() -> { if (isAttachedToWindow()) connect(); }, 800);
-                } catch (Exception ignored) { }
-            }, "muzik-izin").start();
-        }
-    }
-
-    /** En uygun oturumu seç: çalanı, öncelikle YouTube Music'i. */
-    private void pick(List<MediaController> list) {
-        if (list == null && msm != null && granted) {
-            try { list = msm.getActiveSessions(new ComponentName(getContext(), MediaListener.class)); } catch (Exception ignored) { }
-        }
-        MediaController best = null;
-        int bestScore = -1;
-        if (list != null) for (MediaController m : list) {
-            if (!getContext().getPackageName().equals(m.getPackageName())) continue;   // yalnız kendi çalarımız: YouTube'da izlenenler görünmez
-            PlaybackState s = m.getPlaybackState();
-            int score = (s != null && s.getState() == PlaybackState.STATE_PLAYING ? 4 : 0) + (YTM.equals(m.getPackageName()) ? 2 : 0)
-                    + (m.getMetadata() != null ? 1 : 0);
-            if (score > bestScore) { bestScore = score; best = m; }
-        }
-        if (ctl != null && (best == null || !ctl.getSessionToken().equals(best.getSessionToken()))) {
-            try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
-        }
-        boolean changed = best == null || ctl == null || !ctl.getSessionToken().equals(best.getSessionToken());
-        ctl = best;
-        if (ctl != null && changed) ctl.registerCallback(cb, ui);
+        android.media.session.MediaSession.Token token = MusicService.token();
+        if (ctl != null && ctl.getSessionToken().equals(token)) { refresh(); return; }
+        if (ctl != null) try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
+        ctl = token == null ? null : new MediaController(getContext(), token);
+        if (ctl != null) ctl.registerCallback(cb, ui);
         refresh();
     }
 
@@ -597,7 +556,7 @@ final class MusicCard extends FrameLayout {
     private void showIdle() {
         ui.removeCallbacks(ticker);
         String t = prefs.getString("own_title", "");
-        label.setText(granted || !asked ? L.t("♪  MÜZİK", "♪  MUSIC") : L.t("♪  MÜZİK  ·  İZİN BEKLENİYOR", "♪  MUSIC  ·  WAITING FOR PERMISSION"));
+        label.setText(L.t("♪  MÜZİK", "♪  MUSIC"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
         if (mode == UFUK || mode == DEPO || mode == MODULER || mode == LAZER) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));

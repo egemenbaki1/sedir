@@ -179,6 +179,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
         if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
         tick();
@@ -6379,24 +6380,15 @@ public class MainActivity extends Activity {
         dimFill.requestLayout();
     }
 
-    /** "Diğer uygulamaların üzerinde göster" iznini cihazın kendi ADB'siyle verir (ilk seferde TV'de onay ister). */
-    private boolean granting;
-
     private void grantOverlay() {
-        if (granting) return;
-        granting = true;
-        runBg(() -> {
-            String err = null;
-            try { AdbLocal.shell(this, "appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow", 5555); }
-            catch (AdbLocal.NeedsApproval e) { err = L.t("TV'deki izni onaylayın", "Accept the prompt on the TV"); }
-            catch (Exception e) { err = L.t("İzin verilemedi", "Couldn't grant permission"); }
-            final String fail = err;
-            postUi(() -> {
-                granting = false;
-                if (fail != null && dimValue != null) dimValue.setText(fail);
-                else if (dimPanel != null) { Dim.apply(this, dimLevel); showDim(); }
-            });
-        });
+        if (Dim.allowed(this)) return;
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            Toast.makeText(this, L.t("Android ayarlarından diğer uygulamalar üzerinde gösterme iznini açın.",
+                    "Allow display over other apps in Android settings."), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void closeDimPanel() {

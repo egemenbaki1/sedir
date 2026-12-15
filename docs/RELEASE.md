@@ -22,9 +22,9 @@ Do not remove user data to work around a signing mismatch.
 
 1. **Real-device check.**
    ```sh
-   sh scripts/qa-themes.sh <tv-ip>   # every theme on a real TV: screenshots in build/qa, fails on a crash
+   sh scripts/qa-themes.sh <tv-ip>   # debug installation only, see docs/TESTING.md
    ```
-   Look at every screenshot; a release with a broken theme or a crash does not ship.
+   Check the signed build manually with the remote. Look at every screenshot; a release with a broken theme or a crash does not ship.
 2. **Changelog.** Add a `## x.y.z — YYYY-MM-DD` section at the top of `CHANGELOG.md`: what changed, in plain words.
 3. **Tag.** `sh scripts/release.sh x.y.z` runs the unit tests and the release build, bumps `sedirVersionCode` /
    `sedirVersionName` in `build.gradle`, commits and tags `vx.y.z`.

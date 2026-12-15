@@ -39,6 +39,7 @@
     </queries>
 
     <application
+        android:allowBackup="false"
         android:label="Sedir Home"
         android:icon="@drawable/app_icon"
         android:banner="@drawable/banner"

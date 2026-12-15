@@ -17,6 +17,8 @@ android {
         versionName rootProject.ext.sedirVersionName
     }
 
+    sourceSets { main { assets.srcDirs += [rootProject.file('legal')] } }
+
     buildTypes {
         release {
             minifyEnabled true

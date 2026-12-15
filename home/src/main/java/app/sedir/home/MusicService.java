@@ -59,6 +59,8 @@ public class MusicService extends Service {
     private boolean extending;
     private ExoPlayer exo;
     private MediaSession session;
+    private static volatile MediaSession.Token currentToken;
+    static MediaSession.Token token() { return currentToken; }
     private Bitmap art;
     private String status = "";
 
@@ -98,6 +100,7 @@ public class MusicService extends Service {
             @Override public void onStop() { stopSelf(); }
         });
         session.setActive(true);
+        currentToken = session.getSessionToken();
         publish();
     }
 
@@ -368,7 +371,7 @@ public class MusicService extends Service {
         io.shutdownNow();
         more.shutdownNow();
         pre.shutdownNow();
-        if (session != null) { session.setActive(false); session.release(); }
+        if (session != null) { currentToken = null; session.setActive(false); session.release(); }
         if (exo != null) exo.release();
         super.onDestroy();
     }

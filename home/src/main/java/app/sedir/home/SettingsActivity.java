@@ -850,11 +850,39 @@ public class SettingsActivity extends Activity {
         LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Ücretsiz ve açık kaynak (GPL-3.0) · github.com/egemenbaki1/sedir",
                 "Free and open source (GPL-3.0) · github.com/egemenbaki1/sedir"), "");
         list.addView(r);
+        document("privacy", L.t("Gizlilik", "Privacy"));
+        document("terms", L.t("Kullanım koşulları", "Terms of use"));
+        document("licenses", L.t("Lisanslar", "Licenses"));
         LinearLayout sys = row("system", L.t("Android TV ayarları", "Android TV settings"), L.t("Ağ, ses, ekran, uygulamalar", "Network, sound, display, apps"), "›");
         sys.setOnClickListener(v -> {
             try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
         });
         list.addView(sys);
+    }
+
+    private void document(String id, String title) {
+        View entry = row("legal:" + id, title, "", "›");
+        entry.setOnClickListener(v -> {
+            String file = id + ("licenses".equals(id) ? "" : L.tr() ? "_tr" : "_en") + ".html";
+            try (java.io.BufferedReader in = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(getAssets().open(file), java.nio.charset.StandardCharsets.UTF_8))) {
+                StringBuilder html = new StringBuilder();
+                String line;
+                while ((line = in.readLine()) != null) html.append(line).append('\n');
+                TextView body = Ui.text(this, Ui.sans500, 24, 0xFFF9F9F9);
+                body.setText(android.text.Html.fromHtml(html.toString(), android.text.Html.FROM_HTML_MODE_COMPACT));
+                body.setPadding(Ui.px(36), Ui.px(18), Ui.px(36), Ui.px(36));
+                android.widget.ScrollView page = new android.widget.ScrollView(this);
+                page.addView(body);
+                page.setFocusable(true);
+                AlertDialog dlg = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(title).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show();
+                page.requestFocus();
+            } catch (java.io.IOException ex) {
+                android.util.Log.e("SedirHome", "Missing document " + file, ex);
+            }
+        });
+        list.addView(entry);
     }
 
     // ------------------------------------------------------------------ dialogs

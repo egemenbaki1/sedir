@@ -18,6 +18,10 @@ front() { adb -s "$TV" shell 'dumpsys activity activities | grep mResumedActivit
 case "$(front)" in *"$PKG"*) ;; *) echo "Sedir is not in front on $TV; try again from the home screen."; exit 2 ;; esac
 
 # the theme in use: Sedir logs it at start ("theme: <id> wall: <n>")
+if ! adb -s "$TV" shell dumpsys package "$PKG" | grep -q 'flags=.*DEBUGGABLE'; then
+  echo "Requires a debug build. Use Settings > Theme on signed releases."
+  exit 2
+fi
 ORIG=$(adb -s "$TV" logcat -d -s SedirHome:I 2>/dev/null | grep -o 'theme: [a-z0-9-]*' | tail -1 | cut -d' ' -f2)
 mkdir -p "$OUT"
 adb -s "$TV" logcat -c

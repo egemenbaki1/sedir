@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.1.0-beta04 — Candidate
+## 1.1.0-beta05 — Candidate
+
+- Read privacy, terms and licenses on the TV. Disable automatic backup for personal settings.
 
 - Try 19 built-in themes with a bottom menu. Open playlists from the music card.
 - Import themes over the local network using a time-limited QR code and TV confirmation.
