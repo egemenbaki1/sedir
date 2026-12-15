@@ -290,6 +290,8 @@ final class Hub extends LinearLayout {
     private static double[] cacheRates;
     private static String cacheWx;
     private static long cacheTime;
+    /** Hava konumu değişince eski önbellek beklenmeden yeniden indirilir. */
+    static void dropCache() { cacheTime = 0; }
     /** Kartlar temasının manşeti, Pano'nun döviz kutucuğu gibi başka yerler için. */
     java.util.function.Consumer<List<List<News>>> onNews;
     java.util.function.Consumer<double[]> onRates;

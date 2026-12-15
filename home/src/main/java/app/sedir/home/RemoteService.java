@@ -25,6 +25,7 @@ public class RemoteService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        Weather.init(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("remote", L.t("Sedir arka plan", "Sedir background"), NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, "remote")

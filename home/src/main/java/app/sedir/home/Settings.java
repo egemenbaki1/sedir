@@ -48,6 +48,7 @@ final class Settings {
                     new Item("wall", "choice", -1, "Duvar kâğıdı", "Wallpaper", "Otomatik: temanın seçkisinden saate göre değişir", "Automatic: changes with the time of day, from the theme's set").apply(CUSTOM),
                     b(MotionBudget.PREF_REDUCED, false, "Hafif efektler", "Reduced effects", "Hareketli dekorları yavaşlatır ve parçacıkları azaltır", "Slows animated decor and reduces particles").apply(RELOAD),
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
+                    new Item(Weather.PREF, "text", "", "Hava durumu konumu", "Weather location", "Semt ya da şehir, ör. Kadıköy veya Bornova, İzmir; boş: internet bağlantısından tahmin edilir", "Town or city, e.g. Camden or Springfield, Illinois; empty: guessed from your internet connection").apply(RELOAD),
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
             new Group("sections", "Bölümler", "Sections",
                     b("show_zapla_history", true, "Zapla izleme geçmişi", "Zapla watch history",
@@ -164,7 +165,9 @@ final class Settings {
                     if (i.secret && v.startsWith("•")) return true;   // unchanged mask sent back
                     if ("bulb_key".equals(key) && !v.isEmpty() && v.length() != 16) return false;
                     if ("home_name".equals(key) && v.length() > 40) v = v.substring(0, 40);
+                    if (Weather.PREF.equals(key) && v.length() > 60) v = v.substring(0, 60);
                     e.putString(key, v).apply();
+                    if (Weather.PREF.equals(key)) { Weather.init(c); Weather.reset(); Hub.dropCache(); }
                 }
             }
         } catch (NumberFormatException ex) {

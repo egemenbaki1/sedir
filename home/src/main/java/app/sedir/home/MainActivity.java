@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Weather.init(this);
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(this::barFocusLift);
         instance = new java.lang.ref.WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -634,6 +635,12 @@ public class MainActivity extends Activity {
             boolean ok = id != null && ThemePacks.delete(this, id);
             android.util.Log.i("SedirThemes", "delete " + id + " -> " + ok);
             if (ok && Ui.pack != null && id.equals(Ui.pack.id)) { prefs.edit().remove("theme_id").apply(); recreate(); }
+            return;
+        }
+        if (intent != null && intent.hasExtra("weathercity")) {   // adb: hava durumu konumunu ayarlar (boş: internetten tahmin)
+            app.sedir.home.Settings.set(this, Weather.PREF, String.valueOf(intent.getStringExtra("weathercity")));
+            intent.removeExtra("weathercity");
+            recreate();
             return;
         }
         if (intent != null && (intent.hasExtra("homename") || intent.hasExtra("ownername"))) {

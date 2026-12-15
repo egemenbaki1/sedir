@@ -8,19 +8,63 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-/** Anahtarsız hava durumu: konum ipapi.co (internet adresinden yaklaşık şehir), hava Open-Meteo. */
+/**
+ * Anahtarsız hava durumu. Konum: ayarlardaki "Hava durumu konumu" (Open-Meteo yer arama),
+ * boşsa internet adresinden yaklaşık şehir (ipapi.co; servis sağlayıcının çıkışı başka ilçede olabilir). Hava: Open-Meteo.
+ */
 final class Weather {
+    static final String PREF = "weather_city";
     static String city = "";
     static double lat = Double.NaN, lon = Double.NaN;
+    private static android.content.Context app;
+    /** Konumun hangi ayar değeri için çözüldüğü; ayar değişince yeniden çözülür. */
+    private static String resolvedFor;
+
+    static void init(android.content.Context c) { if (app == null && c != null) app = c.getApplicationContext(); }
+
+    /** Ayar değişti: sonraki fetch konumu yeniden bulur. */
+    static void reset() { lat = Double.NaN; lon = Double.NaN; city = ""; resolvedFor = null; }
+
+    private static String wanted() {
+        return app == null ? "" : app.getSharedPreferences("home", android.content.Context.MODE_PRIVATE).getString(PREF, "").trim();
+    }
+
+    /** "Bornova" ya da "Bornova, İzmir" gibi bir adı koordinata çevirir; bulamazsa false. */
+    private static boolean geocode(String q) throws Exception {
+        String name = q, region = "";
+        int comma = q.indexOf(',');
+        if (comma > 0) { name = q.substring(0, comma).trim(); region = q.substring(comma + 1).trim().toLowerCase(L.locale()); }
+        JSONObject r = new JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=10&format=json&language="
+                + (L.tr() ? "tr" : "en") + "&name=" + java.net.URLEncoder.encode(name, "UTF-8")));
+        org.json.JSONArray a = r.optJSONArray("results");
+        if (a == null || a.length() == 0) return false;
+        JSONObject best = a.getJSONObject(0);
+        if (!region.isEmpty()) for (int k = 0; k < a.length(); k++) {
+            JSONObject o = a.getJSONObject(k);
+            String where = (o.optString("admin1") + " " + o.optString("admin2") + " " + o.optString("country")).toLowerCase(L.locale());
+            if (where.contains(region)) { best = o; break; }
+        }
+        lat = best.getDouble("latitude");
+        lon = best.getDouble("longitude");
+        city = best.optString("name", name);
+        return true;
+    }
 
     /** @return "12° Parçalı bulutlu · İstanbul" ya da hata durumunda null */
     static String fetch() {
         try {
+            String want = wanted();
+            if (!want.equals(resolvedFor)) { lat = Double.NaN; lon = Double.NaN; }
             if (Double.isNaN(lat)) {
-                JSONObject loc = new JSONObject(get("https://ipapi.co/json/"));
-                lat = loc.getDouble("latitude");
-                lon = loc.getDouble("longitude");
-                city = loc.optString("city", "");
+                boolean ok = false;
+                if (!want.isEmpty()) try { ok = geocode(want); } catch (Exception ignored) { }
+                if (!ok) {
+                    JSONObject loc = new JSONObject(get("https://ipapi.co/json/"));
+                    lat = loc.getDouble("latitude");
+                    lon = loc.getDouble("longitude");
+                    city = loc.optString("city", "");
+                }
+                if (ok || want.isEmpty()) resolvedFor = want;   // yer arama ağ yüzünden düştüyse sonraki seferde yeniden dener
             }
             JSONObject w = new JSONObject(get(String.format(Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&timezone=auto", lat, lon)));
