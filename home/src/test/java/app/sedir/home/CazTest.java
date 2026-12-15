@@ -103,7 +103,6 @@ public class CazTest {
         assertEquals("V. SET", Caz.setNumber(4));
         assertEquals("IV", Caz.roman(4));
         assertEquals("bütün repertuvar", Caz.noteFor(null));
-        assertEquals("film gecesi", Caz.noteFor(CastLink.PKG));
         assertEquals("uzun doğaçlama", Caz.noteFor("com.google.android.youtube.tv"));
         assertEquals("bu gecenin seti", Caz.noteFor("org.example.player"));
     }

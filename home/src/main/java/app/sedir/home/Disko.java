@@ -971,7 +971,6 @@ final class Disko {
         if (key == null) return new Ufuk.Glyph().circle(7, 7, 2.4f).circle(17, 7, 2.4f).circle(7, 17, 2.4f).circle(17, 17, 2.4f).circle(12, 12, 1.2f);
         switch (key) {
             case "com.google.android.youtube.tv": return new Ufuk.Glyph().rrect(2.5f, 5.5f, 19, 13, 4.5f).d("M10 9.2l5 2.8-5 2.8z");
-            case CastLink.PKG: return new Ufuk.Glyph().rrect(3, 4.5f, 18, 12.5f, 3).d("M8.5 20.5h7M9 8.5h6l-6 5h6");
             case "com.google.android.youtube.tvmusic": return new Ufuk.Glyph().circle(12, 12, 9).circle(12, 12, 4.6f).d("M11 10.3l2.6 1.7-2.6 1.7z");
             case "com.android.vending": return new Ufuk.Glyph().d("M6.5 3.8L19 12L6.5 20.2z").d("M6.5 3.8l8.2 8.2-8.2 8.2");
             case "dim": return new Ufuk.Glyph().circle(12, 12, 4.2f).d("M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7");

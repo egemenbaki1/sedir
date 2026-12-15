@@ -1040,10 +1040,6 @@ final class Anadolu {
                     s.addRoundRect(new RectF(-30, -21, 30, 21), 12, 12, Path.Direction.CW);
                     Ufuk.Svg.append(f, "M-8 -11 L12 0 L-8 11Z");
                     return true;
-                case CastLink.PKG:
-                    s.addRoundRect(new RectF(-32, -24, 32, 18), 5, 5, Path.Direction.CW);
-                    Ufuk.Svg.append(s, "M-14 26h28M-12 -11h24l-24 20h24");
-                    return true;
                 case "com.google.android.youtube.tvmusic":
                     s.addCircle(0, 0, 28, Path.Direction.CW);
                     s.addCircle(0, 0, 12, Path.Direction.CW);

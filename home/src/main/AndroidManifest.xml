@@ -16,15 +16,10 @@
     <!-- ekranı kısma: tüm ekranın üstüne koyu katman -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Sedir TV ile paylaşım kanalı (aynı imza) -->
-    <!-- Zapla TV's share channel (continue watching, catalog). Declared here too, so the install order does not matter;
-         only apps signed with the same key hold it. -->
-    <permission android:name="com.zapla.tv.permission.SHARE" android:protectionLevel="signature" />
-    <uses-permission android:name="com.zapla.tv.permission.SHARE" />
     <!-- "RAM boşalt": arka plandaki uygulamaları kapatmak için -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <queries>
-        <package android:name="com.zapla.tv" />
         <package android:name="com.google.android.apps.mediashell" />
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.google.android.youtube.tvmusic" />
@@ -108,14 +103,6 @@
         <activity android:name=".AlarmGuard$Screen" android:exported="false"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <receiver android:name=".Alarms$Fire" android:exported="false" />
-        <receiver android:name=".Ambi" android:exported="true" android:permission="com.zapla.tv.permission.SHARE">
-            <intent-filter><action android:name="app.sedir.home.AMBI" /></intent-filter>
-        </receiver>
-        <provider
-            android:name=".ThemeTransfer"
-            android:authorities="app.sedir.home.theme"
-            android:exported="true"
-            android:permission="com.zapla.tv.permission.SHARE" />
         <receiver android:name=".RemoteService$Boot" android:exported="false">
             <intent-filter>
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />

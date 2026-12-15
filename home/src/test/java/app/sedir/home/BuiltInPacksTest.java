@@ -19,7 +19,26 @@ public class BuiltInPacksTest {
             assertEquals(id, "dock", p.slot("bar").style);
             org.junit.Assert.assertFalse(id, p.slot("bar").keys.contains("music"));
             if (!p.slot("bar").keys.isEmpty())
-                org.junit.Assert.assertTrue(id, p.slot("bar").keys.contains("menu"));
+                org.junit.Assert.assertTrue(id, p.slot("bar").keys.contains("settings"));
+            for (String key : new String[]{"menu", "theme", "catalog"})
+                org.junit.Assert.assertFalse(id + ": " + key, p.slot("bar").keys.contains(key));
+        }
+    }
+
+    @Test public void everyWallpaperHasPreviewAndBothLabels() throws Exception {
+        File assets = new File("src/main/assets");
+        String json = new String(Files.readAllBytes(new File(assets, "walls/credits.json").toPath()), StandardCharsets.UTF_8);
+        org.json.JSONArray entries = new org.json.JSONArray(json);
+        org.junit.Assert.assertTrue(entries.length() > 0);
+        for (int i = 0; i < entries.length(); i++) {
+            org.json.JSONObject row = entries.getJSONObject(i);
+            for (String key : new String[]{"name", "en"})
+                org.junit.Assert.assertFalse(row.getString(key).trim().isEmpty());
+            for (String folder : new String[]{"thumbs/", "walls/"}) {
+                File image = new File(assets, folder + row.getString("file"));
+                byte[] bytes = Files.readAllBytes(image.toPath());
+                org.junit.Assert.assertTrue(image.toString(), bytes.length > 256 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8);
+            }
         }
     }
 }

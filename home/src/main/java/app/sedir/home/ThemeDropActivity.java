@@ -19,6 +19,7 @@ import java.io.*;
 import java.net.*;
 
 public final class ThemeDropActivity extends Activity {
+    static volatile String pendingThemeId;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile ThemeDrop session;
     private volatile boolean cancelled;
@@ -119,7 +120,7 @@ public final class ThemeDropActivity extends Activity {
                 ui.post(() -> {
                     if (cancelled) return;
                     getSharedPreferences("home", MODE_PRIVATE).edit().putString("theme_id", pack.id).putInt("wall", -1).apply();
-                    ThemeTransfer.pendingThemeId = pack.id;
+                    pendingThemeId = pack.id;
                     setResult(RESULT_OK);
                     end(L.t("Tema kuruldu. ", "Theme installed. ") + pack.name());
                 });

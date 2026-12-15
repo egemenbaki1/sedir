@@ -4,90 +4,103 @@
   "name": "Samanyolu ve çamlar",
   "artist": "Martin Mark",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/45591215"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/45591215",
+  "en": "Pines and the Milky Way"
  },
  {
   "file": "w01.jpg",
   "name": "Kuzey ışıkları, deniz",
   "artist": "Tarvo Kuus",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/192986255"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/192986255",
+  "en": "Aurora over the sea"
  },
  {
   "file": "w03.jpg",
   "name": "Mor aurora",
   "artist": "W.carter",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/148263774"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/148263774",
+  "en": "Violet aurora"
  },
  {
   "file": "w04.jpg",
   "name": "Gece bulutları",
   "artist": "W.carter",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/153989244"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/153989244",
+  "en": "Clouds at night"
  },
  {
   "file": "w05.jpg",
   "name": "Alacakaranlık dağları",
   "artist": "Dietmar Rabich",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/201668947"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/201668947",
+  "en": "Twilight peaks"
  },
  {
   "file": "w06.jpg",
   "name": "Turkuaz aurora",
   "artist": "Giles Laurent",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/143032322"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/143032322",
+  "en": "Turquoise aurora"
  },
  {
   "file": "w15.jpg",
   "name": "Fırtına, iskele",
   "artist": "Maxime Raynal from France",
   "license": "CC BY 2.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/42048641"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/42048641",
+  "en": "Storm at the pier"
  },
  {
   "file": "w16.jpg",
   "name": "Sisli orman",
   "artist": "Ximonic (Simo Räsänen)",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/132627323"
+  "source": "https://commons.wikimedia.org/wiki/Special:Redirect/page/132627323",
+  "en": "Misty forest"
  },
  {
   "file": "w23.jpg",
   "name": "Karlı tepe",
   "artist": "Jörg Braukmann",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vue_de_Grand_Ballon_vers_les_Alps.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Vue_de_Grand_Ballon_vers_les_Alps.jpg",
+  "en": "Snowy summit"
  },
  {
   "file": "w24.jpg",
   "name": "Sahra kumulları",
   "artist": "Bureau of Land Management - Utah/Bob Wick",
   "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Utah_Dunes_Landscape_-_West_Desert_District.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Utah_Dunes_Landscape_-_West_Desert_District.jpg",
+  "en": "Sahara dunes"
  },
  {
   "file": "w34.jpg",
   "name": "Bulut denizi",
   "artist": "Basile Morin",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Karst_peaks_with_sea_of_clouds_at_sunrise,_South_view_from_the_top_of_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Karst_peaks_with_sea_of_clouds_at_sunrise,_South_view_from_the_top_of_Mount_Nam_Xay,_Vang_Vieng,_Laos.jpg",
+  "en": "Sea of clouds"
  },
  {
   "file": "w35.jpg",
   "name": "Karlı orman",
   "artist": "Susulyka",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Beech_forest_M%C3%A1tra_in_winter.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Beech_forest_M%C3%A1tra_in_winter.jpg",
+  "en": "Winter forest"
  },
  {
   "file": "w43.jpg",
   "name": "Hong Kong, Victoria Limanı",
   "artist": "Benh LIEU SONG (Flickr)",
   "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Harbour_Night_2019-06-11.jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Harbour_Night_2019-06-11.jpg",
+  "en": "Victoria Harbour, Hong Kong"
  }
 ]

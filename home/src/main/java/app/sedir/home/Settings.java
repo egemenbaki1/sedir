@@ -44,24 +44,20 @@ final class Settings {
 
     private static final Group[] GROUPS = {
             new Group("look", "Görünüm", "Look",
-                    new Item("theme", "choice", 0, "Tema", "Theme", "Ana ekranın düzeni, renkleri ve yazı tipi", "Layout, colours and type of the home screen").apply(CUSTOM),
-                    new Item("wall", "choice", -1, "Duvar kâğıdı", "Wallpaper", "Otomatik: temanın seçkisinden saate göre değişir", "Automatic: changes with the time of day, from the theme's set").apply(CUSTOM),
+                    new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
+                    new Item("wall", "choice", -1, "Arka plan", "Background", "Fotoğrafları ve tema seçeneklerini önizle", "Preview photos and scene options").apply(CUSTOM),
                     b(MotionBudget.PREF_REDUCED, false, "Hafif efektler", "Reduced effects", "Hareketli dekorları yavaşlatır ve parçacıkları azaltır", "Slows animated decor and reduces particles").apply(RELOAD),
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
                     new Item(Weather.PREF, "text", "", "Hava durumu konumu", "Weather location", "Semt ya da şehir, ör. Kadıköy veya Bornova, İzmir; boş: internet bağlantısından tahmin edilir", "Town or city, e.g. Camden or Springfield, Illinois; empty: guessed from your internet connection").apply(RELOAD),
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
             new Group("sections", "Bölümler", "Sections",
-                    b("show_zapla_history", true, "Zapla izleme geçmişi", "Zapla watch history",
-                            "Ana ekranda yarım kalan videoları göster", "Show unfinished videos on Home").apply(RELOAD),
                     b("show_music", true, "Müzik çalar", "Music player", "Duvardaki müzik kartı", "The music card on the wall").apply(RELOAD),
                     b("show_welcome", true, "Karşılama yazısı", "Greeting", "Saate göre selamlama", "A greeting that follows the time of day").apply(RELOAD),
                     b("show_meters", true, "Sistem göstergeleri", "System meters", "RAM, depolama ve Wi‑Fi", "Memory, storage and Wi‑Fi").apply(RELOAD),
-                    b("show_credit", true, "Fotoğraf bilgisi", "Photo credit", "Duvar kâğıdının adı ve fotoğrafçısı", "Wallpaper title and photographer").apply(RELOAD),
-                    b("show_zapla_shelf", true, "Zapla rafı", "Zapla shelf", "Zapla ile telefondan gönderdiğiniz, yarım kalan videolar ve sıradaki bölümler", "Half-watched videos and next episodes you sent with Zapla").apply(RELOAD)),
+                    b("show_credit", true, "Fotoğraf bilgisi", "Photo credit", "Duvar kâğıdının adı ve fotoğrafçısı", "Wallpaper title and photographer").apply(RELOAD)),
             new Group("screen", "Ekran", "Screen",
                     new Item("dim_level", "int", 100, "Ekran parlaklığı", "Screen brightness", "100: kısma yok", "100: no dimming").range(5, 100, 5, "%").apply(CUSTOM),
                     b("night_mode", false, "Gece modu", "Night mode", "22:30–07:00 arası ekran ve ışık kısılır", "Dims the screen and light from 22:30 to 07:00").apply(CUSTOM),
-                    b("ambilight", false, "Ambilight", "Ambilight", "Ampul ekrandaki renge eşlik eder", "The bulb follows the colour on screen").apply(CUSTOM),
                     b("asleep_on", false, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
                     new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min")),
             new Group("bulb", "Akıllı ampul", "Smart bulb",
@@ -82,7 +78,6 @@ final class Settings {
         switch (i.key) {
             case "dim_level": return Dim.level(c);
             case "night_mode": return NightReceiver.enabled(c);
-            case "ambilight": return Ambi.enabled(c);
             case "theme": return ThemePacks.indexOf(c, p.getString("theme_id", ThemePacks.DEFAULT_ID));
         }
         if (i.def instanceof Boolean) return p.getBoolean(i.key, (Boolean) i.def);
@@ -119,7 +114,7 @@ final class Settings {
             java.util.List<ThemePack> packs = ThemePacks.all(c);
             for (int k = 0; k < packs.size(); k++) a.put(new JSONObject().put("value", k).put("label", en ? packs.get(k).nameEn : packs.get(k).nameTr));
         } else if ("wall".equals(key)) {
-            a.put(new JSONObject().put("value", -1).put("label", en ? "Automatic" : "Otomatik"));
+            a.put(new JSONObject().put("value", -1).put("label", en ? "Theme background" : "Temanın arka planı"));
             for (int k = 0; k < Walls.NAMES.length; k++) a.put(new JSONObject().put("value", k).put("label", Walls.NAMES[k]));
         }
         return a;
@@ -135,7 +130,6 @@ final class Settings {
                 case "bool": {
                     boolean v = raw instanceof Boolean ? (Boolean) raw : "1".equals(String.valueOf(raw)) || "true".equals(String.valueOf(raw));
                     if ("night_mode".equals(key)) NightReceiver.set(c, v);
-                    else if ("ambilight".equals(key)) Ambi.set(c, v);
                     else e.putBoolean(key, v).apply();
                     if ("asleep_on".equals(key)) RemoteService.start(c);
                     break;

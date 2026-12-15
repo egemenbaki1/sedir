@@ -48,15 +48,12 @@
       "alarm": "media/icons/dock-alarm.webp",
       "music": "media/icons/dock-music.webp",
       "today": "media/icons/dock-today.webp",
-      "catalog": "media/icons/dock-catalog.webp",
       "cast": "media/icons/dock-cast.webp",
       "clean": "media/icons/dock-clean.webp",
-      "theme": "media/icons/dock-theme.webp",
       "apps": "media/icons/dock-apps.webp",
       "settings": "media/icons/dock-settings.webp"
     },
     "apps": {
-      "com.zapla.tv": "media/icons/app-zapla.webp",
       "com.google.android.youtube.tv": "media/icons/app-video.webp",
       "com.google.android.youtube.tvmusic": "media/icons/app-music.webp",
       "com.netflix.ninja": "media/icons/app-cinema.webp",

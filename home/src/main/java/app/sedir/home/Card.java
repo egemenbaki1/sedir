@@ -231,73 +231,15 @@ final class Card extends FrameLayout {
         edge.setStroke(Math.max(1, Ui.px(1.2f)), idleEdge());
         ring.setBackground(edge);
         addView(ring, new LayoutParams(-1, -1));
-        if (app != null && app.isResume() && app.poster != null) applyPoster(c, app);
     }
-
-    /**
-     * Zapla "kaldığın yerden" kartı: afiş kartı kaplar (temanın kart çerçevesi, odak hareketi ve halkası aynı kalır),
-     * altta koyu geçişin üstünde ad ve bölüm, yarım kalanlarda ince ilerleme çizgisi. Liste satırında afiş küçük resimdir.
-     */
-    private void applyPoster(Context c, AppItem app) {
-        ImageView pv = new ImageView(c);
-        pv.setImageBitmap(app.poster);
-        pv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (style == ROW) {
-            if (logo != null) logo.setVisibility(GONE);
-            LayoutParams tl = new LayoutParams(Ui.px(42), Ui.px(52), Gravity.CENTER_VERTICAL | Gravity.START);
-            tl.leftMargin = Ui.px(14);
-            pv.setOutlineProvider(new ViewOutlineProvider() {
-                @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.px(6)); }
-            });
-            pv.setClipToOutline(true);
-            addView(pv, 1, tl);
-            if (cap != null) cap.setText(app.subtitle.toUpperCase(L.locale()));
-            return;
-        }
-        addView(pv, 0, new LayoutParams(-1, -1));
-        if (logo != null) logo.setVisibility(GONE);
-        boolean small = style == ROUND || style == DOCK || h < Ui.px(110);
-        if (small) return;   // küçük yuvarlak kutularda yalnız afiş; ad ipucunda
-        View shade = new View(c);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x33000000, 0xE6000000}));
-        addView(shade, 1, new LayoutParams(-1, -1));
-        if (name != null) {
-            name.setTextColor(0xFFFFFFFF);
-            name.setGravity(Gravity.START);
-            LayoutParams np = (LayoutParams) name.getLayoutParams();
-            np.gravity = Gravity.BOTTOM | Gravity.START;
-            np.leftMargin = np.rightMargin = Ui.px(16);
-            np.bottomMargin = Ui.px(app.subtitle.isEmpty() ? 16 : 40);
-            name.setLayoutParams(np);
-        }
-        TextView ep = Ui.text(c, Ui.sans600, 14, 0xD9FFFFFF);
-        ep.setText(app.subtitle);
-        ep.setSingleLine(true);
-        ep.setEllipsize(TextUtils.TruncateAt.END);
-        LayoutParams el = new LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.START);
-        el.leftMargin = el.rightMargin = Ui.px(16);
-        el.bottomMargin = Ui.px(18);
-        addView(ep, el);
-        if (app.progress > 0f) {
-            LinearLayout track = new LinearLayout(c);
-            track.setBackgroundColor(0x40FFFFFF);
-            View fill = new View(c);
-            fill.setBackgroundColor(0xFFFF3B30);
-            track.addView(fill, new LinearLayout.LayoutParams(0, -1, Math.max(.04f, Math.min(1f, app.progress))));
-            track.addView(new View(c), new LinearLayout.LayoutParams(0, -1, 1f - Math.max(.04f, Math.min(1f, app.progress))));
-            addView(track, new LayoutParams(-1, Math.max(2, Ui.px(4)), Gravity.BOTTOM));
-        }
-    }
-
 
     /** Afiş kutusu: uygulamanın TV afişi (varsa, Cam'de) ya da uygulama renginde katmanlı çizim + beyaz simge + parlama. */
     private void buildArt(Context c, AppItem app, int res, int color, String label, int r) {
         int[] art = app != null ? artFor(app.pkg) : null;
-        boolean poster = app != null && app.isResume() && app.poster != null;   // Zapla: içeriğin afişi
-        boolean banner = poster || (art == null && (style == ART || style == POSTER) && app != null && app.banner != null);
+        boolean banner = (art == null && (style == ART || style == POSTER) && app != null && app.banner != null);
         if (banner) {
             ImageView iv = new ImageView(c);
-            if (poster) iv.setImageBitmap(app.poster); else iv.setImageDrawable(app.banner);
+            iv.setImageDrawable(app.banner);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(iv, new LayoutParams(-1, -1));
         } else if (art != null) {   // maketteki özel çizim: marka renginde katmanlı zemin + kendi simgesi
@@ -567,7 +509,6 @@ final class Card extends FrameLayout {
         switch (pkg) {
             case "com.google.android.youtube.tv": case "com.google.android.youtube":
                 return new int[]{R.drawable.art_youtube, 0xFFFF4B5C, 0xFFD1001F, 0xFF7A0012, 20, 10};
-            case "com.zapla.tv": return new int[]{R.drawable.art_sedir, 0xFF4A3A2E, 0xFF231C17, 0xFF0F0C0A, 50, 0};
             case "com.instantbits.cast.receiver": return new int[]{R.drawable.art_wvc, 0xFF2FE39A, 0xFF0F9E63, 0xFF05462C, 10, 100};
             case "com.android.vending": return new int[]{R.drawable.art_play, 0xFF2A3245, 0xFF161A26, 0xFF0D1018, 20, 0};
             case "com.mitv.videoplayer": return new int[]{R.drawable.art_folder, 0xFFFFC95C, 0xFFF08A00, 0xFF7A3C00, 30, 0};
@@ -675,7 +616,6 @@ final class Card extends FrameLayout {
         if (a == null) return "";
         switch (a.pkg) {
             case "com.google.android.youtube.tv": return "Video";
-            case "com.zapla.tv": return L.t("Yayın", "Cast");
             case "com.instantbits.cast.receiver": return L.t("Yansıt", "Mirror");
             case "com.netflix.ninja": case "com.disney.disneyplus": case "com.amazon.amazonvideo.livingroom": return L.t("Dizi · Film", "Series · Movies");
             case "com.google.android.youtube.tvmusic": return L.t("Müzik", "Music");
@@ -690,7 +630,6 @@ final class Card extends FrameLayout {
             case "com.android.vending": return R.drawable.logo_store;
             case "com.android.tv.settings": case "com.android.settings": return R.drawable.logo_settings;
             case "com.instantbits.cast.receiver": return R.drawable.logo_cast;
-            case "com.zapla.tv": return R.drawable.logo_tv;
             case "com.mitv.videoplayer": return R.drawable.logo_folder;
             case "com.netflix.ninja": case "com.disney.disneyplus": case "com.amazon.amazonvideo.livingroom":
             case "tv.blutv.android": case "com.dmc.blutv": return R.drawable.logo_film;

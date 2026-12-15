@@ -34,13 +34,6 @@ final class AppItem {
         this.subtitle = subtitle;
     }
 
-    boolean isResume() { return pkg.startsWith("resume:"); }
-
-    /** Zapla rafı öğesi: açılacak sayfa ve afiş (isResume() iken). */
-    String page;
-    android.graphics.Bitmap poster;
-    /** 0..1 izlenme oranı (yarım kalanlarda), yoksa -1. */
-    float progress = -1f;
 
     /** Kutuya sığmayan uzun resmi adlar için kısa ad. */
     private static String shortLabel(String pkg, String label) {
@@ -56,7 +49,6 @@ final class AppItem {
     private static String subtitleFor(String pkg) {
         switch (pkg) {
             case "com.google.android.youtube.tv": return L.t("Videolar, abonelikler, canlı yayınlar", "Videos, subscriptions, live streams");
-            case "com.zapla.tv": return L.t("Telefondan gelen videolar ve katalog", "Videos from your phone and the catalog");
             case "com.google.android.youtube.tvmusic": return L.t("Müzik ve çalma listeleri", "Music and playlists");
             case "com.android.vending": return L.t("Uygulama ve oyunlar", "Apps and games");
             case "com.instantbits.cast.receiver": return L.t("Telefondan yansıt", "Mirror from your phone");

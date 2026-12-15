@@ -11,7 +11,7 @@
   "cards": { "material": "metal", "radius": 24 },
   "focus": { "effect": "glow", "color": "#FF8A3D" },
   "slots": {
-    "bar":     { "style": "dock", "keys": ["dim", "sleep", "light", "|", "alarm", "today", "|", "menu", "catalog", "|", "clean", "theme", "settings"] },
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "light", "|", "alarm", "today", "|", "clean", "settings"] },
     "weather": { "zone": "weather", "style": "forecast" },
     "apps":    { "zone": "apps", "max": 6 }
   }

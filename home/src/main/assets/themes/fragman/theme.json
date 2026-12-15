@@ -11,7 +11,7 @@
   "cards": { "material": "metal", "radius": 6 },
   "focus": { "effect": "glow", "color": "#F28D49" },
   "slots": {
-    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings"] },
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "|", "clean", "wall", "settings"] },
     "brand":   { "show": false },
     "clock":   { "style": "digital", "size": "xl" },
     "weather": { "style": "forecast" },

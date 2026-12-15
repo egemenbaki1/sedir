@@ -33,7 +33,6 @@ Do not remove user data to work around a signing mismatch.
 
 ## Signing key
 
-Sedir Launcher and Zapla are signed with **the same key**: Sedir reads Zapla's shelf through a signature permission.
 
 - Locally: `keystore.properties` in the project root (ignored by git) with `storeFile`, `storePassword`, `keyAlias`,
   `keyPassword`. Without it the release build uses the debug key (local testing only).
@@ -49,5 +48,5 @@ Sedir Launcher and Zapla are signed with **the same key**: Sedir reads Zapla's s
 
 ## Versioning
 
-`MAJOR.MINOR.PATCH`. Patch: fixes. Minor: new features, compatible. Major: a change that breaks the Sedir ↔ Zapla link
+`MAJOR.MINOR.PATCH`. Patch: fixes. Minor: new features, compatible. Major: a change that breaks compatibility with previous releases
 or the theme format (`docs/THEME-SPEC.md` `format`).

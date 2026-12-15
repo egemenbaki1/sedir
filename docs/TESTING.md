@@ -18,12 +18,17 @@ Before a stable release, verify every item below. Prereleases must identify outs
 
 ## On a real TV
 
-- [ ] Settings (control centre › Settings): every row changes what it says, Left/Right adjust numbers, Back leaves.
+- [ ] Settings (bottom bar › Settings): every row changes what it says, Left/Right adjust numbers, Back leaves.
 - [ ] Alarms: check an alarm while awake and on standby. Record whether wake is supported. Test the offline fallback separately.
 - [ ] Music lists: use the music card to manage a list and test playback without enabling notification access.
 - [ ] Home key returns to Sedir from any app; after a reboot Sedir is the home screen.
-- [ ] Without Zapla: no shelf, no Catalog key, nothing broken. With Zapla: the shelf and the Catalog key appear.
 
 ## Signed candidate
 
 Use Settings → Theme with the remote for all 19 scenes. Release builds ignore debug intents. Verify Privacy, Terms and Licenses under About. Check the overlay permission prompt and decline it once. Verify a 1.0.0 upgrade preserves a selected theme.
+
+## Settings and navigation
+
+- Open Settings via the dock or Menu key. Preview a theme and cancel, then save a different theme.
+- Test photos on video and canvas themes. Verify that preview, Back, save and restart preserve the intended choice.
+- Check both languages, long labels, pinned controls and app navigation at 1280×720.

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Zapla includes the following open-source components. Each is used under its own license.
+Sedir includes the following open-source components. Each is used under its own license.
 
 | Component | Used in | License |
 |---|---|---|
@@ -25,3 +25,4 @@ Zapla includes the following open-source components. Each is used under its own 
 **Before release:** add the full text of both licenses to this file (Apache 2.0 requires a copy to be
 given with binary distributions). The in-app "Lisanslar" screen (`legal/licenses.html`) already credits
 each component.
+Source Sans 3 — Adobe, SIL Open Font License 1.1. See home/src/main/assets/fonts/source-sans-OFL.txt.

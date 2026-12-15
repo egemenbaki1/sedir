@@ -13,7 +13,7 @@
   "focus": { "effect": "glow", "color": "#F5C995" },
   "reflection": false,
   "slots": {
-    "bar":      { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings"] },
+    "bar":      { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "|", "clean", "wall", "settings"] },
     "brand":    { "show": true },
     "clock":    { "zone": "left-top", "style": "digital", "size": "xl" },
     "weather":  { "zone": "right-top", "style": "forecast" },

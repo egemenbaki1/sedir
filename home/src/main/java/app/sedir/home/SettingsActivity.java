@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * Every Sedir Launcher setting, on the TV with the remote: the Settings schema (look, sections, screen,
- * smart bulb), alarms, music lists and the link with Zapla. No phone app or web page needed.
+ * smart bulb), alarms, music lists. No phone app or web page needed.
  *
  * Remote: Up/Down move, OK changes (toggle / list / text), Left/Right step numbers, Menu or hold OK deletes.
  */
@@ -82,9 +82,9 @@ public class SettingsActivity extends Activity {
         TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
         title.setText(L.t("Ayarlar", "Settings"));
         list.addView(title);
-        TextView sub = Ui.text(this, Ui.sans500, 20, Ui.INK_DIM);
-        sub.setText(L.t("OK: değiştir   ·   Sol / Sağ: sayıyı ayarla   ·   Menü ya da OK'a basılı tut: sil   ·   Geri: kapat",
-                "OK: change   ·   Left / Right: adjust numbers   ·   Menu or hold OK: delete   ·   Back: close"));
+        TextView sub = Ui.text(this, Ui.sans500, 22, 0xFFDEDEE2);
+        sub.setText(L.t("OK: aç veya değiştir   ·   Sol / Sağ: değeri ayarla   ·   Geri: kapat",
+                "OK: open or change   ·   Left / Right: adjust values   ·   Back: close"));
         sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
         list.addView(sub);
 
@@ -96,12 +96,19 @@ public class SettingsActivity extends Activity {
                 JSONArray items = grp.getJSONArray("items");
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject entry = items.getJSONObject(i);
+                    if ("wall".equals(entry.optString("key"))) continue;
                     list.addView(item(entry));
                     if ("theme".equals(entry.optString("key"))) {
+                        for (int a = 0; a < items.length(); a++) {
+                            JSONObject other = items.getJSONObject(a);
+                            if ("wall".equals(other.optString("key"))) list.addView(item(other));
+                        }
                         View send = row("theme-drop", L.t("Telefondan tema yükle", "Import theme from phone"),
-                                L.t("Telefonun kamerasıyla QR kodu tara. Zapla gerekmez.", "Scan a QR code with your phone. No Zapla required."), "QR");
+                                L.t("Telefonun kamerasıyla QR kodu tara.", "Scan a QR code with your phone."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
+                        addControls();
+                        heading(L.t("Kişiselleştirme", "Personalisation"));
                     }
                 }
             }
@@ -109,7 +116,6 @@ public class SettingsActivity extends Activity {
             android.util.Log.w("SedirHome", "settings schema", e);
         }
         alarms();
-        zapla();
         about();
 
         View f = focusTag == null ? null : list.findViewWithTag(focusTag);
@@ -117,8 +123,37 @@ public class SettingsActivity extends Activity {
         if (f != null) f.requestFocus();
     }
 
+    private boolean pinsChanged;
+
+    private void openHomeTool(String id) {
+        setResult(RESULT_OK, new Intent().putExtra("action", id).putExtra("pinsChanged", pinsChanged));
+        finish();
+    }
+
+    private void addControls() {
+        MainActivity home = MainActivity.live();
+        if (home == null) return;
+        heading(L.t("Kontrol merkezi   ·   Kısayol için OK tuşunu basılı tut", "Control centre   ·   Hold OK to pin or unpin"));
+        android.content.SharedPreferences prefs = getSharedPreferences("home", MODE_PRIVATE);
+        for (Features.F f : home.features()) {
+            if ("settings".equals(f.id) || "wall".equals(f.id) || !f.available.getAsBoolean()) continue;
+            LinearLayout entry = row("control:" + f.id, f.label(),
+                    "",
+                    Features.shortcutIds(prefs).contains(f.id) ? "★" : "›");
+            entry.setOnClickListener(v -> openHomeTool(f.id));
+            entry.setOnLongClickListener(v -> {
+                boolean pinned = Features.toggleShortcut(prefs, f.id);
+                valueOf(entry).setText(pinned ? "★" : "›");
+                pinsChanged = true;
+                setResult(RESULT_OK, new Intent().putExtra("pinsChanged", true));
+                return true;
+            });
+            list.addView(entry);
+        }
+    }
+
     private void heading(String text) {
-        TextView h = Ui.text(this, Ui.sans700, 18, Ui.ACCENT);
+        TextView h = Ui.text(this, Ui.sans700, 20, 0xFFF1CE9E);
         h.setText(text.toUpperCase(L.locale()));
         h.setLetterSpacing(.14f);
         h.setPadding(Ui.px(4), Ui.px(48), 0, Ui.px(12));
@@ -137,10 +172,10 @@ public class SettingsActivity extends Activity {
         r.setBackground(bg);
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView l = Ui.text(this, Ui.sans600, 26, Ui.INK);
+        TextView l = Ui.text(this, Ui.sans600, 28, 0xFFF6F4EF);
         l.setText(label);
         words.addView(l);
-        TextView h = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
+        TextView h = Ui.text(this, Ui.sans500, 21, 0xFFD2D2D7);
         if (hint != null && !hint.isEmpty()) {
             h.setText(hint);
             h.setPadding(0, Ui.px(6), 0, 0);
@@ -149,18 +184,19 @@ public class SettingsActivity extends Activity {
             words.addView(h);
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView v = Ui.text(this, Ui.sans700, 24, Ui.INK);
+        TextView v = Ui.text(this, Ui.sans700, 25, 0xFFF6F4EF);
         v.setText(value == null ? "" : value);
         v.setPadding(Ui.px(24), 0, 0, 0);
         v.setSingleLine(true);
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setMaxWidth(Ui.px(460));
         r.addView(v);
+        for (TextView text : new TextView[]{l,h,v}) text.setShadowLayer(0,0,0,0);
         r.setOnFocusChangeListener((x, has) -> {
-            bg.setColor(has ? Ui.FOCUS : 0x0FFFFFFF);
-            l.setTextColor(has ? Ui.DARK : Ui.INK);
-            h.setTextColor(has ? 0x9914121A : Ui.INK_DIM);
-            v.setTextColor(has ? Ui.DARK : Ui.INK);
+            bg.setColor(has ? 0xFFF1D3A4 : 0x0FFFFFFF);
+            l.setTextColor(has ? 0xFF14121A : 0xFFF6F4EF);
+            h.setTextColor(has ? 0xFF24212A : 0xFFD2D2D7);
+            v.setTextColor(has ? 0xFF14121A : 0xFFF6F4EF);
             if (has) {
                 if (x.isLaidOut()) scrollTo(x);
                 else x.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -224,13 +260,17 @@ public class SettingsActivity extends Activity {
                     if (String.valueOf(o.opt("value")).equals(cur)) sel = i;
                 }
                 LinearLayout r = row(key, label, hint, sel >= 0 ? names[sel] : "");
+                if ("theme".equals(key) || "wall".equals(key)) {
+                    r.setOnClickListener(v -> openHomeTool(key));
+                    return r;
+                }
                 final int fsel = sel;
                 r.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(label)
                         .setSingleChoiceItems(names, fsel, (d, w) -> {
                             d.dismiss();
                             if (Settings.set(this, key, opts.optJSONObject(w).opt("value"))) valueOf(r).setText(names[w]);
-                            if ("theme".equals(key)) main.postDelayed(() -> build(key), 300);   // the wallpaper list follows the theme
+
                         }).show());
                 return r;
             }
@@ -391,7 +431,7 @@ public class SettingsActivity extends Activity {
         TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
         title.setText(editingNew ? L.t("Yeni alarm", "New alarm") : L.t("Alarmı düzenle", "Edit alarm"));
         list.addView(title);
-        TextView sub = Ui.text(this, Ui.sans500, 20, Ui.INK_DIM);
+        TextView sub = Ui.text(this, Ui.sans500, 22, 0xFFDEDEE2);
         sub.setText(L.t("OK: değiştir   ·   Sol / Sağ: ayarla   ·   Geri: vazgeç", "OK: change   ·   Left / Right: adjust   ·   Back: cancel"));
         sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
         list.addView(sub);
@@ -594,8 +634,6 @@ public class SettingsActivity extends Activity {
                 L.t("Şarkı, sanatçı veya canlı yayın", "Song, artist or live stream"), () -> queryBox(""));
         audioRow("voice", L.t("Sesli ara", "Voice search"),
                 L.t("Kumanda veya telefon mikrofonuyla", "Use the remote or phone microphone"), this::voiceSearch);
-        audioRow("phone", L.t("Telefondan seç", "From phone"),
-                L.t("YouTube → Paylaş → Zapla → Sedir’de alarm olarak ayarla", "YouTube → Share → Zapla → Use as a Sedir alarm"), this::phoneSong);
         audioRow("favorites", L.t("Favorilerim", "Favorites"),
                 L.t("Kayıtlı alarm sesleri", "Your saved alarm sounds"), this::favoriteList);
         if (Yt.idOf(x.url) == null) return;
@@ -640,22 +678,6 @@ public class SettingsActivity extends Activity {
         if (editing.title.isEmpty()) fetchTitle(editing);
     }
 
-    private void phoneSong() {
-        android.content.SharedPreferences prefs = audioPrefs();
-        String id = prefs.getString("id", "");
-        String q = prefs.getString("query", "");
-        if (id.isEmpty() && q.isEmpty()) {
-            audioDialog(L.t("Telefondan seç", "From phone"))
-                .setMessage(L.t("YouTube’da Paylaş → Zapla → Sedir’de alarm olarak ayarla. Sesli aramak için Zapla ayarlarında Sedir alarmı’nı açın. Gönderdikten sonra Yenile’ye basın.",
-                        "On YouTube choose Share → Zapla → Use as a Sedir alarm. For voice search use Sedir alarm in Zapla settings. Refresh after sending."))
-                .setPositiveButton(L.t("Yenile", "Refresh"), (d,w) -> phoneSong()).setNegativeButton(android.R.string.cancel,null).show();
-            return;
-        }
-        prefs.edit().remove("query").remove("id").remove("music").apply();
-        if (!q.isEmpty()) searchSongs(q);
-        else chooseSong("https://youtu.be/" + id, "", prefs.getBoolean("music", false));
-    }
-
     private void preview(String url) {
         String id = Yt.idOf(url);
         if (id == null) return;
@@ -672,8 +694,8 @@ public class SettingsActivity extends Activity {
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, L.t("Şarkı veya sanatçı", "Song or artist")), 9173);
         } catch (android.content.ActivityNotFoundException | SecurityException e) { queryBox(L.t(
-                "Klavyenin mikrofonunu kullanın veya Zapla’dan sesli arama gönderip Telefondan seç’e basın.",
-                "Use the keyboard microphone or send a voice search from Zapla and choose From phone.")); }
+                "Klavyenin mikrofonunu kullanın.",
+                "Use the keyboard microphone.")); }
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
@@ -729,9 +751,9 @@ public class SettingsActivity extends Activity {
                 progress.dismiss();
                 if (results.isEmpty()) {
                     audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
-                        .setMessage(L.t("Başka bir arama deneyin ya da Zapla ile gönderin.", "Try another search or send from Zapla."))
+                        .setMessage(L.t("Başka bir arama deneyin.", "Try another search."))
                         .setPositiveButton(L.t("Tekrar ara", "Search again"), (d,i) -> queryBox(""))
-                        .setNegativeButton(L.t("Telefondan seç", "From phone"), (d,i) -> phoneSong()).show();
+                        .setNegativeButton(L.t("Kapat", "Close"), null).show();
                     return;
                 }
                 String[] options = new String[results.size()];
@@ -828,19 +850,6 @@ public class SettingsActivity extends Activity {
             }, "music-list-add").start();
         }));
         list.addView(add);
-    }
-
-    // ------------------------------------------------------------------ Zapla
-    private void zapla() {
-        heading("Zapla");
-        boolean has = CastLink.installed(this);
-        LinearLayout r = row("zapla", has ? L.t("Zapla kataloğu", "Zapla catalog") : L.t("Zapla yüklü değil", "Zapla is not installed"),
-                has ? L.t("Telefondan gönderdiğiniz diziler, filmler ve videolar", "Series, films and videos you sent from your phone")
-                        : L.t("Telefondan TV'ye video göndermek ve katalog için ücretsiz Zapla: github.com/egemenbaki1/zapla",
-                        "Free Zapla sends videos from your phone and keeps a catalog: github.com/egemenbaki1/zapla"),
-                has ? "›" : "");
-        r.setOnClickListener(v -> { if (has) CastLink.openCatalog(this, null); });
-        list.addView(r);
     }
 
     private void about() {

@@ -7,9 +7,8 @@
 *Türkçe: [README.tr.md](README.tr.md).*
 
 - **Themes, not just wallpapers.** Each theme sets the layout, colours, type, background (photos or a looping video) and its own bottom bar. Built in: Heykel, Kokpit, Sinema and more. Make your own with [docs/THEME-SPEC.md](docs/THEME-SPEC.md).
-- **Everything on the TV.** All settings are on the TV itself (control centre › Settings): theme, wallpaper, sections, screen brightness, night mode, "still watching?" prompt, alarms and a Tuya smart bulb. Open the music card to manage playlists. No phone app, no web page.
+- **Everything on the TV.** All settings are on the TV itself (bottom bar › Settings): theme, wallpaper, sections, screen brightness, night mode, "still watching?" prompt, alarms and a Tuya smart bulb. Open the music card to manage playlists. No phone app, no web page.
 - **A wall that does things.** Clock, weather, a YouTube Music player on the wall, alarms with a local fallback sound (wake from standby depends on device and permissions), sleep timer, upkeep (free RAM, storage).
-- **Works with [Zapla](https://github.com/egemenbaki1/zapla).** With Zapla installed, the home screen shows its *continue watching* shelf (half-watched videos, next episodes, with posters) and opens Zapla's catalog of series and films sent from your phone. Without Zapla, Sedir is complete on its own.
 
 ## Install
 
@@ -25,6 +24,6 @@
 sh scripts/qa-themes.sh <tv-ip>      # every theme on a real TV, with screenshots and a crash check
 ```
 
-Release signing reads `keystore.properties` (never committed) or the `SEDIR_*` environment variables. Sedir and Zapla must be signed with the same key to share the shelf. Release steps: [docs/RELEASE.md](docs/RELEASE.md).
+Release signing reads `keystore.properties` (never committed) or the `SEDIR_*` environment variables. Release steps: [docs/RELEASE.md](docs/RELEASE.md).
 
 Wallpaper and video credits: [docs/WALLPAPER-CREDITS.md](docs/WALLPAPER-CREDITS.md).

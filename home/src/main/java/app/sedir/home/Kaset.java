@@ -1092,7 +1092,6 @@ final class Kaset {
             if (pkg == null) return "kraft";
             switch (pkg) {
                 case "com.google.android.youtube.tv": return "red";
-                case CastLink.PKG: return "teal";
                 case "com.google.android.youtube.tvmusic": return "paper";
                 case "com.android.vending": return "yellow";
             }

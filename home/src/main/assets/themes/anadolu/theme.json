@@ -11,7 +11,7 @@
   "cards": { "material": "solid", "radius": 0 },
   "focus": { "effect": "line", "color": "#E8641E" },
   "slots": {
-    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings"] },
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "|", "clean", "wall", "settings"] },
     "brand":   { "show": false },
     "clock":   { "style": "digital", "size": "xl" },
     "weather": { "style": "forecast" },

@@ -23,7 +23,7 @@ my-theme.sedirtema
     └── MyFont.ttf
 ```
 
-**Single-source limits & defaults table (Sedir `ThemePack` / `ThemePacks` / `ThemeMedia`; Zapla `ThemeCheck` currently validates package `30 MB` and video `20 MB` byte caps only):**
+**Single-source limits & defaults table (Sedir `ThemePack` / `ThemePacks` / `ThemeMedia`):**
 
 | Field | Min | Max | Default | Unit | Format |
 |---|---|---|---|---|---|
@@ -123,7 +123,7 @@ Each part of the screen is a slot. A slot takes these fields:
 | `system` | — | Pano only: RAM and storage gauges. |
 | `today` | — | Pano only: sleep timer and next alarm. |
 | `apps` | `banner` | The row of apps, then *All apps*. |
-| `bar` | `dock` | The bottom dock is always available. Legacy wave and hidden bars use the dock too. Set `"keys": ["dim", "sleep", "menu", "\|", "alarm"]` to group shortcuts. Supported keys include dim, sleep, light, alarm, menu, today, catalog, cast, clean, wall, theme, apps and settings. |
+| `bar` | `dock` | The bottom dock is always available. Legacy wave and hidden bars use the dock too. Set `"keys": ["dim", "sleep", "\|", "alarm"]` to group shortcuts. Supported keys include dim, sleep, light, alarm, today, cast, clean, wall, apps and settings. |
 
 The dock menu and the remote Menu key open the control centre. Older packs using
 `music` get `menu` instead. Playback and playlist management live on the music card.
@@ -310,7 +310,7 @@ background (use "dim" if needed), and the id uses only a-z, 0-9 and -.
 ```
 
 Then put `theme.json` and the `media/` folder in a zip and rename it to `<id>.sedirtema` (or put the folder in
-`examples/themes/` and run `./gradlew packThemes`). In the Zapla phone app, open *Settings* › *Send theme to Sedir* (*Ayarlar* › *Sedir'e tema gönder*) and pick the file — the TV checks it, installs it, and switches to it (or tells you which field failed). For local ADB testing on a debug build without the phone app, see [examples/themes/README.md](../examples/themes/README.md#install-it).
+`examples/themes/` and run `./gradlew packThemes`). In Sedir, go to Settings → Import theme from phone. Scan the QR code, choose your file and confirm on the TV.
 
 ## Sharing a theme
 

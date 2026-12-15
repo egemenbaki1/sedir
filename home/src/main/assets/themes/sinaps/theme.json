@@ -40,19 +40,7 @@
     "bar": {
       "show": true,
       "style": "dock",
-      "keys": [
-        "dim",
-        "sleep",
-        "|",
-        "alarm",
-        "today",
-        "menu",
-        "|",
-        "clean",
-        "wall",
-        "theme",
-        "settings"
-      ]
+      "keys": ["dim", "sleep", "|", "alarm", "today", "|", "clean", "wall", "settings"]
     },
     "brand": {
       "show": false

@@ -9,4 +9,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Sedir"
-include ':home'    // Sedir Launcher: Android TV home screen. The phone app and player are Zapla (github.com/egemenbaki1/zapla)
+include ':home'

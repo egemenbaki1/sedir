@@ -55,7 +55,6 @@ final class Ufuk {
         if (key == null) key = "apps";
         if (GLYPHS.isEmpty()) {
             GLYPHS.put("com.google.android.youtube.tv", new Glyph().rrect(3, 6, 18, 12, 4).d("M10 9.5l5 2.5-5 2.5z"));
-            GLYPHS.put(CastLink.PKG, new Glyph().rrect(3, 5, 18, 12, 2).d("M8 21h8M9 9h6l-6 5h6"));
             GLYPHS.put("com.google.android.youtube.tvmusic", new Glyph().circle(12, 12, 8).circle(12, 12, 3.5f).d("M11 10.5l2.5 1.5-2.5 1.5z"));
             GLYPHS.put("com.android.vending", new Glyph().d("M6 4l12 8-12 8zM6 4l8 8M6 20l8-8"));
             GLYPHS.put("com.netflix.ninja", new Glyph().d("M8 4v16M16 4v16M8 4l8 16"));
@@ -218,6 +217,9 @@ final class Ufuk {
 
         Sky(Context c) {
             super(c);
+            // Some virtual GPUs terminate while compiling the animated sky shaders.
+            if (android.os.Build.HARDWARE.startsWith("ranchu")
+                    || android.os.Build.HARDWARE.startsWith("goldfish")) setLayerType(LAYER_TYPE_SOFTWARE, null);
             Random r = new Random(7);
             for (int i = 0; i < STARS; i++) {
                 sx[i] = r.nextFloat() * 1920; sy[i] = r.nextFloat() * 560; sp[i] = r.nextFloat(); sr[i] = .7f + r.nextFloat() * .7f;

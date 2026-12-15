@@ -85,7 +85,7 @@ public class NabizTest {
 
     @Test public void capsKeepsBrandsEnglishAndTurkishWordsTurkish() {
         assertEquals("YOUTUBE MUSIC", Nabiz.caps("YouTube Music"));
-        assertEquals("ZAPLA TV", Nabiz.caps("Zapla TV"));
+        assertEquals("VIDEO TV", Nabiz.caps("Video TV"));
         assertEquals("TÜM UYGULAMALAR", Nabiz.caps("Tüm uygulamalar"));
         assertEquals("KİŞİSEL İÇERİK", Nabiz.caps("Kişisel içerik"));
         assertEquals("ALL APPS", Nabiz.caps("All apps"));

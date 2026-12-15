@@ -34,9 +34,9 @@ works too. Packed files are not committed.
 
 ## Install it
 
-Pack the theme with `./gradlew packThemes` (produces `build/themes/<id>.sedirtema`), copy the `.sedirtema` file to your phone, and open *Settings* › *Send theme to Sedir* (*Ayarlar* › *Sedir'e tema gönder*) in the Zapla phone app. Zapla sends it over Wi-Fi, Sedir validates and installs it into `files/themes/<id>/`, reloads the theme list automatically, and switches to it.
+Run `./gradlew packThemes`, copy the .sedirtema file to your phone, then scan the QR code under Settings → Import theme from phone.
 
-For local developer testing over ADB without Zapla (requires a debuggable build `./gradlew :home:installDebug` on Android 6+, because it uses `run-as`):
+For local developer testing over ADB (requires a debuggable build `./gradlew :home:installDebug` on Android 6+, because it uses `run-as`):
 
 > If the TV has a release-signed Sedir (for example from a store), a debug build can't be installed over it: you
 > have to uninstall Sedir first, and that deletes its settings.

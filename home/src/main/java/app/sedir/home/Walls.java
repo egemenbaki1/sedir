@@ -40,7 +40,7 @@ final class Walls {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 FILES[i] = o.optString("file");
-                NAMES[i] = o.optString("name");
+                NAMES[i] = L.t(o.optString("name"), o.optString("en", o.optString("name")));
                 CREDITS[i] = L.t("Fotoğraf: ", "Photo: ") + o.optString("artist") + " · " + o.optString("license");
             }
             COUNT = a.length();

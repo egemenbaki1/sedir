@@ -65,11 +65,11 @@ final class Ui {
         serifLight = font(c, t.clockFont, Math.max(200, t.clockW - 300));
         serifMedium = font(c, f, 500);
         serifItalic = font(c, f, 300);
-        sans300 = font(c, f, 300);
-        sans500 = font(c, f, 400);
-        sans600 = font(c, f, 500);
-        sans700 = font(c, f, 600);
-        sans800 = font(c, f, 800);
+        sans300 = font(c, "fonts/source-sans.ttf", 400);
+        sans500 = font(c, "fonts/source-sans.ttf", 500);
+        sans600 = font(c, "fonts/source-sans.ttf", 600);
+        sans700 = font(c, "fonts/source-sans.ttf", 650);
+        sans800 = font(c, "fonts/source-sans.ttf", 750);
         display800 = font(c, t.brandFont, 800);
         clockBold = font(c, t.clockFont, t.clockW);
         brand = font(c, t.brandFont, t.brandW);
@@ -111,17 +111,17 @@ final class Ui {
         }
         ICON = 0;
         String f = packFont(c, p, p.textFont), clock = packFont(c, p, p.clockFont);
-        head = font(c, f, 700);
+        head = font(c, "fonts/source-sans.ttf", 670);
         serifLight = font(c, clock, Math.max(100, p.clockWeight - 100));
         serifMedium = font(c, f, 500);
         serifItalic = font(c, f, 300);
-        sans300 = font(c, f, 300);
-        sans500 = font(c, f, 400);
-        sans600 = font(c, f, 500);
-        sans700 = font(c, f, 600);
-        sans800 = font(c, f, 800);
+        sans300 = font(c, "fonts/source-sans.ttf", 400);
+        sans500 = font(c, "fonts/source-sans.ttf", 500);
+        sans600 = font(c, "fonts/source-sans.ttf", 600);
+        sans700 = font(c, "fonts/source-sans.ttf", 650);
+        sans800 = font(c, "fonts/source-sans.ttf", 750);
         display800 = font(c, f, 800);
-        clockBold = font(c, clock, p.clockWeight);
+        clockBold = font(c, clock, Math.max(280, p.clockWeight));
         brand = font(c, f, 700);
     }
 
@@ -183,7 +183,7 @@ final class Ui {
         t.setIncludeFontPadding(false);
         t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.SUBPIXEL_TEXT_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
         // açık renkli yazılara hafif gölge: değişken arka planlarda kenarlar net kalsın
-        if (Color.red(color) > 200) t.setShadowLayer(Math.max(2f, px(6)), 0, Math.max(1f, px(1)), 0x59000000);
+        if (Color.red(color) > 200) t.setShadowLayer(Math.max(2f, px(6)), 0, Math.max(1f, px(1)), 0x96000000);
         return t;
     }
 

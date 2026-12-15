@@ -102,7 +102,6 @@ final class Lazer {
         if (key == null) key = "apps";
         if (GLYPHS.isEmpty()) {
             GLYPHS.put("com.google.android.youtube.tv", new Ufuk.Glyph().rrect(3, 6, 18, 12, 3.5f).d("M10.2 9.6v4.8l4.2-2.4z"));
-            GLYPHS.put(CastLink.PKG, new Ufuk.Glyph().rrect(3, 4.5f, 18, 12.5f, 2).d("M8.5 8.5h7l-7 5h7M9 20.5h6"));
             GLYPHS.put("com.google.android.youtube.tvmusic", new Ufuk.Glyph().circle(12, 12, 8.5f).circle(12, 12, 4).d("M11.2 10.6v2.8l2.2-1.4z"));
             GLYPHS.put("com.android.vending", new Ufuk.Glyph().d("M6 3.8 19 12 6 20.2z").d("M6 3.8l8.2 11.2M6 20.2 14.2 9"));
             GLYPHS.put("com.netflix.ninja", new Ufuk.Glyph().d("M8 4v16M16 4v16M8 4l8 16"));

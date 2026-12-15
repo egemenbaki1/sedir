@@ -807,14 +807,6 @@ final class Pikap {
                 tp.setColor(0xFFF3EAD9);
                 k.drawText("VIDEO", 18, 178, tp);
                 k.drawText("STREAM", 18, 210, tp);
-            } else if (CastLink.PKG.equals(pkg)) {
-                p.setColor(0xFF1E262B);
-                k.drawRoundRect(new RectF(0, 0, sz, sz), 8, 8, p);
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(4);
-                p.setColor(0xFFD8D0C5);
-                for (int r = 18; r <= 88; r += 16) k.drawCircle(sz / 2f, sz / 2f, r, p);
-                p.setStyle(Paint.Style.FILL);
             } else if ("com.google.android.youtube.tvmusic".equals(pkg)) {
                 // Die-cut kraft sleeve revealing vinyl center
                 p.setColor(0xFF8C6643);

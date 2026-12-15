@@ -171,7 +171,7 @@ final class Caz {
             case "com.google.android.youtube.tv": return L.t("uzun doğaçlama", "a long improvisation");
             case "com.google.android.youtube.tvmusic": return L.t("istek parçalar", "requests");
             case "com.android.vending": return L.t("yeni isimler", "new names");
-            default: return CastLink.PKG.equals(pkg) ? L.t("film gecesi", "film night") : L.t("bu gecenin seti", "tonight's set");
+            default: return L.t("bu gecenin seti", "tonight's set");
         }
     }
 
@@ -214,7 +214,6 @@ final class Caz {
     static synchronized Ufuk.Glyph appGlyph(String pkg) {
         if (APP_GLYPHS.isEmpty()) {
             APP_GLYPHS.put("com.google.android.youtube.tv", new Ufuk.Glyph().rrect(4, 9, 34, 24, 6).d("M18 15.5v11l9-5.5z"));
-            APP_GLYPHS.put(CastLink.PKG, new Ufuk.Glyph().rrect(4, 7, 34, 23, 3).d("M14 13h14l-14 11h14M15 36h12"));
             APP_GLYPHS.put("com.google.android.youtube.tvmusic", new Ufuk.Glyph().circle(21, 21, 16).circle(21, 21, 9).d("M19 17.5v7l6-3.5z"));
             APP_GLYPHS.put("com.android.vending", new Ufuk.Glyph().d("M11 6l22 15-22 15zM11 6l14 15-14 15"));
             APP_GLYPHS.put("apps", new Ufuk.Glyph().rrect(7, 7, 11, 11, 2).rrect(24, 7, 11, 11, 2).rrect(7, 24, 11, 11, 2).rrect(24, 24, 11, 11, 2));
