@@ -26,12 +26,12 @@ final class ThemePack {
     static final long MAX_ICON_BYTES = 128 * 1024L, MAX_DECOR_BYTES = 1_500_000L;
     /** Format 2 runtime is enabled now that Stages 1a, 1b and 1c are in place. */
     static final boolean FORMAT_2_RUNTIME = true;
-    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk", "depo", "pikap", "lazer", "moduler", "flyer", "reaktor", "fragman", "teras", "moai", "tekillik"};
+    static final String[] SKELETONS = {"vitrin", "pano", "sakin", "kokpit", "ufuk", "depo", "caz", "pikap", "kaset", "lazer", "disko", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik"};
     static final String[] MATERIALS = {"glass", "frost", "metal", "paper", "solid"};
     static final String[] EFFECTS = {"glow", "scale", "lift", "line"};
     static final String[] BG_TYPES = {"color", "photos", "video"};
     static final String[] ICON_STYLES = {"line", "filled", "duotone", "custom"};
-    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "music", "today", "catalog", "cast", "clean", "wall", "theme", "apps", "settings"};
+    static final String[] DOCK_KEYS = {"light", "dim", "sleep", "alarm", "menu", "music", "today", "catalog", "cast", "clean", "wall", "theme", "apps", "settings"};
     static final String[] DECOR_BLENDS = {"normal", "screen", "add", "multiply"};
     static final String[] MOTION_KINDS = {"none", "drift", "breathe", "rotate", "parallax"};
     static final String[] PARTICLE_KINDS = {"dust", "ember", "bokeh", "petal", "snow"};
@@ -50,6 +50,7 @@ final class ThemePack {
     static final class Background {
         String type = "color", file, poster;
         List<String> files = new ArrayList<>();
+        boolean photoMotion;
         float focusX = .5f, focusY = .5f, scale = 1f, dim;
         /** Part of the media's bottom hidden behind the background colour (soft edge), e.g. a floor reflection. */
         float cropBottom;
@@ -183,11 +184,21 @@ final class ThemePack {
             g.focusY = frac(b, "focusY", g.focusY);
             g.scale = (float) Math.max(.5, Math.min(3, b.optDouble("scale", g.scale)));
             g.dim = frac(b, "dim", g.dim);
+            g.photoMotion = "photos".equals(g.type) && b.optBoolean("photoMotion", false);
             g.cropBottom = Math.min(.9f, frac(b, "cropBottom", 0));
             g.colorA = colour(b, "color", g.colorA, "background.color");
             g.colorB = colour(b, "color2", g.colorA, "background.color2");
             if (g.type.equals("video")) {
                 g.file = media(b.optString("file", null), hasFile, "background.file", true);
+                if (b.has("playlist")) {
+                    JSONArray extra = b.optJSONArray("playlist");
+                    if (extra == null || extra.length() > 11) throw new ThemeError("Expected up to 11 additional videos");
+                    for (int i = 0; i < extra.length(); i++) {
+                        String item = media(extra.optString(i, null), hasFile, "background.playlist", true);
+                        if (!item.endsWith(".mp4") && !item.endsWith(".webm")) throw new ThemeError("Invalid playlist video");
+                        g.files.add(item);
+                    }
+                }
                 g.poster = media(b.optString("poster", null), hasFile, "background.poster", false);
             } else if (g.type.equals("photos")) {
                 JSONArray a = b.optJSONArray("files");
@@ -376,7 +387,7 @@ final class ThemePack {
         return v;
     }
 
-    static final String[] BUILT_IN_FONTS = {"outfit", "manrope", "spacegrotesk", "playfair", "jetbrainsmono", "cormorant"};
+    static final String[] BUILT_IN_FONTS = {"outfit", "manrope", "spacegrotesk", "playfair", "jetbrainsmono", "cormorant", "fraunces"};
 
     private static String font(String v, Predicate<String> hasFile, String field) throws ThemeError {
         for (String b : BUILT_IN_FONTS) if (b.equals(v)) return v;

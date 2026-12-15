@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0-beta05 — Candidate
+
+- Read privacy, terms and licenses on the TV. Disable automatic backup for personal settings.
+
+- Try 19 built-in themes with a bottom menu. Open playlists from the music card.
+- Import themes over the local network using a time-limited QR code and TV confirmation.
+- Use the alarm fallback sound if YouTube is unavailable. Wake-up depends on device and permissions.
+- Keep Zapla optional and allow the viewing shelf to be hidden.
+
+Device verification pending. Use matching signed packages for Sedir and Zapla TV.
+
 ## 1.0.0 — 2026-12-06
 
 First public release of **Sedir Launcher**, the Android TV home screen.

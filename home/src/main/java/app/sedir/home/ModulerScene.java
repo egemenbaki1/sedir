@@ -322,7 +322,7 @@ final class ModulerScene {
         BooleanSupplier playing = () -> false;
 
         // loop timing
-        private boolean active;
+        private boolean active, focused = true, visible = true;
         private long lastMs;
         private final Runnable frame = this::invalidate;
 
@@ -424,16 +424,26 @@ final class ModulerScene {
         void setActive(boolean on) {
             if (active == on) return;
             active = on;
-            removeCallbacks(frame);
-            if (on) {
-                lastMs = SystemClock.uptimeMillis();
-                invalidate();
-            }
+            kick();
         }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
 
         @Override protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             removeCallbacks(frame);
+        }
+
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        /** Drops any pending frame; restarts the loop only while the rack is on screen. */
+        private void kick() {
+            removeCallbacks(frame);
+            if (running()) {
+                lastMs = SystemClock.uptimeMillis();
+                invalidate();
+            }
         }
 
         private float filterX() { return APP_X0 + appCount * (APP_W + APP_GAP); }
@@ -709,7 +719,7 @@ final class ModulerScene {
 
             c.restore();
 
-            if (active && (isPlaying || scopeLevel > .01f)) {
+            if (running() && (isPlaying || scopeLevel > .01f)) {
                 removeCallbacks(frame);
                 postDelayed(frame, 33);
             }
@@ -794,7 +804,7 @@ final class ModulerScene {
         private final Paint pShine = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint pPlug = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        private boolean active, hasTarget;
+        private boolean active, hasTarget, focused = true, visible = true;
         private long lastMs;
         private final Runnable frame = this::invalidate;
 
@@ -817,7 +827,7 @@ final class ModulerScene {
         }
 
         void aim(float sx, float sy, float dx, float dy, float sag, boolean snap) {
-            if (!hasTarget || snap) {
+            if (!hasTarget || snap || !Motion.on()) {   // animations off: the plug lands at once
                 cable.snap(sx, sy, dx, dy, sag);
                 hasTarget = true;
             } else {
@@ -830,22 +840,31 @@ final class ModulerScene {
         void setActive(boolean on) {
             if (active == on) return;
             active = on;
-            removeCallbacks(frame);
-            if (on && cable.moving()) {
-                lastMs = SystemClock.uptimeMillis();
-                invalidate();
-            }
+            kick();
         }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
 
         @Override protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             removeCallbacks(frame);
         }
 
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        private void kick() {
+            removeCallbacks(frame);
+            if (running() && cable.moving()) {
+                lastMs = SystemClock.uptimeMillis();
+                invalidate();
+            }
+        }
+
         @Override protected void onDraw(Canvas c) {
             if (!hasTarget) return;
             long now = SystemClock.uptimeMillis();
-            if (active && cable.moving()) {
+            if (running() && cable.moving()) {
                 float dt = Math.min(.05f, Math.max(0f, (now - lastMs) / 1000f));
                 lastMs = now;
                 cable.step(dt);
@@ -869,7 +888,7 @@ final class ModulerScene {
             drawPlug(c, cable.px, cable.py, pts[6], pts[7]);
             c.restore();
 
-            if (active && cable.moving()) {
+            if (running() && cable.moving()) {
                 removeCallbacks(frame);
                 postDelayed(frame, 16);
             }

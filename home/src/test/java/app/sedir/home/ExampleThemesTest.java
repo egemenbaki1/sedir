@@ -63,7 +63,7 @@ public class ExampleThemesTest {
     }
 
     /** The same zip `./gradlew packThemes` makes: only theme.json and media/**, at the root. */
-    private static byte[] sedirtema(File dir) throws Exception {
+    static byte[] sedirtema(File dir) throws Exception {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         Path base = dir.toPath();
         try (ZipOutputStream z = new ZipOutputStream(b); Stream<Path> files = Files.walk(base)) {

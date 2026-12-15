@@ -64,6 +64,7 @@ final class Ufuk {
             GLYPHS.put("sleep", new Glyph().d("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"));
             GLYPHS.put("alarm", new Glyph().circle(12, 13, 7).d("M12 9.5V13l2.2 1.8M5 4L3 6M19 4l2 2"));
             GLYPHS.put("today", new Glyph().rrect(4, 5, 16, 15, 2.5f).d("M4 10h16M9 3v4M15 3v4"));
+            GLYPHS.put("menu", new Glyph().d("M3 5h18M3 12h18M3 19h18"));
             GLYPHS.put("music", new Glyph().d("M9 18V6l11-2v12").circle(6, 18, 3).circle(17, 16, 3));
             GLYPHS.put("catalog", new Glyph().rrect(3, 5, 18, 12, 2).d("M10.5 8.5l4 2.5-4 2.5zM8 21h8"));
             GLYPHS.put("clean", new Glyph().d("M14.5 5.5a4 4 0 0 0-5.3 5.3L4 16l4 4 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"));

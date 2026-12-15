@@ -27,7 +27,7 @@ final class Tekillik {
     private Tekillik() { }
 
     static final float FIG_X = 1154f, FIG_W = 766f;
-    static final float BH_X = 1407f, BH_Y = 496f;
+    static final float BH_X = 1280f, BH_Y = 489f;
 
     static final int[][] VARIANTS = {
             // {bgTop, bgBot, accretionHot, accretionCool, starTint}
@@ -36,7 +36,9 @@ final class Tekillik {
             {0xFF0B0508, 0xFF14090D, 0xFFFF3D5A, 0xFFFFBF5E, 0xFFFFE8EC}, // 2: Kızıl Kayma
     };
 
-    static final String[] VARIANT_TAG = {"GARGANTUA", "KUANTUM", "KIZIL KAYMA"};
+    static final String[] VARIANT_TAG = {"DEV KARADELİK", "KUANTUM", "KIZIL KAYMA"};
+    static final String[] VARIANT_TAG_EN = {"GIANT", "QUANTUM", "REDSHIFT"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -54,17 +56,15 @@ final class Tekillik {
         private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint addPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final TextPaint hudPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final RectF dst = new RectF();
-        private final RectF ringRf = new RectF();
 
         // 48 deep-space stars on the left & outer cosmos
         private final float[][] stars = new float[48][4]; // x, y, size, phase
         // 28 gravitational infall particles spiraling inward into the singularity
         private final float[][] infall = new float[28][5]; // angle0, radiusMax, phase, speed, size
 
-        private Bitmap backdrop, figure, hotGlow, coolGlow, sweepGlow;
+        private Bitmap backdrop, figure, hotGlow, coolGlow;
         private int variant = -1;
         private boolean active, focused = true, visible = true;
         private BooleanSupplier playing = () -> false;
@@ -75,11 +75,10 @@ final class Tekillik {
             super(c);
             addPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
             dotPaint.setStyle(Paint.Style.FILL);
-            ringPaint.setStyle(Paint.Style.STROKE);
             hudPaint.setTypeface(ArtHud.font(c, "jetbrainsmono", 400));
             hudPaint.setTextSize(13);
             hudPaint.setLetterSpacing(.22f);
-            try (InputStream in = c.getAssets().open("themes/tekillik/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/tekillik/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -112,7 +111,6 @@ final class Tekillik {
             int[] pal = VARIANTS[variant];
             hotGlow = ArtHud.makeRadial(256, pal[2], 0xFFFFF0D4);
             coolGlow = ArtHud.makeRadial(256, pal[3], 0xFFE8F7FF);
-            sweepGlow = ArtHud.makeRadial(256, pal[3], pal[2]);
             invalidate();
         }
 
@@ -153,7 +151,7 @@ final class Tekillik {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
-            if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
+            if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
 
             double now = SystemClock.uptimeMillis();
             double elapsed = now - startMs;
@@ -169,7 +167,13 @@ final class Tekillik {
             }
 
             // 2. Hero event horizon + curved physics equations artwork
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, no colour layer under the photograph.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(255);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                c.drawColor(0x38040810);
+            }
 
             // 3. Pulsing molten accretion disk & ice-blue lensing aura around the event horizon
             if (hotGlow != null) {
@@ -185,23 +189,11 @@ final class Tekillik {
                 c.drawBitmap(coolGlow, null, dst, addPaint);
             }
 
-            // 4. Thin orbiting relativistic photon ring
-            float rot = (float) ((elapsed * 0.035 * (play ? 1.6f : 1f)) % 360.0);
-            c.save();
-            c.rotate(-24f, BH_X, BH_Y);
-            ringPaint.setStrokeWidth(2.2f);
-            ringPaint.setColor(ArtHud.alpha(pal[2], .22f + .34f * p));
-            ringRf.set(BH_X - 96, BH_Y - 72, BH_X + 96, BH_Y + 72);
-            c.drawArc(ringRf, rot, 130f, false, ringPaint);
-            ringPaint.setColor(ArtHud.alpha(pal[3], .18f + .26f * p));
-            c.drawArc(ringRf, rot + 180f, 110f, false, ringPaint);
-            c.restore();
-
             // 5. Inward-spiraling gravitational infall sparks pulled toward the black hole
             float speedMul = play ? 1.55f : 1f;
             for (int i = 0; i < infall.length; i++) {
                 float prog = (float) ((infall[i][2] + elapsed * 0.00018 * infall[i][3] * speedMul) % 1.0);
-                float rad = infall[i][1] * (1f - prog * 0.72f);
+                float rad = 232f + infall[i][1] * (1f - prog);
                 float ang = infall[i][0] + prog * 3.8f;
                 float px = BH_X + (float) Math.cos(ang) * rad * 1.15f;
                 float py = BH_Y + (float) Math.sin(ang) * rad * 0.85f;
@@ -210,17 +202,9 @@ final class Tekillik {
                 c.drawCircle(px, py, infall[i][4] * (1.1f - prog * 0.4f), dotPaint);
             }
 
-            // 6. Soft luminescence wave gliding vertically along the curved physics equations sheet
-            if (sweepGlow != null) {
-                float sy = (float) ((elapsed * 0.095) % 1280.0) - 100f;
-                addPaint.setAlpha(Math.round(255 * (.14f + .12f * p)));
-                dst.set(1520, sy - 160, 1940, sy + 160);
-                c.drawBitmap(sweepGlow, null, dst, addPaint);
-            }
-
             // 7. Scientific HUD telemetry header
             hudPaint.setColor(ArtHud.alpha(pal[2], .62f + .28f * p));
-            c.drawText("TEKİLLİK // " + VARIANT_TAG[variant] + " · Rs = 2GM/c²", 96, 52, hudPaint);
+            c.drawText(L.t("TEKİLLİK", "SINGULARITY") + " // " + tag(variant) + " · Rs = 2GM/c²", 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

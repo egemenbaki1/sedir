@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "disko",
+  "name": { "tr": "Disko", "en": "Disco" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media; clock in Shrikhand (SIL OFL 1.1)",
+  "skeleton": "disko",
+  "colors": { "text": "#F6E9DA", "muted": "#C9B8C8", "accent": "#F2B35A", "surface": "#FA1E1036" },
+  "fonts": { "text": "outfit", "clock": "outfit", "clockWeight": 600 },
+  "background": { "type": "color", "color": "#10123A", "color2": "#07040C" },
+  "cards": { "material": "solid", "radius": 28 },
+  "focus": { "effect": "glow", "color": "#FFD27A" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

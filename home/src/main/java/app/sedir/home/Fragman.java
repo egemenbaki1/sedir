@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 final class Fragman {
     private Fragman() { }
 
-    static final float FIG_X = 1096f, FIG_W = 754f;
+    static final float FIG_X = 760f, FIG_W = 754f;
 
     static final int[][] VARIANTS = {
             // {bgTop, bgBot, accentA, accentB, dustColor}
@@ -35,6 +35,8 @@ final class Fragman {
     };
 
     static final String[] VARIANT_TAG = {"OBSİDYEN", "KROM", "KOR"};
+    static final String[] VARIANT_TAG_EN = {"OBSIDIAN", "CHROME", "EMBER"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -84,7 +86,7 @@ final class Fragman {
             hudPaint.setTypeface(ArtHud.font(c, "jetbrainsmono", 400));
             hudPaint.setTextSize(13);
             hudPaint.setLetterSpacing(.22f);
-            try (InputStream in = c.getAssets().open("themes/fragman/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/fragman/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -167,8 +169,14 @@ final class Fragman {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
-            if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, no colour layer under the photograph.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(255);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                c.drawColor(0x49040810);
+            }
 
             double now = SystemClock.uptimeMillis();
             double elapsed = now - startMs;
@@ -234,7 +242,7 @@ final class Fragman {
 
             // 5. Left HUD header tag
             hudPaint.setColor(ArtHud.alpha(pal[2], .60f + .28f * p));
-            c.drawText("FRAGMAN // " + VARIANT_TAG[variant], 96, 52, hudPaint);
+            c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

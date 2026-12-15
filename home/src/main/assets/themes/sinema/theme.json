@@ -11,7 +11,7 @@
   "cards": { "material": "glass", "radius": 21 },
   "focus": { "effect": "scale", "color": "#EDE3D3" },
   "slots": {
-    "bar":      { "style": "none" },
+    "bar":      { "style": "dock" },
     "brand":  { "zone": "top" },
     "clock":  { "style": "digital", "size": "xl" },
     "apps":   { "style": "icon", "max": 7 }

@@ -36,6 +36,8 @@ final class Moai {
     };
 
     static final String[] VARIANT_TAG = {"SAMANYOLU", "KUTUP", "TUTULMA"};
+    static final String[] VARIANT_TAG_EN = {"MILKY WAY", "POLAR", "ECLIPSE"};
+    static String tag(int i) { return L.t(VARIANT_TAG[i], VARIANT_TAG_EN[i]); }
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
@@ -76,7 +78,7 @@ final class Moai {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.24f);
-            try (InputStream in = c.getAssets().open("themes/moai/figure.webp")) {
+            try (InputStream in = c.getAssets().open("themes/moai/panorama.png")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -157,8 +159,14 @@ final class Moai {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
-            if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
-            if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
+            if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
+            if (figure != null) {
+                // Full-bleed artwork, no colour layer under the photograph.
+                dst.set(0, 0, 1920, 1080);
+                bmpPaint.setAlpha(255);
+                c.drawBitmap(figure, null, dst, bmpPaint);
+                c.drawColor(0x24040810);
+            }
 
             double now = SystemClock.uptimeMillis();
             double elapsed = now - startMs;
@@ -170,14 +178,14 @@ final class Moai {
             if (nebulaGlow != null) {
                 float rx = 260 + p * 60, ry = 360 + p * 75;
                 addPaint.setAlpha(Math.round(255 * (.10f + .16f * p)));
-                dst.set(1545 - rx, 310 - ry, 1545 + rx, 310 + ry);
+                dst.set(1020 - rx, 310 - ry, 1020 + rx, 310 + ry);
                 c.drawBitmap(nebulaGlow, null, dst, addPaint);
             }
             // 2. Soft horizon twilight breath along lower left/center
             if (horizonGlow != null) {
                 float r = 420 + p * 70;
                 addPaint.setAlpha(Math.round(255 * (.12f + .14f * p)));
-                dst.set(1120 - r, 940 - r * 0.45f, 1120 + r, 940 + r * 0.45f);
+                dst.set(170 - r, 843 - r * 0.45f, 170 + r, 843 + r * 0.45f);
                 c.drawBitmap(horizonGlow, null, dst, addPaint);
             }
 
@@ -209,7 +217,7 @@ final class Moai {
 
             // 5. Left HUD header tag
             hudPaint.setColor(ArtHud.alpha(pal[4], .68f + .24f * p));
-            c.drawText("MOAİ // " + VARIANT_TAG[variant], 96, 52, hudPaint);
+            c.drawText(L.t("MOAİ", "MOAI") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
             if (running()) postOnAnimationDelayed(frame, 33);

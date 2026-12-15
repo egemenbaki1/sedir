@@ -50,6 +50,13 @@ final class Yt {
     }
 
     /** YouTube Music'te şarkı arar. */
+    static List<Track> videoSearch(String q) throws Exception {
+        init();
+        SearchExtractor ex = ServiceList.YouTube.getSearchExtractor(q, Collections.emptyList(), "");
+        ex.fetchPage();
+        return tracks(ex.getInitialPage().getItems());
+    }
+
     static List<Track> search(String q) throws Exception {
         init();
         SearchExtractor ex = ServiceList.YouTube.getSearchExtractor(q, Collections.singletonList("music_songs"), "");

@@ -1,6 +1,5 @@
 package app.sedir.home;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -16,7 +15,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,7 +50,7 @@ final class MusicCard extends FrameLayout {
     // açık temada (Braun) çalar koyu bir "ekran penceresi" olarak durur: zemin koyu, yazılar açık
     static int ink() { return Ui.LIGHT ? 0xFFF6F5F1 : Ui.INK; }
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
-    static int panel() { return Ui.LIGHT ? 0xFF22221F : Ui.PANEL; }
+    static int panel() { return Ui.pack == null ? Ui.PANEL : Ui.pack.surface; }
 
     private final int mode;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -63,7 +61,11 @@ final class MusicCard extends FrameLayout {
     private final Btn prev, play, next, lists;
     private Heykel.Icon eq;   // HEYKEL: kapak yerine ses çubukları
     /** ≡ tuşu: MainActivity müzik listeleri panelini açar. */
-    Runnable onLists;
+    Runnable onLists, onKeysChanged;
+
+    java.util.List<View> allKeys() {
+        return java.util.Arrays.asList(prev, play, next, lists);
+    }
     /** Pikap gibi kendi sahnesini çizen iskeletler için durum/konum değişimi bildirimi. */
     Runnable onState;
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), shade = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -75,15 +77,12 @@ final class MusicCard extends FrameLayout {
     private String artKey = "";
     private boolean artSet;
 
-    private MediaSessionManager msm;
     private MediaController ctl;
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { refresh(); }
         @Override public void onMetadataChanged(MediaMetadata m) { refresh(); }
-        @Override public void onSessionDestroyed() { pick(null); }
+        @Override public void onSessionDestroyed() { connect(); }
     };
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessions = this::pick;
-    private boolean granted, asked;
 
     MusicCard(Context c, int mode) {
         super(c);
@@ -163,7 +162,7 @@ final class MusicCard extends FrameLayout {
             info.addView(col);
             return;
         }
-        if (mode == UFUK || mode == DEPO || mode == LAZER) {   // Şafak / Depo / Lazer: two lines, no keys; the dock's Music key opens the lists
+        if (mode == UFUK || mode == DEPO || mode == LAZER) {   // Şafak / Depo / Lazer: two lines, no keys; select the card to open the player
             boolean dp = mode == DEPO, lz = mode == LAZER;   // Lazer: left-aligned under its MÜZİK label, clear of the centred clock
             setWillNotDraw(true);
             info.removeView(title);
@@ -179,7 +178,7 @@ final class MusicCard extends FrameLayout {
                 t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
                 t.setSingleLine(lz);
                 if (lz) t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t.setTextColor(dp ? 0xFFD6D1C6 : 0xA6F7F1E8);
+                t.setTextColor(ink());
             }
             if (dp) artist.setTypeface(Ui.sans500);
             if (lz) {   // lazer-konsept: title 28px regular, sub line 18px light
@@ -187,19 +186,19 @@ final class MusicCard extends FrameLayout {
                 title.setLetterSpacing(0f);
                 title.setTypeface(Ui.sans300);
                 title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(28));
-                title.setTextColor(0xFFE8F3EE);
+                title.setTextColor(ink());
                 artist.setAllCaps(false);
                 artist.setLetterSpacing(.08f);
                 artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(18));
-                artist.setTextColor(0xFF8FA19B);
+                artist.setTextColor(inkDim());
             }
-            artist.setTextColor(dp ? 0xFF8E8A82 : 0x73F7F1E8);
+            artist.setTextColor(inkDim());
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout.LayoutParams al2 = new LinearLayout.LayoutParams(-1, -2);
             al2.topMargin = Ui.px(dp ? 8 : lz ? 6 : 11);
             col.addView(artist, al2);
             addView(col, new LayoutParams(-1, -2));
-        } else if (mode == MODULER) {   // Modüler: the track printed on the oscilloscope module; the dock's Music key opens the lists
+        } else if (mode == MODULER) {   // Modüler: the track printed on the oscilloscope module; select the card to open the player
             setWillNotDraw(true);
             info.removeView(title);
             info.removeView(artist);
@@ -252,6 +251,9 @@ final class MusicCard extends FrameLayout {
             kp.leftMargin = kp.rightMargin = Ui.px(27);
             keys.addView(play, kp);
             keys.addView(next, new LinearLayout.LayoutParams(Ui.px(52), Ui.px(52)));
+            LinearLayout.LayoutParams queue = new LinearLayout.LayoutParams(Ui.px(52), Ui.px(52));
+            queue.leftMargin = Ui.px(25);
+            keys.addView(lists, queue);
             LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2);
             kl.topMargin = Ui.px(34);
             kl.leftMargin = Ui.px(80);
@@ -362,7 +364,7 @@ final class MusicCard extends FrameLayout {
     /** The card's focusable keys, left to right (D-pad grid). */
     java.util.List<View> keys() {
         java.util.List<View> k = new java.util.ArrayList<>();
-        for (View v : new View[]{prev, play, next, lists}) if (v != null && v.isAttachedToWindow() && v.getVisibility() == VISIBLE && v.isFocusable()) k.add(v);
+        for (View v : allKeys()) if (v != null && v.isAttachedToWindow() && v.getVisibility() == VISIBLE && v.isFocusable()) k.add(v);
         return k;
     }
 
@@ -387,7 +389,7 @@ final class MusicCard extends FrameLayout {
         @Override public void run() {
             if (!isAttachedToWindow()) return;
             try {
-                if (ctl == null || ++watchN % 5 == 0) pick(null);   // oturum değiştiyse yeniden bağlan
+                if (ctl == null || ++watchN % 5 == 0) connect();   // oturum değiştiyse yeniden bağlan
                 else {
                     String k = stateKey();
                     if (!k.equals(shownKey)) refresh();
@@ -415,53 +417,17 @@ final class MusicCard extends FrameLayout {
         super.onDetachedFromWindow();
         removeCallbacks(watch);
         ui.removeCallbacksAndMessages(null);
-        try { if (msm != null) msm.removeOnActiveSessionsChangedListener(sessions); } catch (Exception ignored) { }
         if (ctl != null) try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
         ctl = null;
     }
 
+    // The card controls this process's own player. No global notification access is needed.
     private void connect() {
-        msm = getContext().getSystemService(MediaSessionManager.class);
-        ComponentName cn = new ComponentName(getContext(), MediaListener.class);
-        try {
-            msm.addOnActiveSessionsChangedListener(sessions, cn, ui);
-            granted = true;
-            pick(msm.getActiveSessions(cn));
-        } catch (SecurityException e) {
-            granted = false;
-            showIdle();
-            if (asked) return;
-            asked = true;
-            final Context app = getContext().getApplicationContext();
-            new Thread(() -> {   // izin ilk kez: cihazın kendi ADB'siyle bildirim dinleyicisini aç
-                try {
-                    AdbLocal.shell(app, "cmd notification allow_listener " + app.getPackageName() + "/" + MediaListener.class.getName(), 5555);
-                    ui.postDelayed(() -> { if (isAttachedToWindow()) connect(); }, 800);
-                } catch (Exception ignored) { }
-            }, "muzik-izin").start();
-        }
-    }
-
-    /** En uygun oturumu seç: çalanı, öncelikle YouTube Music'i. */
-    private void pick(List<MediaController> list) {
-        if (list == null && msm != null && granted) {
-            try { list = msm.getActiveSessions(new ComponentName(getContext(), MediaListener.class)); } catch (Exception ignored) { }
-        }
-        MediaController best = null;
-        int bestScore = -1;
-        if (list != null) for (MediaController m : list) {
-            if (!getContext().getPackageName().equals(m.getPackageName())) continue;   // yalnız kendi çalarımız: YouTube'da izlenenler görünmez
-            PlaybackState s = m.getPlaybackState();
-            int score = (s != null && s.getState() == PlaybackState.STATE_PLAYING ? 4 : 0) + (YTM.equals(m.getPackageName()) ? 2 : 0)
-                    + (m.getMetadata() != null ? 1 : 0);
-            if (score > bestScore) { bestScore = score; best = m; }
-        }
-        if (ctl != null && (best == null || !ctl.getSessionToken().equals(best.getSessionToken()))) {
-            try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
-        }
-        boolean changed = best == null || ctl == null || !ctl.getSessionToken().equals(best.getSessionToken());
-        ctl = best;
-        if (ctl != null && changed) ctl.registerCallback(cb, ui);
+        android.media.session.MediaSession.Token token = MusicService.token();
+        if (ctl != null && ctl.getSessionToken().equals(token)) { refresh(); return; }
+        if (ctl != null) try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
+        ctl = token == null ? null : new MediaController(getContext(), token);
+        if (ctl != null) ctl.registerCallback(cb, ui);
         refresh();
     }
 
@@ -492,7 +458,15 @@ final class MusicCard extends FrameLayout {
         return pos;
     }
 
-    private void toggle() {
+    boolean textOnly() { return mode == UFUK || mode == MODULER || mode == LAZER || mode == DEPO; }
+
+    void skip(boolean forward) {
+        if (ctl == null) return;
+        if (forward) ctl.getTransportControls().skipToNext();
+        else ctl.getTransportControls().skipToPrevious();
+    }
+
+    void toggle() {
         if (ctl == null) { MusicService.send(getContext(), MusicService.A_AUTO, null); return; }   // uygulamayı açmadan, duvarda çal
         PlaybackState s = ctl.getPlaybackState();
         if (s != null && s.getState() == PlaybackState.STATE_PLAYING) ctl.getTransportControls().pause();
@@ -528,8 +502,10 @@ final class MusicCard extends FrameLayout {
         if (buffering) ui.postDelayed(recheck, 1500);   // geri çağrı kaçarsa da "hazırlanıyor"da takılmasın
         label.setText((playing ? L.t("●  ŞİMDİ ÇALIYOR", "●  NOW PLAYING") : buffering ? L.t("◌  HAZIRLANIYOR", "◌  LOADING") : L.t("❚❚  DURAKLATILDI", "❚❚  PAUSED")) + "  ·  " + appName(ctl.getPackageName()));
         play.setKind(playing ? Btn.PAUSE : Btn.PLAY);
+        boolean relink = !prev.isFocusable();
         prev.setEnabledLook(true);
         next.setEnabledLook(true);
+        if (relink && onKeysChanged != null) onKeysChanged.run();
         bar.setVisibility(VISIBLE);
         Bitmap b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
         if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
@@ -580,22 +556,24 @@ final class MusicCard extends FrameLayout {
     private void showIdle() {
         ui.removeCallbacks(ticker);
         String t = prefs.getString("own_title", "");
-        label.setText(granted || !asked ? L.t("♪  MÜZİK", "♪  MUSIC") : L.t("♪  MÜZİK  ·  İZİN BEKLENİYOR", "♪  MUSIC  ·  WAITING FOR PERMISSION"));
+        label.setText(L.t("♪  MÜZİK", "♪  MUSIC"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
         if (mode == UFUK || mode == DEPO || mode == MODULER || mode == LAZER) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
-            artist.setText(t.isEmpty() || !has ? L.t("Kontrol merkezinden bir liste seç", "Pick a list from Control centre") : t);
+            artist.setText(t.isEmpty() || !has ? L.t("OK · Çalma listeleri", "OK · Playlists") : t);
         } else if (t.isEmpty() || !has) {
             title.setText(L.t("Müzik çalmıyor", "No music playing"));
-            artist.setText(has ? L.t("≡ listelerin  ·  Oynat: son gönderdiğin", "≡ your lists  ·  Play: your last link") : L.t("≡ ile bir liste seçin", "Pick a list with ≡"));
+            artist.setText(has ? L.t("≡ listelerin  ·  Oynat: son gönderdiğin", "≡ your lists  ·  Play: your last link") : L.t("≡  Çalma listeleri", "≡  Playlists"));
         } else {
             title.setText(t);
             artist.setText(prefs.getString("own_artist", "") + L.t("  ·  Oynat: kaldığın yerden", "  ·  Play: carry on"));
         }
         time.setText("");
         play.setKind(Btn.PLAY);
+        boolean relink = prev.isFocusable();
         prev.setEnabledLook(false);   // tuş sırası hep aynı kalır; boştayken sönük
         next.setEnabledLook(false);
+        if (relink && onKeysChanged != null) onKeysChanged.run();
         bar.setVisibility(INVISIBLE);
         artKey = "";
         artSet = false;
@@ -781,12 +759,12 @@ final class MusicCard extends FrameLayout {
                 float rr = Math.min(w, h) / 2 - Ui.px(3);
                 fill.setStyle(Paint.Style.FILL);
                 fill.setShadowLayer(0, 0, 0, 0);
-                fill.setColor(f ? 0x40F5C995 : 0x38101012);
+                fill.setColor(f ? (0x40000000 | (Ui.ACCENT & 0xFFFFFF)) : 0x38101012);
                 c.drawCircle(cx, cy, rr, fill);
                 fill.setStyle(Paint.Style.STROKE);
                 fill.setStrokeWidth(Ui.px(f ? 2.8f : main ? 2.2f : 1.5f));
-                fill.setColor(f ? 0xFFFFDDBA : main ? Heykel.GOLD : 0x8CFFFFFF);
-                if (f || main) fill.setShadowLayer(Ui.px(f ? 14 : 9), 0, 0, 0xE6E9A86A);
+                fill.setColor(f ? Heykel.focusEdge(Ui.FOCUS) : main ? Ui.ACCENT : 0x8CFFFFFF);
+                if (f || main) fill.setShadowLayer(Ui.px(f ? 14 : 9), 0, 0, 0xE6000000 | (Ui.ACCENT & 0xFFFFFF));
                 c.drawCircle(cx, cy, rr, fill);
                 fill.setShadowLayer(0, 0, 0, 0);
                 fill.setStyle(Paint.Style.FILL);
@@ -799,6 +777,11 @@ final class MusicCard extends FrameLayout {
                 } else if (kind == PLAY) {
                     path.moveTo(cx - s0 * .6f, cy - s0); path.lineTo(cx + s0, cy); path.lineTo(cx - s0 * .6f, cy + s0); path.close();
                     c.drawPath(path, ink);
+                } else if (kind == LIST) {
+                    for (int line = -1; line <= 1; line++) {
+                        float y = cy + line * s0 * .72f;
+                        c.drawRoundRect(cx - s0, y - s0 * .11f, cx + s0, y + s0 * .11f, 1, 1, ink);
+                    }
                 } else if (kind == PREV || kind == NEXT) {
                     float d = kind == NEXT ? 1 : -1;
                     path.moveTo(cx - d * s0 * .7f, cy - s0 * .8f); path.lineTo(cx + d * s0 * .45f, cy); path.lineTo(cx - d * s0 * .7f, cy + s0 * .8f); path.close();

@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "anadolu",
+  "name": { "tr": "Anadolu", "en": "Anatolia" },
+  "author": "Sedir",
+  "license": "GPL-3.0 - drawn in code by Sedir, no media; Shrikhand and Fraunces typefaces (SIL OFL 1.1)",
+  "skeleton": "anadolu",
+  "colors": { "text": "#F4E4C1", "muted": "#9EF4E4C1", "accent": "#E8641E", "surface": "#FA2D140B" },
+  "fonts": { "text": "fraunces", "clock": "fraunces", "clockWeight": 700 },
+  "background": { "type": "color", "color": "#241009", "color2": "#2D140B" },
+  "cards": { "material": "solid", "radius": 0 },
+  "focus": { "effect": "line", "color": "#E8641E" },
+  "slots": {
+    "bar":     { "style": "dock", "keys": ["dim", "sleep", "|", "alarm", "today", "menu", "|", "clean", "wall", "theme", "settings"] },
+    "brand":   { "show": false },
+    "clock":   { "style": "digital", "size": "xl" },
+    "weather": { "style": "forecast" },
+    "music":   { "show": true },
+    "apps":    { "max": 4 }
+  }
+}

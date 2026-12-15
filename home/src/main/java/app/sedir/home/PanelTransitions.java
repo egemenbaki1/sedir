@@ -49,6 +49,14 @@ final class PanelTransitions {
 
     /** Cells past this index start together, so a long grid is never invisible for seconds. */
     static final int MAX_STAGGER_STEPS = 8;
+    /** No cell waits longer than this, whatever the theme's stagger (80 ms × 8 steps would be 640 ms). */
+    static final int MAX_TOTAL_STAGGER_MS = 300;
+
+    /** Start delay of the cell at {@code index}: even steps, frozen after {@link #MAX_STAGGER_STEPS}, never past 300 ms. */
+    static long staggerDelay(int index, int staggerMs) {
+        if (index <= 0 || staggerMs <= 0) return 0;
+        return Math.min(MAX_TOTAL_STAGGER_MS, (long) Math.min(index, MAX_STAGGER_STEPS) * staggerMs);
+    }
 
     static void enter(View panel, ThemePack pack, MotionBudget.Mode mode, ViewGroup staggerContainer) {
         if (panel == null) return;
@@ -89,7 +97,7 @@ final class PanelTransitions {
                 child.setAlpha(0f);
                 child.setTranslationY(Ui.px(12));
                 child.animate().alpha(1f).translationY(0f)
-                        .setStartDelay((long) Math.min(i, MAX_STAGGER_STEPS) * r.staggerMs)
+                        .setStartDelay(staggerDelay(i, r.staggerMs))
                         .setDuration(Math.max(120, r.durationMs))
                         .setInterpolator(interp)
                         .start();

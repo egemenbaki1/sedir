@@ -110,6 +110,7 @@ final class Pikap {
         if (key == null) key = "apps";
         if (GLYPHS.isEmpty()) {
             // Music pad: a vinyl record
+            GLYPHS.put("menu", new Ufuk.Glyph().d("M3 5h18M3 12h18M3 19h18"));
             GLYPHS.put("music", new Ufuk.Glyph().circle(12, 12, 8.5f).circle(12, 12, 2.8f));
             // Background pad: a cabin lamp shade + beam
             GLYPHS.put("wall", new Ufuk.Glyph().d("M8 4h8l2.5 7H5.5zM12 11v9M8.5 20h7"));
@@ -149,7 +150,7 @@ final class Pikap {
 
         // Track & playback state
         BooleanSupplier isPlaying = () -> false;
-        private boolean active, playingState, nightMode;
+        private boolean active, playingState, nightMode, focused = true, visible = true;
         private String trackTitle = "", trackArtist = "";
         private long trackDurationMs, trackPosMs;
         private float rpm = Plak.RPM33, bpm = 122f;
@@ -172,7 +173,7 @@ final class Pikap {
         final List<View> lit = new ArrayList<>();
 
         private final Runnable tick = () -> {
-            if (!active || !playingState) return;
+            if (!running()) return;   // onDraw decides whether another frame is needed (play or arm swing)
             invalidate();
         };
 
@@ -205,8 +206,19 @@ final class Pikap {
         void setActive(boolean on) {
             if (active == on) return;
             active = on;
+            kick();
+        }
+
+        @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); focused = has; kick(); }
+        @Override protected void onWindowVisibilityChanged(int vis) { super.onWindowVisibilityChanged(vis); visible = vis == VISIBLE; kick(); }
+        @Override protected void onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow(); }
+
+        private boolean running() { return active && focused && visible && isAttachedToWindow() && Motion.on(); }
+
+        /** Drops any pending frame and restarts the loop only while the deck is on screen. */
+        private void kick() {
             removeCallbacks(tick);
-            if (active && playingState) {
+            if (running() && playingState) {
                 lastFrameMs = SystemClock.uptimeMillis();
                 invalidate();
             }
@@ -279,7 +291,7 @@ final class Pikap {
                 armTarget = wantArm;
             }
 
-            if (active && playingState && !wasPlaying) {
+            if (running() && playingState && !wasPlaying) {
                 lastFrameMs = SystemClock.uptimeMillis();
                 removeCallbacks(tick);
                 invalidate();
@@ -487,13 +499,13 @@ final class Pikap {
             long dt = Math.min(100, Math.max(0, now - lastFrameMs));
             lastFrameMs = now;
 
-            if (active && playingState) {
+            if (running() && playingState) {
                 labelAngle = (labelAngle + Plak.degPerSec(rpm) * (dt / 1000f)) % 360f;
                 frameCount++;
             }
 
             if (armAnimAt >= 0) {
-                float u = Math.min(1f, (now - armAnimAt) / 1400f);
+                float u = Motion.on() ? Math.min(1f, (now - armAnimAt) / 1400f) : 1f;   // animations off: the arm lands at once
                 float e = armCurve.getInterpolation(u);
                 armAngle = armStart + (armTarget - armStart) * e;
                 if (u >= 1f) armAnimAt = -1L;
@@ -530,7 +542,8 @@ final class Pikap {
 
             c.restore();
 
-            if (active && (playingState || armAnimAt >= 0)) {
+            if (running() && (playingState || armAnimAt >= 0)) {
+                removeCallbacks(tick);
                 postDelayed(tick, FRAME_MS);
             }
         }
@@ -653,7 +666,7 @@ final class Pikap {
 
             // Track title & artist
             String t = trackTitle.isEmpty() ? L.t("Plak seçilmedi", "No record spinning") : trackTitle;
-            String a = trackArtist.isEmpty() ? L.t("Müzik tuşundan çal", "Play from Music pad") : trackArtist;
+            String a = trackArtist.isEmpty() ? L.t("OK · Çalma listeleri", "OK · Playlists") : trackArtist;
             tpTitle.setColor(BONE);
             c.drawText(TextUtils.ellipsize(t, tpTitle, DECK_W - 150, TextUtils.TruncateAt.END).toString(), sx, sy + 32, tpTitle);
             tpSub.setColor(MUTED);
