@@ -58,6 +58,8 @@ final class StudioEditor extends FrameLayout {
         abstract boolean change(int dir, int fast);
         /** OK on the row; true when it changed the design. */
         boolean ok() { return false; }
+        /** False at the end of the range, so the arrow on that side fades and the value stops instead of wrapping. */
+        boolean can(int dir) { return true; }
         boolean enabled() { return true; }
         Typeface face() { return null; }
     }
@@ -244,6 +246,7 @@ final class StudioEditor extends FrameLayout {
         return new Row(label) {
             String show() { return o.optInt(key) + (unit.isEmpty() ? "" : " " + unit); }
             boolean change(int dir, int fast) { put(o, key, Math.max(min, Math.min(max, o.optInt(key) + dir * step * fast))); return false; }
+            @Override boolean can(int dir) { return dir < 0 ? o.optInt(key) > min : o.optInt(key) < max; }
         };
     }
 
@@ -252,10 +255,11 @@ final class StudioEditor extends FrameLayout {
             String show() { int i = indexOf(values, o.optString(key)); return i < 0 ? o.optString(key) : names[i]; }
             boolean change(int dir, int fast) {
                 int i = indexOf(values, o.optString(key));
-                put(o, key, values[Math.floorMod((i < 0 ? 0 : i) + dir, values.length)]);
+                put(o, key, values[Math.max(0, Math.min(values.length - 1, (i < 0 ? 0 : i) + dir))]);
                 if (after != null) after.run();
                 return false;
             }
+            @Override boolean can(int dir) { int i = Math.max(0, indexOf(values, o.optString(key))); return dir < 0 ? i > 0 : i < values.length - 1; }
         };
     }
 
@@ -272,13 +276,20 @@ final class StudioEditor extends FrameLayout {
             String show() { String v = o.optString(key, ""); return v.isEmpty() ? L.t("Saatle aynı", "Same as clock") : v.toUpperCase(Locale.ROOT); }
             boolean change(int dir, int fast) {
                 String v = o.optString(key, "");
-                int n = SWATCHES.length + (follow ? 1 : 0), at = -1;
-                if (v.isEmpty() && follow) at = SWATCHES.length;
-                else for (int i = 0; i < SWATCHES.length; i++) if (hex(SWATCHES[i]).equalsIgnoreCase(v)) at = i;
-                int next = Math.floorMod((at < 0 ? -1 : at) + dir, n);
+                int n = count(), at = at();
+                int next = at < 0 ? (dir > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, at + dir));
                 if (next == SWATCHES.length) o.remove(key); else put(o, key, hex(SWATCHES[next]));
                 return background;
             }
+            int count() { return SWATCHES.length + (follow ? 1 : 0); }
+            /** The swatch shown now, or -1 for a colour picked on the phone. "Same as clock" comes last. */
+            int at() {
+                String v = o.optString(key, "");
+                if (v.isEmpty()) return follow ? SWATCHES.length : -1;
+                for (int i = 0; i < SWATCHES.length; i++) if (hex(SWATCHES[i]).equalsIgnoreCase(v)) return i;
+                return -1;
+            }
+            @Override boolean can(int dir) { int a = at(); return a < 0 || (dir < 0 ? a > 0 : a < count() - 1); }
         };
     }
 
@@ -286,9 +297,10 @@ final class StudioEditor extends FrameLayout {
         return new Row(label) {
             String show() { return fontName(o.optString(key, "outfit")); }
             @Override boolean ok() { openFonts(o, key, weightKey); return false; }
+            @Override boolean can(int dir) { int i = fontIndex(o.optString(key, "outfit")); return dir < 0 ? i > 0 : i < fonts.length() - 1; }
             boolean change(int dir, int fast) {
                 int i = fontIndex(o.optString(key, "outfit"));
-                JSONObject f = fonts.optJSONObject(Math.floorMod(i + dir, fonts.length()));
+                JSONObject f = fonts.optJSONObject(Math.max(0, Math.min(fonts.length() - 1, i + dir)));
                 put(o, key, f.optString("id"));
                 JSONArray w = f.optJSONArray("w");
                 if (w != null) put(o, weightKey, Math.max(w.optInt(0), Math.min(w.optInt(1), o.optInt(weightKey, 500))));
@@ -307,6 +319,7 @@ final class StudioEditor extends FrameLayout {
                 if (w != null) put(o, key, Math.max(w.optInt(0), Math.min(w.optInt(1), o.optInt(key, 500) + dir * 10 * fast)));
                 return false;
             }
+            @Override boolean can(int dir) { JSONArray w = range(); return w != null && (dir < 0 ? o.optInt(key, 500) > w.optInt(0) : o.optInt(key, 500) < w.optInt(1)); }
             @Override boolean enabled() { return range() != null; }
         };
     }
@@ -320,12 +333,13 @@ final class StudioEditor extends FrameLayout {
                 float w = width >= 0 ? width : host.textWidth(layerName);
                 String a = o.optString("align", "center");
                 float x = o.optInt("x"), left = a.equals("left") ? x : a.equals("right") ? x - w : x - w / 2;
-                String next = v[Math.floorMod(indexOf(v, a) + dir, 3)];
+                String next = v[Math.max(0, Math.min(2, indexOf(v, a) + dir))];
                 float nx = next.equals("left") ? left : next.equals("right") ? left + w : left + w / 2;
                 put(o, "align", next);
                 put(o, "x", Math.round(Math.max(0, Math.min(W, nx))));
                 return false;
             }
+            @Override boolean can(int dir) { int i = Math.max(0, indexOf(v, o.optString("align", "center"))); return dir < 0 ? i > 0 : i < 2; }
         };
     }
 
@@ -338,6 +352,7 @@ final class StudioEditor extends FrameLayout {
             }
             boolean change(int dir, int fast) { return false; }
             @Override boolean ok() { startMove(); return false; }
+            @Override boolean can(int dir) { return false; }
         };
     }
 
@@ -345,6 +360,7 @@ final class StudioEditor extends FrameLayout {
         return new Row(label) {
             String show() { return "›"; }
             boolean change(int dir, int fast) { return false; }
+            @Override boolean can(int dir) { return false; }
             @Override boolean ok() { run.run(); return false; }
         };
     }
@@ -363,7 +379,8 @@ final class StudioEditor extends FrameLayout {
         String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
         rows.add(new Row(L.t("Düzenlenen", "Editing")) {
             String show() { return layerNames[layer]; }
-            boolean change(int dir, int fast) { layer = Math.floorMod(layer + dir, LAYERS.length); rebuildRows(); return false; }
+            boolean change(int dir, int fast) { layer = Math.max(0, Math.min(LAYERS.length - 1, layer + dir)); rebuildRows(); return false; }
+            @Override boolean can(int dir) { return dir < 0 ? layer > 0 : layer < LAYERS.length - 1; }
         });
         JSONObject f = obj(theme, "fonts");
         String pos = L.t("Konum  ·  OK ile taşı", "Position  ·  OK to move");
@@ -400,7 +417,7 @@ final class StudioEditor extends FrameLayout {
             case "apps": {
                 JSONObject a = part("apps");
                 rows.add(bool(L.t("Göster", "Show"), a, "show", true));
-                rows.add(align(L.t("Hizalama", "Alignment"), a, "apps", 1161));
+                rows.add(align(L.t("Hizalama", "Alignment"), a, "apps", -1));
                 rows.add(mover(pos, "apps"));
                 rows.add(num("X", a, "x", 0, W, 2, "px"));
                 rows.add(num("Y", a, "y", 0, H, 2, "px"));
@@ -432,6 +449,7 @@ final class StudioEditor extends FrameLayout {
                         put(bg, "dim", v / 100.0);
                         return true;
                     }
+                    @Override boolean can(int dir) { long v = Math.round(bg.optDouble("dim", 0) * 100); return dir < 0 ? v > 0 : v < 85; }
                 });
                 if (!"photos".equals(bg.optString("type"))) {
                     rows.add(colour(L.t("Renk 1", "Colour 1"), bg, "color", false, true));
@@ -448,7 +466,7 @@ final class StudioEditor extends FrameLayout {
         draw();
     }
 
-    private void rebuildRows() { index = Math.min(index, 0); build(); }
+    private void rebuildRows() { index = 0; build(); }
 
     private void draw() {
         list.removeAllViews();
@@ -478,7 +496,12 @@ final class StudioEditor extends FrameLayout {
             Row r = rows.get(i);
             boolean on = i == index, live = r.enabled();
             String v = r.show();
-            r.value.setText(on && live && !picking && !v.equals("›") ? "‹  " + v + "  ›" : v);
+            if (on && live && !picking && (r.can(-1) || r.can(1))) {
+                android.text.SpannableString t = new android.text.SpannableString("‹  " + v + "  ›");
+                if (!r.can(-1)) t.setSpan(new android.text.style.ForegroundColorSpan(0x33111111), 0, 1, 0);
+                if (!r.can(1)) t.setSpan(new android.text.style.ForegroundColorSpan(0x33111111), t.length() - 1, t.length(), 0);
+                r.value.setText(t);
+            } else r.value.setText(v);
             Typeface tf = Math.abs(i - index) <= 9 ? r.face() : null;   // faces load as the list scrolls
             r.value.setTypeface(tf != null ? tf : Ui.sans700);
             r.box.setBackground(on ? Ui.rounded(16, 0xffe8e4dc, 0) : null);
@@ -549,18 +572,26 @@ final class StudioEditor extends FrameLayout {
 
     // ------------------------------------------------------------------ moving
 
+    private String moveBefore;
+
     private void startMove() {
+        moveBefore = studio().toString();
         moving = true;
         panel.setVisibility(GONE);
         pill.setVisibility(VISIBLE);
         showPill();
     }
 
-    private void stopMove() {
+    /** OK keeps the new place; Back puts the element back where it was. */
+    private void stopMove(boolean revert) {
         moving = false;
         panel.setVisibility(VISIBLE);
         pill.setVisibility(GONE);
-        refresh();
+        if (revert && !moveBefore.equals(studio().toString())) {
+            try { put(theme, "studio", new JSONObject(moveBefore)); } catch (JSONException ex) { throw new IllegalStateException(ex); }
+            build();   // rows hold the replaced objects
+            host.preview(theme, false);
+        } else refresh();
     }
 
     private void showPill() {
@@ -568,7 +599,7 @@ final class StudioEditor extends FrameLayout {
         String where;
         if (l.equals("dock")) { JSONObject k = part("dock"); where = L.t("Kenar ", "Edge ") + k.optInt("margin") + " px  ·  " + L.t("Kaydırma ", "Shift ") + k.optInt("shift") + " px"; }
         else { JSONObject o = part(l); where = "X " + o.optInt("x") + "  ·  Y " + o.optInt("y"); }
-        pill.setText(L.t("TAŞI", "MOVE") + "   " + where + "   ·   " + L.t("OK bitir", "OK done"));
+        pill.setText(L.t("TAŞI", "MOVE") + "   " + where + "   ·   " + L.t("OK bitir  ·  Geri vazgeç", "OK done  ·  Back undo"));
     }
 
     private void move(int dx, int dy, int fast) {
@@ -603,6 +634,12 @@ final class StudioEditor extends FrameLayout {
 
     /** Handles every key while the editor is open, so the home screen underneath never moves focus. */
     boolean onKey(KeyEvent e) {
+        boolean handled = handle(e);
+        if (handled && e.getAction() == KeyEvent.ACTION_DOWN) trace(e);
+        return handled;
+    }
+
+    private boolean handle(KeyEvent e) {
         int c = e.getKeyCode();
         if (c == KeyEvent.KEYCODE_HOME || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE || c == KeyEvent.KEYCODE_POWER) return false;
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
@@ -621,7 +658,7 @@ final class StudioEditor extends FrameLayout {
         }
         if (moving) {
             int f = fast(e) * 2;
-            if (ok || back) { if (e.getRepeatCount() == 0) stopMove(); }
+            if (ok || back) { if (e.getRepeatCount() == 0) stopMove(back); }
             else if (c == KeyEvent.KEYCODE_DPAD_LEFT) move(-1, 0, f);
             else if (c == KeyEvent.KEYCODE_DPAD_RIGHT) move(1, 0, f);
             else if (c == KeyEvent.KEYCODE_DPAD_UP) move(0, -1, f);
@@ -639,19 +676,30 @@ final class StudioEditor extends FrameLayout {
         if (leaving && c != KeyEvent.KEYCODE_DPAD_UP && c != KeyEvent.KEYCODE_DPAD_DOWN && !ok) leaving = false;
         Row r = rows.get(index);
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: index = Math.floorMod(index - 1, rows.size()); refresh(); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: index = Math.floorMod(index + 1, rows.size()); refresh(); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: if (index > 0) { index--; refresh(); } return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (index < rows.size() - 1) { index++; refresh(); } return true;
             case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT: {
-                if (!r.enabled() || index == 0 && e.getRepeatCount() > 0) return true;
                 int dir = c == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, f = fast(e);
-                boolean bg = index == 0 ? r.change(dir, f) : withDate(() -> r.change(dir, f));
-                if (index != 0) changed(bg); else refresh();
+                if (!r.enabled() || !r.can(dir) || index == 0 && e.getRepeatCount() > 0) return true;
+                if (index == 0) { r.change(dir, f); return true; }
+                String before = theme.toString();
+                boolean bg = withDate(() -> r.change(dir, f));
+                if (!theme.toString().equals(before)) changed(bg); else refresh();
                 return true;
             }
             default:
                 if (ok && e.getRepeatCount() == 0 && r.ok()) changed(false);
                 return true;
         }
+    }
+
+    /** Debug builds: one line per key, so remote behaviour can be checked from logcat. */
+    private void trace(KeyEvent e) {
+        if ((getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        Row r = rows.get(Math.max(0, Math.min(rows.size() - 1, index)));
+        android.util.Log.d("SedirStudio", KeyEvent.keyCodeToString(e.getKeyCode()) + " rep=" + e.getRepeatCount() + " layer=" + LAYERS[layer]
+                + " row=" + index + "/" + rows.size() + " '" + r.label + "'=" + r.show() + (moving ? " MOVING" : "") + (picking ? " PICKING" : "")
+                + (dirty ? " dirty" : "") + (leaving ? " leaving" : ""));
     }
 
     private void changed(boolean background) {

@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
+        if (music != null) music.backHome();
         if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
         tick();
         ui.removeCallbacks(meterRunnable);
@@ -196,6 +197,8 @@ public class MainActivity extends Activity {
         refreshLight();
         String pendingTheme = ThemeDropActivity.pendingThemeId;
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
+        else if (music != null && !prefs.getString(HomeVideo.PREF, "").equals(homeVideoShown) && studioEd == null && picker == null)
+            rebuildAll();   // a list was chosen for (or removed from) the home screen's mini screen
         loadApps();
         rebuildShelf(false, true);
         rebuildGrid();
@@ -314,6 +317,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        if (music != null) music.leaveHome();
         rememberFocus();
         ui.removeCallbacks(tickRunnable);
         ui.removeCallbacks(blinkRunnable);
@@ -416,9 +420,27 @@ public class MainActivity extends Activity {
     private void addMusic(int mode, FrameLayout.LayoutParams lp) {
         if (!prefs.getBoolean("show_music", true)) return;
         music = new MusicCard(this, mode);
-        main.addView(music, lp);
+        main.addView(music, videoFit(music, lp));
+    }
+
+    /**
+     * Room for the mini screen: a slim card with a chosen playlist grows to 224 px around its own middle (356×200
+     * screen) and wider, so the title beside the screen stays readable. Other cards keep their box.
+     */
+    private FrameLayout.LayoutParams videoFit(MusicCard mc, FrameLayout.LayoutParams lp) {
+        homeVideoShown = prefs.getString(HomeVideo.PREF, "");
+        int need = Ui.px(224);
+        if (!mc.videoMode() || mc.mode != MusicCard.SLIM || lp.height <= 0 || lp.height >= need) return lp;
+        int grow = need - lp.height;
+        lp.height = need;
+        int v = lp.gravity & Gravity.VERTICAL_GRAVITY_MASK;
+        if (v == Gravity.BOTTOM) lp.bottomMargin -= grow / 2; else if (v != Gravity.CENTER_VERTICAL) lp.topMargin -= grow / 2;
+        if (lp.width > 0) lp.width = Math.max(lp.width, Ui.px((lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL ? 1040 : 900));
+        return lp;
     }
     private boolean resumed;
+    /** The mini screen's list as the card was built; a different one on return rebuilds the screen. */
+    private String homeVideoShown = "";
 
     private String dateText = "";
     private static final float[] SPEEDS = {9f, 5f, 0f};
@@ -4126,7 +4148,7 @@ public class MainActivity extends Activity {
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
             MusicCard mc = new MusicCard(this, MusicCard.SLIM);
             music = mc;
-            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
+            main.addView(mc, videoFit(mc, box(720, 152, TL, 96, 456, 0, 0)));
             rkScene.playing = mc::playing;
         }
 
@@ -4265,7 +4287,7 @@ public class MainActivity extends Activity {
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
             MusicCard mc = new MusicCard(this, MusicCard.SLIM);
             music = mc;
-            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
+            main.addView(mc, videoFit(mc, box(720, 152, TL, 96, 456, 0, 0)));
             artScene.setPlaying(mc::playing);
         }
 
@@ -4745,8 +4767,8 @@ public class MainActivity extends Activity {
             media = b.poster;
             try {
                 java.util.List<java.io.File> clips = new java.util.ArrayList<>();
-                clips.add(ThemePacks.file(this, p, b.file));
-                for (String extra : b.files) clips.add(ThemePacks.file(this, p, extra));
+                clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, b.file)));
+                for (String extra : b.files) clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
                 loopWall.playPack(clips, b, screenW, screenH);
             }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme video", e); loopWall.stop(); }
@@ -4817,7 +4839,7 @@ public class MainActivity extends Activity {
         int pad = (w - screenW) / 2;
         if (media != null) {
             Bitmap src = null;
-            try (java.io.InputStream in = ThemePacks.open(this, p, media)) { src = android.graphics.BitmapFactory.decodeStream(in); }
+            try { src = decodeForScreen(p, media, w, h); }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme image " + media, e); }
             if (src != null) {
                 float[] r = Skeletons.place(screenW, screenH, src.getWidth(), src.getHeight(), b);
@@ -4835,6 +4857,25 @@ public class MainActivity extends Activity {
         }
         if (b.dim > 0) c.drawColor(Math.round(b.dim * 255) << 24);
         return out;
+    }
+
+    /**
+     * A theme picture decoded for this screen: 4K art is halved while decoding (exactly 2:1, no blur) when the screen is
+     * 1080p, so a 2 GB box never holds a 33 MB bitmap; the drawing pass then filters it down to the last pixel.
+     */
+    private Bitmap decodeForScreen(ThemePack p, String media, int w, int h) throws java.io.IOException {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (java.io.InputStream in = ThemePacks.open(this, p, media)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w * .9f && o.outHeight / (o.inSampleSize * 2) >= h * .9f) o.inSampleSize *= 2;
+        o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        try (java.io.InputStream in = ThemePacks.open(this, p, media)) { return android.graphics.BitmapFactory.decodeStream(in, null, o); }
+        catch (OutOfMemoryError e) {
+            o.inSampleSize *= 2;
+            try (java.io.InputStream in = ThemePacks.open(this, p, media)) { return android.graphics.BitmapFactory.decodeStream(in, null, o); }
+        }
     }
 
     private void openMusicPanel() {
@@ -8000,6 +8041,17 @@ public class MainActivity extends Activity {
         studioEd = new StudioEditor(this, new StudioEditor.Host() {
             @Override public void preview(org.json.JSONObject t, boolean background) { studioPreview(t, background); }
             @Override public float textWidth(String layer) {
+                if ("apps".equals(layer)) {   // the tiles inside the wide row box: first left edge to last right edge
+                    if (actionRow == null || screenW == 0) return 0;
+                    int l = Integer.MAX_VALUE, r = Integer.MIN_VALUE;
+                    for (int i = 0; i < actionRow.getChildCount(); i++) {
+                        View c = actionRow.getChildAt(i);
+                        if (c.getVisibility() == View.GONE) continue;
+                        l = Math.min(l, c.getLeft());
+                        r = Math.max(r, c.getRight());
+                    }
+                    return r > l ? (r - l) * 1920f / screenW : 0;
+                }
                 TextView v = "date".equals(layer) ? date : hours;
                 if (v == null || v.getLayout() == null || screenW == 0) return 0;
                 return v.getLayout().getLineWidth(0) * 1920f / screenW;
@@ -8029,6 +8081,7 @@ public class MainActivity extends Activity {
             if (studioEd == null || studioPending == null) return;
             boolean bg = studioPreviewBg;
             studioPreviewBg = false;
+            long t0 = android.os.SystemClock.uptimeMillis();
             java.io.File folder = studioRoot;
             try {
                 ThemePack p = ThemePack.parse(studioPending.toString(), f -> new java.io.File(folder, f).isFile());
@@ -8043,6 +8096,7 @@ public class MainActivity extends Activity {
             rebuildAll();
             main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             if (studioEd != null) { studioEd.bringToFront(); studioEd.requestFocus(); }
+            if (debugBuild()) android.util.Log.d("SedirStudio", "preview " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");
         }, 80);
     }
 

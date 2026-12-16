@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0-beta12 · device preview
+
+- Watch a playlist on the home screen. On the YouTube page, open a list and choose Play on the home screen: the music card turns into a small video screen that plays the list silently. Play turns the sound on, Previous and Next move through the list, and the list loops. Videos that cannot be embedded are skipped.
+- The mini screen stops as soon as another app opens and starts again, silent, back on the home screen. It uses the official YouTube player and is never hidden.
+- Sinema's projector beam is redrawn: 3840×2160 HEVC Main10 for 4K screens with a hardware decoder, and a new 1080p version at six times the bitrate for every other TV. The dark gradient no longer shows bands or blocks.
+- Theme videos refresh after an update; an older copy in the cache is no longer played.
+- 4K theme pictures are decoded at the screen's size, so a 2 GB box never holds a full 4K bitmap.
+- The Studio editor no longer wraps: Up, Down, Left and Right stop at the first and last item, and the arrows fade at each end. Back while moving puts the item back.
+- Removed six unused images.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta11 · device preview
 
 - Design the home screen on the TV with the remote. Settings › Sedir Studio opens a side panel over the live home screen: pick a row with Up/Down, change it with Left/Right (hold to speed up) and press OK on Position to move the clock, date, apps or dock with the arrows. Nothing is saved until Save; Back twice leaves without saving.

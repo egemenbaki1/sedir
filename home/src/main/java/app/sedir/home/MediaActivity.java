@@ -161,6 +161,12 @@ public final class MediaActivity extends Activity {
                     return true;
                 });
             }
+            boolean home = HomeVideo.isChosen(this,g);
+            button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
+                HomeVideo.choose(this,home?null:g);
+                message(home?t("Ana ekrandan kaldırıldı","Removed from the home screen"):t("Ana ekranda sessiz oynayacak · Oynat ile sesi aç","Plays silently on the home screen · Play turns the sound on"));
+                browse(g);
+            });
             if (g!=picks) {
                 button(rows,t("+  Seçkilere git","+  Browse picks"),()->browse(picks));
                 button(rows,t("Listeyi sil","Delete playlist"),()->confirm(t("Listeyi sil","Delete playlist"),g.name,()->{
@@ -176,7 +182,15 @@ public final class MediaActivity extends Activity {
             g==null?t("Listeler yalnızca bu TV’de saklanır.","Playlists are stored on this TV only."):
             t("Videoyu çıkarmak için OK tuşunu basılı tut.","Hold OK to remove a video."));
     }
-    private void persist() { prefs.edit().putString("video_lists_v1",library.encode()).apply(); }
+    private void persist() {
+        prefs.edit().putString("video_lists_v1",library.encode()).apply();
+        // Keep the home screen's copy in step with an edited list; a deleted list leaves the home screen too.
+        VideoLibrary.Group home = HomeVideo.chosen(this);
+        if (home==null || home.name.equals(picks.name)) return;
+        Group now = null;
+        for (Group g : library.groups) if (g.name.equals(home.name)) now = g;
+        HomeVideo.choose(this,now);
+    }
     private void confirm(String heading,String name,Runnable action) {
         new AlertDialog.Builder(this).setTitle(heading).setMessage(name)
             .setPositiveButton(t("Onayla","Confirm"),(d,i)->action.run())

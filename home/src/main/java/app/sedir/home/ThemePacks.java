@@ -121,13 +121,31 @@ final class ThemePacks {
     /** A file path for media players that want one; built-in media is copied to the cache once. */
     static File file(Context c, ThemePack p, String media) throws IOException {
         if (!p.builtIn) return new File(p.root, media);
-        File f = new File(c.getCacheDir(), "theme-" + p.id + "-" + media.replace('/', '_'));
+        // Named after this install, so an update that brings new media never plays an old copy.
+        final String mark = "-" + installStamp(c) + "-";
+        File f = new File(c.getCacheDir(), "theme-" + p.id + mark + media.replace('/', '_'));
+        File[] old = c.getCacheDir().listFiles((d, n) -> n.startsWith("theme-") && !n.contains(mark));
+        if (old != null) for (File o : old) o.delete();   // copies from an earlier install
         if (!f.isFile()) {
             File tmp = new File(f.getPath() + ".part");
             try (InputStream in = open(c, p, media); FileOutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
             if (!tmp.renameTo(f)) throw new IOException("cache rename failed");
         }
         return f;
+    }
+
+    /** The 4K variant of a theme video when this TV can show it and the pack has one; otherwise the video itself. */
+    static String bestVideo(Context c, ThemePack p, String media) {
+        String uhd = Quality.uhdName(media);
+        if (uhd == null || !Quality.uhdVideo(c)) return media;
+        if (!p.builtIn) return new File(p.root, uhd).isFile() ? uhd : media;
+        try (InputStream in = c.getAssets().open(builtInPath(p.id, uhd))) { return uhd; }
+        catch (IOException e) { return media; }
+    }
+
+    private static String installStamp(Context c) {
+        try { return Long.toString(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime, 36); }
+        catch (Exception e) { return "0"; }
     }
 
     static String builtInPath(String id, String media) {

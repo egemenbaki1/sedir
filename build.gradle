@@ -4,8 +4,8 @@ plugins {
 
 // Sürüm bilgisi tek yerde: her yayında versionCode bir artırılır
 ext {
-    sedirVersionCode = 12
-    sedirVersionName = '1.1.0-beta11'
+    sedirVersionCode = 13
+    sedirVersionName = '1.1.0-beta12'
 }
 // ./gradlew packThemes: every folder in examples/themes/ becomes build/themes/<id>.sedirtema
 // (theme.json and media/ at the root of the zip, the way the TV expects it)

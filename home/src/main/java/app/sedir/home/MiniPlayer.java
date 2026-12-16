@@ -25,8 +25,11 @@ final class MiniPlayer {
         this.status = status;
     }
 
+    void load(Video v) { load(v, false); }
+
+    /** {@code muted}: the home screen's mini screen starts silent; {@link #unmute()} turns the sound on. */
     @SuppressLint("SetJavaScriptEnabled")
-    void load(Video v) {
+    void load(Video v, boolean muted) {
         release();
         int token = generation;
         try {
@@ -64,9 +67,9 @@ final class MiniPlayer {
                 + "<style>body,html,#player{margin:0;width:100%;height:100%;background:black;border:0}</style>"
                 + "<div id=player></div><script>var state='loading',p;"
                 + "function onYouTubeIframeAPIReady(){p=new YT.Player('player',{"+id
-                + "playerVars:{autoplay:1,playsinline:1,fs:0,origin:'"+origin+"',"+source+"},"
+                + "playerVars:{autoplay:1,playsinline:1,fs:0,"+(muted?"mute:1,controls:0,disablekb:1,cc_load_policy:0,iv_load_policy:3,":"")+"origin:'"+origin+"',"+source+"},"
                 + "events:{onReady:function(){p.playVideo()},onAutoplayBlocked:function(){state='blocked'},"
-                + "onStateChange:function(e){state=String(e.data)},onError:function(e){state='error'+e.data}}})}"
+                + "onStateChange:function(e){state=String(e.data)"+(muted?";if(e.data==1&&p.unloadModule){p.unloadModule('captions');p.unloadModule('cc')}":"")+"},onError:function(e){state='error'+e.data}}})}"
                 + "</script><script src='https://www.youtube.com/iframe_api'></script>";
             w.loadDataWithBaseURL(origin+"/",doc,"text/html","UTF-8",null);
             last = "";
@@ -97,6 +100,12 @@ final class MiniPlayer {
                 web.postDelayed(() -> poll(token),500);
         });
     }
+    boolean active() { return web!=null && !last.startsWith("error") && !last.equals("0"); }
+
+    void unmute() {
+        if (web!=null) web.evaluateJavascript("if(window.p&&p.unMute){p.unMute();p.setVolume(100);p.playVideo()}",null);
+    }
+
     boolean toggle() {
         if (web==null || last.startsWith("error") || last.equals("0")) return false;
         web.evaluateJavascript("if(window.p&&p.playVideo){if(p.getPlayerState()==1)p.pauseVideo();else p.playVideo()}",null);
@@ -105,6 +114,8 @@ final class MiniPlayer {
     void release() {
         generation++;
         if (web==null) return;
+        web.onPause();               // stop the sound at once, before the page is torn down
+        web.loadUrl("about:blank");
         surface.removeView(web);
         web.destroy();
         web = null;
