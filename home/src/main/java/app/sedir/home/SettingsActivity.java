@@ -106,6 +106,10 @@ public class SettingsActivity extends Activity {
                         View studio = row("studio", L.t("Sedir Stüdyo", "Sedir Studio"),
                                 L.t("Ana ekranı kumandayla burada tasarla: saat, tarih, font, menü.", "Design the home screen here with the remote: clock, date, fonts, dock."), "›");
                         studio.setOnClickListener(v -> openHomeTool("studio"));
+                        View gallery = row("gallery", L.t("Tema Galerisi", "Theme Gallery"),
+                                L.t("Yeni temaları keşfet, beğen, tek tuşla kur; kendi temanı paylaş.", "Discover, like and install new themes in one press; share your own."), "›");
+                        gallery.setOnClickListener(v -> startActivityForResult(new Intent(this, GalleryActivity.class), 732));
+                        list.addView(gallery);
                         list.addView(studio);
                         View send = row("theme-drop", L.t("Stüdyo · Telefondan", "Studio · From a phone"),
                                 L.t("QR koduyla telefonda tasarla, fotoğraf ekle veya tema yükle.", "Scan to design on a phone, add a photo or import a theme."), "QR");
@@ -711,7 +715,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == 731) {
+        if (code == 731 || code == 732) {
             if (result == RESULT_OK) finish();
             return;
         }

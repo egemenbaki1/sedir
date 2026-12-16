@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0-beta13 · device preview
+
+- Theme Gallery: Settings › Theme Gallery shows every Sedir theme with a large preview. Filter by type, colour and light or dark; sort by most liked, newest or A–Z; like the ones you love. Built-in themes apply at once; downloadable ones are fetched from sedir.brand35.com, checked against their size and SHA-256 fingerprint, installed and applied in one press.
+- Send my theme: a theme you made in Studio or imported goes to the gallery for review, with your consent. Approved themes appear for everyone under Community.
+- The same gallery is on the web at sedir.brand35.com/galeri, with the same filters, likes and a form to send a .sedirtema file.
+- Every theme sent to the gallery passes a security check before it is published (zip structure, file types and contents, images, videos, fonts, and the TV's own importer).
+- Twelve of the thirteen landscape photos are now 3840×2160, with the same framing. They are decoded at the screen's size, so a 1080p TV is not slowed down.
+- The privacy text explains what the gallery stores (a random device id and IP address, both only as one-way hashes).
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md) and [Tema Galerisi](docs/TEMA-GALERISI.md).
+
 ## 1.1.0-beta12 · device preview
 
 - Watch a playlist on the home screen. On the YouTube page, open a list and choose Play on the home screen: the music card turns into a small video screen that plays the list silently. Play turns the sound on, Previous and Next move through the list, and the list loops. Videos that cannot be embedded are skipped.

@@ -638,6 +638,12 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (intent != null && intent.hasExtra("galeri") && debugBuild()) {   // adb: the gallery from a local copy of the site
+            String at = intent.getStringExtra("galeri");
+            intent.removeExtra("galeri");
+            startActivity(new Intent(this, GalleryActivity.class).putExtra("galeri", at));
+            return;
+        }
         if (intent != null && intent.hasExtra("themeid")) {
             String reqId = intent.getStringExtra("themeid");
             intent.removeExtra("themeid");   // recreate() replays the launch intent: switch once

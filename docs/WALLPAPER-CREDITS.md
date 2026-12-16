@@ -2,6 +2,8 @@
 
 Sedir Home ships these photographs from Wikimedia Commons. Each is used under the license shown; ShareAlike licenses apply to the photo, not to the app code.
 
+All files except w35.jpg are 3840×2160, cut from the Commons original (or its 3840 px rendition) with the same framing as before by `tools/walls/hizala.py`. w35.jpg stays at its earlier size: the original is only 2592×1944.
+
 | File | Title | Author | License | Source |
 |---|---|---|---|---|
 | w00.jpg | Samanyolu ve çamlar | Martin Mark | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/Special:Redirect/page/45591215) |

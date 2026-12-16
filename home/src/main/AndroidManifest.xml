@@ -66,6 +66,8 @@
 
         <activity android:name=".MediaActivity" android:exported="false"
             android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity android:name=".GalleryActivity" android:exported="false"
+            android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <activity android:name=".ThemeDropActivity" android:exported="false"
             android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <activity
