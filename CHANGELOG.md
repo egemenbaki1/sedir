@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0-beta14 · device preview
+
+- A YouTube window on every home screen, about a twelfth of the screen (560×315 on 1920×1080). It plays the list chosen on the YouTube page, or Sedir's picks until one is chosen, silently. OK turns the sound on, then pauses and resumes; Menu (or holding OK) opens next, previous, choose a list, place and hide.
+- The window takes the place of each theme's own YouTube player. Kokpit shows it on the right-hand screen with a compact weather card below; Modüler on the oscilloscope; Anadolu on the 45's sleeve beside a two-day forecast; the art themes beside the clock. Studio themes put it in the emptiest corner. Its place can also be set by hand.
+- The remote reaches it from the keys around it, and it reaches them back. It stops as soon as another app opens and starts again, silent, back home.
+- It can be hidden in Customise › Sections. The small screen inside the music card from beta12 is gone; the music card plays music again.
+- Studio's side rail keeps the widest label (Background) clear of the screen edge.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta13 · device preview
 
 - Theme Gallery: Settings › Theme Gallery shows every Sedir theme with a large preview. Filter by type, colour and light or dark; sort by most liked, newest or A–Z; like the ones you love. Built-in themes apply at once; downloadable ones are fetched from sedir.brand35.com, checked against their size and SHA-256 fingerprint, installed and applied in one press.

@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
-        if (music != null) music.backHome();
+        if (tube != null) tube.backHome();
         if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
         tick();
         ui.removeCallbacks(meterRunnable);
@@ -197,8 +197,6 @@ public class MainActivity extends Activity {
         refreshLight();
         String pendingTheme = ThemeDropActivity.pendingThemeId;
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
-        else if (music != null && !prefs.getString(HomeVideo.PREF, "").equals(homeVideoShown) && studioEd == null && picker == null)
-            rebuildAll();   // a list was chosen for (or removed from) the home screen's mini screen
         loadApps();
         rebuildShelf(false, true);
         rebuildGrid();
@@ -317,7 +315,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
-        if (music != null) music.leaveHome();
+        if (tube != null) tube.leaveHome();
         rememberFocus();
         ui.removeCallbacks(tickRunnable);
         ui.removeCallbacks(blinkRunnable);
@@ -407,6 +405,118 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** The YouTube mini screen: about a twelfth of the screen, in the emptiest corner unless the user chose one. */
+    private HomeTube tube;
+
+    /** The mini screen is on and placed by the theme (not in a corner the user chose). */
+    private boolean tubeOn() {
+        return prefs.getBoolean(HomeTube.SHOW, true) && prefs.getInt(HomeTube.CORNER, HomeTube.AUTO) == HomeTube.AUTO;
+    }
+
+    private void addTube() {
+        tube = null;
+        if (!prefs.getBoolean(HomeTube.SHOW, true) || Ui.pack.studio != null && !Ui.pack.studio.tubeShow) return;
+        HomeTube t = new HomeTube(this);
+        t.onLists = this::openMusicPanel;
+        t.onPlaced = this::placeTube;
+        t.onHidden = this::rebuildAll;
+        t.setVisibility(View.INVISIBLE);   // shown once it has its corner
+        main.addView(t, box(HomeTube.W, HomeTube.H, Gravity.TOP | Gravity.START, HomeTube.MX, HomeTube.MY, 0, 0));
+        tube = t;
+    }
+
+    /**
+     * The mini screen takes the place of the theme's own YouTube player (its music card, or the player a scene
+     * paints), which steps aside; a theme without one (Studio) gets the emptiest corner. A corner the user chose wins.
+     */
+    private void placeTube() {
+        HomeTube t = tube;
+        if (t == null || t.getParent() != main || main.getWidth() == 0) return;
+        int sw = main.getWidth(), sh = main.getHeight();
+        int w = Ui.px(HomeTube.W), h = Ui.px(HomeTube.H), mx = Ui.px(HomeTube.MX), my = Ui.px(HomeTube.MY);
+        int corner = prefs.getInt(HomeTube.CORNER, HomeTube.AUTO);
+        View anchor = corner != HomeTube.AUTO ? null : playerTarget != null ? playerTarget
+                : music != null && music.getWidth() > Ui.px(40) && music.isShown() ? music : null;
+        ThemePack.Studio studio = Ui.pack.studio;
+        int[] slot = corner != HomeTube.AUTO ? null : studio != null ? (studio.tubeX >= 0 ? new int[]{Math.round(studio.tubeX), Math.round(studio.tubeY), 0} : null)
+                : Skeletons.tubeSlot(Ui.pack.skeleton);
+        int[] b;
+        String how;
+        if (slot != null) {   // a scene that paints its own player, or has no room beside the card: a place drawn for it
+            int x = Ui.px(slot[0]), y = Ui.px(slot[1]);
+            b = new int[]{x, y, x + w, y + h};
+            if (slot[2] == 1 && anchor != null) stepAside(anchor);
+            how = "slot";
+        } else if (anchor != null) {
+            int[] o = new int[2], a = new int[2];
+            main.getLocationOnScreen(o);
+            anchor.getLocationOnScreen(a);
+            b = HomeTube.over(new int[]{a[0] - o[0], a[1] - o[1], a[0] - o[0] + anchor.getWidth(), a[1] - o[1] + anchor.getHeight()}, sw, sh, w, h, mx, my);
+            stepAside(anchor);
+            how = "player";
+        } else {
+            if (corner == HomeTube.AUTO) corner = HomeTube.emptiest(sw, sh, w, h, mx, my, busyBoxes(t));
+            b = HomeTube.box(corner, sw, sh, w, h, mx, my);
+            how = "corner " + corner;
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
+        lp.leftMargin = b[0];
+        lp.topMargin = b[1];
+        t.setLayoutParams(lp);
+        t.setVisibility(View.VISIBLE);
+        android.util.Log.i("SedirTube", Ui.pack.id + " " + how + " box=" + b[0] + "," + b[1]);
+        main.post(() -> { if (tube == t) Skeletons.attach(t, skStops); });
+    }
+
+    /** The theme's own player gives its place and its keys to the mini screen. */
+    private void stepAside(View anchor) {
+        List<View> gone = new ArrayList<>();
+        gone.add(anchor);
+        if (anchor == music) gone.addAll(music.allKeys());
+        for (View v : gone) {
+            if (v == null) continue;
+            v.setFocusable(false);
+            skStops.remove(v);
+            if (skRows != null) for (List<View> row : skRows) row.remove(v);
+        }
+        if (skRows != null) skRows.removeIf(List::isEmpty);
+        anchor.setVisibility(View.INVISIBLE);
+        if (anchor == playerTarget) playerTarget = null;
+        if (music != null && (anchor == music || music.getWidth() <= Ui.px(4))) music.setVisibility(View.INVISIBLE);
+    }
+
+    /** What the home screen shows, as boxes in {@code main}: text by its letters, not its frame; full-screen scenes are background. */
+    private List<int[]> busyBoxes(View skip) {
+        List<int[]> out = new ArrayList<>();
+        long screen = (long) main.getWidth() * main.getHeight();
+        for (int i = 0; i < main.getChildCount(); i++) {
+            View v = main.getChildAt(i);
+            if (v == skip || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f || v.getWidth() == 0) continue;
+            if ((long) v.getWidth() * v.getHeight() > screen * 45 / 100) continue;
+            int l = v.getLeft(), t = v.getTop(), r = v.getRight(), b = v.getBottom();
+            if (v instanceof TextView && ((TextView) v).getLayout() != null) {
+                TextView tv = (TextView) v;
+                android.text.Layout lay = tv.getLayout();
+                if (lay.getLineCount() == 0 || tv.getText().length() == 0) continue;
+                float left = Float.MAX_VALUE, right = 0;
+                for (int k = 0; k < lay.getLineCount(); k++) { left = Math.min(left, lay.getLineLeft(k)); right = Math.max(right, lay.getLineRight(k)); }
+                int x0 = v.getLeft() + tv.getTotalPaddingLeft() - tv.getScrollX(), y0 = v.getTop() + tv.getTotalPaddingTop();
+                l = x0 + (int) left; r = x0 + (int) Math.ceil(right);
+                t = y0; b = Math.min(v.getBottom(), y0 + lay.getHeight());
+            }
+            out.add(new int[]{l, t, r, b});
+        }
+        int[] origin = new int[2], at = new int[2];   // keys that live outside main (the bottom bar, the rail)
+        main.getLocationOnScreen(origin);
+        for (View v : skStops) {
+            if (v == skip || !v.isAttachedToWindow() || !v.isShown() || v.getWidth() == 0) continue;
+            v.getLocationOnScreen(at);
+            int pad = Ui.px(24);   // and a little air around them
+            out.add(new int[]{at[0] - origin[0] - pad, at[1] - origin[1] - pad, at[0] - origin[0] + v.getWidth() + pad, at[1] - origin[1] + v.getHeight() + pad});
+        }
+        return out;
+    }
+
     private void connectPlayer(List<List<View>> rows) {
         if (music == null || rows.size() < 2) return;
         List<View> controls = playerTarget == null ? music.keys() : java.util.Collections.singletonList(playerTarget);
@@ -420,27 +530,10 @@ public class MainActivity extends Activity {
     private void addMusic(int mode, FrameLayout.LayoutParams lp) {
         if (!prefs.getBoolean("show_music", true)) return;
         music = new MusicCard(this, mode);
-        main.addView(music, videoFit(music, lp));
+        main.addView(music, lp);
     }
 
-    /**
-     * Room for the mini screen: a slim card with a chosen playlist grows to 224 px around its own middle (356×200
-     * screen) and wider, so the title beside the screen stays readable. Other cards keep their box.
-     */
-    private FrameLayout.LayoutParams videoFit(MusicCard mc, FrameLayout.LayoutParams lp) {
-        homeVideoShown = prefs.getString(HomeVideo.PREF, "");
-        int need = Ui.px(224);
-        if (!mc.videoMode() || mc.mode != MusicCard.SLIM || lp.height <= 0 || lp.height >= need) return lp;
-        int grow = need - lp.height;
-        lp.height = need;
-        int v = lp.gravity & Gravity.VERTICAL_GRAVITY_MASK;
-        if (v == Gravity.BOTTOM) lp.bottomMargin -= grow / 2; else if (v != Gravity.CENTER_VERTICAL) lp.topMargin -= grow / 2;
-        if (lp.width > 0) lp.width = Math.max(lp.width, Ui.px((lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL ? 1040 : 900));
-        return lp;
-    }
     private boolean resumed;
-    /** The mini screen's list as the card was built; a different one on return rebuilds the screen. */
-    private String homeVideoShown = "";
 
     private String dateText = "";
     private static final float[] SPEEDS = {9f, 5f, 0f};
@@ -482,8 +575,8 @@ public class MainActivity extends Activity {
     }
 
     private void customizeSections() {
-        final String[] keys = {"show_music", "asleep_on", "show_welcome", "show_meters", "show_credit"};
-        final String[] names = {L.t("YouTube ve müzik", "YouTube and music"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
+        final String[] keys = {"show_music", HomeTube.SHOW, "asleep_on", "show_welcome", "show_meters", "show_credit"};
+        final String[] names = {L.t("YouTube ve müzik", "YouTube and music"), L.t("YouTube mini ekranı", "YouTube mini screen"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
         final boolean[] on = new boolean[keys.length];
         for (int i = 0; i < keys.length; i++) on[i] = prefs.getBoolean(keys[i], !"asleep_on".equals(keys[i]));
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -966,6 +1059,7 @@ public class MainActivity extends Activity {
         else if (!news) hub.setVisibility(View.GONE);
         main.addView(dockTip, at(Gravity.TOP | Gravity.START, 0, 0, 0, 0));
         configurePlayer();
+        addTube();
         if (music != null) {
             music.onLists = this::openMusicPanel;
             MusicCard card = music;
@@ -989,7 +1083,7 @@ public class MainActivity extends Activity {
         if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
         if (skRows != null) {
             final List<List<View>> rows = skRows;
-            main.post(() -> { if (skRows == rows) { connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); } });
+            main.post(() -> { if (skRows == rows) { placeTube(); connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); } });
         }
     }
 
@@ -1127,12 +1221,14 @@ public class MainActivity extends Activity {
         if (!s.show) return;
         int TL = Gravity.TOP | Gravity.START;
         int ink = Ui.INK, dim = Ui.INK_DIM;
-        boolean full = !"compact".equals(s.style);
+        boolean under = "kokpit".equals(Ui.pack.skeleton) && tubeOn();   // Kokpit: a compact card below the mini screen
+        boolean full = !under && !"compact".equals(s.style);
         int cw = full ? 503 : 300, ch = full ? 222 : 140;
         int[] wz = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "weather"));
         // Vitrin's compact card hugs what it shows (now only) instead of filling the zone with empty panel
         boolean hug = !full && wz != null && "vitrin".equals(Ui.pack.skeleton);
         int pw = hug ? 280 : wz == null ? cw : Math.max(cw, wz[2]), ph = wz == null || hug ? ch : Math.max(ch, wz[3]);   // 280: even side margins
+        if (under) { pw = 560; ph = 140; }
         Heykel.Panel wx = new Heykel.Panel(this, Math.round(Ui.RADIUS));
         if (!hug) wx.setPadding(Ui.px((pw - cw) / 2f), Ui.px((ph - ch) / 2f), 0, 0);
         hkWx = new Heykel.Icon(this, Heykel.MOONCLOUD, ink);
@@ -1190,7 +1286,8 @@ public class MainActivity extends Activity {
         if (hug) {   // keep the zone's centre line; a right-hand zone keeps its right edge
             boolean right = Skeletons.zoneOf(Ui.pack, "weather").startsWith("right");
             main.addView(wx, box(pw, ph, Gravity.TOP | Gravity.START, right ? wz[0] + wz[2] - pw : wz[0], wz[1] + (wz[3] - ph) / 2f, 0, 0));
-        } else main.addView(wx, zoneBox("weather", pw, ph));
+        } else if (under) main.addView(wx, box(pw, ph, TL, 1280, 470, 0, 0));
+        else main.addView(wx, zoneBox("weather", pw, ph));
         if (!weatherText.isEmpty()) skWeatherFill();
     }
 
@@ -1411,7 +1508,7 @@ public class MainActivity extends Activity {
         calendar.setVisibility(s.dateShow ? View.VISIBLE : View.GONE);
         main.addView(calendar, studioText(s.dateX, s.dateY, s.dateSize * 1.5f, s.dateAlign, calendar));
         List<View> apps = skApps();
-        if (s.appsShow && prefs.getBoolean("show_music",true)) {
+        if (s.appsShow && prefs.getBoolean("show_music",true) && (!prefs.getBoolean(HomeTube.SHOW,true) || !s.tubeShow)) {
             TextView yt = skText(26,0xffffffff,Ui.sans600);
             yt.setText("YouTube");
             yt.setFocusable(true);
@@ -1611,9 +1708,10 @@ public class MainActivity extends Activity {
             if (studio != null && !studio.dockLabels) l.setVisibility(View.GONE);
             l.setText(f.label());
             l.setSingleLine(true);
-            l.setPadding(0, Ui.px(8), 0, 0);
+            int sideAir = studio != null && studio.side() ? Ui.px(8) : 0;   // a flush side rail: the widest label clear of the screen edge
+            l.setPadding(sideAir, Ui.px(8), sideAir, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.addView(l, new LinearLayout.LayoutParams(-1, -2));
+            cell.addView(l, new LinearLayout.LayoutParams(-2, -2));   // its own width: a side rail is as wide as its widest label
             r.setOnFocusChangeListener((v, has) -> {
                 v.invalidate();
                 l.setTextColor(has ? Ui.INK : 0xFFE5E5E5);
@@ -3382,6 +3480,7 @@ public class MainActivity extends Activity {
         adSaat = new Anadolu.Saat(this);
         main.addView(adSaat, box(Anadolu.Saat.W, Anadolu.Saat.H, TL, 58, 6, 0, 0));
         adHava = new Anadolu.Hava(this);
+        adHava.narrow = tubeOn();   // the mini screen sits beside it
         main.addView(adHava, box(Anadolu.Hava.W, Anadolu.Hava.H, TL, 1010, 84, 0, 0));
         if (!weatherText.isEmpty()) adWeatherFill();
 
@@ -4154,7 +4253,7 @@ public class MainActivity extends Activity {
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
             MusicCard mc = new MusicCard(this, MusicCard.SLIM);
             music = mc;
-            main.addView(mc, videoFit(mc, box(720, 152, TL, 96, 456, 0, 0)));
+            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
             rkScene.playing = mc::playing;
         }
 
@@ -4293,7 +4392,7 @@ public class MainActivity extends Activity {
         if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
             MusicCard mc = new MusicCard(this, MusicCard.SLIM);
             music = mc;
-            main.addView(mc, videoFit(mc, box(720, 152, TL, 96, 456, 0, 0)));
+            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
             artScene.setPlaying(mc::playing);
         }
 
@@ -8061,6 +8160,10 @@ public class MainActivity extends Activity {
                 TextView v = "date".equals(layer) ? date : hours;
                 if (v == null || v.getLayout() == null || screenW == 0) return 0;
                 return v.getLayout().getLineWidth(0) * 1920f / screenW;
+            }
+            @Override public int[] tubeAt() {
+                if (tube == null || tube.getVisibility() != View.VISIBLE || screenW == 0) return null;
+                return new int[]{Math.round(tube.getLeft() * 1920f / screenW), Math.round(tube.getTop() * 1920f / screenW)};
             }
             @Override public void save(org.json.JSONObject t) { saveStudioDesign(t, null); }
             @Override public void cancel() { cancelStudioEditor(); }

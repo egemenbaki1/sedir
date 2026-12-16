@@ -31,9 +31,11 @@ final class StudioEditor extends FrameLayout {
         void save(JSONObject theme);
         void cancel();
         void openPhoneStudio();
+        /** Where the YouTube mini screen is now, top-left in design pixels, or null when it is not shown. */
+        int[] tubeAt();
     }
 
-    static final String[] LAYERS = {"clock", "date", "apps", "dock", "bg"};
+    static final String[] LAYERS = {"clock", "date", "apps", "youtube", "dock", "bg"};
     private static final int[] SWATCHES = {0xffffffff, 0xfffff5e3, 0xfff5c995, 0xffff6a13, 0xffff4d6d, 0xffc084fc, 0xff7dd3fc, 0xff5eead4, 0xffa3e635, 0xff111111};
     private static final int W = 1920, H = 1080;
 
@@ -220,6 +222,9 @@ final class StudioEditor extends FrameLayout {
         JSONObject k = new JSONObject().put("edge", s.edge).put("align", s.dockAlong).put("margin", s.dockMargin).put("shift", s.dockShift)
                 .put("gap", s.dockGap).put("scale", s.dockScale).put("labels", s.dockLabels).put("shape", s.shape);
         JSONObject a = new JSONObject().put("show", s.appsShow).put("x", Math.round(s.appsX)).put("y", Math.round(s.appsY)).put("align", s.appsAlign);
+        JSONObject y = new JSONObject().put("show", s.tubeShow);
+        if (s.tubeX >= 0) y.put("x", Math.round(s.tubeX)).put("y", Math.round(s.tubeY));
+        st.put("youtube", y);
         st.put("clock", c).put("date", d).put("dock", k).put("apps", a).put("ink", hex(s.ink)).put("edge", s.edge).put("shape", s.shape);
         JSONObject f = t.optJSONObject("fonts");
         if (f == null) { f = new JSONObject(); t.put("fonts", f); }
@@ -376,7 +381,7 @@ final class StudioEditor extends FrameLayout {
 
     private void build() {
         rows.clear();
-        String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
+        String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("YouTube penceresi", "YouTube window"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
         rows.add(new Row(L.t("Düzenlenen", "Editing")) {
             String show() { return layerNames[layer]; }
             boolean change(int dir, int fast) { layer = Math.max(0, Math.min(LAYERS.length - 1, layer + dir)); rebuildRows(); return false; }
@@ -421,6 +426,19 @@ final class StudioEditor extends FrameLayout {
                 rows.add(mover(pos, "apps"));
                 rows.add(num("X", a, "x", 0, W, 2, "px"));
                 rows.add(num("Y", a, "y", 0, H, 2, "px"));
+                break;
+            }
+            case "youtube": {
+                JSONObject y = part("youtube");
+                if (!y.has("x") || !y.has("y")) {   // start from where it is now (the emptiest corner)
+                    int[] at = host.tubeAt();
+                    put(y, "x", at == null ? 56 : at[0]);
+                    put(y, "y", at == null ? 52 : at[1]);
+                }
+                rows.add(bool(L.t("Göster", "Show"), y, "show", true));
+                rows.add(mover(pos, "youtube"));
+                rows.add(num("X", y, "x", 0, W - HomeTube.W, 2, "px"));
+                rows.add(num("Y", y, "y", 0, H - HomeTube.H, 2, "px"));
                 break;
             }
             case "dock": {
@@ -620,8 +638,9 @@ final class StudioEditor extends FrameLayout {
             put(k, "shift", Math.max(-1920, Math.min(1920, k.optInt("shift") + along * step)));
         } else {
             JSONObject o = part(l);
-            put(o, "x", Math.max(0, Math.min(W, o.optInt("x") + dx * step)));
-            put(o, "y", Math.max(0, Math.min(H, o.optInt("y") + dy * step)));
+            boolean tube = l.equals("youtube");   // the window's top-left corner: it stays whole on the screen
+            put(o, "x", Math.max(0, Math.min(tube ? W - HomeTube.W : W, o.optInt("x") + dx * step)));
+            put(o, "y", Math.max(0, Math.min(tube ? H - HomeTube.H : H, o.optInt("y") + dy * step)));
         }
     }
 

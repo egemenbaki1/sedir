@@ -77,20 +77,6 @@ final class MusicCard extends FrameLayout {
     private String artKey = "";
     private boolean artSet;
 
-    // ---- home screen mini screen: the playlist chosen on the YouTube page plays here, silent until Play
-    /** The chosen playlist; null when none is chosen or this card has no picture area. */
-    private final VideoLibrary.Group videos;
-    private FrameLayout screen;
-    private MiniPlayer player;
-    private int at, failures;
-    private boolean muted = true;
-    private String videoState = "";
-
-    /** The 16:9 mini screen in design px; YouTube asks for at least 200 px on each side of an embedded player. */
-    static int[] screenSize(int mode) { return mode == STAGE ? new int[]{420, 236} : mode == SLIM ? new int[]{356, 200} : new int[]{363, 204}; }
-
-    boolean videoMode() { return videos != null; }
-
     private MediaController ctl;
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { refresh(); }
@@ -102,7 +88,6 @@ final class MusicCard extends FrameLayout {
         super(c);
         this.mode = mode;
         prefs = c.getSharedPreferences("home", Context.MODE_PRIVATE);
-        videos = (mode == WIDE || mode == SLIM || mode == STAGE) && c instanceof android.app.Activity ? HomeVideo.chosen(c) : null;
         radius = Ui.px(Math.max(18, Ui.RADIUS + 6));
         setWillNotDraw(false);
         setClipChildren(false);
@@ -134,8 +119,8 @@ final class MusicCard extends FrameLayout {
         prev = new Btn(c, Btn.PREV, false);
         play = new Btn(c, Btn.PLAY, true);
         next = new Btn(c, Btn.NEXT, false);
-        prev.setOnClickListener(v -> { if (videos != null) step(-1); else if (ctl != null) ctl.getTransportControls().skipToPrevious(); });
-        next.setOnClickListener(v -> { if (videos != null) step(1); else if (ctl != null) ctl.getTransportControls().skipToNext(); });
+        prev.setOnClickListener(v -> { if (ctl != null) ctl.getTransportControls().skipToPrevious(); });
+        next.setOnClickListener(v -> { if (ctl != null) ctl.getTransportControls().skipToNext(); });
         play.setOnClickListener(v -> toggle());
         lists = new Btn(c, Btn.LIST, false);
         lists.setOnClickListener(v -> { if (onLists != null) onLists.run(); });
@@ -284,7 +269,7 @@ final class MusicCard extends FrameLayout {
             row.setGravity(Gravity.CENTER_VERTICAL);
             int sp = Ui.px(30);
             row.setPadding(sp, sp, sp, sp);
-            row.addView(picture(), videos != null ? new LinearLayout.LayoutParams(Ui.px(420), Ui.px(236)) : new LinearLayout.LayoutParams(Ui.px(420), Ui.px(420)));
+            row.addView(art, new LinearLayout.LayoutParams(Ui.px(420), Ui.px(420)));
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             col.addView(info, new LinearLayout.LayoutParams(-1, -2));
@@ -311,11 +296,10 @@ final class MusicCard extends FrameLayout {
         } else {
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            int rp = videos != null ? Ui.px(12) : mode == SLIM ? pad : Ui.px(22);
+            int rp = mode == SLIM ? pad : Ui.px(22);
             row.setPadding(rp, rp, pad + Ui.px(6), rp);
             int a = mode == SLIM ? 124 : 204;
-            int[] sz = screenSize(mode);
-            row.addView(picture(), videos != null ? new LinearLayout.LayoutParams(Ui.px(sz[0]), Ui.px(sz[1])) : new LinearLayout.LayoutParams(Ui.px(a), Ui.px(a)));
+            row.addView(art, new LinearLayout.LayoutParams(Ui.px(a), Ui.px(a)));
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f);
             il.leftMargin = Ui.px(mode == SLIM ? 20 : 30);
             il.rightMargin = Ui.px(24);
@@ -324,79 +308,6 @@ final class MusicCard extends FrameLayout {
             addView(row, new LayoutParams(-1, -1));
         }
         showIdle();
-    }
-
-    /** The album art, or in video mode a mini screen with the art as its poster. */
-    private View picture() {
-        if (videos == null) return art;
-        screen = new FrameLayout(getContext());
-        screen.setBackgroundColor(0xff060708);
-        screen.setOutlineProvider(art.getOutlineProvider());
-        screen.setClipToOutline(true);
-        screen.setElevation(Ui.px(14));
-        art.setElevation(0);
-        art.setClipToOutline(false);
-        screen.addView(art, new LayoutParams(-1, -1));
-        player = new MiniPlayer((android.app.Activity) getContext(), screen, this::videoState);
-        at = Math.max(0, Math.min(videos.items.size() - 1, prefs.getInt("video_home_at", 0)));
-        return screen;
-    }
-
-    private VideoLibrary.Video video() { return videos.items.get(at); }
-
-    /** Starts the current video in the mini screen (silent unless the user turned the sound on). */
-    private void startVideo() {
-        if (videos == null || !isAttachedToWindow() || getWindowVisibility() != VISIBLE) return;
-        videoState = "loading";
-        player.load(video(), muted);
-        showVideo();
-    }
-
-    private void step(int d) {
-        if (videos == null) return;
-        at = Math.floorMod(at + d, videos.items.size());   // a playlist loops, like YouTube's own
-        prefs.edit().putInt("video_home_at", at).apply();
-        failures = 0;
-        startVideo();
-    }
-
-    private void videoState(String s) {
-        videoState = s;
-        if ("1".equals(s)) failures = 0;
-        if ("0".equals(s)) { ui.postDelayed(() -> step(1), 400); return; }
-        if (s.startsWith("error") || "timeout".equals(s)) {   // skip a video that cannot be embedded, but never spin forever
-            if (++failures < videos.items.size()) ui.postDelayed(() -> step(1), 1500);
-        }
-        showVideo();
-    }
-
-    /** Play: the first press turns the sound on, later presses pause and resume. */
-    private void videoPlay() {
-        if (!player.active()) { muted = false; startVideo(); return; }
-        if (muted) { muted = false; player.unmute(); showVideo(); return; }
-        player.toggle();
-    }
-
-    private void showVideo() {
-        VideoLibrary.Video v = video();
-        boolean playing = "1".equals(videoState), paused = "2".equals(videoState), failed = videoState.startsWith("error") || "timeout".equals(videoState);
-        label.setText((failed ? L.t("!  OYNATILAMADI", "!  UNAVAILABLE") : paused ? L.t("❚❚  DURAKLATILDI", "❚❚  PAUSED")
-                : playing ? (muted ? L.t("●  SESSİZ", "●  MUTED") : L.t("●  OYNATILIYOR", "●  PLAYING")) : L.t("◌  YÜKLENİYOR", "◌  LOADING")) + "  ·  YOUTUBE");
-        title.setText(v.title);
-        artist.setText(videos.name + "  ·  " + (at + 1) + " / " + videos.items.size() + (muted && playing ? L.t("  ·  Oynat: sesi aç", "  ·  Play: sound on") : ""));
-        time.setText("");
-        bar.setVisibility(INVISIBLE);
-        play.setKind(playing && !muted ? Btn.PAUSE : Btn.PLAY);
-        boolean relink = !prev.isFocusable();
-        prev.setEnabledLook(videos.items.size() > 1);
-        next.setEnabledLook(videos.items.size() > 1);
-        if (relink && onKeysChanged != null) onKeysChanged.run();
-        String key = "yt|" + v.id;
-        if (!key.equals(artKey)) {
-            artKey = key;
-            setArt(null, false);
-            if (!v.playlist) fetchArt("https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg", key);
-        }
     }
 
     /** Modüler: the print colours follow the panel's finish (aluminium, black anodised, ivory). */
@@ -408,7 +319,6 @@ final class MusicCard extends FrameLayout {
 
     /** Şu an çalıyor mu? (Heykel'in ses dalgası) */
     boolean playing() {
-        if (videos != null) return "1".equals(videoState);
         try { PlaybackState s = ctl == null ? null : ctl.getPlaybackState(); return s != null && s.getState() == PlaybackState.STATE_PLAYING; }
         catch (Exception e) { return false; }
     }
@@ -468,7 +378,6 @@ final class MusicCard extends FrameLayout {
         connect();
         removeCallbacks(watch);
         postDelayed(watch, 1000);
-        if (videos != null) { ui.removeCallbacks(autoStart); ui.postDelayed(autoStart, 900); }
     }
 
     /** Ekranda gösterilen durum; oturumdakiyle farklıysa kart yenilenir. */
@@ -508,28 +417,6 @@ final class MusicCard extends FrameLayout {
     protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
         if (v == VISIBLE) idleSig = null;   // ana ekrana dönünce boşta ekranı (listeler vb.) bir kez tazele
-        if (videos == null) return;
-        ui.removeCallbacks(autoStart);
-        if (v == VISIBLE) { muted = true; ui.postDelayed(autoStart, 900); }   // back home: silent again, as it was left
-        else { player.release(); videoState = ""; }   // nothing plays behind another app
-    }
-
-    private final Runnable autoStart = this::startVideo;
-
-    /** The home screen left the front (another app, the screen off): the mini screen stops at once. */
-    void leaveHome() {
-        if (videos == null) return;
-        ui.removeCallbacks(autoStart);
-        player.release();
-        videoState = "";
-        muted = true;
-    }
-
-    /** Back in front: the mini screen starts again, silent. */
-    void backHome() {
-        if (videos == null) return;
-        ui.removeCallbacks(autoStart);
-        ui.postDelayed(autoStart, 900);
     }
 
     @Override
@@ -537,7 +424,6 @@ final class MusicCard extends FrameLayout {
         super.onDetachedFromWindow();
         removeCallbacks(watch);
         ui.removeCallbacksAndMessages(null);
-        if (player != null) player.release();
         if (ctl != null) try { ctl.unregisterCallback(cb); } catch (Exception ignored) { }
         ctl = null;
     }
@@ -582,14 +468,12 @@ final class MusicCard extends FrameLayout {
     boolean textOnly() { return mode == UFUK || mode == MODULER || mode == LAZER || mode == DEPO; }
 
     void skip(boolean forward) {
-        if (videos != null) { step(forward ? 1 : -1); return; }
         if (ctl == null) return;
         if (forward) ctl.getTransportControls().skipToNext();
         else ctl.getTransportControls().skipToPrevious();
     }
 
     void toggle() {
-        if (videos != null) { videoPlay(); return; }
         if (ctl == null) { if (onLists != null) onLists.run(); return; }
         PlaybackState s = ctl.getPlaybackState();
         if (s != null && s.getState() == PlaybackState.STATE_PLAYING) ctl.getTransportControls().pause();
@@ -606,7 +490,6 @@ final class MusicCard extends FrameLayout {
 
     // ---------------------------------------------------------------- görünüm
     private void refresh() {
-        if (videos != null) { showVideo(); return; }
         String k = stateKey();
         if (!k.equals(shownKey)) android.util.Log.i("SedirHome", "müzik kartı: " + k);
         shownKey = k;
@@ -660,7 +543,7 @@ final class MusicCard extends FrameLayout {
     private final Runnable recheck = () -> { if (isAttachedToWindow()) refresh(); };
 
     private void tickNow() {
-        if (ctl == null || videos != null) return;
+        if (ctl == null) return;
         PlaybackState s = ctl.getPlaybackState();
         MediaMetadata md = ctl.getMetadata();
         long dur = md == null ? 0 : md.getLong(MediaMetadata.METADATA_KEY_DURATION);
@@ -682,7 +565,6 @@ final class MusicCard extends FrameLayout {
     private String idleSig;
 
     private void showIdle() {
-        if (videos != null) { showVideo(); return; }
         ui.removeCallbacks(ticker);
         String t = prefs.getString("own_title", "");
         File artFile = new File(getContext().getFilesDir(), "music_art.png");

@@ -28,6 +28,24 @@ final class HomeVideo {
         return lib.encode();
     }
 
+    /** Sedir's own picks: what the home screen's mini screen plays until the user chooses a list. */
+    static final String[] PICKS = {"K4DyBUG242c Cartoon, Jéja · On & On", "3nQNiWdeH2Q Janji · Heroes Tonight",
+            "J2X5mJ3HDYE DEAF KEV · Invincible", "60ItHLz5WEA Alan Walker · Faded",
+            "OPf0YbXqDm0 Mark Ronson · Uptown Funk", "fJ9rUzIMcZQ Queen · Bohemian Rhapsody",
+            "2Vv-BfVoq4g Ed Sheeran · Perfect", "09R8_2nJtjg Maroon 5 · Sugar"};
+
+    static VideoLibrary.Group picks() {
+        VideoLibrary.Group g = new VideoLibrary.Group(L.t("Seçkiler", "Picks"));
+        for (String row : PICKS) g.add(new VideoLibrary.Video(row.substring(0, 11), row.substring(12), false));
+        return g;
+    }
+
+    /** What the mini screen plays: the chosen list, else the picks. */
+    static VideoLibrary.Group forHome(Context c) {
+        VideoLibrary.Group g = chosen(c);
+        return g != null ? g : picks();
+    }
+
     static boolean isChosen(Context c, VideoLibrary.Group g) {
         VideoLibrary.Group now = chosen(c);
         return g != null && now != null && now.name.equals(g.name);

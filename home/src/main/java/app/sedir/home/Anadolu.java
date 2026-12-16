@@ -547,6 +547,8 @@ final class Anadolu {
         private final String[] dn = {"", "", ""}, dv = {"", "", ""};
         private boolean sunOnly;
         private float dotX, d2X;
+        /** Room for the YouTube mini screen on the right: the condition without the town, two days. */
+        boolean narrow;
 
         Hava(Context c) {
             super(c);
@@ -602,17 +604,17 @@ final class Anadolu {
             c.drawText(temp, 122, 96, big);
             desc.setColor(col(KREM));
             c.drawText(d1, 0, 161, desc);
-            if (!d2.isEmpty()) {
+            if (!d2.isEmpty() && !narrow) {
                 desc.setColor(col(HARDAL));
                 c.drawText("·", dotX, 161, desc);
                 desc.setColor(col(KREM));
                 c.drawText(d2, d2X, 161, desc);
             }
             rule.setColor(mix(col(HARDAL), col(ZEMIN), .45f));
-            c.drawRect(0, 189, 430, 191, rule);
+            c.drawRect(0, 189, narrow ? 250 : 430, 191, rule);
             dayP.setColor(alpha(col(KREM), .62f));
             dayV.setColor(col(KREM));
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < (narrow ? 2 : 3); i++) {
                 float cx = i * 143.3f;
                 c.drawText(dn[i], cx, 233, dayP);
                 c.drawText(dv[i], cx, 284, dayV);

@@ -133,6 +133,9 @@ final class ThemePack {
         final boolean appsShow;
         final float appsX, appsY;
         final String appsAlign;
+        // the YouTube mini screen: its top-left corner, or -1 for the emptiest corner
+        final boolean tubeShow;
+        final float tubeX, tubeY;
 
         Studio(JSONObject o, Predicate<String> hasFile) throws ThemeError {
             x = clamp(o.optInt("x", 50), 0, 100);
@@ -177,6 +180,12 @@ final class ThemePack {
             appsX = pos(a, "x", W / 2f, W);
             appsY = pos(a, "y", 730, H);
             appsAlign = oneOf(a.optString("align", "center"), ALIGN, "studio.apps.align");
+            JSONObject t = o.optJSONObject("youtube");
+            if (t == null) t = new JSONObject();
+            tubeShow = t.optBoolean("show", true);
+            boolean placed = t.has("x") && t.has("y");
+            tubeX = placed ? pos(t, "x", 0, W - HomeTube.W) : -1;
+            tubeY = placed ? pos(t, "y", 0, H - HomeTube.H) : -1;
         }
         boolean side() { return edge.equals("left") || edge.equals("right"); }
 

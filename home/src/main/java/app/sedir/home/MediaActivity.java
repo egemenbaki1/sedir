@@ -44,11 +44,7 @@ public final class MediaActivity extends Activity {
             Video v = VideoLibrary.parse(old.url,old.title);
             if (v!=null) picks.add(v);
         }
-        String[] videos = {"K4DyBUG242c Cartoon, Jéja · On & On","3nQNiWdeH2Q Janji · Heroes Tonight",
-            "J2X5mJ3HDYE DEAF KEV · Invincible","60ItHLz5WEA Alan Walker · Faded",
-            "OPf0YbXqDm0 Mark Ronson · Uptown Funk","fJ9rUzIMcZQ Queen · Bohemian Rhapsody",
-            "2Vv-BfVoq4g Ed Sheeran · Perfect","09R8_2nJtjg Maroon 5 · Sugar"};
-        for (String row : videos) picks.add(new Video(row.substring(0,11),row.substring(12),false));
+        for (Video v : HomeVideo.picks().items) picks.add(v);
         queue = picks;
         current = picks.items.get(0);
         LinearLayout root = column();

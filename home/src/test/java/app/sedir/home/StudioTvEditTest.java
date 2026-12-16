@@ -30,6 +30,22 @@ public class StudioTvEditTest {
         assertEquals(p.studio.dockGap, q.studio.dockGap);
     }
 
+    @Test public void theYouTubeWindowKeepsItsPlaceOrFindsOne() throws Exception {
+        String base = "{\"format\":1,\"id\":\"studio-b\",\"name\":\"B\",\"skeleton\":\"vitrin\",\"studio\":{\"size\":142%s}}";
+        ThemePack auto = ThemePack.parse(String.format(base, ""), f -> false);
+        assertTrue(auto.studio.tubeShow);
+        assertEquals(-1f, auto.studio.tubeX, 0f);   // no place yet: the emptiest corner
+        assertFalse(StudioEditor.normalise(auto, new JSONObject(String.format(base, ""))).getJSONObject("studio").getJSONObject("youtube").has("x"));
+        String placed = String.format(base, ",\"youtube\":{\"show\":false,\"x\":1700,\"y\":40}");
+        ThemePack p = ThemePack.parse(placed, f -> false);
+        assertFalse(p.studio.tubeShow);
+        assertEquals(1920 - HomeTube.W, p.studio.tubeX, 0f);   // kept whole on the screen
+        assertEquals(40f, p.studio.tubeY, 0f);
+        JSONObject y = StudioEditor.normalise(p, new JSONObject(placed)).getJSONObject("studio").getJSONObject("youtube");
+        assertEquals(1920 - HomeTube.W, y.getInt("x"));
+        assertFalse(y.getBoolean("show"));
+    }
+
     @Test public void fontsAreListedAToZ() throws Exception {
         org.json.JSONArray in = new org.json.JSONArray(new String(Files.readAllBytes(new File("src/main/assets/fonts/catalog.json").toPath()), StandardCharsets.UTF_8));
         org.json.JSONArray out = StudioEditor.sorted(in);
