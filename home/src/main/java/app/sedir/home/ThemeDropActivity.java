@@ -80,6 +80,20 @@ public final class ThemeDropActivity extends Activity {
                     page = ThemeDrop.withCurrent(page, ThemePacks.studioSource(current));
                     drop.currentPhoto = ThemePacks.studioPhoto(current);
                 }
+                try (InputStream cat = getAssets().open("fonts/catalog.json");
+                     java.util.Scanner fonts = new java.util.Scanner(cat, "UTF-8")) {
+                    page = ThemeDrop.withFonts(page, fonts.useDelimiter("\\A").next());
+                }
+                drop.fonts = font -> {
+                    if (!java.util.Arrays.asList(ThemePack.BUILT_IN_FONTS).contains(font)) return null;
+                    try (InputStream f = getAssets().open("fonts/" + font + ".ttf")) {
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = f.read(buf)) > 0) b.write(buf, 0, n);
+                        return b.toByteArray();
+                    } catch (IOException e) { return null; }
+                };
                 drop.studioPage = page;
             }
             session = drop;

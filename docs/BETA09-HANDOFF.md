@@ -29,3 +29,12 @@ Run Gradle with Java 17+ and the Android SDK. Use the existing signing setup in 
 - ThemePacks.peek reads theme.json and the first photo from the received ZIP without writing anything. The TV dialog shows thumbnail, exact name, and "New theme" vs "Update" by ID. Unreadable files end with the existing error toast.
 - Verified: 210 unit tests (StudioEditTest added), lint 0 errors. Phone page at 390 px with an injected design: all fields, shortcuts and photo restored, Start over resets. Android TV emulator with a side-by-side `.qa` debug build: real session over nc, GET photo 200, injected JSON, first send "New theme", second send "Update", Cancel leaves the theme untouched. The `.qa` build was removed afterwards.
 - Still open: physical phone QR transfer, edit/delete of non-current Studio themes, undo, storage limits.
+
+
+## Beta11 addendum
+
+- **TV editor:** `StudioEditor` (a FrameLayout over `MainActivity.root`) holds a working copy of theme.json. Each change re-parses it into a `ThemePack` and redraws the real home screen (`studioPreview`, at most every 80 ms). `ThemePacks.saveStudio` validates before it writes `theme.json` atomically. A non-Studio theme starts a new design `studio-tv-<time>` with a gradient background; photos still come from the phone.
+- **Layout format:** `studio.clock`, `studio.date`, `studio.dock` and `studio.apps` hold design pixels (1920×1080). Older packs without them keep their beta09/beta10 layout; `StudioLayoutTest` covers this.
+- **Fonts:** 64 entries in `assets/fonts/catalog.json`, all OFL (see THIRD_PARTY_NOTICES.md). Fonts with a Reserved Font Name are shipped unmodified; the others are subset to Latin and Latin Extended. Italiana, Orbitron, Share Tech Mono and Permanent Marker lack Turkish letters and are marked in both editors. ThemeDrop serves `/font/<id>.ttf` only for ids in the catalog.
+- **ThemeDrop server:** handles up to six connections in parallel (phones preconnect sockets); one upload at a time, a second gets 409.
+- **Open:** edit or delete non-current Studio themes, photo choice on the TV, undo inside the TV editor, a physical phone QR test with the new page.

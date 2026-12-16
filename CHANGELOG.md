@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0-beta11 · device preview
+
+- Design the home screen on the TV with the remote. Settings › Sedir Studio opens a side panel over the live home screen: pick a row with Up/Down, change it with Left/Right (hold to speed up) and press OK on Position to move the clock, date, apps or dock with the arrows. Nothing is saved until Save; Back twice leaves without saving.
+- Place the clock, date and apps on any pixel of the 1920×1080 screen with left, centre or right alignment. Every value shows its number.
+- Clock size up to 640 px, date up to 200 px. Letter spacing, shadow, weight and colour for each. The date can have its own font, colour and capitals, or be hidden.
+- Dock: any edge, start, centre or end along it, 0 px from the edge (flush), shift, icon size 40–300 %, spacing and labels. The apps row can be hidden.
+- 64 bundled fonts in six groups: sans, condensed, display, serif, mono and script. The phone editor shows each one in the real font served by the TV.
+- The phone editor is rebuilt: a drag-to-place preview with snapping to the centre and edges, numeric fields with − and +, nudge buttons, undo and redo, and a two-column layout on wide screens.
+- A date placed right under the clock moves with it when the clock grows or moves.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta10 · device preview
 
 - Reopen the Studio design that is on screen. Scanning the code on TV fills the phone page with its name, photo, clock and dock settings. Sending it under the same name updates it; a new name keeps both. Start over clears the page.

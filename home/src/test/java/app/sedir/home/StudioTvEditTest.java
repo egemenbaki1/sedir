@@ -1,0 +1,62 @@
+package app.sedir.home;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import org.json.JSONObject;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+
+/** Studio on the TV: a legacy design opens with its real values, and saving keeps the photo and validates first. */
+public class StudioTvEditTest {
+    @Rule public TemporaryFolder tmp = new TemporaryFolder();
+
+    @Test public void legacyDesignOpensWithItsRealLayout() throws Exception {
+        String json = "{\"format\":1,\"id\":\"studio-a\",\"name\":\"A\",\"skeleton\":\"vitrin\",\"studio\":{\"x\":50,\"y\":40,\"size\":142,\"ink\":\"#ffcc66\",\"edge\":\"left\"},"
+                + "\"fonts\":{\"clock\":\"playfair\",\"clockWeight\":600}}";
+        ThemePack p = ThemePack.parse(json, f -> false);
+        JSONObject t = StudioEditor.normalise(p, new JSONObject(json));
+        JSONObject s = t.getJSONObject("studio");
+        assertEquals(Math.round(522 + 8.76f * 50), s.getJSONObject("clock").getInt("x"));
+        assertEquals(44, s.getJSONObject("dock").getInt("margin"));
+        assertEquals("left", s.getJSONObject("dock").getString("edge"));
+        assertEquals("playfair", t.getJSONObject("fonts").getString("clock"));
+        assertEquals(600, t.getJSONObject("fonts").getInt("clockWeight"));
+        // Re-parsing the normalised design draws exactly the same screen.
+        ThemePack q = ThemePack.parse(t.toString(), f -> false);
+        assertEquals(p.studio.clockX, q.studio.clockX, 1f);
+        assertEquals(p.studio.dateY, q.studio.dateY, 1f);
+        assertEquals(p.studio.dockGap, q.studio.dockGap);
+    }
+
+    @Test public void blankDesignIsAValidStudioTheme() throws Exception {
+        ThemePack p = ThemePack.parse(StudioEditor.blank("studio-tv-1", "Stüdyom").toString(), f -> false);
+        assertNotNull(p.studio);
+        assertEquals("studio-tv-1", p.id);
+    }
+
+    @Test public void savingKeepsThePhotoAndRejectsBadDesigns() throws Exception {
+        File themes = tmp.newFolder("themes"), own = new File(themes, "studio-a");
+        new File(own, "media").mkdirs();
+        Files.write(new File(own, "media/photo.jpg").toPath(), new byte[]{1, 2, 3});
+        String json = "{\"format\":1,\"id\":\"studio-a\",\"name\":\"A\",\"skeleton\":\"vitrin\",\"studio\":{\"clock\":{\"x\":0,\"y\":0,\"size\":640,\"align\":\"left\"}},"
+                + "\"background\":{\"type\":\"photos\",\"files\":[\"media/photo.jpg\"]}}";
+        ThemePack p = ThemePacks.saveStudio(themes, json, own);
+        assertEquals(640, p.studio.size);
+        assertTrue(new File(own, "media/photo.jpg").isFile());
+        assertEquals(json, new String(Files.readAllBytes(new File(own, "theme.json").toPath()), StandardCharsets.UTF_8));
+
+        try { ThemePacks.saveStudio(themes, json.replace("vitrin\",\"studio\"", "vitrin\",\"x\""), own); fail(); }
+        catch (ThemePack.ThemeError expected) { }
+        assertEquals(json, new String(Files.readAllBytes(new File(own, "theme.json").toPath()), StandardCharsets.UTF_8));
+
+        try { ThemePacks.saveStudio(themes, json.replace("studio-a", "heykel"), null); fail(); }
+        catch (ThemePack.ThemeError expected) { }
+        assertFalse(new File(themes, "heykel").exists());
+
+        ThemePack fresh = ThemePacks.saveStudio(themes, json.replace("studio-a", "studio-tv-9").replace("photos", "color"), null);
+        assertTrue(new File(themes, "studio-tv-9/theme.json").isFile());
+        assertNotNull(fresh.studio);
+    }
+}

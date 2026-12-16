@@ -738,7 +738,7 @@ public class MainActivity extends Activity {
             return;
         }
         // Ana ekrandayken HOME tuşu: başa dön
-        if (picker != null) return;
+        if (picker != null || studioEd != null) return;
         if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         if (shelfScroll != null) shelfScroll.smoothScrollTo(0, 0);
         focusFirstCard();
@@ -1322,7 +1322,13 @@ public class MainActivity extends Activity {
             out.add(t);
             skStops.add(t);
         }
-        if (Ui.pack.studio!=null) main.addView(actionRow, box(-2,th,Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,730,0,0));
+        if (Ui.pack.studio!=null) {
+            ThemePack.Studio st = Ui.pack.studio;
+            float w = 8000;
+            actionRow.setGravity("left".equals(st.appsAlign) ? Gravity.START : "right".equals(st.appsAlign) ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+            float left = "left".equals(st.appsAlign) ? st.appsX : "right".equals(st.appsAlign) ? st.appsX - w : st.appsX - w / 2;
+            main.addView(actionRow, box(w, th, Gravity.TOP | Gravity.START, left, st.appsY, 0, 0));
+        }
         else if ("sakin".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 750, 0, 0));
         else if ("heykel".equals(Ui.pack.id)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 801, 0, 0));
         else if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
@@ -1363,20 +1369,21 @@ public class MainActivity extends Activity {
     private void skStudio() {
         skBegin();
         ThemePack.Studio s = Ui.pack.studio;
-        // Reserve space for the date, app tiles and all four dock edges.
-        float x = 522 + 8.76f * s.x, y = 198 + 2.18f * s.y;
         TextView clock = makeClock(s.size, Ui.clockBold);
         clock.setTextColor(s.ink);
-        clock.setGravity(Gravity.CENTER);
-        clock.setShadowLayer(Ui.px(8),0,2,0xcc000000);
-        main.addView(clock, box(680,s.size * 1.25f,Gravity.TOP | Gravity.START,x-340,y,0,0));
-        TextView calendar = makeDate(30,.02f);
-        calendar.setTextColor(s.ink);
-        calendar.setGravity(Gravity.CENTER);
-        calendar.setShadowLayer(Ui.px(5),0,1,0xff000000);
-        main.addView(calendar, box(680,48,Gravity.TOP | Gravity.START,x-340,y+s.size*1.16f,0,0));
+        clock.setPadding(0, 0, 0, 0);
+        clock.setLetterSpacing(s.clockSpacing / 100f);
+        studioShadow(clock, s.shadow, s.size);
+        main.addView(clock, studioText(s.clockX, s.clockY, s.size * 1.3f, s.clockAlign, clock));
+        TextView calendar = makeDate(s.dateSize, s.dateSpacing / 100f);
+        calendar.setTypeface(Ui.packFace(this, Ui.pack, s.dateFont, s.dateWeight));
+        calendar.setTextColor(s.dateInk);
+        calendar.setAllCaps(s.dateCaps);
+        studioShadow(calendar, s.shadow, s.dateSize);
+        calendar.setVisibility(s.dateShow ? View.VISIBLE : View.GONE);
+        main.addView(calendar, studioText(s.dateX, s.dateY, s.dateSize * 1.5f, s.dateAlign, calendar));
         List<View> apps = skApps();
-        if (prefs.getBoolean("show_music",true)) {
+        if (s.appsShow && prefs.getBoolean("show_music",true)) {
             TextView yt = skText(26,0xffffffff,Ui.sans600);
             yt.setText("YouTube");
             yt.setFocusable(true);
@@ -1389,10 +1396,37 @@ public class MainActivity extends Activity {
             actionRow.addView(yt,lp);
             skStop(apps,yt);
         }
+        if (!s.appsShow) {
+            actionRow.setVisibility(View.GONE);
+            for (View a : apps) { a.setFocusable(false); skStops.remove(a); }
+            apps.clear();
+        }
         List<View> bar = skDock();
-        if ("top".equals(s.edge)) { skRows.add(bar); skRows.add(apps); }
+        if (apps.isEmpty()) skRows.add(bar);
+        else if ("top".equals(s.edge)) { skRows.add(bar); skRows.add(apps); }
         else { skRows.add(apps); skRows.add(bar); }
-        main.post(() -> { if (actionRow!=null && apps.get(0).isAttachedToWindow() && !panelOpenForStudio()) apps.get(0).requestFocus(); });
+        List<View> first = apps.isEmpty() ? bar : apps;
+        main.post(() -> { if (!first.isEmpty() && first.get(0).isAttachedToWindow() && !panelOpenForStudio()) first.get(0).requestFocus(); });
+    }
+
+    /**
+     * A single-line text anchored at (x, y) in design pixels: x is the left edge, centre or right edge of the text
+     * as {@code align} says, y its top. The box is far wider than the screen so the text never wraps or clips.
+     */
+    private FrameLayout.LayoutParams studioText(float x, float y, float h, String align, TextView v) {
+        float w = 8000;
+        v.setSingleLine(true);
+        switch (align) {
+            case "left": v.setGravity(Gravity.START | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x, y, 0, 0);
+            case "right": v.setGravity(Gravity.END | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x - w, y, 0, 0);
+            default: v.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x - w / 2, y, 0, 0);
+        }
+    }
+
+    private static void studioShadow(TextView v, int strength, float size) {
+        if (strength <= 0) { v.setShadowLayer(0, 0, 0, 0); return; }
+        float k = strength / 100f;
+        v.setShadowLayer(Ui.px(Math.max(2, Math.min(40, size * .06f)) * k + 1), 0, Ui.px(2 * k), ((int) (0xdd * k) << 24));
     }
 
     private boolean panelOpenForStudio() {
@@ -1402,7 +1436,19 @@ public class MainActivity extends Activity {
 
     private void linkStudio(List<List<View>> rows) {
         ThemePack.Studio s = Ui.pack.studio;
-        if (s==null || !s.side() || rows.size()!=2) return;
+        if (s==null || !s.side()) return;
+        if (rows.size()==1) {   // apps hidden: the dock is the only row
+            List<View> bar = rows.get(0);
+            for (int i=0;i<bar.size();i++) {
+                View key = bar.get(i);
+                key.setNextFocusUpId(bar.get(Math.max(0,i-1)).getId());
+                key.setNextFocusDownId(bar.get(Math.min(bar.size()-1,i+1)).getId());
+                key.setNextFocusLeftId(key.getId());
+                key.setNextFocusRightId(key.getId());
+            }
+            return;
+        }
+        if (rows.size()!=2) return;
         List<View> apps = rows.get(0), bar = rows.get(1);
         if (apps.isEmpty() || bar.isEmpty()) return;
         boolean left = "left".equals(s.edge);
@@ -1512,15 +1558,18 @@ public class MainActivity extends Activity {
                 boolean plain = studio!=null && "plain".equals(studio.shape);
                 ringBox.setBackground(Ui.rounded(studio!=null && "square".equals(studio.shape)?10:999,
                         plain?0:studio!=null?0xa616181e:0x18FFFFFF,plain?0:0x33FFFFFF));
-                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28), Ui.px(28), Gravity.CENTER));
+                float ik = studio != null ? studio.dockScale / 100f : 1f;
+                ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28 * ik), Ui.px(28 * ik), Gravity.CENTER));
                 r = ringBox;
             } else {
                 r = new Heykel.Round(this, f.icon, 24);
             }
             r.setContentDescription(f.label());
             r.setOnClickListener(v -> f.open.run());
-            cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56), Ui.px(56)));
-            TextView l = skText(18, 0xFFE5E5E5, Ui.sans600);
+            float k = studio != null ? studio.dockScale / 100f : 1f;
+            cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56 * k), Ui.px(56 * k)));
+            TextView l = skText(18 * Math.max(.7f, k), 0xFFE5E5E5, Ui.sans600);
+            if (studio != null && !studio.dockLabels) l.setVisibility(View.GONE);
             l.setText(f.label());
             l.setSingleLine(true);
             l.setPadding(0, Ui.px(8), 0, 0);
@@ -1533,22 +1582,36 @@ public class MainActivity extends Activity {
                     ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : studio!=null && "plain".equals(studio.shape)?0:0x33FFFFFF);
                 }
             });
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(118), -2);
+            LinearLayout.LayoutParams cl = studio == null ? new LinearLayout.LayoutParams(Ui.px(118), -2)
+                    : studio.side() ? new LinearLayout.LayoutParams(-2, Ui.px(studio.dockGap)) : new LinearLayout.LayoutParams(Ui.px(studio.dockGap), -2);
             row.addView(cell, cl);
             skStop(bar, r);
         }
         skDockRow = row;
         // above the photo credit line (bottom 18), so the two never overlap
-        if (studio!=null && studio.side()) {
-            boolean left = "left".equals(studio.edge);
-            main.addView(row,at(Gravity.CENTER_VERTICAL | (left?Gravity.START:Gravity.END),left?44:0,0,left?0:44,0));
-        } else if (studio!=null && "top".equals(studio.edge))
-            main.addView(row,at(Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,58,0,0));
+        if (studio != null) main.addView(row, studioDock(studio, row));
         else main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
         return bar;
     }
 
     private LinearLayout skDockRow;
+
+    /** The Studio dock: flush to its edge at margin 0, placed at the start, centre or end of that edge, then shifted. */
+    private FrameLayout.LayoutParams studioDock(ThemePack.Studio s, LinearLayout row) {
+        boolean side = s.side();
+        int along = "start".equals(s.dockAlong) ? (side ? Gravity.TOP : Gravity.START)
+                : "end".equals(s.dockAlong) ? (side ? Gravity.BOTTOM : Gravity.END)
+                : (side ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
+        int across = "left".equals(s.edge) ? Gravity.START : "right".equals(s.edge) ? Gravity.END
+                : "top".equals(s.edge) ? Gravity.TOP : Gravity.BOTTOM;
+        float m = s.dockMargin, l = 0, t = 0, r = 0, b = 0;
+        switch (s.edge) { case "left": l = m; break; case "right": r = m; break; case "top": t = m; break; default: b = m; }
+        // Shift moves right (horizontal edges) or down (side edges), whatever the anchor.
+        if (side) { if ("end".equals(s.dockAlong)) b -= s.dockShift; else t += s.dockShift; }
+        else { if ("end".equals(s.dockAlong)) r -= s.dockShift; else l += s.dockShift; }
+        if (side) row.setGravity(Gravity.CENTER_HORIZONTAL);
+        return at(along | across, l, t, r, b);
+    }
 
     private void presentPanel(View panel, FrameLayout.LayoutParams lp, ViewGroup staggerParent) {
         root.addView(panel, lp);
@@ -4644,6 +4707,7 @@ public class MainActivity extends Activity {
             if ("media".equals(action)) { openMusicPanel(); return; }
             if ("setup".equals(action)) { openSetup(); return; }
             if ("theme".equals(action)) { openPicker(); return; }
+            if ("studio".equals(action)) { openStudioEditor(); return; }
             for (Features.F f : features()) {
                 if (f.id.equals(action) && f.available.getAsBoolean()) { f.open.run(); break; }
             }
@@ -7807,7 +7871,7 @@ public class MainActivity extends Activity {
     private void setClock() {
         android.text.SpannableString sp = new android.text.SpannableString(clockText);
         if (clockText.length() == 5)
-            sp.setSpan(new android.text.style.ForegroundColorSpan(Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
+            sp.setSpan(new android.text.style.ForegroundColorSpan(Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.pack != null && Ui.pack.studio != null ? (Ui.pack.studio.ink & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
         if (hours != null) hours.setText(sp);
         if (kokClock != null) kokClock.set(clockText);
         if (noktaClock != null) noktaClock.set(clockText, colonDim);
@@ -7869,6 +7933,137 @@ public class MainActivity extends Activity {
         Ui.applyPack(this, p);
         rebuildAll();
         focusBack();
+    }
+
+    // ------------------------------------------------------------------ Sedir Studio on the TV
+
+    private StudioEditor studioEd;
+    /** The design's own folder; {@code studioExists} is false for a design that is not saved yet. */
+    private java.io.File studioRoot;
+    private boolean studioExists, studioPreviewPosted, studioPreviewBg;
+    private org.json.JSONObject studioPending;
+
+    /** Opens the remote-driven editor on the current Studio design, or on a new one when the theme is not a Studio design. */
+    void openStudioEditor() {
+        if (studioEd != null || setup != null || isFinishing()) return;
+        if (picker != null) cancelPicker(savedThemeIndex());
+        ThemePack cur = Ui.pack;
+        runBg(() -> {
+            try {
+                String src = ThemePacks.studioSource(cur);
+                org.json.JSONObject raw;
+                java.io.File dir;
+                boolean exists = src != null;
+                if (exists) { raw = new org.json.JSONObject(src); dir = new java.io.File(cur.root); }
+                else {
+                    String id = "studio-tv-" + Long.toString(System.currentTimeMillis() / 1000, 36);
+                    raw = StudioEditor.blank(id, L.t("Stüdyom", "My studio"));
+                    dir = new java.io.File(new java.io.File(getFilesDir(), "themes"), id);
+                }
+                java.io.File folder = dir;
+                ThemePack parsed = ThemePack.parse(raw.toString(), f -> new java.io.File(folder, f).isFile());
+                org.json.JSONObject theme = StudioEditor.normalise(parsed, raw);
+                org.json.JSONArray fonts;
+                try (java.io.InputStream in = getAssets().open("fonts/catalog.json")) {
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+                    fonts = new org.json.JSONArray(b.toString("UTF-8"));
+                }
+                postUi(() -> showStudioEditor(theme, fonts, folder, exists));
+            } catch (Exception e) {
+                android.util.Log.w("SedirHome", "studio editor failed to open", e);
+                postUi(() -> Toast.makeText(this, L.t("Stüdyo açılamadı", "Studio could not open"), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void showStudioEditor(org.json.JSONObject theme, org.json.JSONArray fonts, java.io.File dir, boolean exists) {
+        if (studioEd != null || !resumed) return;
+        studioRoot = dir;
+        studioExists = exists;
+        studioEd = new StudioEditor(this, new StudioEditor.Host() {
+            @Override public void preview(org.json.JSONObject t, boolean background) { studioPreview(t, background); }
+            @Override public float textWidth(String layer) {
+                TextView v = "date".equals(layer) ? date : hours;
+                if (v == null || v.getLayout() == null || screenW == 0) return 0;
+                return v.getLayout().getLineWidth(0) * 1920f / screenW;
+            }
+            @Override public void save(org.json.JSONObject t) { saveStudioDesign(t, null); }
+            @Override public void cancel() { cancelStudioEditor(); }
+            @Override public void openPhoneStudio() {
+                Runnable phone = () -> startActivity(new Intent(MainActivity.this, ThemeDropActivity.class));
+                if (studioEd != null && studioEd.dirty()) saveStudioDesign(theme, phone);
+                else { cancelStudioEditor(); phone.run(); }
+            }
+        }, theme, fonts);
+        root.addView(studioEd, new FrameLayout.LayoutParams(-1, -1));
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        studioEd.requestFocus();
+        if (!exists) studioPreview(theme, true);
+    }
+
+    /** Redraws the real home screen with the design being edited, at most every 80 ms while a key is held. */
+    private void studioPreview(org.json.JSONObject t, boolean background) {
+        studioPending = t;
+        studioPreviewBg |= background;
+        if (studioPreviewPosted) return;
+        studioPreviewPosted = true;
+        ui.postDelayed(() -> {
+            studioPreviewPosted = false;
+            if (studioEd == null || studioPending == null) return;
+            boolean bg = studioPreviewBg;
+            studioPreviewBg = false;
+            java.io.File folder = studioRoot;
+            try {
+                ThemePack p = ThemePack.parse(studioPending.toString(), f -> new java.io.File(folder, f).isFile());
+                p.root = folder.getAbsolutePath();
+                Ui.applyPack(this, p);
+            } catch (ThemePack.ThemeError e) {
+                android.util.Log.w("SedirHome", "studio preview: " + e.getMessage());
+                return;
+            }
+            previewWall = -1;
+            if (bg) shownPackKey = "";
+            rebuildAll();
+            main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            if (studioEd != null) { studioEd.bringToFront(); studioEd.requestFocus(); }
+        }, 80);
+    }
+
+    private void closeStudioEditor() {
+        if (studioEd != null) root.removeView(studioEd);
+        studioEd = null;
+        studioPending = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+    }
+
+    private void cancelStudioEditor() {
+        boolean changed = studioEd != null && (studioEd.dirty() || !studioExists);
+        closeStudioEditor();
+        previewWall = -2;
+        if (changed) { Ui.applyPack(this, ThemePacks.get(this, prefs.getString("theme_id", ThemePacks.DEFAULT_ID))); rebuildAll(); }
+        else showWallpaper(true);
+        focusBack();
+    }
+
+    private void saveStudioDesign(org.json.JSONObject t, Runnable then) {
+        String json = t.toString();
+        java.io.File dir = studioExists ? studioRoot : null;
+        runBg(() -> {
+            try {
+                ThemePack p = ThemePacks.saveStudio(this, json, dir);
+                postUi(() -> {
+                    closeStudioEditor();
+                    switchToImportedTheme(p.id);
+                    Toast.makeText(this, L.t("Tasarım kaydedildi", "Design saved"), Toast.LENGTH_SHORT).show();
+                    if (then != null) then.run();
+                });
+            } catch (ThemePack.ThemeError e) {
+                android.util.Log.w("SedirHome", "studio save failed: " + e.getMessage());
+                postUi(() -> Toast.makeText(this, L.t("Kaydedilemedi: ", "Not saved: ") + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     /** Settings › Wallpaper: -1 automatic, otherwise a built-in wallpaper. */
@@ -8132,6 +8327,7 @@ public class MainActivity extends Activity {
 
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (studioEd != null && studioEd.onKey(e)) return true;
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0)
             return super.dispatchKeyEvent(e);
         int c = e.getKeyCode();

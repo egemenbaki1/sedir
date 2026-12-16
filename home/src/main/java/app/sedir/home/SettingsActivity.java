@@ -103,8 +103,12 @@ public class SettingsActivity extends Activity {
                             JSONObject other = items.getJSONObject(a);
                             if ("wall".equals(other.optString("key"))) list.addView(item(other));
                         }
-                        View send = row("theme-drop", L.t("Sedir Stüdyo", "Sedir Studio"),
-                                L.t("QR koduyla kendi temanı tasarla veya yükle.", "Scan to design or import your own theme."), "QR");
+                        View studio = row("studio", L.t("Sedir Stüdyo", "Sedir Studio"),
+                                L.t("Ana ekranı kumandayla burada tasarla: saat, tarih, font, menü.", "Design the home screen here with the remote: clock, date, fonts, dock."), "›");
+                        studio.setOnClickListener(v -> openHomeTool("studio"));
+                        list.addView(studio);
+                        View send = row("theme-drop", L.t("Stüdyo · Telefondan", "Studio · From a phone"),
+                                L.t("QR koduyla telefonda tasarla, fotoğraf ekle veya tema yükle.", "Scan to design on a phone, add a photo or import a theme."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
                         View setup = row("setup", L.t("Kurulum sihirbazı", "Setup wizard"),

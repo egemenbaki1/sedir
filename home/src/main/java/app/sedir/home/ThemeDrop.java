@@ -14,10 +14,14 @@ final class ThemeDrop implements Closeable {
     String studioPage;
     /** The photo of the Studio design being edited, served read-only at {@code path + "/photo.jpg"}; null when starting fresh. */
     volatile File currentPhoto;
-    private volatile Socket client;
+    /** Bundled font bytes by id for the phone preview, or null for an unknown id. */
+    volatile java.util.function.Function<String, byte[]> fonts;
+    private final java.util.Set<Socket> clients = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Object upload = new Object();
+    private volatile boolean received;
 
     ThemeDrop(Inet4Address address, boolean tr) throws IOException {
-        server = new ServerSocket(0, 2, address);
+        server = new ServerSocket(0, 16, address);
         host = address.getHostAddress() + ":" + server.getLocalPort();
         this.tr = tr;
     }
@@ -31,28 +35,51 @@ final class ThemeDrop implements Closeable {
         return page.replace("const CURRENT=null", "const CURRENT=" + safe);
     }
 
-    @Override public void close() {
-        try { server.close(); } catch (IOException ignored) {}
-        Socket active = client;
-        if (active != null) try { active.close(); } catch (IOException ignored) {}
+    /** Puts the bundled font catalog (assets/fonts/catalog.json) into the Studio page. */
+    static String withFonts(String page, String catalog) {
+        if (catalog == null) return page;
+        return page.replace("const FONTS=[]", "const FONTS=" + catalog.replace("<", "\\u003c").replace("\n", ""));
     }
 
+    @Override public void close() {
+        try { server.close(); } catch (IOException ignored) {}
+        for (Socket active : clients) try { active.close(); } catch (IOException ignored) {}
+    }
+
+    /**
+     * Serves the page, photo and fonts to several connections at once (a browser preconnects and loads fonts in
+     * parallel) and returns once one upload is stored in {@code target}.
+     */
     void receive(File target) throws IOException {
-        while (!server.isClosed()) {
-            try (Socket socket = server.accept()) {
-                client = socket;
-                if (server.isClosed()) break;
-                socket.setSoTimeout(8000);
-                try {
-                    if (request(socket, target)) return;
-                } catch (SocketTimeoutException | EOFException ignored) {
-                    // Browsers may preconnect or interrupt a transfer.
-                } catch (SocketException e) {
-                    if (server.isClosed()) throw e;
-                } finally { client = null; }
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6, r -> {
+            Thread t = new Thread(r, "theme-drop-conn");
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            while (!server.isClosed()) {
+                Socket socket;
+                try { socket = server.accept(); }
+                catch (SocketException e) { if (received) return; throw e; }
+                clients.add(socket);
+                pool.execute(() -> serve(socket, target));
             }
+            if (!received) throw new IOException("Session closed");
+        } finally {
+            pool.shutdownNow();
         }
-        throw new IOException("Session closed");
+    }
+
+    private void serve(Socket socket, File target) {
+        try (Socket s = socket) {
+            s.setSoTimeout(8000);
+            if (request(s, target)) {
+                received = true;
+                try { server.close(); } catch (IOException ignored) {}
+            }
+        } catch (IOException ignored) {
+            // Browsers may preconnect, time out or interrupt a transfer.
+        } finally { clients.remove(socket); }
     }
 
     private boolean request(Socket s, File target) throws IOException {
@@ -82,6 +109,15 @@ final class ThemeDrop implements Closeable {
             reply(s, "200 OK", studioPage==null ? page() : studioPage);
             return false;
         }
+        String fontPrefix = "GET " + path + "/font/";
+        if (host.equals(authority) && lines[0].startsWith(fontPrefix) && lines[0].endsWith(".ttf HTTP/1.1")) {
+            String id = lines[0].substring(fontPrefix.length(), lines[0].length() - ".ttf HTTP/1.1".length());
+            java.util.function.Function<String, byte[]> source = fonts;
+            byte[] bytes = id.matches("[a-z0-9-]{2,32}") && source != null ? source.apply(id) : null;
+            if (bytes != null) reply(s, "200 OK", "font/ttf", bytes);
+            else reply(s, "404 Not Found", "");
+            return false;
+        }
         if (host.equals(authority) && lines[0].equals("GET " + path + "/photo.jpg HTTP/1.1")) {
             File photo = currentPhoto;
             if (photo != null && photo.isFile() && photo.length() <= ThemePacks.MAX_TOTAL)
@@ -98,6 +134,8 @@ final class ThemeDrop implements Closeable {
             reply(s, "413 Content Too Large", "");
             return false;
         }
+        synchronized (upload) {
+        if (received) { reply(s, "409 Conflict", ""); return false; }
         int remaining = Integer.parseInt(length);
         try (OutputStream out = new FileOutputStream(target)) {
             byte[] buf = new byte[16384];
@@ -108,8 +146,10 @@ final class ThemeDrop implements Closeable {
                 remaining -= n;
             }
         }
+        received = true;
         reply(s, "202 Accepted", "");
         return true;
+        }
     }
 
     private static void reply(Socket socket, String status, String html) throws IOException {

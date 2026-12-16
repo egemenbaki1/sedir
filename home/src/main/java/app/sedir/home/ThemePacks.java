@@ -265,6 +265,41 @@ final class ThemePacks {
         catch (IOException e) { return null; }
     }
 
+    /**
+     * Writes a Studio design made on the TV. {@code root} is the design's own folder when it already exists (its photo stays),
+     * or null for a new design. The file is checked before it replaces anything.
+     */
+    static ThemePack saveStudio(Context c, String json, File root) throws ThemePack.ThemeError {
+        return saveStudio(dir(c), json, root);
+    }
+
+    static ThemePack saveStudio(File themes, String json, File root) throws ThemePack.ThemeError {
+        synchronized (IMPORT_LOCK) {
+            File dest = root;
+            try {
+                String id;
+                try { id = new org.json.JSONObject(json).optString("id"); }
+                catch (org.json.JSONException e) { throw new ThemePack.ThemeError("theme.json is not valid JSON"); }
+                if (!id.matches("[a-z0-9-]{2,32}") || isBuiltIn(id)) throw new ThemePack.ThemeError("can't save over this theme");
+                if (dest == null) dest = new File(themes, id);
+                if (!dest.getCanonicalPath().startsWith(themes.getCanonicalPath() + File.separator))
+                    throw new ThemePack.ThemeError("can't save over this theme");
+                File folder = dest;
+                ThemePack p = ThemePack.parse(json, f -> new File(folder, f).isFile());
+                if (p.studio == null) throw new ThemePack.ThemeError("not a Studio theme");
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
+                File tmp = new File(folder, "theme.json.tmp");
+                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes("UTF-8")); o.getFD().sync(); }
+                if (!tmp.renameTo(new File(folder, "theme.json"))) { tmp.delete(); throw new ThemePack.ThemeError("can't save the theme"); }
+                invalidate();
+                p.root = folder.getAbsolutePath();
+                return p;
+            } catch (IOException e) {
+                throw new ThemePack.ThemeError("can't save the theme: " + e.getMessage());
+            }
+        }
+    }
+
     static File studioPhoto(ThemePack p) {
         if (p == null || p.builtIn || p.studio == null || p.root == null) return null;
         if (!"photos".equals(p.bg.type) || p.bg.files.isEmpty()) return null;

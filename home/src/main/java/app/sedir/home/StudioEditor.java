@@ -1,0 +1,568 @@
+package app.sedir.home;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Sedir Studio on the TV itself: a side panel over the live home screen, driven by the remote.
+ * Up/Down pick a row, Left/Right change it (holding speeds up), OK on a position row starts moving the element
+ * with the arrows. Every change redraws the real home screen; nothing is written until Save.
+ */
+final class StudioEditor extends FrameLayout {
+
+    interface Host {
+        /** Redraw the home screen with this theme.json; {@code background} when the wallpaper must be redrawn too. */
+        void preview(JSONObject theme, boolean background);
+        /** The drawn width of the clock or date text, in design pixels (0 when unknown). */
+        float textWidth(String layer);
+        void save(JSONObject theme);
+        void cancel();
+        void openPhoneStudio();
+    }
+
+    static final String[] LAYERS = {"clock", "date", "apps", "dock", "bg"};
+    private static final int[] SWATCHES = {0xffffffff, 0xfffff5e3, 0xfff5c995, 0xffff6a13, 0xffff4d6d, 0xffc084fc, 0xff7dd3fc, 0xff5eead4, 0xffa3e635, 0xff111111};
+    private static final int W = 1920, H = 1080;
+
+    private final Host host;
+    private final JSONObject theme;
+    private final JSONArray fonts;
+    private final LinearLayout list;
+    private final ScrollView scroll;
+    private final LinearLayout panel;
+    private final TextView hint, pill;
+    private final List<Row> rows = new ArrayList<>();
+    private int layer, index;
+    private boolean moving, dirty, leaving;
+
+    private abstract static class Row {
+        final String label;
+        TextView name, value;
+        View box;
+        Row(String label) { this.label = label; }
+        abstract String show();
+        /** dir is -1 or +1; fast grows while the key is held. Returns true if the background changed. */
+        abstract boolean change(int dir, int fast);
+        /** OK on the row; true when it changed the design. */
+        boolean ok() { return false; }
+        boolean enabled() { return true; }
+        Typeface face() { return null; }
+    }
+
+    StudioEditor(Context c, Host host, JSONObject theme, JSONArray fonts) {
+        super(c);
+        this.host = host;
+        this.theme = theme;
+        this.fonts = fonts;
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        setClipChildren(false);
+        panel = new LinearLayout(c);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(Ui.rounded(28, 0xff121214, 0x332a2a2c));
+        setTranslationZ(Ui.px(200));   // above focused tiles, which lift themselves with elevation
+        panel.setPadding(Ui.px(30), Ui.px(26), Ui.px(30), Ui.px(22));
+        TextView title = Ui.text(c, Ui.sans700, 30, 0xffe8e4dc);
+        title.setText(L.t("Stüdyo", "Studio") + "  ·  " + name());
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        panel.addView(title);
+        hint = Ui.text(c, Ui.sans500, 18, 0xff9a958c);
+        hint.setPadding(0, Ui.px(6), 0, Ui.px(14));
+        panel.addView(hint);
+        scroll = new ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFocusable(false);
+        list = new LinearLayout(c);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        addView(panel, new LayoutParams(Ui.px(600), Ui.px(H - 96), Gravity.END | Gravity.CENTER_VERTICAL));
+        pill = Ui.text(c, Ui.sans700, 24, 0xff140a03);
+        pill.setBackground(Ui.rounded(999, 0xffff6a13, 0));
+        pill.setPadding(Ui.px(26), Ui.px(12), Ui.px(26), Ui.px(12));
+        pill.setVisibility(GONE);
+        addView(pill, new LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        ((LayoutParams) pill.getLayoutParams()).topMargin = Ui.px(36);
+        build();
+    }
+
+    boolean dirty() { return dirty; }
+
+    // ------------------------------------------------------------------ model helpers
+
+    private String name() {
+        Object n = theme.opt("name");
+        if (n instanceof JSONObject) return ((JSONObject) n).optString(L.tr() ? "tr" : "en");
+        return n == null ? "" : String.valueOf(n);
+    }
+
+    private JSONObject studio() { return obj(theme, "studio"); }
+    private JSONObject part(String key) { return obj(studio(), key); }
+
+    private static JSONObject obj(JSONObject parent, String key) {
+        JSONObject o = parent.optJSONObject(key);
+        if (o == null) { o = new JSONObject(); put(parent, key, o); }
+        return o;
+    }
+
+    private static void put(JSONObject o, String key, Object v) {
+        try { o.put(key, v); } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+
+    private static String hex(int c) { return String.format(Locale.ROOT, "#%06x", c & 0xffffff); }
+
+    private static int parse(String hex, int def) {
+        try { return 0xff000000 | Integer.parseInt(hex.replace("#", ""), 16); } catch (Exception e) { return def; }
+    }
+
+    /** Fills every Studio field from the parsed pack, so legacy packs edit with their real values. */
+    static JSONObject normalise(ThemePack p, JSONObject raw) throws JSONException {
+        JSONObject t = new JSONObject(raw.toString());
+        ThemePack.Studio s = p.studio;
+        JSONObject st = t.optJSONObject("studio");
+        if (st == null) { st = new JSONObject(); t.put("studio", st); }
+        JSONObject c = new JSONObject().put("x", Math.round(s.clockX)).put("y", Math.round(s.clockY)).put("size", s.size)
+                .put("align", s.clockAlign).put("spacing", s.clockSpacing).put("shadow", s.shadow);
+        JSONObject d = new JSONObject().put("show", s.dateShow).put("x", Math.round(s.dateX)).put("y", Math.round(s.dateY))
+                .put("size", s.dateSize).put("align", s.dateAlign).put("font", s.dateFont).put("weight", s.dateWeight)
+                .put("spacing", s.dateSpacing).put("caps", s.dateCaps);
+        JSONObject old = st.optJSONObject("date");
+        if (old != null && old.has("ink")) d.put("ink", old.optString("ink"));
+        JSONObject k = new JSONObject().put("edge", s.edge).put("align", s.dockAlong).put("margin", s.dockMargin).put("shift", s.dockShift)
+                .put("gap", s.dockGap).put("scale", s.dockScale).put("labels", s.dockLabels).put("shape", s.shape);
+        JSONObject a = new JSONObject().put("show", s.appsShow).put("x", Math.round(s.appsX)).put("y", Math.round(s.appsY)).put("align", s.appsAlign);
+        st.put("clock", c).put("date", d).put("dock", k).put("apps", a).put("ink", hex(s.ink)).put("edge", s.edge).put("shape", s.shape);
+        JSONObject f = t.optJSONObject("fonts");
+        if (f == null) { f = new JSONObject(); t.put("fonts", f); }
+        f.put("clock", p.clockFont).put("clockWeight", p.clockWeight);
+        JSONObject bg = t.optJSONObject("background");
+        if (bg == null) { bg = new JSONObject().put("type", "color").put("color", "#364e5a").put("color2", "#211b2d"); t.put("background", bg); }
+        if (!bg.has("dim")) bg.put("dim", p.bg.dim);
+        return t;
+    }
+
+    /** A fresh Studio theme for a household that has not designed one yet. */
+    static JSONObject blank(String id, String name) throws JSONException {
+        return new JSONObject().put("format", 1).put("id", id).put("name", name).put("skeleton", "vitrin")
+                .put("studio", new JSONObject().put("x", 50).put("y", 38).put("size", 142).put("ink", "#fff5e3").put("edge", "bottom").put("shape", "circle"))
+                .put("fonts", new JSONObject().put("clock", "outfit").put("clockWeight", 500))
+                .put("background", new JSONObject().put("type", "color").put("color", "#364e5a").put("color2", "#211b2d").put("dim", 0.28))
+                .put("slots", new JSONObject().put("bar", new JSONObject().put("keys", new JSONArray().put("dim").put("sleep").put("alarm").put("today").put("clean").put("wall").put("settings")))
+                        .put("music", new JSONObject().put("show", false)).put("apps", new JSONObject().put("size", "s")));
+    }
+
+    // ------------------------------------------------------------------ rows
+
+    private Row num(String label, JSONObject o, String key, int min, int max, int step, String unit) {
+        return new Row(label) {
+            String show() { return o.optInt(key) + (unit.isEmpty() ? "" : " " + unit); }
+            boolean change(int dir, int fast) { put(o, key, Math.max(min, Math.min(max, o.optInt(key) + dir * step * fast))); return false; }
+        };
+    }
+
+    private Row choice(String label, JSONObject o, String key, String[] values, String[] names, Runnable after) {
+        return new Row(label) {
+            String show() { int i = indexOf(values, o.optString(key)); return i < 0 ? o.optString(key) : names[i]; }
+            boolean change(int dir, int fast) {
+                int i = indexOf(values, o.optString(key));
+                put(o, key, values[Math.floorMod((i < 0 ? 0 : i) + dir, values.length)]);
+                if (after != null) after.run();
+                return false;
+            }
+        };
+    }
+
+    private Row bool(String label, JSONObject o, String key, boolean def) {
+        return new Row(label) {
+            String show() { return o.optBoolean(key, def) ? L.t("Açık", "On") : L.t("Kapalı", "Off"); }
+            boolean change(int dir, int fast) { put(o, key, !o.optBoolean(key, def)); return false; }
+            @Override boolean ok() { change(1, 1); return true; }
+        };
+    }
+
+    private Row colour(String label, JSONObject o, String key, boolean follow, boolean background) {
+        return new Row(label) {
+            String show() { String v = o.optString(key, ""); return v.isEmpty() ? L.t("Saatle aynı", "Same as clock") : v.toUpperCase(Locale.ROOT); }
+            boolean change(int dir, int fast) {
+                String v = o.optString(key, "");
+                int n = SWATCHES.length + (follow ? 1 : 0), at = -1;
+                if (v.isEmpty() && follow) at = SWATCHES.length;
+                else for (int i = 0; i < SWATCHES.length; i++) if (hex(SWATCHES[i]).equalsIgnoreCase(v)) at = i;
+                int next = Math.floorMod((at < 0 ? -1 : at) + dir, n);
+                if (next == SWATCHES.length) o.remove(key); else put(o, key, hex(SWATCHES[next]));
+                return background;
+            }
+        };
+    }
+
+    private Row font(String label, JSONObject o, String key, String weightKey) {
+        return new Row(label) {
+            String show() { return fontName(o.optString(key, "outfit")); }
+            boolean change(int dir, int fast) {
+                int i = fontIndex(o.optString(key, "outfit"));
+                JSONObject f = fonts.optJSONObject(Math.floorMod(i + dir, fonts.length()));
+                put(o, key, f.optString("id"));
+                JSONArray w = f.optJSONArray("w");
+                if (w != null) put(o, weightKey, Math.max(w.optInt(0), Math.min(w.optInt(1), o.optInt(weightKey, 500))));
+                return false;
+            }
+            @Override Typeface face() { return Ui.packFace(getContext(), Ui.pack, o.optString(key, "outfit"), o.optInt(weightKey, 500)); }
+        };
+    }
+
+    private Row weight(String label, JSONObject o, String fontKey, String key) {
+        return new Row(label) {
+            JSONArray range() { int i = fontIndex(o.optString(fontKey, "outfit")); return i < 0 ? null : fonts.optJSONObject(i).optJSONArray("w"); }
+            String show() { return range() == null ? L.t("Tek kalınlık", "Single weight") : String.valueOf(o.optInt(key, 500)); }
+            boolean change(int dir, int fast) {
+                JSONArray w = range();
+                if (w != null) put(o, key, Math.max(w.optInt(0), Math.min(w.optInt(1), o.optInt(key, 500) + dir * 10 * fast)));
+                return false;
+            }
+            @Override boolean enabled() { return range() != null; }
+        };
+    }
+
+    /** Alignment changes keep the text where it is on screen: only the anchor moves. */
+    private Row align(String label, JSONObject o, String layerName, float width) {
+        String[] v = {"left", "center", "right"};
+        return new Row(label) {
+            String show() { return new String[]{L.t("Sola", "Left"), L.t("Ortaya", "Centre"), L.t("Sağa", "Right")}[Math.max(0, indexOf(v, o.optString("align", "center")))]; }
+            boolean change(int dir, int fast) {
+                float w = width >= 0 ? width : host.textWidth(layerName);
+                String a = o.optString("align", "center");
+                float x = o.optInt("x"), left = a.equals("left") ? x : a.equals("right") ? x - w : x - w / 2;
+                String next = v[Math.floorMod(indexOf(v, a) + dir, 3)];
+                float nx = next.equals("left") ? left : next.equals("right") ? left + w : left + w / 2;
+                put(o, "align", next);
+                put(o, "x", Math.round(Math.max(0, Math.min(W, nx))));
+                return false;
+            }
+        };
+    }
+
+    private Row mover(String label, String layerName) {
+        return new Row(label) {
+            String show() {
+                if (layerName.equals("dock")) { JSONObject k = part("dock"); return k.optInt("margin") + " / " + k.optInt("shift") + " px"; }
+                JSONObject o = part(layerName);
+                return "X " + o.optInt("x") + " · Y " + o.optInt("y");
+            }
+            boolean change(int dir, int fast) { return false; }
+            @Override boolean ok() { startMove(); return false; }
+        };
+    }
+
+    private Row action(String label, Runnable run) {
+        return new Row(label) {
+            String show() { return "›"; }
+            boolean change(int dir, int fast) { return false; }
+            @Override boolean ok() { run.run(); return false; }
+        };
+    }
+
+    private static int indexOf(String[] a, String v) { for (int i = 0; i < a.length; i++) if (a[i].equals(v)) return i; return -1; }
+
+    private int fontIndex(String id) {
+        for (int i = 0; i < fonts.length(); i++) if (id.equals(fonts.optJSONObject(i).optString("id"))) return i;
+        return -1;
+    }
+
+    private String fontName(String id) { int i = fontIndex(id); return i < 0 ? id : fonts.optJSONObject(i).optString("name"); }
+
+    private void build() {
+        rows.clear();
+        String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
+        rows.add(new Row(L.t("Düzenlenen", "Editing")) {
+            String show() { return layerNames[layer]; }
+            boolean change(int dir, int fast) { layer = Math.floorMod(layer + dir, LAYERS.length); rebuildRows(); return false; }
+        });
+        JSONObject f = obj(theme, "fonts");
+        String pos = L.t("Konum  ·  OK ile taşı", "Position  ·  OK to move");
+        switch (LAYERS[layer]) {
+            case "clock": {
+                JSONObject c = part("clock"), s = studio();
+                rows.add(font(L.t("Font", "Font"), f, "clock", "clockWeight"));
+                rows.add(num(L.t("Yazı boyutu", "Font size"), c, "size", 24, 640, 2, "px"));
+                rows.add(weight(L.t("Kalınlık", "Weight"), f, "clock", "clockWeight"));
+                rows.add(colour(L.t("Renk", "Colour"), s, "ink", false, false));
+                rows.add(num(L.t("Harf aralığı", "Letter spacing"), c, "spacing", -20, 80, 1, "%"));
+                rows.add(num(L.t("Gölge", "Shadow"), c, "shadow", 0, 100, 5, "%"));
+                rows.add(align(L.t("Hizalama", "Alignment"), c, "clock", -1));
+                rows.add(mover(pos, "clock"));
+                rows.add(num("X", c, "x", 0, W, 2, "px"));
+                rows.add(num("Y", c, "y", 0, H, 2, "px"));
+                break;
+            }
+            case "date": {
+                JSONObject d = part("date");
+                rows.add(bool(L.t("Göster", "Show"), d, "show", true));
+                rows.add(font(L.t("Font", "Font"), d, "font", "weight"));
+                rows.add(num(L.t("Yazı boyutu", "Font size"), d, "size", 12, 200, 1, "px"));
+                rows.add(weight(L.t("Kalınlık", "Weight"), d, "font", "weight"));
+                rows.add(colour(L.t("Renk", "Colour"), d, "ink", true, false));
+                rows.add(bool(L.t("Büyük harf", "All caps"), d, "caps", false));
+                rows.add(num(L.t("Harf aralığı", "Letter spacing"), d, "spacing", -10, 80, 1, "%"));
+                rows.add(align(L.t("Hizalama", "Alignment"), d, "date", -1));
+                rows.add(mover(pos, "date"));
+                rows.add(num("X", d, "x", 0, W, 2, "px"));
+                rows.add(num("Y", d, "y", 0, H, 2, "px"));
+                break;
+            }
+            case "apps": {
+                JSONObject a = part("apps");
+                rows.add(bool(L.t("Göster", "Show"), a, "show", true));
+                rows.add(align(L.t("Hizalama", "Alignment"), a, "apps", 1161));
+                rows.add(mover(pos, "apps"));
+                rows.add(num("X", a, "x", 0, W, 2, "px"));
+                rows.add(num("Y", a, "y", 0, H, 2, "px"));
+                break;
+            }
+            case "dock": {
+                JSONObject k = part("dock");
+                Runnable sync = () -> { put(studio(), "edge", k.optString("edge")); put(studio(), "shape", k.optString("shape")); };
+                rows.add(choice(L.t("Kenar", "Edge"), k, "edge", new String[]{"bottom", "top", "left", "right"},
+                        new String[]{L.t("Alt", "Bottom"), L.t("Üst", "Top"), L.t("Sol", "Left"), L.t("Sağ", "Right")}, sync));
+                rows.add(choice(L.t("Kenar boyunca", "Along the edge"), k, "align", new String[]{"start", "center", "end"},
+                        new String[]{L.t("Başta", "Start"), L.t("Ortada", "Centre"), L.t("Sonda", "End")}, null));
+                rows.add(num(L.t("Kenara uzaklık", "Distance from edge"), k, "margin", 0, 900, 2, "px"));
+                rows.add(num(L.t("Kaydırma", "Shift"), k, "shift", -1920, 1920, 4, "px"));
+                rows.add(mover(L.t("Taşı  ·  OK", "Move  ·  OK"), "dock"));
+                rows.add(num(L.t("Simge boyutu", "Icon size"), k, "scale", 40, 300, 5, "%"));
+                rows.add(num(L.t("Simge aralığı", "Spacing"), k, "gap", 40, 400, 2, "px"));
+                rows.add(bool(L.t("Etiketler", "Labels"), k, "labels", true));
+                rows.add(choice(L.t("Simge stili", "Icon style"), k, "shape", new String[]{"circle", "square", "plain"},
+                        new String[]{L.t("Daire", "Circle"), L.t("Kare", "Square"), L.t("Sade", "Plain")}, sync));
+                break;
+            }
+            default: {
+                JSONObject bg = obj(theme, "background");
+                rows.add(new Row(L.t("Karartma", "Dimming")) {
+                    String show() { return Math.round(bg.optDouble("dim", 0) * 100) + " %"; }
+                    boolean change(int dir, int fast) {
+                        long v = Math.max(0, Math.min(85, Math.round(bg.optDouble("dim", 0) * 100) + dir * fast));
+                        put(bg, "dim", v / 100.0);
+                        return true;
+                    }
+                });
+                if (!"photos".equals(bg.optString("type"))) {
+                    rows.add(colour(L.t("Renk 1", "Colour 1"), bg, "color", false, true));
+                    rows.add(colour(L.t("Renk 2", "Colour 2"), bg, "color2", false, true));
+                }
+                rows.add(action(L.t("Fotoğrafı telefondan seç", "Pick a photo on the phone"), host::openPhoneStudio));
+            }
+        }
+        rows.add(action(L.t("Kaydet", "Save"), () -> host.save(theme)));
+        rows.add(action(L.t("Vazgeç", "Cancel"), host::cancel));
+        draw();
+    }
+
+    private void rebuildRows() { index = Math.min(index, 0); build(); }
+
+    private void draw() {
+        list.removeAllViews();
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            LinearLayout line = new LinearLayout(getContext());
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(Ui.px(18), Ui.px(13), Ui.px(18), Ui.px(13));
+            r.name = Ui.text(getContext(), Ui.sans600, 22, 0xffe8e4dc);
+            r.name.setText(r.label);
+            line.addView(r.name, new LinearLayout.LayoutParams(0, -2, 1));
+            r.value = Ui.text(getContext(), Ui.sans700, 22, 0xffe8e4dc);
+            r.value.setSingleLine(true);
+            line.addView(r.value);
+            r.box = line;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = Ui.px(4);
+            if (i == rows.size() - 2) lp.topMargin = Ui.px(14);
+            list.addView(line, lp);
+        }
+        refresh();
+    }
+
+    private void refresh() {
+        index = Math.max(0, Math.min(rows.size() - 1, index));
+        for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            boolean on = i == index, live = r.enabled();
+            String v = r.show();
+            r.value.setText(on && live && !v.equals("›") ? "‹  " + v + "  ›" : v);
+            Typeface tf = r.face();
+            r.value.setTypeface(tf != null ? tf : Ui.sans700);
+            r.box.setBackground(on ? Ui.rounded(16, 0xffe8e4dc, 0) : null);
+            int ink = on ? 0xff111111 : live ? 0xffe8e4dc : 0xff6a665f;
+            r.name.setTextColor(on ? 0xff111111 : live ? 0xff9a958c : 0xff6a665f);
+            r.value.setTextColor(ink);
+            r.name.setShadowLayer(0, 0, 0, 0);
+            r.value.setShadowLayer(0, 0, 0, 0);
+        }
+        View sel = rows.get(index).box;
+        sel.post(() -> {
+            int top = sel.getTop(), bottom = sel.getBottom(), h = scroll.getHeight(), y = scroll.getScrollY();
+            if (top < y + Ui.px(40)) scroll.smoothScrollTo(0, Math.max(0, top - Ui.px(40)));
+            else if (bottom > y + h - Ui.px(40)) scroll.smoothScrollTo(0, bottom - h + Ui.px(40));
+        });
+        hint.setText(leaving ? L.t("Kaydetmeden çıkmak için Geri’ye tekrar bas.", "Press Back again to leave without saving.")
+                : L.t("▲▼ satır   ◀▶ değiştir (basılı tut: hızlı)   OK seç", "▲▼ row   ◀▶ change (hold: faster)   OK select"));
+        hint.setTextColor(leaving ? 0xffff6a13 : 0xff9a958c);
+        placePanel();
+    }
+
+    /** Keep the panel on the side away from the element being edited. */
+    private void placePanel() {
+        String l = LAYERS[layer];
+        float x = 960;
+        if (!l.equals("bg")) {
+            JSONObject o = part(l);
+            if (l.equals("dock")) { String e = o.optString("edge"); x = e.equals("right") ? 1900 : e.equals("left") ? 20 : 960; }
+            else x = o.optInt("x", 960);
+        }
+        LayoutParams lp = (LayoutParams) panel.getLayoutParams();
+        int g = (x > 1060 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+        if (lp.gravity != g) {
+            lp.gravity = g;
+            lp.leftMargin = lp.rightMargin = Ui.px(48);
+            panel.setLayoutParams(lp);
+        }
+    }
+
+    // ------------------------------------------------------------------ the date follows the clock
+
+    /** True when the date sits right under the clock, as it does until the user places it elsewhere. */
+    private boolean dateAttached() {
+        JSONObject c = part("clock"), d = part("date");
+        return d.optInt("x") == c.optInt("x") && d.optString("align", "center").equals(c.optString("align", "center"))
+                && Math.abs(d.optInt("y") - (c.optInt("y") + Math.round(c.optInt("size") * 1.16f))) <= 24;
+    }
+
+    /** Runs a clock change; an attached date moves with it, so a bigger clock never covers its date. */
+    private <T> T withDate(java.util.function.Supplier<T> change) {
+        boolean follow = LAYERS[layer].equals("clock") && dateAttached();
+        T out = change.get();
+        if (follow) {
+            JSONObject c = part("clock"), d = part("date");
+            put(d, "x", c.optInt("x"));
+            put(d, "align", c.optString("align", "center"));
+            put(d, "y", Math.max(0, Math.min(H, c.optInt("y") + Math.round(c.optInt("size") * 1.16f))));
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ moving
+
+    private void startMove() {
+        moving = true;
+        panel.setVisibility(GONE);
+        pill.setVisibility(VISIBLE);
+        showPill();
+    }
+
+    private void stopMove() {
+        moving = false;
+        panel.setVisibility(VISIBLE);
+        pill.setVisibility(GONE);
+        refresh();
+    }
+
+    private void showPill() {
+        String l = LAYERS[layer];
+        String where;
+        if (l.equals("dock")) { JSONObject k = part("dock"); where = L.t("Kenar ", "Edge ") + k.optInt("margin") + " px  ·  " + L.t("Kaydırma ", "Shift ") + k.optInt("shift") + " px"; }
+        else { JSONObject o = part(l); where = "X " + o.optInt("x") + "  ·  Y " + o.optInt("y"); }
+        pill.setText(L.t("TAŞI", "MOVE") + "   " + where + "   ·   " + L.t("OK bitir", "OK done"));
+    }
+
+    private void move(int dx, int dy, int fast) {
+        withDate(() -> { moveBy(dx, dy, fast); return null; });
+        changed(false);
+        showPill();
+    }
+
+    private void moveBy(int dx, int dy, int fast) {
+        String l = LAYERS[layer];
+        int step = fast;
+        if (l.equals("dock")) {
+            JSONObject k = part("dock");
+            String e = k.optString("edge");
+            boolean side = e.equals("left") || e.equals("right");
+            int across = side ? (e.equals("left") ? dx : -dx) : (e.equals("top") ? dy : -dy), along = side ? dy : dx;
+            put(k, "margin", Math.max(0, Math.min(900, k.optInt("margin") + across * step)));
+            put(k, "shift", Math.max(-1920, Math.min(1920, k.optInt("shift") + along * step)));
+        } else {
+            JSONObject o = part(l);
+            put(o, "x", Math.max(0, Math.min(W, o.optInt("x") + dx * step)));
+            put(o, "y", Math.max(0, Math.min(H, o.optInt("y") + dy * step)));
+        }
+    }
+
+    // ------------------------------------------------------------------ keys
+
+    private static int fast(KeyEvent e) {
+        int r = e.getRepeatCount();
+        return r < 3 ? 1 : r < 10 ? 4 : r < 25 ? 12 : 30;
+    }
+
+    /** Handles every key while the editor is open, so the home screen underneath never moves focus. */
+    boolean onKey(KeyEvent e) {
+        int c = e.getKeyCode();
+        if (c == KeyEvent.KEYCODE_HOME || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE || c == KeyEvent.KEYCODE_POWER) return false;
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
+        boolean back = c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_ESCAPE;
+        boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (moving) {
+            int f = fast(e) * 2;
+            if (ok || back) { if (e.getRepeatCount() == 0) stopMove(); }
+            else if (c == KeyEvent.KEYCODE_DPAD_LEFT) move(-1, 0, f);
+            else if (c == KeyEvent.KEYCODE_DPAD_RIGHT) move(1, 0, f);
+            else if (c == KeyEvent.KEYCODE_DPAD_UP) move(0, -1, f);
+            else if (c == KeyEvent.KEYCODE_DPAD_DOWN) move(0, 1, f);
+            return true;
+        }
+        if (back) {
+            if (e.getRepeatCount() > 0) return true;
+            if (!dirty || leaving) { host.cancel(); return true; }
+            leaving = true;
+            index = rows.size() - 2;   // land on Save
+            refresh();
+            return true;
+        }
+        if (leaving && c != KeyEvent.KEYCODE_DPAD_UP && c != KeyEvent.KEYCODE_DPAD_DOWN && !ok) leaving = false;
+        Row r = rows.get(index);
+        switch (c) {
+            case KeyEvent.KEYCODE_DPAD_UP: index = Math.floorMod(index - 1, rows.size()); refresh(); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: index = Math.floorMod(index + 1, rows.size()); refresh(); return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT: {
+                if (!r.enabled() || index == 0 && e.getRepeatCount() > 0) return true;
+                int dir = c == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, f = fast(e);
+                boolean bg = index == 0 ? r.change(dir, f) : withDate(() -> r.change(dir, f));
+                if (index != 0) changed(bg); else refresh();
+                return true;
+            }
+            default:
+                if (ok && e.getRepeatCount() == 0 && r.ok()) changed(false);
+                return true;
+        }
+    }
+
+    private void changed(boolean background) {
+        dirty = true;
+        leaving = false;
+        host.preview(theme, background);
+        if (!moving) refresh();
+    }
+}
