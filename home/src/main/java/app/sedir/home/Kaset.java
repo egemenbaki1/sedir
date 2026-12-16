@@ -975,8 +975,8 @@ final class Kaset {
             k = play ? L.t("ŞİMDİ ÇALIYOR", "NOW PLAYING") : has ? L.t("DURAKLADI", "PAUSED") : L.t("MÜZİK", "MUSIC");
             float room = 920 - 40 - key.measureText(k) - 18 - 18 - 150;
             if (!has) {
-                t = L.t("Müzik çalmıyor", "No music playing");
-                a = " · " + L.t("☰ ile bir liste seç", "pick a list with ☰");
+                t = "YouTube";
+                a = " · " + L.t("OK ile bir liste seç", "pick a list with OK");
             } else {
                 t = TextUtils.ellipsize(title, track, room * .7f, TextUtils.TruncateAt.END).toString();
                 a = by == null || by.isEmpty() ? "" : TextUtils.ellipsize(" · " + by, artist, room - track.measureText(t), TextUtils.TruncateAt.END).toString();

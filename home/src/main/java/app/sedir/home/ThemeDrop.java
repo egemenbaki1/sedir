@@ -11,6 +11,7 @@ final class ThemeDrop implements Closeable {
     private final String path = "/" + UUID.randomUUID();
     private final String host;
     private final boolean tr;
+    String studioPage;
     private volatile Socket client;
 
     ThemeDrop(Inet4Address address, boolean tr) throws IOException {
@@ -69,7 +70,7 @@ final class ThemeDrop implements Closeable {
             if ("Content-Length".equalsIgnoreCase(key)) { if (length != null) return false; length = value; }
         }
         if (host.equals(authority) && lines[0].equals("GET " + path + " HTTP/1.1")) {
-            reply(s, "200 OK", page());
+            reply(s, "200 OK", studioPage==null ? page() : studioPage);
             return false;
         }
         if (!host.equals(authority) || !lines[0].equals("POST " + path + " HTTP/1.1")

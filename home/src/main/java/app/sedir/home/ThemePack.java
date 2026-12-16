@@ -102,6 +102,20 @@ final class ThemePack {
 
     int format;
     String id, nameTr, nameEn, author = "", license = "";
+    static final class Studio {
+        final int x, y, size, ink;
+        final String edge, shape;
+        Studio(JSONObject o) throws ThemeError {
+            x = clamp(o.optInt("x", 50), 0, 100);
+            y = clamp(o.optInt("y", 40), 0, 100);
+            size = clamp(o.optInt("size", 142), 76, 184);
+            ink = colour(o, "ink", 0xffffffff, "studio.ink") | 0xff000000;
+            edge = oneOf(o.optString("edge","bottom"), new String[]{"bottom","top","left","right"}, "studio.edge");
+            shape = oneOf(o.optString("shape","circle"), new String[]{"circle","square","plain"}, "studio.shape");
+        }
+        boolean side() { return edge.equals("left") || edge.equals("right"); }
+    }
+    Studio studio;
     String skeleton;
     int text = 0xFFF2F2F2, muted = 0xB3F2F2F2, accent = 0xFFF5C995, surface = 0xA6101014, focusColor;
     String textFont = "outfit", clockFont = "outfit";
@@ -256,6 +270,8 @@ final class ThemePack {
             if (ks != null) for (int i = 0; i < ks.length() && i < 32; i++) if (!ks.optString(i).isEmpty()) sl.keys.add(ks.optString(i));
             p.slots.put(key, sl);
         }
+        if ("vitrin".equals(p.skeleton) && o.optJSONObject("studio") != null)
+            p.studio = new Studio(o.optJSONObject("studio"));
         p.slots = Collections.unmodifiableMap(p.slots);
         return p;
     }

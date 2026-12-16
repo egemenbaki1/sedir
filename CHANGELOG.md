@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0-beta09 · device preview
+
+- Keep the Lazer clock and date when changing photos. Display an optional active theme caption.
+- Design a personal photo theme from a phone with Sedir Studio. Choose clock typography and placement, dock edge, icons and shortcuts, then confirm installation on TV.
+- Build local video playlists with the remote. Play clips in a visible YouTube embed. Account access and general search use the official YouTube app.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta08
 
 - Choose a theme and background on first launch with live previews and remote control navigation.

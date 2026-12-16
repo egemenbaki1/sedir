@@ -678,7 +678,7 @@ final class Pikap {
 
             // Track title & artist
             String t = trackTitle.isEmpty() ? L.t("Plak seçilmedi", "No record spinning") : trackTitle;
-            String a = trackArtist.isEmpty() ? L.t("OK · Çalma listeleri", "OK · Playlists") : trackArtist;
+            String a = trackArtist.isEmpty() ? L.t("OK · Videolar", "OK · Videos") : trackArtist;
             tpTitle.setColor(BONE);
             c.drawText(TextUtils.ellipsize(t, tpTitle, DECK_W - 150, TextUtils.TruncateAt.END).toString(), sx, sy + 32, tpTitle);
             tpSub.setColor(MUTED);

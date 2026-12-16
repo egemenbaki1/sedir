@@ -1,0 +1,108 @@
+<!doctype html><html lang=auto><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Sedir Studio</title>
+<style>
+*{box-sizing:border-box}body{background:#111416;color:#f7f5ef;margin:auto;max-width:720px;padding:0 18px 46px;font:16px/1.45 system-ui}
+header{position:sticky;top:0;background:#111416;padding:14px 0;z-index:1}h1{font-size:21px;letter-spacing:-.6px;margin:0 0 12px}h2{font-size:18px;color:#d9fa97;margin:24px 0 12px}
+canvas{display:block;width:100%;border-radius:12px}label,summary{display:block;margin:14px 0 5px;color:#c8cdd1}input,select,button{font:inherit;color:inherit;background:#252b30;border:1px solid #40464a;border-radius:10px;padding:10px;width:100%;min-height:46px;accent-color:#d9fa97}input[type=color]{padding:4px}button{margin-top:16px;cursor:pointer}#send{background:#d9fa97;color:#101410;font-weight:650}#keys{display:flex;flex-wrap:wrap;gap:8px}#keys label{background:#252b30;padding:9px;border-radius:10px;margin:0}#keys input{width:auto;min-height:0}small,p{color:#b7c1c7}details{margin-top:28px}#msg{color:#d9fa97}
+</style>
+<header><h1>Sedir　/　Studio</h1><canvas id=tv width=1920 height=1080></canvas></header>
+<main></main><script>
+const $=id=>document.getElementById(id),tr=document.documentElement.lang==='tr'||(document.documentElement.lang==='auto'&&navigator.language.startsWith('tr')),t=(a,b)=>tr?a:b;
+const fields=document.querySelector('main'),add=(s)=>fields.insertAdjacentHTML('beforeend',s);
+function field(id,title,type,attrs){add('<label for="'+id+'">'+title+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>')}
+function select(id,title,choices){add('<label for="'+id+'">'+title+'</label><select id="'+id+'">'+choices.map(([a,b])=>'<option value="'+a+'">'+b+'</option>').join('')+'</select>')}
+add('<small>'+t('Yaklaşık önizleme · Yazı tipleri TV’de farklı görünebilir.','Preview · Fonts may look different on TV.')+'</small>');
+field('name',t('Tema adı','Theme name'),'text','maxlength=30 value="'+t('Salonum','Living room')+'"');
+field('photo',t('Fotoğraf seç','Choose photo'),'file','accept="image/jpeg,image/png,image/webp"');
+field('dim',t('Karartma','Dimming'),'range','max=85 value=28');
+add('<h2>'+t('Saat','Clock')+'</h2>');
+select('font',t('Yazı tipi','Typeface'),['outfit','manrope','spacegrotesk','playfair','jetbrainsmono','cormorant','fraunces'].map((v,i)=>[v,['Outfit','Manrope','Space Grotesk','Playfair','JetBrains Mono','Cormorant','Fraunces'][i]]));
+field('ink',t('Renk','Colour'),'color','value="#fff5e3"');
+field('size',t('Boyut','Size'),'range','min=76 max=184 value=142');
+field('x',t('Yatay konum','Horizontal position'),'range','value=50');
+field('y',t('Dikey konum','Vertical position'),'range','value=38');
+add('<h2>'+t('Menü','Dock')+'</h2>');
+select('edge',t('Kenar','Edge'),[['bottom',t('Alt','Bottom')],['top',t('Üst','Top')],['left',t('Sol','Left')],['right',t('Sağ','Right')]]);
+select('shape',t('Simge stili','Icon style'),[['circle',t('Daire','Circle')],['square',t('Kare','Square')],['plain',t('Sade','Plain')]]);
+add('<p>'+t('Kısayollar · Ayarlar her zaman görünür.','Shortcuts · Settings stays visible.')+'</p><div id=keys></div>');
+['dim','sleep','alarm','today','clean','wall','apps'].forEach((key,i)=>{
+ $('keys').insertAdjacentHTML('beforeend','<label><input type=checkbox value="'+key+'" '+(i<6?'checked':'')+'> '+(tr?['Ekran','Uyku','Alarm','Bugün','Bakım','Arka plan','Uygulamalar']:['Screen','Sleep','Alarm','Today','Upkeep','Wallpaper','Apps'])[i]+'</label>');
+});
+add('<button id=send>'+t('TV’ye gönder','Send to TV')+'</button><button id=save>'+t('Tema dosyasını indir','Download theme')+'</button><p id=msg role=status></p><small>'+t('Fotoğraf bu cihazda işlenir. Gönderim yerel ağda şifresizdir. Yalnızca güvendiğin ağda kullan.','Photo processed on this device. Transfer uses unencrypted local HTTP. Use a trusted network.')+'</small>');
+add('<details><summary>'+t('Hazır .sedirtema yükle','Upload an existing .sedirtema')+'</summary><input type=file id=existing accept=".sedirtema"><button id=upload>'+t('Dosyayı gönder','Send file')+'</button></details>');
+const ctx=$('tv').getContext('2d'),photo=document.createElement('canvas');
+photo.width=1920;photo.height=1080;
+let hasPhoto=false;
+const keys=()=>[...Array.from(document.querySelectorAll('#keys input:checked'),e=>e.value),'settings'];
+const studio=()=>({x:+$('x').value,y:+$('y').value,size:+$('size').value,ink:$('ink').value,edge:$('edge').value,shape:$('shape').value});
+function draw(){
+ const s=studio(),c=ctx,g=c.createLinearGradient(0,0,1920,1080);
+ g.addColorStop(0,'#364e5a');g.addColorStop(1,'#211b2d');c.fillStyle=g;c.fillRect(0,0,1920,1080);
+ if(hasPhoto)c.drawImage(photo,0,0);
+ c.fillStyle='rgba(0,0,0,'+$('dim').value/100+')';c.fillRect(0,0,1920,1080);
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=s.ink;
+ c.font=s.size+'px '+['sans-serif','sans-serif','sans-serif','serif','monospace','serif','serif'][$('font').selectedIndex];
+ let x=522+s.x*8.76,y=198+s.y*2.18;
+ const now=new Date();c.fillText(now.toTimeString().slice(0,5),x,y+s.size*.63);
+ c.font='30px sans-serif';c.fillText(now.toLocaleDateString(tr?'tr':'en-GB',{weekday:'long',day:'numeric',month:'long'}),x,y+s.size*1.16+24);
+ for(let i=0;i<7;i++){c.fillStyle='#ffffff40';c.beginPath();c.roundRect(465+i*145,730,120,120,20);c.fill()}
+ const side=['left','right'].includes(s.edge);
+ keys().forEach((k,i,a)=>{
+ let n=i-(a.length-1)/2,X=side?(s.edge==='left'?103:1817):960+118*n,Y=side?540+101*n:(s.edge==='top'?90:943);
+ if(s.shape!=='plain'){c.fillStyle='#111419bb';c.beginPath();c.roundRect(X-28,Y-28,56,56,s.shape==='circle'?28:10);c.fill()}
+ c.fillStyle='white';c.font='32px sans-serif';c.fillText(({dim:'☀',sleep:'☾',alarm:'◷',today:'☁',clean:'✧',wall:'▧',apps:'⊞',settings:'⚙'})[k],X,Y);
+ });
+}
+fields.oninput=draw;draw();
+$('photo').onchange=async()=>{
+ hasPhoto=false;draw();const f=$('photo').files[0];if(!f)return;
+ $('send').disabled=$('save').disabled=true;
+ try{
+ if(f.size>30000000)throw Error();
+ const img=await createImageBitmap(f),scale=Math.max(1920/img.width,1080/img.height),c=photo.getContext('2d');
+ c.fillStyle='#111';c.fillRect(0,0,1920,1080);
+ c.drawImage(img,(1920-img.width*scale)/2,(1080-img.height*scale)/2,img.width*scale,img.height*scale);
+ img.close();hasPhoto=true;draw();$('msg').textContent='';
+ }catch(e){$('msg').textContent=t('Fotoğraf açılamadı. JPEG veya PNG dene.','Photo unavailable. Try JPEG or PNG.')}
+ finally{$('send').disabled=$('save').disabled=false}
+};
+// ZIP method 0 with CRC-32. No network libraries and only two fixed filenames.
+function zip(files){
+ const u16=n=>new Uint8Array([n,n>>>8]),u32=n=>new Uint8Array([n,n>>>8,n>>>16,n>>>24]),body=[],index=[];
+ let offset=0;
+ for(const [path,data] of files){
+ let crc=-1;
+ for(const b of data){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const common=[u16(20),u16(0),u16(0),u16(0),u16(33),u32(~crc),u32(data.length),u32(data.length),u16(path.length),u16(0)];
+ body.push(u32(0x04034b50),...common,path,data);
+ index.push(u32(0x02014b50),u16(20),...common,u16(0),u16(0),u16(0),u32(0),u32(offset),path);
+ offset+=30+path.length+data.length;
+ }
+ return new Blob([...body,...index,u32(0x06054b50),u32(0),u16(files.length),u16(files.length),u32(new Blob(index).size),u32(offset),u16(0)],{type:'application/octet-stream'});
+}
+async function build(){
+ const bg={type:hasPhoto?'photos':'color',color:'#364e5a',color2:'#211b2d',dim:$('dim').value/100};
+ if(hasPhoto)bg.files=['media/photo.jpg'];
+ const name=$('name').value.trim()||'Studio';
+ const id='studio-'+Array.from(new TextEncoder().encode(name)).reduce((v,n)=>Math.imul(v^n,16777619)>>>0,2166136261).toString(36);
+ const pack={format:1,id,name,skeleton:'vitrin',studio:studio(),fonts:{clock:$('font').value,clockWeight:500},background:bg,slots:{bar:{keys:keys()},music:{show:false},apps:{size:'s'}}};
+ const files=[['theme.json',new TextEncoder().encode(JSON.stringify(pack))]];
+ if(hasPhoto){const blob=await new Promise(r=>photo.toBlob(r,'image/jpeg',.91));files.push(['media/photo.jpg',new Uint8Array(await blob.arrayBuffer())])}
+ return zip(files);
+}
+$('save').onclick=async()=>{const a=document.createElement('a');a.download='studio.sedirtema';a.href=URL.createObjectURL(await build());a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+async function send(file){
+ const m=$('msg');
+ if(!file||!file.size||file.size>30000000){m.textContent=t('En fazla 30 MB.','Maximum 30 MB.');return}
+ try{
+ if(location.protocol!=='http:')throw Error();
+ const r=await fetch(location.href,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
+ if(r.status!==202)throw Error();
+ m.textContent=t('TV’de kurulumu onayla. Aynı adlı Stüdyo teması değişir.','Confirm installation on TV. A Studio theme of the same name will be replaced.');
+ }catch(e){m.textContent=t('Dosyayı indir. TV’den yeni QR kodu açıp dosyayı yükle.','Download the file. Open a new QR code on TV and upload it.')}
+ m.scrollIntoView();
+}
+$('upload').onclick=()=>send($('existing').files[0]);
+$('send').onclick=async()=>send(await build());
+if(location.protocol!=='http:'){$('send').hidden=true;document.querySelector('details').hidden=true}
+</script></html>

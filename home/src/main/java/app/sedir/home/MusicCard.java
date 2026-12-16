@@ -474,7 +474,7 @@ final class MusicCard extends FrameLayout {
     }
 
     void toggle() {
-        if (ctl == null) { MusicService.send(getContext(), MusicService.A_AUTO, null); return; }   // uygulamayı açmadan, duvarda çal
+        if (ctl == null) { if (onLists != null) onLists.run(); return; }
         PlaybackState s = ctl.getPlaybackState();
         if (s != null && s.getState() == PlaybackState.STATE_PLAYING) ctl.getTransportControls().pause();
         else ctl.getTransportControls().play();
@@ -575,11 +575,11 @@ final class MusicCard extends FrameLayout {
         label.setText(L.t("♪  MÜZİK", "♪  MUSIC"));
         boolean has = !prefs.getString("music_last", "").isEmpty() || !MusicLists.all(getContext()).isEmpty();
         if (mode == UFUK || mode == DEPO || mode == MODULER || mode == LAZER) {
-            title.setText(L.t("Müzik çalmıyor", "No music playing"));
-            artist.setText(t.isEmpty() || !has ? L.t("OK · Çalma listeleri", "OK · Playlists") : t);
+            title.setText("YouTube");
+            artist.setText(t.isEmpty() || !has ? L.t("OK · Video ve listeler", "OK · Videos and lists") : t);
         } else if (t.isEmpty() || !has) {
-            title.setText(L.t("Müzik çalmıyor", "No music playing"));
-            artist.setText(has ? L.t("≡ listelerin  ·  Oynat: son gönderdiğin", "≡ your lists  ·  Play: your last link") : L.t("≡  Çalma listeleri", "≡  Playlists"));
+            title.setText("YouTube");
+            artist.setText(L.t("OK · Video ve listeler", "OK · Videos and lists"));
         } else {
             title.setText(t);
             artist.setText(prefs.getString("own_artist", "") + L.t("  ·  Oynat: kaldığın yerden", "  ·  Play: carry on"));

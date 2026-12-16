@@ -1484,9 +1484,9 @@ final class Disko {
                 menuHint = false;
             } else {
                 cap = L.t("Müzik", "Music").toUpperCase(L.locale());
-                title = L.t("Müzik çalmıyor", "No music playing");
-                sub = L.t("ile bir liste seç", "to pick a list");
-                menuHint = true;
+                title = "YouTube";
+                sub = L.t("OK · Videolar", "OK · Videos");
+                menuHint = false;
             }
             invalidate();
         }
@@ -1522,7 +1522,7 @@ final class Disko {
             }
             c.drawText(cap, 178, capBase, pCap);
             c.drawText(title, 0, titleBase, pTitle);
-            if (menuHint) {   // "☰ ile bir liste seç", the ☰ drawn as three lines
+            if (menuHint) {   // "OK ile bir liste seç", the ☰ drawn as three lines
                 float y = subBase - 9.5f;
                 c.drawLine(2, y - 7, 22, y - 7, pLine);
                 c.drawLine(2, y, 22, y, pLine);

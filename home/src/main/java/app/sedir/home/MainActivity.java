@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
 
     private boolean panelOpen() {
         return setup != null || picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
-                || maintPanel != null || alarmPanel != null || musicPanel != null || wallPanel != null;
+                || maintPanel != null || alarmPanel != null || wallPanel != null;
     }
 
     /** Where the focus was when the screen was left (window coordinates & card pkg), so coming back lands on the same card. */
@@ -358,11 +358,11 @@ public class MainActivity extends Activity {
     private MusicCard music;
 
     /** Duvardaki müzik çaları ekler (Ana ekranı düzenle → bölümlerden kapatılabilir). */
-    private View playerTarget, playerReturn;
+    private View playerTarget;
 
     /** Some scenes paint their own player on a canvas. Give its exact area a focus outline. */
     private void configurePlayer() {
-        playerTarget = playerReturn = null;
+        playerTarget = null;
         if (!prefs.getBoolean("show_music", true) || !Ui.pack.slot("music").show) return;
         for (int i = 0; i < main.getChildCount(); i++) {
             View v = main.getChildAt(i);
@@ -378,7 +378,7 @@ public class MainActivity extends Activity {
             case "flyer": bounds = new int[]{1336, 407, 512, 181}; break;
             case "kokpit":
                 TextView link = skText(21, Ui.ACCENT, Ui.sans600);
-                link.setText(L.t("♫  Müzik çalar", "♫  Music player"));
+                link.setText("YouTube");
                 link.setGravity(Gravity.CENTER);
                 main.addView(link, box(255, 62, Gravity.TOP | Gravity.START, 1580, 52, 0, 0));
                 playerTarget = link;
@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
         if (playerTarget == null && music != null && music.textOnly()) playerTarget = music;
         if (playerTarget == null) return;
         playerTarget.setFocusable(true);
-        playerTarget.setContentDescription(L.t("Müzik çalar ve listeler", "Player and playlists"));
+        playerTarget.setContentDescription(L.t("YouTube ve listeler", "YouTube and playlists"));
         playerTarget.setOnClickListener(v -> openMusicPanel());
         playerTarget.setOnFocusChangeListener((v, focused) -> {
             v.setForeground(focused ? Ui.rounded(14, 0x12000000 | (Ui.ACCENT & 0xffffff), Ui.FOCUS) : null);
@@ -461,7 +461,7 @@ public class MainActivity extends Activity {
 
     private void customizeSections() {
         final String[] keys = {"show_music", "asleep_on", "show_welcome", "show_meters", "show_credit"};
-        final String[] names = {L.t("Müzik çalar (YouTube Music)", "Music player (YouTube Music)"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
+        final String[] names = {L.t("YouTube ve müzik", "YouTube and music"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
         final boolean[] on = new boolean[keys.length];
         for (int i = 0; i < keys.length; i++) on[i] = prefs.getBoolean(keys[i], !"asleep_on".equals(keys[i]));
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -666,7 +666,7 @@ public class MainActivity extends Activity {
         if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }
         if (intent != null && intent.hasExtra("musicplay")) {   // adb ile çalma denemesi: "" → otomatik, metin → arama, "toggle/next/prev"
             String m = intent.getStringExtra("musicplay");
-            closeMusicPanel();
+
             if (m == null || m.isEmpty()) MusicService.send(this, MusicService.A_AUTO, null);
             else if (m.equals("toggle") || m.equals("next") || m.equals("prev") || m.equals("fwd") || m.equals("back")) MusicService.send(this, m, null);
             else if (m.equals("click") && music != null) { music.focusTarget().requestFocus(); music.focusTarget().performClick(); }   // kumandayla basma denemesi
@@ -693,7 +693,7 @@ public class MainActivity extends Activity {
             if (ufSky != null) { ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app"))); ufUpdateSky(true); }
             return;
         }
-        if (intent != null && intent.hasExtra("musicpanel")) { if (intent.getBooleanExtra("musicpanel", false)) openMusicPanel(); else closeMusicPanel(); return; }
+        if (intent != null && intent.hasExtra("musicpanel")) { if (intent.getBooleanExtra("musicpanel", false)) openMusicPanel(); return; }
         if (intent != null && intent.hasExtra("alarmtest")) {
             Alarms.Alarm a = new Alarms.Alarm();
             java.util.Calendar c = java.util.Calendar.getInstance();
@@ -764,7 +764,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (setup != null) { setup.back(); return; }
         if (readerPanel != null) { closeReader(); return; }
-        if (musicPanel != null) { closeMusicPanel(); return; }
+
         if (wallPanel != null) { closeWallPanel(); return; }
         if (alarmPanel != null) { closeAlarmPanel(); return; }
         if (maintPanel != null) { closeMaintPanel(); return; }
@@ -920,7 +920,17 @@ public class MainActivity extends Activity {
             case "teras": { Teras.Scene s = new Teras.Scene(this); skArt("teras", s, Teras.style(s)); break; }
             case "moai": { Moai.Scene s = new Moai.Scene(this); skArt("moai", s, Moai.style(s)); break; }
             case "tekillik": { Tekillik.Scene s = new Tekillik.Scene(this); skArt("tekillik", s, Tekillik.style(s)); break; }
-            default: skVitrin();
+            default: if (Ui.pack.studio != null) skStudio(); else skVitrin();
+        }
+        if (prefs.getBoolean("show_theme_name", true)) {
+            TextView tag = Ui.text(this, Ui.sans500, 18, 0xBFFFFFFF);
+            tag.setText(Ui.pack.name());
+            tag.setLetterSpacing(.05f);
+            tag.setSingleLine(true);
+            tag.setMaxWidth(Ui.px(325));
+            tag.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tag.setShadowLayer(Ui.px(4), 0, 1, 0xFF000000);
+            main.addView(tag, at(Gravity.BOTTOM | Gravity.START, 56, 0, 0, 24));
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
         if (!prefs.getBoolean("show_credit", true)) wallName.setVisibility(View.GONE);
@@ -951,7 +961,7 @@ public class MainActivity extends Activity {
         if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
         if (skRows != null) {
             final List<List<View>> rows = skRows;
-            main.post(() -> { if (skRows == rows) { connectPlayer(rows); Skeletons.link(rows); } });
+            main.post(() -> { if (skRows == rows) { connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); } });
         }
     }
 
@@ -1275,14 +1285,14 @@ public class MainActivity extends Activity {
         actionRow = new LinearLayout(this);
         actionRow.setClipChildren(false);
         actionRow.setClipToPadding(false);
-        int max = s.max > 0 ? s.max : 6;
+        int max = Ui.pack.studio != null ? 6 : s.max > 0 ? s.max : 6;
         List<Heykel.Tile> tiles = new ArrayList<>();
         for (String[] a : skAppList(max)) tiles.add(Heykel.app(this, a[0], a[1]));
         tiles.add(Heykel.allApps(this));
         int[] az = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "apps"));
         float zw = az == null ? 1760 : az[2];
         float tw = Math.min(232, (zw - 25 * (tiles.size() - 1)) / tiles.size()), th = tw * 128 / 232;
-        boolean compact = "s".equals(s.size) || "ayaz".equals(Ui.pack.id);
+        boolean compact = Ui.pack.studio != null || "s".equals(s.size) || "ayaz".equals(Ui.pack.id);
         if (compact) th = tw = Math.min("ayaz".equals(Ui.pack.id) ? 132 : 120, tw);
         for (int j = 0; j < tiles.size(); j++) {
             Heykel.Tile t = tiles.get(j);
@@ -1312,7 +1322,8 @@ public class MainActivity extends Activity {
             out.add(t);
             skStops.add(t);
         }
-        if ("sakin".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 750, 0, 0));
+        if (Ui.pack.studio!=null) main.addView(actionRow, box(-2,th,Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,730,0,0));
+        else if ("sakin".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 750, 0, 0));
         else if ("heykel".equals(Ui.pack.id)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 801, 0, 0));
         else if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
@@ -1349,6 +1360,65 @@ public class MainActivity extends Activity {
     }
 
     /** Vitrin: a big stage (the theme's background), clock and music left, weather and shortcuts right, apps below. */
+    private void skStudio() {
+        skBegin();
+        ThemePack.Studio s = Ui.pack.studio;
+        // Reserve space for the date, app tiles and all four dock edges.
+        float x = 522 + 8.76f * s.x, y = 198 + 2.18f * s.y;
+        TextView clock = makeClock(s.size, Ui.clockBold);
+        clock.setTextColor(s.ink);
+        clock.setGravity(Gravity.CENTER);
+        clock.setShadowLayer(Ui.px(8),0,2,0xcc000000);
+        main.addView(clock, box(680,s.size * 1.25f,Gravity.TOP | Gravity.START,x-340,y,0,0));
+        TextView calendar = makeDate(30,.02f);
+        calendar.setTextColor(s.ink);
+        calendar.setGravity(Gravity.CENTER);
+        calendar.setShadowLayer(Ui.px(5),0,1,0xff000000);
+        main.addView(calendar, box(680,48,Gravity.TOP | Gravity.START,x-340,y+s.size*1.16f,0,0));
+        List<View> apps = skApps();
+        if (prefs.getBoolean("show_music",true)) {
+            TextView yt = skText(26,0xffffffff,Ui.sans600);
+            yt.setText("YouTube");
+            yt.setFocusable(true);
+            yt.setGravity(Gravity.CENTER);
+            yt.setBackground(Ui.rounded(18,0xa6111418,0x55ffffff));
+            yt.setOnFocusChangeListener((v,f)->v.setBackground(Ui.rounded(18,f?0xffab2034:0xa6111418,f?0xffffffff:0x55ffffff)));
+            yt.setOnClickListener(v->openMusicPanel());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(146),Ui.px(120));
+            lp.leftMargin = Ui.px(25);
+            actionRow.addView(yt,lp);
+            skStop(apps,yt);
+        }
+        List<View> bar = skDock();
+        if ("top".equals(s.edge)) { skRows.add(bar); skRows.add(apps); }
+        else { skRows.add(apps); skRows.add(bar); }
+        main.post(() -> { if (actionRow!=null && apps.get(0).isAttachedToWindow() && !panelOpenForStudio()) apps.get(0).requestFocus(); });
+    }
+
+    private boolean panelOpenForStudio() {
+        View v = getCurrentFocus();
+        return v != null && !skStops.contains(v);
+    }
+
+    private void linkStudio(List<List<View>> rows) {
+        ThemePack.Studio s = Ui.pack.studio;
+        if (s==null || !s.side() || rows.size()!=2) return;
+        List<View> apps = rows.get(0), bar = rows.get(1);
+        if (apps.isEmpty() || bar.isEmpty()) return;
+        boolean left = "left".equals(s.edge);
+        View entry = apps.get(left ? 0 : apps.size()-1);
+        int target = bar.get(bar.size()/2).getId();
+        if (left) entry.setNextFocusLeftId(target); else entry.setNextFocusRightId(target);
+        for (View a : apps) a.setNextFocusDownId(target);
+        for (int i=0;i<bar.size();i++) {
+            View key = bar.get(i);
+            key.setNextFocusUpId(bar.get(Math.max(0,i-1)).getId());
+            key.setNextFocusDownId(bar.get(Math.min(bar.size()-1,i+1)).getId());
+            key.setNextFocusLeftId(left?key.getId():entry.getId());
+            key.setNextFocusRightId(left?entry.getId():key.getId());
+        }
+    }
+
     private void skVitrin() {
         skBegin();
         int TL = Gravity.TOP | Gravity.START;
@@ -1415,6 +1485,12 @@ public class MainActivity extends Activity {
             if (f.id.equals("apps")) continue;   // the apps row already ends with "All apps"
             keys.add(f);
         }
+        ThemePack.Studio studio = Ui.pack.studio;
+        if (studio != null) {
+            if (studio.side()) row.setOrientation(LinearLayout.VERTICAL);
+            keys.removeIf(f -> f==null);
+            while (keys.size()>8) keys.remove(7);
+        }
         for (Features.F f : keys) {
             if (f == null) {   // a thin divider between groups
                 View d = skLine(0x33FFFFFF);
@@ -1429,11 +1505,13 @@ public class MainActivity extends Activity {
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setClipChildren(false);
             View r;
-            if (Ui.pack != null && Ui.pack.icons != null && Ui.pack.icons.dock.containsKey(f.id)) {
+            if (studio != null || (Ui.pack != null && Ui.pack.icons != null && Ui.pack.icons.dock.containsKey(f.id))) {
                 android.widget.FrameLayout ringBox = new android.widget.FrameLayout(this);
                 ringBox.setFocusable(true);
                 ringBox.setClickable(true);
-                ringBox.setBackground(Ui.rounded(999, 0x18FFFFFF, 0x33FFFFFF));
+                boolean plain = studio!=null && "plain".equals(studio.shape);
+                ringBox.setBackground(Ui.rounded(studio!=null && "square".equals(studio.shape)?10:999,
+                        plain?0:studio!=null?0xa616181e:0x18FFFFFF,plain?0:0x33FFFFFF));
                 ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28), Ui.px(28), Gravity.CENTER));
                 r = ringBox;
             } else {
@@ -1452,7 +1530,7 @@ public class MainActivity extends Activity {
                 v.invalidate();
                 l.setTextColor(has ? Ui.INK : 0xFFE5E5E5);
                 if (v instanceof android.widget.FrameLayout && v.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 2 : 1), has ? Ui.FOCUS : 0x33FFFFFF);
+                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : studio!=null && "plain".equals(studio.shape)?0:0x33FFFFFF);
                 }
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.px(118), -2);
@@ -1461,7 +1539,12 @@ public class MainActivity extends Activity {
         }
         skDockRow = row;
         // above the photo credit line (bottom 18), so the two never overlap
-        main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
+        if (studio!=null && studio.side()) {
+            boolean left = "left".equals(studio.edge);
+            main.addView(row,at(Gravity.CENTER_VERTICAL | (left?Gravity.START:Gravity.END),left?44:0,0,left?0:44,0));
+        } else if (studio!=null && "top".equals(studio.edge))
+            main.addView(row,at(Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,58,0,0));
+        else main.addView(row, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 50));
         return bar;
     }
 
@@ -4558,6 +4641,7 @@ public class MainActivity extends Activity {
         ui.post(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (data.getBooleanExtra("pinsChanged", false)) rebuildAll();
+            if ("media".equals(action)) { openMusicPanel(); return; }
             if ("setup".equals(action)) { openSetup(); return; }
             if ("theme".equals(action)) { openPicker(); return; }
             for (Features.F f : features()) {
@@ -4678,99 +4762,8 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // ---------------------------------------------------------------- müzik listeleri (duvar çaları ≡)
-    private LinearLayout musicPanel;
     private void openMusicPanel() {
-        if (musicPanel != null) return;
-        playerReturn = getCurrentFocus();
-        musicPanel = new LinearLayout(this);
-        musicPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(musicPanel);
-        musicPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
-        TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
-        t.setText(L.t("Müzik çalar", "Music player"));
-        musicPanel.addView(t);
-        java.util.List<MusicLists.Item> lists = MusicLists.all(this);
-        TextView d = Ui.text(this, Ui.sans500, 19, Ui.INK_DIM);
-        d.setText(lists.isEmpty() ? L.t("Listelerim’den bir YouTube Music listesi veya kanal ekleyebilirsin.",
-                "Open My lists to add a YouTube Music playlist or channel.") : L.t("Çalma listelerim", "My playlists"));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
-        dl.topMargin = Ui.px(6);
-        dl.bottomMargin = Ui.px(lists.isEmpty() ? 22 : 18);
-        musicPanel.addView(d, dl);
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout row = null;
-        View first = null;
-        final int per = 3;
-        for (int i = 0; i < lists.size(); i++) {
-            if (i % per == 0) {
-                row = new LinearLayout(this);
-                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
-                rl.topMargin = Ui.px(12);
-                grid.addView(row, rl);
-            }
-            final MusicLists.Item it = lists.get(i);
-            View chip = todayChip(it.title + (it.count > 0 ? "  ·  " + it.count : ""), v -> {
-                closeMusicPanel();
-                MusicService.send(this, MusicService.A_REQUEST, it.url);
-            });
-            ((TextView) chip).setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Ui.px(60), 1f);
-            if (i % per > 0) cl.leftMargin = Ui.px(12);
-            row.addView(chip, cl);
-            if (first == null) first = chip;
-        }
-        if (row != null) for (int k = lists.size() % per; k > 0 && k < per; k++) {   // son satırı hizala
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, Ui.px(60), 1f);
-            cl.leftMargin = Ui.px(12);
-            row.addView(new View(this), cl);
-        }
-        LinearLayout tools = new LinearLayout(this);
-        View previous = todayChip(L.t("Önceki", "Previous"), v -> { if (music != null) music.skip(false); });
-        View toggle = todayChip(music != null && music.playing() ? L.t("Duraklat", "Pause") : L.t("Oynat", "Play"), v -> {
-            if (music != null) music.toggle();
-            closeMusicPanel();
-        });
-        View next = todayChip(L.t("Sonraki", "Next"), v -> { if (music != null) music.skip(true); });
-        View manage = todayChip(L.t("Listelerim", "My lists"), v -> {
-            closeMusicPanel();
-            startActivity(new Intent(this, SettingsActivity.class).putExtra("musicOnly", true));
-        });
-        for (View v : new View[]{previous, toggle, next, manage}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.px(65), 1f);
-            lp.setMargins(Ui.px(5), 0, Ui.px(5), Ui.px(16));
-            tools.addView(v, lp);
-        }
-        musicPanel.addView(tools, 1);
-        backCloses(tools);
-        first = lists.isEmpty() ? manage : toggle;
-        int rows = (lists.size() + per - 1) / per;
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.addView(grid);
-        musicPanel.addView(sv, new LinearLayout.LayoutParams(-1, rows > 6 ? Ui.px(6 * 72 + 6) : -2));
-        for (int i = 0; i < grid.getChildCount(); i++) backCloses(grid.getChildAt(i));
-        presentPanel(musicPanel, new FrameLayout.LayoutParams(Ui.px(1200), -2, Gravity.CENTER), grid);
-        first.requestFocus();
-    }
-
-    /** Panel içindeki her odaklanabilir öğede Geri paneli kapatır. */
-    private void backCloses(View v) {
-        if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) backCloses(g.getChildAt(i)); }
-        if (v.isFocusable()) v.setOnKeyListener((x, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeMusicPanel(); return true; }
-            return false;
-        });
-    }
-
-    private void closeMusicPanel() {
-        if (musicPanel == null) return;
-        root.removeView(musicPanel);
-        musicPanel = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (playerReturn != null && playerReturn.isAttachedToWindow()) playerReturn.requestFocus(); else focusBack();
-        flushDeferredShelf();
+        startActivity(new Intent(this, MediaActivity.class));
     }
 
     /** Tema değişince her şeyi yeniden kur (etkinlik yeniden başlamaz). */
@@ -6215,7 +6208,7 @@ public class MainActivity extends Activity {
     private void panelBg(View p) {
         int L = Ui.theme.layout;
         if (ksScene != null) {   // Kaset: an opening J-card leaf, the spine coloured by the panel
-            p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == musicPanel ? "music" : p == todayPanel ? "today" : "menu")));
+            p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == todayPanel ? "today" : "menu")));
             p.setElevation(Ui.px(24));
         } else if (ufuk()) {   // Şafak: a deep night-blue glass with a warm hairline, like the sky above the horizon
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
@@ -7961,8 +7954,9 @@ public class MainActivity extends Activity {
         if (ksScene != null) ksScene.setPhotoBackground(!original);
         if (modRack != null) modRack.setPhotoBackground(!original);
         if (flPoster != null) flPoster.setPhotoBackground(!original);
+        if (lzScene != null) lzScene.setPhotoBackground(!original);
         for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dkScene,
-                rkScene, lzScene, artScene == null ? null : artScene.view()}) {
+                rkScene, artScene == null ? null : artScene.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
         boolean sky = original && (ufuk() || depo() || caz() || anadolu() || disko() || moduler() || flyer() || reaktor() || isArt());

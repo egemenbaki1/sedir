@@ -637,7 +637,7 @@ final class Anadolu {
         private String posText = "", durText = "", groupText = "";
         private int laidBaski = -1;
         private final String devirText = L.t("45 DEVİR", "45 RPM"), sideText = L.t("A YÜZÜ", "SIDE A"),
-                idleText = L.t("Müzik çalmıyor", "No music playing"), idleSubText = L.t("OK · Çalma listeleri", "OK · Playlists");
+                idleText = "YouTube", idleSubText = L.t("OK · Videolar", "OK · Videos");
 
         Kapak(Context c) {
             super(c);

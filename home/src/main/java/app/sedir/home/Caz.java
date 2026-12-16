@@ -910,10 +910,10 @@ final class Caz {
             c.drawText(L.t("Ara", "Interval"), 225, top + 80, t);
             t = text(ctx, "manrope", 600, 28, KREM);
             t.setTextAlign(Paint.Align.CENTER);
-            c.drawText(L.t("Müzik çalmıyor", "No music playing"), 225, top + 128, t);
+            c.drawText("YouTube", 225, top + 128, t);
             t = text(ctx, "manrope", 500, 24, alpha(KREM, .66f));
             t.setTextAlign(Paint.Align.CENTER);
-            c.drawText(L.t("OK · Çalma listeleri", "OK · Playlists"), 225, top + 166, t);
+            c.drawText(L.t("OK · Videolar", "OK · Videos"), 225, top + 166, t);
             return b;
         }
     }

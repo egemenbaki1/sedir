@@ -672,13 +672,13 @@ final class FlyerScene {
                 textPaint.setTextSize(Ui.px(36));
                 textPaint.setLetterSpacing(0f);
                 textPaint.setColor(inkB);
-                canvas.drawText(L.t("MÜZİK / ÇALMIYOR", "MUSIC / NOT PLAYING"), l + Ui.px(20), t + Ui.px(66), textPaint);
+                canvas.drawText("YouTube", l + Ui.px(20), t + Ui.px(66), textPaint);
 
                 textPaint.setTypeface(mono700);
                 textPaint.setTextSize(Ui.px(17));
                 textPaint.setLetterSpacing(0.06f);
                 textPaint.setColor(alpha(inkB, 0.78f));
-                canvas.drawText(L.t("OK · Çalma listeleri", "OK · Playlists"), l + Ui.px(20), b - Ui.px(26), textPaint);
+                canvas.drawText(L.t("OK · Videolar", "OK · Videos"), l + Ui.px(20), b - Ui.px(26), textPaint);
 
                 drawRubberStamp(canvas, L.t("SESSİZ", "SILENT"), r - Ui.px(84), t + Ui.px(52), -8f, inkA);
             }

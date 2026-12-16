@@ -141,6 +141,10 @@ final class Lazer {
 
     // ================================================================== the scene
     static final class Scene extends View {
+        private boolean photoBackground;
+        void setPhotoBackground(boolean enabled) {
+            if (photoBackground != enabled) { photoBackground = enabled; invalidate(); }
+        }
         private static final int FAN_N = 6, TEX_H = 512, SCOPE_N = 120;
         private static final float CLK_S = 1.3f, CLK_PAD = 14, CLK_TOP = 214, FLOOR_Y = 1012;
         private static final float[] DIGIT_X = {0, 136, 332, 468};
@@ -451,7 +455,7 @@ final class Lazer {
             float s = getWidth() / 1920f;
             c.save();
             c.scale(s, s);
-            c.drawColor(BG);
+            if (!photoBackground) c.drawColor(BG);
             // the haze: two layers drifting slowly (normal blend, low alpha)
             norm.setColorFilter(null);
             norm.setAlpha(Math.round(255 * (night ? .35f : .6f)));

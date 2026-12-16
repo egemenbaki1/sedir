@@ -37,7 +37,7 @@ public final class ThemeDropActivity extends Activity {
         column.setBackgroundColor(0xff101114);
         int side = getResources().getDisplayMetrics().heightPixels / 2;
         TextView title = Ui.text(this, Ui.sans700, 44, 0xfff5c995);
-        title.setText(L.t("Telefondan tema yükle", "Import a theme from your phone"));
+        title.setText(L.t("Sedir Stüdyo", "Sedir Studio"));
         title.setGravity(Gravity.CENTER);
         column.addView(title);
         code = new ImageView(this);
@@ -47,7 +47,7 @@ public final class ThemeDropActivity extends Activity {
         status.setText(L.t("Bağlantı hazırlanıyor…", "Preparing connection…"));
         column.addView(status);
         setContentView(column);
-        ui.postDelayed(timeout, 120000);
+        ui.postDelayed(timeout, 600000);
         new Thread(() -> receive(side), "theme-drop").start();
     }
 
@@ -69,6 +69,10 @@ public final class ThemeDropActivity extends Activity {
     private void receive(int side) {
         File file = null;
         try (ThemeDrop drop = new ThemeDrop(address(), L.tr())) {
+            try (InputStream html = getAssets().open("studio.html");
+                 java.util.Scanner scanner = new java.util.Scanner(html,"UTF-8")) {
+                drop.studioPage = scanner.useDelimiter("\\A").next().replace("lang=auto", L.tr() ? "lang=tr" : "lang=en");
+            }
             session = drop;
             if (cancelled) return;
             BitMatrix matrix = new QRCodeWriter().encode(drop.url(), BarcodeFormat.QR_CODE, side, side);
@@ -79,8 +83,8 @@ public final class ThemeDropActivity extends Activity {
             ui.post(() -> {
                 if (cancelled) return;
                 code.setImageBitmap(qr);
-                status.setText(L.t("Aynı ağdaki telefonla kodu tara ve .sedirtema dosyanı seç.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n2 dakika • 30 MB • Geri ile iptal",
-                        "Scan on the same network and choose a .sedirtema file.\nUse a trusted network only. Transfer is unencrypted.\n2 minutes • 30 MB • Back to cancel"));
+                status.setText(L.t("Aynı ağdaki telefonla kodu tara. Tema oluştur veya bir .sedirtema seç.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n10 dakika • 30 MB • Geri ile iptal",
+                        "Scan on the same network to design a theme or upload a .sedirtema file.\nUse a trusted network only. Transfer is unencrypted.\n10 minutes • 30 MB • Back to cancel"));
             });
             file = File.createTempFile("theme-drop-", ".zip", getCacheDir());
             drop.receive(file);

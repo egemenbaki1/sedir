@@ -103,14 +103,17 @@ public class SettingsActivity extends Activity {
                             JSONObject other = items.getJSONObject(a);
                             if ("wall".equals(other.optString("key"))) list.addView(item(other));
                         }
-                        View send = row("theme-drop", L.t("Telefondan tema yükle", "Import theme from phone"),
-                                L.t("Telefonun kamerasıyla QR kodu tara.", "Scan a QR code with your phone."), "QR");
+                        View send = row("theme-drop", L.t("Sedir Stüdyo", "Sedir Studio"),
+                                L.t("QR koduyla kendi temanı tasarla veya yükle.", "Scan to design or import your own theme."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
                         View setup = row("setup", L.t("Kurulum sihirbazı", "Setup wizard"),
                                 L.t("Tema ve arka planı adım adım seç.", "Choose a theme and background step by step."), "›");
                         setup.setOnClickListener(v -> openHomeTool("setup"));
                         list.addView(setup);
+                        View media = row("media", "YouTube", L.t("Kumandayla liste oluştur ve video izle.", "Build playlists and watch videos with the remote."), "›");
+                        media.setOnClickListener(v -> openHomeTool("media"));
+                        list.addView(media);
                         addControls();
                         heading(L.t("Kişiselleştirme", "Personalisation"));
                     }
@@ -860,8 +863,8 @@ public class SettingsActivity extends Activity {
         heading(L.t("Hakkında", "About"));
         String ver = "";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Ücretsiz ve açık kaynak (GPL-3.0) · github.com/egemenbaki1/sedir",
-                "Free and open source (GPL-3.0) · github.com/egemenbaki1/sedir"), "");
+        LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir",
+                "Beta · Licence and source (GPL-3.0) · github.com/egemenbaki1/sedir"), "");
         list.addView(r);
         document("privacy", L.t("Gizlilik", "Privacy"));
         document("terms", L.t("Kullanım koşulları", "Terms of use"));
