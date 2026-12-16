@@ -4266,13 +4266,19 @@ public class MainActivity extends Activity {
                 ui.postDelayed(wallPreview, 170);
             });
             item.setOnClickListener(v -> {
-                int choice = variant ? -1 : w;
-                prefs.edit().putInt("wall", choice).apply();
-                closeWallPanel();
-                if (variant) {
-                    if (sceneOption != null) sceneOption.run();
-                    else openScenePanel();
+                if (variant && sceneOption == null) {
+                    // Opening the scene editor is only a preview. Back must keep a saved photo.
+                    ui.removeCallbacks(wallPreview);
+                    root.removeView(wallPanel);
+                    wallPanel = null;
+                    previewWall = -1;
+                    showWallpaper(true);
+                    openScenePanel();
+                    return;
                 }
+                prefs.edit().putInt("wall", variant ? -1 : w).apply();
+                closeWallPanel();
+                if (variant) sceneOption.run();
             });
             item.setOnKeyListener((v, key, event) -> {
                 if (key != KeyEvent.KEYCODE_BACK) return false;
@@ -4407,6 +4413,7 @@ public class MainActivity extends Activity {
             onFocus.accept(has);
         });
         c.setOnClickListener(v -> {
+            prefs.edit().putInt("wall", -1).apply();
             choose.run();
             // the ring moves to the chosen pill within its group
             ViewGroup group = (ViewGroup) v.getParent().getParent();
@@ -6803,14 +6810,17 @@ public class MainActivity extends Activity {
     private void previewTheme(int i) {
         if (i == shownTheme) return;
         Ui.applyPack(this, ThemePacks.all(this).get(i));
-        previewWall = -1;   // temanın kendi seçkisi
+        // Returning to the saved theme must show the user's actual background.
+        previewWall = i == savedThemeIndex() ? -2 : -1;
         rebuildAll();
         if (picker != null) picker.bringToFront();
     }
 
     private void commitTheme(int i) {
         ThemePack p = ThemePacks.all(this).get(Math.max(0, Math.min(ThemePacks.all(this).size() - 1, i)));
-        prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();   // -1: the theme's own background
+        if (i != savedThemeIndex()) {
+            prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
+        }
         closePicker();
         previewWall = -2;
         if (i != shownTheme) { Ui.applyPack(this, p); rebuildAll(); }
@@ -7895,8 +7905,12 @@ public class MainActivity extends Activity {
     private void showWallpaper(boolean fade) {
         boolean original = previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0);
         // Scene renderers are opaque siblings above the two photo layers. Keep the HUD and controls.
-        for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dkScene, modRack, modCable,
-                flPoster, rkScene, pkScene, ksScene, lzScene, artScene == null ? null : artScene.view()}) {
+        if (pkScene != null) pkScene.setPhotoBackground(!original);
+        if (ksScene != null) ksScene.setPhotoBackground(!original);
+        if (modRack != null) modRack.setPhotoBackground(!original);
+        if (flPoster != null) flPoster.setPhotoBackground(!original);
+        for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dkScene,
+                rkScene, lzScene, artScene == null ? null : artScene.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
         boolean sky = original && (ufuk() || depo() || caz() || anadolu() || disko() || moduler() || flyer() || reaktor() || isArt());

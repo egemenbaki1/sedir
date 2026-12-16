@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0-beta07 (in testing)
+
+- Keep the player, clock and controls on screen over custom photos in Turntable, Mixtape, Modular and Flyer.
+- Preserve the saved background when reselecting a theme or leaving scene settings without saving.
+- Check the live package list before ranking storage use, so old Android snapshots cannot show removed apps.
+
 ## 1.1.0-beta06
 
 - Standalone launcher with a shorter dock. Settings now holds the controls, live theme chooser and background gallery.

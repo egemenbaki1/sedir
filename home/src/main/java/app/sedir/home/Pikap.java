@@ -303,31 +303,43 @@ final class Pikap {
             }
         }
 
+        private boolean photoBackground;
+
+        void setPhotoBackground(boolean photo) {
+            if (photoBackground == photo) return;
+            photoBackground = photo;
+            buildStaticBitmaps();
+            invalidate();
+        }
+
         private void buildStaticBitmaps() {
             if (bgBmp == null) bgBmp = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
             Canvas k = new Canvas(bgBmp);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-            // 1. Warm dark cabin wall
-            p.setShader(new LinearGradient(0, 0, 0, 1080, WALL_TOP, WALL_BOT, Shader.TileMode.CLAMP));
-            k.drawRect(0, 0, 1920, 1080, p);
-            p.setShader(null);
+            bgBmp.eraseColor(0);
+            if (!photoBackground) {
+                // 1. Warm dark cabin wall
+                p.setShader(new LinearGradient(0, 0, 0, 1080, WALL_TOP, WALL_BOT, Shader.TileMode.CLAMP));
+                k.drawRect(0, 0, 1920, 1080, p);
+                p.setShader(null);
 
-            // Vertical slat lines
-            Paint slat = line(0x12000000, 2);
-            Paint slatHi = line(0x07F3EAD9, 1);
-            for (int x = 24; x < 1920; x += 48) {
-                k.drawLine(x, 0, x, 856, slat);
-                k.drawLine(x + 2, 0, x + 2, 856, slatHi);
+                // Vertical slat lines
+                Paint slat = line(0x12000000, 2);
+                Paint slatHi = line(0x07F3EAD9, 1);
+                for (int x = 24; x < 1920; x += 48) {
+                    k.drawLine(x, 0, x, 856, slat);
+                    k.drawLine(x + 2, 0, x + 2, 856, slatHi);
+                }
+
+                // Cabin lamp pool
+                float poolAlpha = nightMode ? .08f : .18f;
+                p.setShader(new RadialGradient(980, 220, 920,
+                        new int[]{alpha(lampColor, poolAlpha), alpha(lampColor, poolAlpha * .35f), 0x00000000},
+                        new float[]{0f, .48f, 1f}, Shader.TileMode.CLAMP));
+                k.drawRect(0, 0, 1920, 900, p);
+                p.setShader(null);
             }
-
-            // Cabin lamp pool
-            float poolAlpha = nightMode ? .08f : .18f;
-            p.setShader(new RadialGradient(980, 220, 920,
-                    new int[]{alpha(lampColor, poolAlpha), alpha(lampColor, poolAlpha * .35f), 0x00000000},
-                    new float[]{0f, .48f, 1f}, Shader.TileMode.CLAMP));
-            k.drawRect(0, 0, 1920, 900, p);
-            p.setShader(null);
 
             // 2. Walnut crate back wall + colored record spines peeking
             p.setShader(new LinearGradient(0, 336, 0, 660, 0xFF28180F, 0xFF140C07, Shader.TileMode.CLAMP));

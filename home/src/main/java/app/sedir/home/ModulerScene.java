@@ -273,6 +273,14 @@ final class ModulerScene {
 
     // ================================================================== 1. The Rack Scene
     static final class Rack extends View {
+        private boolean photoBackground;
+
+        void setPhotoBackground(boolean photo) {
+            if (photoBackground == photo) return;
+            photoBackground = photo;
+            invalidate();
+        }
+
         private static final int SCOPE_PTS = 126;
 
         private final Bitmap brushed, glowAmber, glowRed, glowOrange;
@@ -625,7 +633,9 @@ final class ModulerScene {
             float s = getWidth() / 1920f;
             c.save();
             c.scale(s, s);
+            bmpPaint.setAlpha(photoBackground ? 148 : 255);
             c.drawBitmap(rackBmp, 0, 0, bmpPaint);
+            bmpPaint.setAlpha(255);
 
             int inkC = ink(finish), dimC = inkDim(finish);
 

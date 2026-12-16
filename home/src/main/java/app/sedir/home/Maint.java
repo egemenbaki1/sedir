@@ -12,7 +12,9 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 /**
@@ -133,21 +135,39 @@ final class Maint {
 
     /** En çok yer kaplayan uygulamalar (uygulama + veri + önbellek), büyükten küçüğe. */
     static List<AppSize> apps(Context c, int max) {
-        List<AppSize> out = new ArrayList<>();
         try {
-            String d = AdbLocal.shell(c, "dumpsys diskstats", 5555);
-            String[] names = arr(d, "Package Names:"), app = arr(d, "App Sizes:"), data = arr(d, "App Data Sizes:"), cache = arr(d, "Cache Sizes:");
+            // The diskstats snapshot can retain uninstalled packages until Android refreshes it.
+            String dump = AdbLocal.shell(c, "pm list packages --user current && dumpsys diskstats", 5555);
+            List<AppSize> rows = installedSizes(dump, max);
             PackageManager pm = c.getPackageManager();
-            for (int i = 0; i < names.length && i < app.length && i < data.length && i < cache.length; i++) {
-                AppSize a = new AppSize();
-                a.pkg = names[i].replace("\"", "").trim();
-                a.cache = Long.parseLong(cache[i].trim());
-                a.total = Long.parseLong(app[i].trim()) + Long.parseLong(data[i].trim()) + a.cache;
-                try { a.label = pm.getApplicationLabel(pm.getApplicationInfo(a.pkg, 0)).toString(); } catch (Exception e) { a.label = a.pkg; }
-                out.add(a);
+            for (AppSize a : rows) {
+                try { a.label = pm.getApplicationLabel(pm.getApplicationInfo(a.pkg, 0)).toString(); }
+                catch (PackageManager.NameNotFoundException ignored) { a.label = a.pkg; }
             }
+            return rows;
         } catch (Exception e) {
             android.util.Log.w("SedirHome", "uygulama boyutları", e);
+            return new ArrayList<>();
+        }
+    }
+
+    static List<AppSize> installedSizes(String dump, int max) {
+        Set<String> installed = new HashSet<>();
+        for (String line : dump.split("\n")) {
+            if (line.startsWith("package:")) installed.add(line.substring(8).trim());
+        }
+        List<AppSize> out = new ArrayList<>();
+        String[] names = arr(dump, "Package Names:"), app = arr(dump, "App Sizes:"),
+                data = arr(dump, "App Data Sizes:"), cache = arr(dump, "Cache Sizes:");
+        for (int i = 0; i < names.length && i < app.length && i < data.length && i < cache.length; i++) {
+            AppSize a = new AppSize();
+            a.pkg = names[i].replace("\"", "").trim();
+            if (!installed.contains(a.pkg)) continue;
+            try {
+                a.cache = Long.parseLong(cache[i].trim());
+                a.total = Long.parseLong(app[i].trim()) + Long.parseLong(data[i].trim()) + a.cache;
+                out.add(a);
+            } catch (NumberFormatException ignored) { /* Skip an invalid row without losing the rest. */ }
         }
         out.sort((a, b) -> Long.compare(b.total, a.total));
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;

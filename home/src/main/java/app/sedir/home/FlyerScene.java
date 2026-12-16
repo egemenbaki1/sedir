@@ -107,6 +107,14 @@ final class FlyerScene {
 
     // ================================================================== Poster (full-screen Canvas)
     static final class Poster extends View {
+        private boolean photoBackground;
+
+        void setPhotoBackground(boolean photo) {
+            if (photoBackground == photo) return;
+            photoBackground = photo;
+            invalidate();
+        }
+
         private static final long GRAIN_INTERVAL_MS = 125L; // 8 fps
         private int pairIdx = 0;
         private boolean active = false, focused = true, visible = true;
@@ -367,7 +375,9 @@ final class FlyerScene {
             int inkB = k[Flyer.B];
 
             // 1. Paper background
-            canvas.drawColor(paper);
+            // Light paper needs more opacity to keep dark ink legible over a night photo.
+            float opacity = android.graphics.Color.luminance(paper) > .5f ? .72f : .63f;
+            canvas.drawColor(photoBackground ? alpha(paper, opacity) : paper);
 
             // 2. Halftone dot gradient circle behind/beside clock
             ensureHalftone(pairIdx);

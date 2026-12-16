@@ -315,11 +315,19 @@ final class Kaset {
             if (menu != null) menu.setNight(n);
         }
 
+        private boolean photoBackground;
+
+        void setPhotoBackground(boolean photo) {
+            if (photoBackground == photo) return;
+            photoBackground = photo;
+            rebuild();
+        }
+
         private void rebuild() {
             if (bg != null) bg.recycle();
             Canvas[] cv = new Canvas[1];
             bg = bitmap(1920, 1080, cv);
-            paintStatic(cv[0], BODIES[body], night);
+            paintStatic(cv[0], BODIES[body], night, photoBackground);
             invalidate();
         }
 
@@ -430,26 +438,28 @@ final class Kaset {
     }
 
     // ------------------------------------------------------------------ the static picture
-    static void paintStatic(Canvas c, int[] b, boolean night) {
+    static void paintStatic(Canvas c, int[] b, boolean night, boolean photoBackground) {
         int body1 = b[0], body2 = b[1], body3 = b[2], ink = b[3], rim = b[4];
         Paint p = fill(0);
-        // wall + a warm pool of light, a little grain
-        p.setShader(new LinearGradient(0, 0, 0, 1080, 0xFF1B1713, 0xFF0E0C0A, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, 1920, 1080, p);
-        c.save();
-        c.scale(1f, 594f / 1344f * 1.0f, 960, 691);
-        p.setShader(new RadialGradient(960, 691, 940, alpha(0xFFFFC478, .10f), 0, Shader.TileMode.CLAMP));
-        c.drawCircle(960, 691, 940, p);
-        c.restore();
-        p.setShader(null);
-        Random r = new Random(3);
-        Paint g = fill(0);
-        for (int i = 0; i < 26000; i++) {
-            g.setColor(r.nextBoolean() ? 0x0CFFFFFF : 0x14000000);
-            float x = r.nextFloat() * 1920, y = r.nextFloat() * 1080;
-            c.drawRect(x, y, x + 1.4f, y + 1.4f, g);
+        if (!photoBackground) {
+            // wall + a warm pool of light, a little grain
+            p.setShader(new LinearGradient(0, 0, 0, 1080, 0xFF1B1713, 0xFF0E0C0A, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, 1920, 1080, p);
+            c.save();
+            c.scale(1f, 594f / 1344f * 1.0f, 960, 691);
+            p.setShader(new RadialGradient(960, 691, 940, alpha(0xFFFFC478, .10f), 0, Shader.TileMode.CLAMP));
+            c.drawCircle(960, 691, 940, p);
+            c.restore();
+            p.setShader(null);
+            Random r = new Random(3);
+            Paint g = fill(0);
+            for (int i = 0; i < 26000; i++) {
+                g.setColor(r.nextBoolean() ? 0x0CFFFFFF : 0x14000000);
+                float x = r.nextFloat() * 1920, y = r.nextFloat() * 1080;
+                c.drawRect(x, y, x + 1.4f, y + 1.4f, g);
+            }
+            if (night) c.drawColor(0xA6000000);
         }
-        if (night) c.drawColor(0xA6000000);
 
         // the boombox: shadow, handle, body
         int dimBody = night ? 0x94000000 : 0;
