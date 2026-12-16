@@ -3,15 +3,16 @@
 <style>
 *{box-sizing:border-box}body{background:#111416;color:#f7f5ef;margin:auto;max-width:720px;padding:0 18px 46px;font:16px/1.45 system-ui}
 header{position:sticky;top:0;background:#111416;padding:14px 0;z-index:1}h1{font-size:21px;letter-spacing:-.6px;margin:0 0 12px}h2{font-size:18px;color:#d9fa97;margin:24px 0 12px}
-canvas{display:block;width:100%;border-radius:12px}label,summary{display:block;margin:14px 0 5px;color:#c8cdd1}input,select,button{font:inherit;color:inherit;background:#252b30;border:1px solid #40464a;border-radius:10px;padding:10px;width:100%;min-height:46px;accent-color:#d9fa97}input[type=color]{padding:4px}button{margin-top:16px;cursor:pointer}#send{background:#d9fa97;color:#101410;font-weight:650}#keys{display:flex;flex-wrap:wrap;gap:8px}#keys label{background:#252b30;padding:9px;border-radius:10px;margin:0}#keys input{width:auto;min-height:0}small,p{color:#b7c1c7}details{margin-top:28px}#msg{color:#d9fa97}
+canvas{display:block;width:100%;border-radius:12px}label,summary{display:block;margin:14px 0 5px;color:#c8cdd1}input,select,button{font:inherit;color:inherit;background:#252b30;border:1px solid #40464a;border-radius:10px;padding:10px;width:100%;min-height:46px;accent-color:#d9fa97}input[type=color]{padding:4px}button{margin-top:16px;cursor:pointer}#send{background:#d9fa97;color:#101410;font-weight:650}#keys{display:flex;flex-wrap:wrap;gap:8px}#keys label{background:#252b30;padding:9px;border-radius:10px;margin:0}#keys input{width:auto;min-height:0}small,p{color:#b7c1c7}details{margin-top:28px}#msg,#opened{color:#d9fa97}#opened{margin:0 0 6px}#fresh{margin:0 0 12px}
 </style>
 <header><h1>Sedir　/　Studio</h1><canvas id=tv width=1920 height=1080></canvas></header>
 <main></main><script>
+const CURRENT=null;
 const $=id=>document.getElementById(id),tr=document.documentElement.lang==='tr'||(document.documentElement.lang==='auto'&&navigator.language.startsWith('tr')),t=(a,b)=>tr?a:b;
 const fields=document.querySelector('main'),add=(s)=>fields.insertAdjacentHTML('beforeend',s);
 function field(id,title,type,attrs){add('<label for="'+id+'">'+title+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>')}
 function select(id,title,choices){add('<label for="'+id+'">'+title+'</label><select id="'+id+'">'+choices.map(([a,b])=>'<option value="'+a+'">'+b+'</option>').join('')+'</select>')}
-add('<small>'+t('Yaklaşık önizleme · Yazı tipleri TV’de farklı görünebilir.','Preview · Fonts may look different on TV.')+'</small>');
+add('<p id=opened hidden></p><button id=fresh hidden>'+t('Sıfırdan başla','Start over')+'</button><small>'+t('Yaklaşık önizleme · Yazı tipleri TV’de farklı görünebilir.','Preview · Fonts may look different on TV.')+'</small>');
 field('name',t('Tema adı','Theme name'),'text','maxlength=30 value="'+t('Salonum','Living room')+'"');
 field('photo',t('Fotoğraf seç','Choose photo'),'file','accept="image/jpeg,image/png,image/webp"');
 field('dim',t('Karartma','Dimming'),'range','max=85 value=28');
@@ -54,8 +55,8 @@ function draw(){
  });
 }
 fields.oninput=draw;draw();
-$('photo').onchange=async()=>{
- hasPhoto=false;draw();const f=$('photo').files[0];if(!f)return;
+async function usePhoto(f){
+ hasPhoto=false;draw();if(!f)return;
  $('send').disabled=$('save').disabled=true;
  try{
  if(f.size>30000000)throw Error();
@@ -65,7 +66,20 @@ $('photo').onchange=async()=>{
  img.close();hasPhoto=true;draw();$('msg').textContent='';
  }catch(e){$('msg').textContent=t('Fotoğraf açılamadı. JPEG veya PNG dene.','Photo unavailable. Try JPEG or PNG.')}
  finally{$('send').disabled=$('save').disabled=false}
-};
+}
+$('photo').onchange=()=>usePhoto($('photo').files[0]);
+// Reopen the design that is on the TV: same name updates it, a new name keeps both.
+function reopen(d){
+ const set=(id,v)=>{const e=$(id);if(v===undefined||v===null||(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===String(v))))return;e.value=v},s=d.studio||{},bg=d.background||{},bar=((d.slots||{}).bar||{}).keys;
+ set('name',typeof d.name==='string'?d.name:(d.name||{})[tr?'tr':'en']);
+ if(typeof bg.dim==='number')set('dim',Math.round(bg.dim*100));
+ set('font',(d.fonts||{}).clock);['ink','size','x','y','edge','shape'].forEach(k=>set(k,s[k]));
+ if(Array.isArray(bar))document.querySelectorAll('#keys input').forEach(e=>e.checked=bar.includes(e.value));
+ $('fresh').hidden=$('opened').hidden=false;
+ $('opened').textContent=t('TV’deki düzen açıldı. Aynı adla gönderirsen güncellenir; yeni ad ayrı tema olur.','Opened the design on the TV. Same name updates it; a new name keeps both.');
+ draw();
+ if(bg.type==='photos'&&location.protocol==='http:')fetch(location.pathname+'/photo.jpg').then(r=>r.ok?r.blob():null).then(b=>b&&!$('fresh').hidden&&usePhoto(b)).catch(()=>{});
+}
 // ZIP method 0 with CRC-32. No network libraries and only two fixed filenames.
 function zip(files){
  const u16=n=>new Uint8Array([n,n>>>8]),u32=n=>new Uint8Array([n,n>>>8,n>>>16,n>>>24]),body=[],index=[];
@@ -104,5 +118,11 @@ async function send(file){
 }
 $('upload').onclick=()=>send($('existing').files[0]);
 $('send').onclick=async()=>send(await build());
+const blank=[...document.querySelectorAll('main input,main select')].map(e=>[e,e.type==='checkbox'?e.checked:e.value]);
+$('fresh').onclick=()=>{
+ blank.forEach(([e,v])=>{if(e.type==='checkbox')e.checked=v;else if(e.type!=='file')e.value=v});
+ $('photo').value='';hasPhoto=false;$('fresh').hidden=$('opened').hidden=true;$('msg').textContent='';draw();window.scrollTo(0,0);
+};
+if(CURRENT)reopen(CURRENT);
 if(location.protocol!=='http:'){$('send').hidden=true;document.querySelector('details').hidden=true}
 </script></html>

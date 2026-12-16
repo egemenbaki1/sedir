@@ -199,6 +199,79 @@ final class ThemePacks {
         }
     }
 
+    /** What a received .sedirtema will install, read before the user confirms. Nothing is written. */
+    static final class Peek {
+        final ThemePack pack;
+        /** The first background photo (encoded), or null. */
+        final byte[] image;
+        Peek(ThemePack pack, byte[] image) { this.pack = pack; this.image = image; }
+    }
+
+    static Peek peek(File zip) throws ThemePack.ThemeError {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        String json = null;
+        try (ZipInputStream z = new ZipInputStream(new FileInputStream(zip))) {
+            ZipEntry e;
+            int entries = 0;
+            while ((e = z.getNextEntry()) != null) {
+                checkEntryCount(++entries);
+                String name = unzipEntryName(e.getName());
+                if (name == null) continue;
+                names.add(name);
+                if (name.equals("theme.json")) json = readLimited(z, 1_000_000);
+            }
+        } catch (IOException e) {
+            throw new ThemePack.ThemeError("the theme file can't be read: " + e.getMessage());
+        }
+        if (json == null) throw new ThemePack.ThemeError("theme.json is missing");
+        ThemePack p = ThemePack.parse(json, names::contains);
+        String photo = "photos".equals(p.bg.type) && !p.bg.files.isEmpty() ? p.bg.files.get(0) : null;
+        byte[] image = null;
+        if (photo != null) try (ZipInputStream z = new ZipInputStream(new FileInputStream(zip))) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                if (!photo.equals(unzipEntryName(e.getName()))) continue;
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = z.read(buf)) > 0) {
+                    b.write(buf, 0, n);
+                    if (b.size() > 12_000_000) throw new IOException("photo too large to preview");
+                }
+                image = b.toByteArray();
+                break;
+            }
+        } catch (IOException e) {
+            image = null; // The preview is optional; install still validates everything.
+        }
+        return new Peek(p, image);
+    }
+
+    private static String readLimited(InputStream in, int max) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            b.write(buf, 0, n);
+            if (b.size() > max) throw new IOException("theme.json is too large");
+        }
+        return b.toString("UTF-8");
+    }
+
+    /** The theme.json and first photo of an imported Studio design, so the phone can reopen it; null for other themes. */
+    static String studioSource(ThemePack p) {
+        if (p == null || p.builtIn || p.studio == null || p.root == null) return null;
+        try { return read(new File(p.root, "theme.json")); }
+        catch (IOException e) { return null; }
+    }
+
+    static File studioPhoto(ThemePack p) {
+        if (p == null || p.builtIn || p.studio == null || p.root == null) return null;
+        if (!"photos".equals(p.bg.type) || p.bg.files.isEmpty()) return null;
+        File f = new File(p.root, p.bg.files.get(0));
+        return f.isFile() ? f : null;
+    }
+
     static boolean delete(Context c, String id) {
         if (isBuiltIn(id) || !id.matches("[a-z0-9-]{2,32}")) return false;
         File d = new File(dir(c), id);

@@ -12,6 +12,8 @@ final class ThemeDrop implements Closeable {
     private final String host;
     private final boolean tr;
     String studioPage;
+    /** The photo of the Studio design being edited, served read-only at {@code path + "/photo.jpg"}; null when starting fresh. */
+    volatile File currentPhoto;
     private volatile Socket client;
 
     ThemeDrop(Inet4Address address, boolean tr) throws IOException {
@@ -21,6 +23,13 @@ final class ThemeDrop implements Closeable {
     }
 
     String url() { return "http://" + host + path; }
+
+    /** Puts the current design's theme.json into the Studio page so the phone opens it for editing. */
+    static String withCurrent(String page, String json) {
+        if (json == null) return page;
+        String safe = json.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        return page.replace("const CURRENT=null", "const CURRENT=" + safe);
+    }
 
     @Override public void close() {
         try { server.close(); } catch (IOException ignored) {}
@@ -73,6 +82,13 @@ final class ThemeDrop implements Closeable {
             reply(s, "200 OK", studioPage==null ? page() : studioPage);
             return false;
         }
+        if (host.equals(authority) && lines[0].equals("GET " + path + "/photo.jpg HTTP/1.1")) {
+            File photo = currentPhoto;
+            if (photo != null && photo.isFile() && photo.length() <= ThemePacks.MAX_TOTAL)
+                reply(s, "200 OK", "image/jpeg", java.nio.file.Files.readAllBytes(photo.toPath()));
+            else reply(s, "404 Not Found", "");
+            return false;
+        }
         if (!host.equals(authority) || !lines[0].equals("POST " + path + " HTTP/1.1")
                 || !("http://" + host).equals(origin) || !"application/octet-stream".equalsIgnoreCase(type)) {
             reply(s, "403 Forbidden", "");
@@ -97,10 +113,13 @@ final class ThemeDrop implements Closeable {
     }
 
     private static void reply(Socket socket, String status, String html) throws IOException {
-        byte[] body = html.getBytes(StandardCharsets.UTF_8);
+        reply(socket, status, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void reply(Socket socket, String status, String type, byte[] body) throws IOException {
         OutputStream out = socket.getOutputStream();
         out.write(("HTTP/1.1 " + status + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n"
-                + "X-Frame-Options: DENY\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n"
+                + "X-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Type: " + type + "\r\nConnection: close\r\n"
                 + "Content-Length: " + body.length + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         out.write(body);
         out.flush();

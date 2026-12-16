@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0-beta10 · device preview
+
+- Reopen the Studio design that is on screen. Scanning the code on TV fills the phone page with its name, photo, clock and dock settings. Sending it under the same name updates it; a new name keeps both. Start over clears the page.
+- Before installing, the TV shows the received photo, the theme name and whether it is new or replaces one of the same name. Cancel stays the default.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta09 · device preview
 
 - Keep the Lazer clock and date when changing photos. Display an optional active theme caption.
