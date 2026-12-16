@@ -30,6 +30,25 @@ public class StudioTvEditTest {
         assertEquals(p.studio.dockGap, q.studio.dockGap);
     }
 
+    @Test public void fontsAreListedAToZ() throws Exception {
+        org.json.JSONArray in = new org.json.JSONArray(new String(Files.readAllBytes(new File("src/main/assets/fonts/catalog.json").toPath()), StandardCharsets.UTF_8));
+        org.json.JSONArray out = StudioEditor.sorted(in);
+        assertEquals(in.length(), out.length());
+        java.text.Collator by = java.text.Collator.getInstance(new java.util.Locale("tr"));
+        for (int i = 1; i < out.length(); i++)
+            assertTrue(by.compare(out.getJSONObject(i - 1).getString("name"), out.getJSONObject(i).getString("name")) <= 0);
+    }
+
+    @Test public void olderPacksKeepTheirPlaceWhenOpenedForEditing() throws Exception {
+        String json = "{\"format\":1,\"id\":\"studio-a\",\"name\":\"A\",\"skeleton\":\"vitrin\",\"studio\":{\"x\":50,\"y\":40}}";
+        ThemePack p = ThemePack.parse(json, f -> false);
+        assertFalse(p.studio.glyphTop);
+        JSONObject t = StudioEditor.normalise(p, new JSONObject(json), 30, 8);
+        assertEquals(Math.round(p.studio.clockY + 30), t.getJSONObject("studio").getJSONObject("clock").getInt("y"));
+        assertEquals(Math.round(p.studio.dateY + 8), t.getJSONObject("studio").getJSONObject("date").getInt("y"));
+        assertTrue(ThemePack.parse(t.toString(), f -> false).studio.glyphTop);
+    }
+
     @Test public void blankDesignIsAValidStudioTheme() throws Exception {
         ThemePack p = ThemePack.parse(StudioEditor.blank("studio-tv-1", "Stüdyom").toString(), f -> false);
         assertNotNull(p.studio);

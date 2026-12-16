@@ -116,6 +116,8 @@ final class ThemePack {
         final String edge, shape;
         // clock
         final float clockX, clockY;
+        /** Pixel layouts (beta11) measure Y from the top of the digits; older packs from the font's line box. */
+        final boolean glyphTop;
         final String clockAlign;
         final int clockSpacing, shadow;
         // date
@@ -137,6 +139,7 @@ final class ThemePack {
             y = clamp(o.optInt("y", 40), 0, 100);
             ink = colour(o, "ink", 0xffffffff, "studio.ink") | 0xff000000;
             JSONObject c = o.optJSONObject("clock");
+            glyphTop = c != null;
             size = clamp(c != null ? c.optInt("size", o.optInt("size", 142)) : o.optInt("size", 142), 24, 640);
             float legacyX = 522 + 8.76f * x, legacyY = 198 + 2.18f * y;
             if (c == null) c = new JSONObject();

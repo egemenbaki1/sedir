@@ -46,7 +46,7 @@ final class StudioEditor extends FrameLayout {
     private final TextView hint, pill;
     private final List<Row> rows = new ArrayList<>();
     private int layer, index;
-    private boolean moving, dirty, leaving;
+    private boolean moving, dirty, leaving, justSaved;
 
     private abstract static class Row {
         final String label;
@@ -66,7 +66,7 @@ final class StudioEditor extends FrameLayout {
         super(c);
         this.host = host;
         this.theme = theme;
-        this.fonts = fonts;
+        this.fonts = sorted(fonts);
         setFocusable(true);
         setFocusableInTouchMode(true);
         setClipChildren(false);
@@ -102,6 +102,76 @@ final class StudioEditor extends FrameLayout {
 
     boolean dirty() { return dirty; }
 
+    /** Fonts by name, A to Z, so the list is easy to scan. */
+    static JSONArray sorted(JSONArray in) {
+        List<JSONObject> list = new ArrayList<>();
+        for (int i = 0; i < in.length(); i++) list.add(in.optJSONObject(i));
+        java.text.Collator by = java.text.Collator.getInstance(new Locale("tr"));
+        list.sort((a, b) -> by.compare(a.optString("name"), b.optString("name")));
+        JSONArray out = new JSONArray();
+        for (JSONObject o : list) out.put(o);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ font list
+
+    private boolean picking;
+    private JSONObject pickObj;
+    private String pickKey, pickWeight, pickBefore;
+    private int pickBeforeWeight, pickReturn;
+
+    /** OK on a Font row: every font, A to Z, each in its own face. Moving through the list tries it on the screen. */
+    private void openFonts(JSONObject o, String key, String weightKey) {
+        picking = true;
+        pickObj = o;
+        pickKey = key;
+        pickWeight = weightKey;
+        pickBefore = o.optString(key, "outfit");
+        pickBeforeWeight = o.optInt(weightKey, 500);
+        pickReturn = index;
+        rows.clear();
+        String sample = LAYERS[layer].equals("clock") ? "21:42" : L.t("Çarşamba", "Wednesday");
+        for (int i = 0; i < fonts.length(); i++) {
+            JSONObject f = fonts.optJSONObject(i);
+            String id = f.optString("id");
+            rows.add(new Row(f.optString("name") + (f.optBoolean("tr", true) ? "" : "  · TR −")) {
+                String show() { return sample; }
+                boolean change(int dir, int fast) { return false; }
+                @Override boolean ok() { closeFonts(true); return false; }
+                @Override Typeface face() { return Ui.packFace(getContext(), Ui.pack, id, pickBeforeWeight); }
+            });
+        }
+        index = Math.max(0, fontIndex(pickBefore));
+        draw();
+    }
+
+    private void tryFont() {
+        JSONObject f = fonts.optJSONObject(index);
+        put(pickObj, pickKey, f.optString("id"));
+        JSONArray w = f.optJSONArray("w");
+        put(pickObj, pickWeight, w == null ? pickBeforeWeight : Math.max(w.optInt(0), Math.min(w.optInt(1), pickBeforeWeight)));
+        changed(false);
+    }
+
+    private void closeFonts(boolean keep) {
+        if (!keep) {
+            put(pickObj, pickKey, pickBefore);
+            put(pickObj, pickWeight, pickBeforeWeight);
+            host.preview(theme, false);
+        }
+        picking = false;
+        index = pickReturn;
+        build();
+    }
+
+    /** The host wrote the design: Back now leaves without asking until the next change. */
+    void saved() {
+        dirty = false;
+        leaving = false;
+        justSaved = true;
+        refresh();
+    }
+
     // ------------------------------------------------------------------ model helpers
 
     private String name() {
@@ -130,14 +200,17 @@ final class StudioEditor extends FrameLayout {
     }
 
     /** Fills every Studio field from the parsed pack, so legacy packs edit with their real values. */
-    static JSONObject normalise(ThemePack p, JSONObject raw) throws JSONException {
+    static JSONObject normalise(ThemePack p, JSONObject raw) throws JSONException { return normalise(p, raw, 0, 0); }
+
+    /** clockGap and dateGap: design px between an older pack's line box and its digits, added so nothing moves. */
+    static JSONObject normalise(ThemePack p, JSONObject raw, float clockGap, float dateGap) throws JSONException {
         JSONObject t = new JSONObject(raw.toString());
         ThemePack.Studio s = p.studio;
         JSONObject st = t.optJSONObject("studio");
         if (st == null) { st = new JSONObject(); t.put("studio", st); }
-        JSONObject c = new JSONObject().put("x", Math.round(s.clockX)).put("y", Math.round(s.clockY)).put("size", s.size)
+        JSONObject c = new JSONObject().put("x", Math.round(s.clockX)).put("y", Math.round(s.clockY + clockGap)).put("size", s.size)
                 .put("align", s.clockAlign).put("spacing", s.clockSpacing).put("shadow", s.shadow);
-        JSONObject d = new JSONObject().put("show", s.dateShow).put("x", Math.round(s.dateX)).put("y", Math.round(s.dateY))
+        JSONObject d = new JSONObject().put("show", s.dateShow).put("x", Math.round(s.dateX)).put("y", Math.round(s.dateY + dateGap))
                 .put("size", s.dateSize).put("align", s.dateAlign).put("font", s.dateFont).put("weight", s.dateWeight)
                 .put("spacing", s.dateSpacing).put("caps", s.dateCaps);
         JSONObject old = st.optJSONObject("date");
@@ -212,6 +285,7 @@ final class StudioEditor extends FrameLayout {
     private Row font(String label, JSONObject o, String key, String weightKey) {
         return new Row(label) {
             String show() { return fontName(o.optString(key, "outfit")); }
+            @Override boolean ok() { openFonts(o, key, weightKey); return false; }
             boolean change(int dir, int fast) {
                 int i = fontIndex(o.optString(key, "outfit"));
                 JSONObject f = fonts.optJSONObject(Math.floorMod(i + dir, fonts.length()));
@@ -367,7 +441,10 @@ final class StudioEditor extends FrameLayout {
             }
         }
         rows.add(action(L.t("Kaydet", "Save"), () -> host.save(theme)));
-        rows.add(action(L.t("Vazgeç", "Cancel"), host::cancel));
+        rows.add(action(L.t("Çık", "Close"), () -> {
+            if (dirty && !leaving) { leaving = true; refresh(); }   // unsaved changes: a second OK leaves
+            else host.cancel();
+        }));
         draw();
     }
 
@@ -401,8 +478,8 @@ final class StudioEditor extends FrameLayout {
             Row r = rows.get(i);
             boolean on = i == index, live = r.enabled();
             String v = r.show();
-            r.value.setText(on && live && !v.equals("›") ? "‹  " + v + "  ›" : v);
-            Typeface tf = r.face();
+            r.value.setText(on && live && !picking && !v.equals("›") ? "‹  " + v + "  ›" : v);
+            Typeface tf = Math.abs(i - index) <= 9 ? r.face() : null;   // faces load as the list scrolls
             r.value.setTypeface(tf != null ? tf : Ui.sans700);
             r.box.setBackground(on ? Ui.rounded(16, 0xffe8e4dc, 0) : null);
             int ink = on ? 0xff111111 : live ? 0xffe8e4dc : 0xff6a665f;
@@ -417,9 +494,16 @@ final class StudioEditor extends FrameLayout {
             if (top < y + Ui.px(40)) scroll.smoothScrollTo(0, Math.max(0, top - Ui.px(40)));
             else if (bottom > y + h - Ui.px(40)) scroll.smoothScrollTo(0, bottom - h + Ui.px(40));
         });
-        hint.setText(leaving ? L.t("Kaydetmeden çıkmak için Geri’ye tekrar bas.", "Press Back again to leave without saving.")
+        if (picking) {
+            hint.setText(L.t("Font seç · ▲▼ ekranda dene · ◀▶ sayfa · OK seç · Geri vazgeç", "Choose a font · ▲▼ try it · ◀▶ page · OK choose · Back cancel"));
+            hint.setTextColor(0xff9a958c);
+            placePanel();
+            return;
+        }
+        hint.setText(leaving ? L.t("Kaydedilmedi. Çıkmak için tekrar bas.", "Not saved. Press again to leave.")
+                : justSaved ? L.t("✓ Kaydedildi. Düzenlemeye devam edebilir ya da Geri ile çıkabilirsin.", "✓ Saved. Keep editing or press Back to leave.")
                 : L.t("▲▼ satır   ◀▶ değiştir (basılı tut: hızlı)   OK seç", "▲▼ row   ◀▶ change (hold: faster)   OK select"));
-        hint.setTextColor(leaving ? 0xffff6a13 : 0xff9a958c);
+        hint.setTextColor(leaving ? 0xffff6a13 : justSaved ? 0xff3dbe5e : 0xff9a958c);
         placePanel();
     }
 
@@ -524,6 +608,17 @@ final class StudioEditor extends FrameLayout {
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         boolean back = c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_ESCAPE;
         boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (picking) {
+            if (back) { if (e.getRepeatCount() == 0) closeFonts(false); return true; }
+            if (ok) { if (e.getRepeatCount() == 0) closeFonts(true); return true; }
+            int step = c == KeyEvent.KEYCODE_DPAD_UP ? -1 : c == KeyEvent.KEYCODE_DPAD_DOWN ? 1
+                    : c == KeyEvent.KEYCODE_DPAD_LEFT ? -8 : c == KeyEvent.KEYCODE_DPAD_RIGHT ? 8 : 0;
+            if (step != 0) {
+                index = Math.max(0, Math.min(rows.size() - 1, index + step));
+                tryFont();
+            }
+            return true;
+        }
         if (moving) {
             int f = fast(e) * 2;
             if (ok || back) { if (e.getRepeatCount() == 0) stopMove(); }
@@ -561,6 +656,7 @@ final class StudioEditor extends FrameLayout {
 
     private void changed(boolean background) {
         dirty = true;
+        justSaved = false;
         leaving = false;
         host.preview(theme, background);
         if (!moving) refresh();

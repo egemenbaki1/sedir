@@ -95,7 +95,7 @@ const CURRENT=null;
 const FONTS=[];
 const $=id=>document.getElementById(id),tr=document.documentElement.lang==='tr'||(document.documentElement.lang==='auto'&&navigator.language.startsWith('tr')),t=(a,b)=>tr?a:b;
 const W=1920,H=1080,BASE=location.protocol==='http:'?location.pathname:null;
-const CATALOG=FONTS.length?FONTS:[{id:'outfit',name:'Outfit',cat:'sans',w:[100,900]},{id:'source-sans',name:'Source Sans 3',cat:'sans',w:[200,900]},{id:'playfair',name:'Playfair Display',cat:'serif',w:[400,900]},{id:'jetbrainsmono',name:'JetBrains Mono',cat:'mono',w:[100,800]}];
+const CATALOG=(FONTS.length?FONTS:[{id:'outfit',name:'Outfit',cat:'sans',w:[100,900]},{id:'source-sans',name:'Source Sans 3',cat:'sans',w:[200,900]},{id:'playfair',name:'Playfair Display',cat:'serif',w:[400,900]},{id:'jetbrainsmono',name:'JetBrains Mono',cat:'mono',w:[100,800]}]).slice().sort((a,b)=>a.name.localeCompare(b.name,'tr'));
 const fontInfo=id=>CATALOG.find(f=>f.id===id)||CATALOG[0];
 const CATS=[['all',t('Tümü','All')],['sans','Sans'],['condensed',t('Dar','Condensed')],['display',t('Gösteri','Display')],['serif','Serif'],['mono','Mono'],['script',t('El yazısı','Script')]];
 const DAYS=tr?['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi']:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -165,7 +165,8 @@ function dateText(){const n=new Date(),s=DAYS[n.getDay()]+', '+n.getDate()+' '+M
 function textAt(text,o,size,ink){
  const c=ctx;c.save();c.font=css(o.font,o.weight,size);
  if('letterSpacing' in c)c.letterSpacing=((o.spacing||0)/100*size)+'px';
- const m=c.measureText(text),w=m.width,asc=m.fontBoundingBoxAscent||size*.92,desc=m.fontBoundingBoxDescent||size*.24;
+ // Y is the top of the digits, like the TV (MainActivity.studioTop): Y 0 touches the screen edge.
+ const m=c.measureText(text),w=m.width,asc=c.measureText('0123456789').actualBoundingBoxAscent||size*.72,desc=Math.max(m.actualBoundingBoxDescent||0,size*.06);
  const left=o.align==='left'?o.x:o.align==='right'?o.x-w:o.x-w/2,k=(st.clock.shadow||0)/100;
  if(k>0){c.shadowColor='rgba(0,0,0,'+(.87*k)+')';c.shadowBlur=(Math.max(2,Math.min(40,size*.06))*k+1)*1.6;c.shadowOffsetY=2*k}
  c.fillStyle=ink;c.textBaseline='alphabetic';c.textAlign='left';c.fillText(text,left,o.y+asc);c.restore();

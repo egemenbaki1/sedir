@@ -9,6 +9,9 @@
 - 64 bundled fonts in six groups: sans, condensed, display, serif, mono and script. The phone editor shows each one in the real font served by the TV.
 - The phone editor is rebuilt: a drag-to-place preview with snapping to the centre and edges, numeric fields with − and +, nudge buttons, undo and redo, and a two-column layout on wide screens.
 - A date placed right under the clock moves with it when the clock grows or moves.
+- Y 0 puts the top of the digits on the screen edge (measured from the letters, not the font's line box). Older Studio designs keep their place when opened.
+- Fonts are listed A to Z. On the TV, OK on Font opens the list; moving through it tries each font on the screen.
+- Save keeps the editor open; Back or Close leaves.
 - Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
 
 ## 1.1.0-beta10 · device preview

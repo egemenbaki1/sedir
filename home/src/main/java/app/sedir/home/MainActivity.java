@@ -1416,11 +1416,22 @@ public class MainActivity extends Activity {
     private FrameLayout.LayoutParams studioText(float x, float y, float h, String align, TextView v) {
         float w = 8000;
         v.setSingleLine(true);
+        if (Ui.pack.studio.glyphTop) v.setTranslationY(-topGap(v));
         switch (align) {
             case "left": v.setGravity(Gravity.START | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x, y, 0, 0);
             case "right": v.setGravity(Gravity.END | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x - w, y, 0, 0);
             default: v.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP); return box(w, h, Gravity.TOP | Gravity.START, x - w / 2, y, 0, 0);
         }
+    }
+
+    /** Y is where the letters start, not the font's line box: Y 0 puts the top of the digits on the screen edge. */
+    static float topGap(TextView v) {
+        Paint p = v.getPaint();
+        String sample = "0123456789";   // digits: the same line for the clock and the date, before their text is set
+        android.graphics.Rect r = new android.graphics.Rect();
+        p.getTextBounds(sample, 0, sample.length(), r);
+        float pad = v.getIncludeFontPadding() ? p.getFontMetrics().top - p.getFontMetrics().ascent : 0;
+        return Math.max(0, -p.getFontMetrics().ascent + r.top - pad);   // empty space above the digits, in screen px
     }
 
     private static void studioShadow(TextView v, int strength, float size) {
@@ -7948,6 +7959,10 @@ public class MainActivity extends Activity {
         if (studioEd != null || setup != null || isFinishing()) return;
         if (picker != null) cancelPicker(savedThemeIndex());
         ThemePack cur = Ui.pack;
+        // An older Studio pack measured Y from the font's line box: keep its clock and date where they are on screen.
+        float k = screenW == 0 ? 1 : 1920f / screenW;
+        float clockGap = cur.studio != null && !cur.studio.glyphTop && hours != null ? topGap(hours) * k : 0;
+        float dateGap = cur.studio != null && !cur.studio.glyphTop && date != null ? topGap(date) * k : 0;
         runBg(() -> {
             try {
                 String src = ThemePacks.studioSource(cur);
@@ -7962,7 +7977,7 @@ public class MainActivity extends Activity {
                 }
                 java.io.File folder = dir;
                 ThemePack parsed = ThemePack.parse(raw.toString(), f -> new java.io.File(folder, f).isFile());
-                org.json.JSONObject theme = StudioEditor.normalise(parsed, raw);
+                org.json.JSONObject theme = StudioEditor.normalise(parsed, raw, clockGap, dateGap);
                 org.json.JSONArray fonts;
                 try (java.io.InputStream in = getAssets().open("fonts/catalog.json")) {
                     java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -8054,10 +8069,19 @@ public class MainActivity extends Activity {
             try {
                 ThemePack p = ThemePacks.saveStudio(this, json, dir);
                 postUi(() -> {
-                    closeStudioEditor();
-                    switchToImportedTheme(p.id);
+                    if (then != null || studioEd == null) {
+                        closeStudioEditor();
+                        switchToImportedTheme(p.id);
+                        if (then != null) then.run();
+                        return;
+                    }
+                    // Save keeps editing: the saved design becomes the current theme under the open panel.
+                    ThemeDropActivity.pendingThemeId = null;
+                    prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
+                    studioRoot = new java.io.File(p.root);
+                    studioExists = true;
+                    studioEd.saved();
                     Toast.makeText(this, L.t("Tasarım kaydedildi", "Design saved"), Toast.LENGTH_SHORT).show();
-                    if (then != null) then.run();
                 });
             } catch (ThemePack.ThemeError e) {
                 android.util.Log.w("SedirHome", "studio save failed: " + e.getMessage());
