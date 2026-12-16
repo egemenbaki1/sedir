@@ -139,9 +139,14 @@ public class MainActivity extends Activity {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         screenW = Math.max(dm.widthPixels, dm.heightPixels);
         screenH = Math.min(dm.widthPixels, dm.heightPixels);
+        prefs = getSharedPreferences("home", MODE_PRIVATE);
+        // Ui.init creates theme_id. Record the migration decision before that first write.
+        if (!prefs.contains(SetupDraft.DONE)) {
+            boolean existing = prefs.contains("theme_id") || prefs.contains("theme") || prefs.contains("wall");
+            prefs.edit().putBoolean(SetupDraft.DONE, existing).apply();
+        }
         Ui.init(this, screenW);
         Walls.init(this);
-        prefs = getSharedPreferences("home", MODE_PRIVATE);
 
         buildUi();
         setContentView(root);
@@ -172,6 +177,7 @@ public class MainActivity extends Activity {
         overlaySync.run();
         showWallpaper(false);
         // süreç yeniden başladıysa (ör. arka planda kapatıldıysa) açılış isteğindeki tema/panel seçimini de uygula
+        if (!prefs.getBoolean(SetupDraft.DONE, false)) openSetup();
         Intent start = getIntent();
         if (debugBuild() && start != null && start.getExtras() != null) ui.post(() -> onNewIntent(start));
     }
@@ -219,7 +225,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
+        return setup != null || picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
                 || maintPanel != null || alarmPanel != null || musicPanel != null || wallPanel != null;
     }
 
@@ -545,6 +551,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (setup != null) return;
         // Only local debug builds accept QA commands through the exported Home activity.
         handleHomeIntent(debugBuild() ? intent : null);
     }
@@ -755,6 +762,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (setup != null) { setup.back(); return; }
         if (readerPanel != null) { closeReader(); return; }
         if (musicPanel != null) { closeMusicPanel(); return; }
         if (wallPanel != null) { closeWallPanel(); return; }
@@ -4495,6 +4503,49 @@ public class MainActivity extends Activity {
         return f;
     }
 
+    private SetupWizard setup;
+
+    private void openSetup() {
+        if (panelOpen()) return;
+        int saved = prefs.getInt("wall", -1);
+        boolean personal = hasCustom();
+        if (saved < -1 || (saved >= Walls.COUNT && !(saved == CUSTOM_INDEX && personal))) saved = -1;
+        setup = new SetupWizard(this, new SetupDraft(savedThemeIndex(), saved), personal);
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        root.addView(setup, new FrameLayout.LayoutParams(-1, -1));
+        setup.render();
+    }
+
+    void setupPreview(int theme, int wall) {
+        if (setup == null) return;
+        previewWall = wall;
+        if (theme != shownTheme) {
+            Ui.applyPack(this, ThemePacks.all(this).get(theme));
+            rebuildAll();
+            setup.bringToFront();
+        } else showWallpaper(true);
+    }
+
+    void finishSetup(SetupDraft draft, boolean save) {
+        if (setup == null) return;
+        SharedPreferences.Editor edit = prefs.edit().putBoolean(SetupDraft.DONE, true);
+        if (save) {
+            edit.putString("theme_id", ThemePacks.all(this).get(draft.theme).id);
+            edit.putInt("wall", draft.wall);
+        }
+        edit.apply();
+        root.removeView(setup);
+        setup = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        previewWall = -2;
+        int selected = savedThemeIndex();
+        if (selected != shownTheme) {
+            Ui.applyPack(this, ThemePacks.all(this).get(selected));
+            rebuildAll();
+        } else showWallpaper(true);
+        focusBack();
+    }
+
     private static final int SETTINGS_REQUEST = 460;
     private void openSettings() {
         startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS_REQUEST);
@@ -4507,6 +4558,7 @@ public class MainActivity extends Activity {
         ui.post(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (data.getBooleanExtra("pinsChanged", false)) rebuildAll();
+            if ("setup".equals(action)) { openSetup(); return; }
             if ("theme".equals(action)) { openPicker(); return; }
             for (Features.F f : features()) {
                 if (f.id.equals(action) && f.available.getAsBoolean()) { f.open.run(); break; }

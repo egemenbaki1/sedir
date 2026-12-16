@@ -79,7 +79,7 @@ public class SettingsActivity extends Activity {
             if (target != null) target.requestFocus();
             return;
         }
-        TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
+        TextView title = Ui.text(this, Ui.sans700, 64, 0xFFF6F4EF);
         title.setText(L.t("Ayarlar", "Settings"));
         list.addView(title);
         TextView sub = Ui.text(this, Ui.sans500, 22, 0xFFDEDEE2);
@@ -107,6 +107,10 @@ public class SettingsActivity extends Activity {
                                 L.t("Telefonun kamerasıyla QR kodu tara.", "Scan a QR code with your phone."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
+                        View setup = row("setup", L.t("Kurulum sihirbazı", "Setup wizard"),
+                                L.t("Tema ve arka planı adım adım seç.", "Choose a theme and background step by step."), "›");
+                        setup.setOnClickListener(v -> openHomeTool("setup"));
+                        list.addView(setup);
                         addControls();
                         heading(L.t("Kişiselleştirme", "Personalisation"));
                     }
@@ -428,7 +432,7 @@ public class SettingsActivity extends Activity {
     private void showEditor(String focusTag) {
         final Alarms.Alarm x = editing;
         list.removeAllViews();
-        TextView title = Ui.text(this, Ui.head != null ? Ui.head : Ui.sans700, 64, Ui.INK);
+        TextView title = Ui.text(this, Ui.sans700, 64, 0xFFF6F4EF);
         title.setText(editingNew ? L.t("Yeni alarm", "New alarm") : L.t("Alarmı düzenle", "Edit alarm"));
         list.addView(title);
         TextView sub = Ui.text(this, Ui.sans500, 22, 0xFFDEDEE2);

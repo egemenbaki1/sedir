@@ -1,0 +1,160 @@
+package app.sedir.home;
+
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import static app.sedir.home.L.t;
+import static app.sedir.home.Ui.px;
+
+/** Remote-first, in-place setup. The actual home screen behind the sheet is the preview. */
+@android.annotation.SuppressLint("ViewConstructor") // Created only by MainActivity, never inflated from XML.
+final class SetupWizard extends FrameLayout {
+    private static final int GOLD = 0xFFF1D3A4, WHITE = 0xFFFAF7F1, MUTED = 0xFFCFCDD1;
+    private final MainActivity home;
+    private final SetupDraft draft;
+    private final boolean personal;
+    private final LinearLayout sheet;
+    private final Runnable update = this::preview;
+    private TextView choice;
+
+    SetupWizard(MainActivity home, SetupDraft draft, boolean personal) {
+        super(home);
+        this.home = home;
+        this.draft = draft;
+        this.personal = personal;
+        setClickable(true);
+        setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x00000000, 0x13000000, 0x99000000}));
+        sheet = new LinearLayout(home);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(px(42), px(40), px(42), px(34));
+        sheet.setBackground(Ui.rounded(28, 0xF9121217, 0x38FFFFFF));
+        LayoutParams box = new LayoutParams(px(552), -2, Gravity.END | Gravity.CENTER_VERTICAL);
+        box.rightMargin = px(80);
+        addView(sheet, box);
+    }
+
+    private LinearLayout.LayoutParams row(int height, int gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, height < 0 ? -2 : px(height));
+        lp.topMargin = px(gap);
+        return lp;
+    }
+
+    private TextView text(String label, int size, int color, int gap) {
+        TextView v = Ui.text(home, color == MUTED ? Ui.sans500 : Ui.sans700, size, color);
+        v.setShadowLayer(0,0,0,0);
+        v.setText(label);
+        sheet.addView(v, row(-1, gap));
+        return v;
+    }
+
+    private TextView button(String label, int gap, Runnable action) {
+        TextView v = text(label, 27, WHITE, gap);
+        v.setLayoutParams(row(76, gap));
+        v.setFocusable(true);
+        v.setGravity(Gravity.CENTER);
+        v.setBackground(Ui.rounded(14, 0x14FFFFFF, 0x32FFFFFF));
+        v.setOnFocusChangeListener((view, focused) -> {
+            v.setTextColor(focused ? 0xFF18151A : WHITE);
+            v.setBackground(Ui.rounded(14, focused ? GOLD : 0x14FFFFFF, focused ? 0 : 0x32FFFFFF));
+        });
+        v.setOnClickListener(view -> action.run());
+        return v;
+    }
+
+    void render() {
+        sheet.removeAllViews();
+        choice = null;
+        int step = draft.step;
+        TextView brand = text(t("SEDİR", "SEDIR") + "     /     0" + (step + 1) + "   –   03", 21, GOLD, 0);
+        brand.setLetterSpacing(.12f);
+        LinearLayout track = new LinearLayout(home);
+        sheet.addView(track, row(5, 20));
+        for (int i = 0; i < 3; i++) {
+            View bar = new View(home);
+            bar.setBackground(Ui.rounded(3, i <= step ? GOLD : 0x38FFFFFF, 0));
+            LinearLayout.LayoutParams seg = new LinearLayout.LayoutParams(0, -1, 1);
+            if (i != 0) seg.leftMargin = px(9);
+            track.addView(bar, seg);
+        }
+        String title = step == 0 ? t("Sedir’e hoş geldin", "Welcome to Sedir")
+                : step == 1 ? t("Temanı seç", "Choose a theme") : t("Arka planını seç", "Choose a background");
+        text(title, 50, WHITE, 32);
+        String hint = step == 0
+                ? t("Önce bir tema, sonra arka plan seç. Ana ekranda alt bara geçmek için kumandanda aşağı bas.",
+                    "Pick a theme and a background. On the home screen, press Down to reach the bottom bar.")
+                : step == 1
+                ? t("Sol ve sağ tuşlarıyla temaları dene. Beğendiğin temada OK tuşuna bas.",
+                    "Press Left or Right to preview themes. Press OK to keep your choice.")
+                : t("Sol ve sağ tuşlarıyla fotoğrafları dene. Bitirmek için Kaydet ve başla’yı seç.",
+                    "Press Left or Right to browse photos. Select Save and start to finish.");
+        TextView help = text(hint, 27, MUTED, 14);
+        help.setLineSpacing(px(3), 1f);
+        if (step > 0) {
+            choice = button("", 34, this::next);
+            choice.setMaxLines(2);
+            choice.setPadding(px(10),0,px(10),0);
+            choice.setOnKeyListener((v, key, e) -> {
+                if (key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() % 3 == 0) {
+                    int dir = key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
+                    if (draft.step == 1) draft.changeTheme(dir, ThemePacks.all(home).size());
+                    else draft.changeWall(dir, Walls.COUNT, personal);
+                    label();
+                    removeCallbacks(update);
+                    postDelayed(update, 180);
+                }
+                return true;
+            });
+            label();
+        }
+        TextView confirm = button(step == 0 ? t("Başla", "Get started")
+                : step == 1 ? t("Devam et", "Continue") : t("Kaydet ve başla", "Save and start"),
+                step == 0 ? 36 : 14, this::next);
+        button(step == 0 ? t("Kurulumu atla", "Skip setup") : t("Geri", "Back"), 12, this::back);
+        if (step == 2) choice.setOnClickListener(v -> confirm.requestFocus());
+        (choice == null ? confirm : choice).requestFocus();
+    }
+
+    private void label() {
+        String name = draft.step == 1 ? ThemePacks.all(home).get(draft.theme).name()
+                : draft.wall == -1 ? t("Temanın arka planı", "Theme background")
+                : draft.wall == MainActivity.CUSTOM_INDEX ? t("Kendi fotoğrafın", "Your photo") : Walls.NAMES[draft.wall];
+        choice.setText(String.format(L.locale(), "‹    %s    ›", name));
+    }
+
+    private void preview() { home.setupPreview(draft.theme, draft.wall); }
+
+    private void next() {
+        removeCallbacks(update);
+        if (draft.step == 2) {
+            home.finishSetup(draft, true);
+            return;
+        }
+        preview();
+        draft.step++;
+        render();
+    }
+
+    void back() {
+        removeCallbacks(update);
+        if (draft.step == 0) {
+            home.finishSetup(draft, false);
+            return;
+        }
+        draft.step--;
+        if (draft.step == 0) home.setupPreview(draft.originalTheme, draft.originalWall);
+        else preview();
+        render();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(update);
+        super.onDetachedFromWindow();
+    }
+}

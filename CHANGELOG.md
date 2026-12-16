@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.0-beta07 (in testing)
+## 1.1.0-beta08
+
+- Choose a theme and background on first launch with live previews and remote control navigation.
+- Skip setup or reopen it in Settings under Look. Existing installations keep their current preferences.
+- Keep the settings and alarm headings legible with light themes.
+
+## 1.1.0-beta07
 
 - Keep the player, clock and controls on screen over custom photos in Turntable, Mixtape, Modular and Flyer.
 - Preserve the saved background when reselecting a theme or leaving scene settings without saving.
