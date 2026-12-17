@@ -188,6 +188,7 @@ public class MainActivity extends Activity {
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
         if (tube != null) tube.backHome();
+        if (placeOnResume) { placeOnResume = false; placeWaits = 0; main.post(this::placeTube); }
         if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
         tick();
         ui.removeCallbacks(meterRunnable);
@@ -429,12 +430,21 @@ public class MainActivity extends Activity {
      * The mini screen takes the place of the theme's own YouTube player (its music card, or the player a scene
      * paints), which steps aside; a theme without one (Studio) gets the emptiest corner. A corner the user chose wins.
      */
+    private int placeWaits;
+    private boolean placeOnResume;
+
     private void placeTube() {
         HomeTube t = tube;
         if (t == null || t.getParent() != main || main.getWidth() == 0) return;
         int sw = main.getWidth(), sh = main.getHeight();
         int w = Ui.px(HomeTube.W), h = Ui.px(HomeTube.H), mx = Ui.px(HomeTube.MX), my = Ui.px(HomeTube.MY);
         int corner = prefs.getInt(HomeTube.CORNER, HomeTube.AUTO);
+        if (corner == HomeTube.AUTO && playerTarget == null && music != null && music.getVisibility() == View.VISIBLE
+                && (music.getWidth() == 0 || !music.isShown())) {   // the music card is not laid out yet (a rebuild behind Settings): place once it is
+            if (!resumed) { placeOnResume = true; return; }
+            if (placeWaits++ < 20) { main.postDelayed(this::placeTube, 50); return; }
+        }
+        placeWaits = 0;
         View anchor = corner != HomeTube.AUTO ? null : playerTarget != null ? playerTarget
                 : music != null && music.getWidth() > Ui.px(40) && music.isShown() ? music : null;
         ThemePack.Studio studio = Ui.pack.studio;
@@ -454,6 +464,13 @@ public class MainActivity extends Activity {
             b = HomeTube.over(new int[]{a[0] - o[0], a[1] - o[1], a[0] - o[0] + anchor.getWidth(), a[1] - o[1] + anchor.getHeight()}, sw, sh, w, h, mx, my);
             stepAside(anchor);
             how = "player";
+            if (HomeTube.covered(b, textBoxes(t)) > 0) {   // a card smaller than the window (Sinema, Mürekkep): it would cover the clock or the date
+                int[] fit = HomeTube.fit(sw, sh, w, h, mx, my, busyBoxes(t));
+                w = fit[1];
+                h = fit[2];
+                b = HomeTube.box(fit[0], sw, sh, w, h, mx, my);
+                how = "corner " + fit[0] + " " + w + "x" + h + " (the player would cover words)";
+            }
         } else {
             if (corner == HomeTube.AUTO) {   // the emptiest corner; on a crowded screen a little smaller, so it covers nothing
                 List<int[]> busy = busyBoxes(t);
@@ -463,7 +480,7 @@ public class MainActivity extends Activity {
                 h = fit[2];
             }
             b = HomeTube.box(corner, sw, sh, w, h, mx, my);
-            how = "corner " + corner + " " + w + "x" + h;
+            how = "corner " + corner + " " + w + "x" + h + (music == null ? "" : " card=" + music.getWidth() + (music.isShown() ? "" : ",hidden"));
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
         lp.leftMargin = b[0];
@@ -512,10 +529,29 @@ public class MainActivity extends Activity {
         return out;
     }
 
+    /** Only the words on the home screen (clock, date, labels), as boxes in {@code main}. */
+    private List<int[]> textBoxes(View skip) {
+        List<int[]> all = new ArrayList<>();
+        int[] base = new int[2];
+        main.getLocationOnScreen(base);
+        long screen = (long) main.getWidth() * main.getHeight();
+        textOnly = true;
+        try { for (int i = 0; i < main.getChildCount(); i++) collectBusy(main.getChildAt(i), skip, base, screen, all, 0); }
+        finally { textOnly = false; }
+        return all;
+    }
+
+    private boolean textOnly;
+
     private void collectBusy(View v, View skip, int[] base, long screen, List<int[]> out, int depth) {
         if (v == skip || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f || v.getWidth() == 0) return;
         if (!(v instanceof TextView) && (long) v.getWidth() * v.getHeight() > screen * 45 / 100) {   // a layer the size of the screen: what is in it (a big clock is still its letters)
             if (v instanceof ViewGroup && depth < 4)
+                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collectBusy(((ViewGroup) v).getChildAt(i), skip, base, screen, out, depth + 1);
+            return;
+        }
+        if (textOnly && !(v instanceof TextView)) {
+            if (v instanceof ViewGroup && depth < 6)
                 for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collectBusy(((ViewGroup) v).getChildAt(i), skip, base, screen, out, depth + 1);
             return;
         }
@@ -7045,6 +7081,29 @@ public class MainActivity extends Activity {
         col.getChildAt(saved).requestFocus();
     }
 
+    /**
+     * For a theme whose name another theme also has: the day it was saved ("15 Ara"), or its number among
+     * the namesakes when that day is shared or unknown. Null for a theme with a name of its own.
+     */
+    static String twinLabel(List<ThemePack> all, int i) {
+        String name = all.get(i).name();
+        int same = 0, rank = 0;
+        for (int k = 0; k < all.size(); k++) if (all.get(k).name().equals(name)) { same++; if (k < i) rank++; }
+        if (same < 2) return null;
+        java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("d MMM", L.tr() ? new Locale("tr") : Locale.ENGLISH);
+        String mine = savedDay(all.get(i), day);
+        boolean shared = mine == null;
+        for (int k = 0; k < all.size() && !shared; k++)
+            if (k != i && all.get(k).name().equals(name) && mine.equals(savedDay(all.get(k), day))) shared = true;
+        return shared ? String.valueOf(rank + 1) : mine;
+    }
+
+    private static String savedDay(ThemePack p, java.text.SimpleDateFormat day) {
+        if (p.root == null) return null;
+        long t = new java.io.File(p.root, "theme.json").lastModified();
+        return t > 0 ? day.format(new java.util.Date(t)) : null;
+    }
+
     private View pickChip(final int i, final int saved) {
         final ThemePack th = ThemePacks.all(this).get(i);
         LinearLayout chip = new LinearLayout(this);
@@ -7057,6 +7116,15 @@ public class MainActivity extends Activity {
         TextView n = Ui.text(this, Ui.sans600, 22, 0xFFFFFFFF);
         n.setText(th.name());
         n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        String twin = twinLabel(ThemePacks.all(this), i);
+        if (twin != null) {   // two themes with one name (two saved Studio designs): the day each was saved tells them apart
+            android.text.SpannableString ss = new android.text.SpannableString(th.name() + "  ·  " + twin);
+            ss.setSpan(new android.text.style.CharacterStyle() {   // dimmer than the name in either state: white text unfocused, dark text on the white focus
+                @Override public void updateDrawState(android.text.TextPaint tp) { tp.setAlpha(Math.round(tp.getAlpha() * .6f)); }
+            }, th.name().length(), ss.length(), 0);
+            n.setText(ss);
+        }
         chip.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         for (int col : new int[]{th.accent, th.text, th.surface | 0xFF000000}) {
             View d = new View(this);
@@ -7098,16 +7166,25 @@ public class MainActivity extends Activity {
         if (i == shownTheme) return;
         Ui.applyPack(this, ThemePacks.all(this).get(i));
         // Returning to the saved theme must show the user's actual background.
-        previewWall = i == savedThemeIndex() ? -2 : -1;
+        previewWall = i == savedThemeIndex() ? -2 : prefs.getInt(WALL_OF + ThemePacks.all(this).get(i).id, -1);
         rebuildAll();
         if (picker != null) picker.bringToFront();
     }
 
+    /** Each theme keeps the background chosen with it: {@code wall_of_<theme id>}. */
+    static final String WALL_OF = "wall_of_";
+
+    /** Saves {@code id} as the theme; the background goes back to the one last used with it, or the theme's own. */
+    private void saveThemeChoice(String id) {
+        String old = prefs.getString("theme_id", "");
+        android.content.SharedPreferences.Editor ed = prefs.edit();
+        if (!old.isEmpty()) ed.putInt(WALL_OF + old, prefs.getInt("wall", -1));
+        ed.putString("theme_id", id).putInt("wall", prefs.getInt(WALL_OF + id, -1)).apply();
+    }
+
     private void commitTheme(int i) {
         ThemePack p = ThemePacks.all(this).get(Math.max(0, Math.min(ThemePacks.all(this).size() - 1, i)));
-        if (i != savedThemeIndex()) {
-            prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
-        }
+        if (i != savedThemeIndex()) saveThemeChoice(p.id);
         closePicker();
         previewWall = -2;
         if (i != shownTheme) { Ui.applyPack(this, p); rebuildAll(); }
@@ -8105,7 +8182,8 @@ public class MainActivity extends Activity {
         ThemeDropActivity.pendingThemeId = null;
         ThemePacks.invalidate();
         ThemePack p = ThemePacks.get(this, id);
-        prefs.edit().putString("theme_id", p.id).putInt("wall", -1).apply();
+        if (!p.id.equals(prefs.getString("theme_id", ""))) saveThemeChoice(p.id);
+        else prefs.edit().putInt("wall", -1).apply();
         closePicker();
         previewWall = -2;
         Ui.applyPack(this, p);

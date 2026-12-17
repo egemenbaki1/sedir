@@ -518,7 +518,7 @@ public class GalleryActivity extends Activity {
         shown = t;
         if (detail != null) root.removeView(detail);
         detail = new FrameLayout(this);
-        detail.setBackgroundColor(0xf2100c0b);
+        detail.setBackgroundColor(0xff100c0b);   // opaque: the grid must not show through the text
         detail.setClickable(true);
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -554,7 +554,7 @@ public class GalleryActivity extends Activity {
         List<String> fn = new ArrayList<>();
         for (String f : t.families) { String[] fl = familyLabels.get(f); if (fl != null) fn.add(L.tr() ? fl[0] : fl[1]); }
         if (!fn.isEmpty()) facts.append("\n").append(L.t("Renk  ", "Colour  ")).append(TextUtils.join(", ", fn));
-        if (t.pack()) facts.append("\n").append(L.t("Boyut  ", "Size  ")).append(String.format(Locale.ROOT, "%.1f MB", t.size / 1048576f));
+        if (t.pack()) facts.append("\n").append(L.t("Boyut  ", "Size  ")).append(sizeLabel(t.size));
         if (!t.license.isEmpty()) facts.append("\n").append(L.t("Lisans  ", "Licence  ")).append(t.license.length() > 48 ? t.license.substring(0, 47) + "…" : t.license);
         TextView ft = Ui.text(this, Ui.sans500, 24, DIM);
         ft.setText(facts);
@@ -612,8 +612,16 @@ public class GalleryActivity extends Activity {
         if (t.id.equals(prefs.getString("theme_id", ""))) return L.t("Kullanılıyor  ·  ana ekrana dön", "In use  ·  back to the home screen");
         if (t.minVersion > versionCode()) return L.t("Sedir’in yeni sürümü gerekli", "Needs a newer Sedir");
         if (!t.pack() || installed(t)) return L.t("▶  Uygula", "▶  Apply");
-        return L.t("↓  İndir ve kur  ·  ", "↓  Download and install  ·  ") + String.format(Locale.ROOT, "%.1f MB", t.size / 1048576f);
+        return L.t("↓  İndir ve kur  ·  ", "↓  Download and install  ·  ") + sizeLabel(t.size);
     }
+
+    /** 492 → "1 KB", 1.3 MB → "1,3 MB" (Turkish) or "1.3 MB"; never "0.0 MB". */
+    static String sizeLabel(long bytes, boolean tr) {
+        if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024f)) + " KB";
+        return String.format(tr ? new Locale("tr") : Locale.ROOT, "%.1f MB", bytes / 1048576f);
+    }
+
+    private static String sizeLabel(long bytes) { return sizeLabel(bytes, L.tr()); }
 
     private String likeLabel(Item t) {
         int n = counts.getOrDefault(t.id, 0);

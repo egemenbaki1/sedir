@@ -330,13 +330,13 @@ final class HomeTube extends FrameLayout {
         wake();
     }
 
-    /** Closes the window for good (until it is turned on again under Customise › Sections). */
+    /** Closes the window for good (until it is turned on again under Settings › Sections › YouTube window). */
     private void close() {
         if (full) shrink();
         stop();
         prefs.edit().putBoolean(SHOW, false).apply();
-        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: Ana ekranı düzenle › Bölümler",
-                "YouTube window closed. To bring it back: Customise › Sections"), android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: Ayarlar › Bölümler › YouTube penceresi",
+                "YouTube window closed. To bring it back: Settings › Sections › YouTube window"), android.widget.Toast.LENGTH_LONG).show();
         if (onHidden != null) onHidden.run();
     }
 

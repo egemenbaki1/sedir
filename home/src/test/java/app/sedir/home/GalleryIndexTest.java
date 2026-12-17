@@ -107,4 +107,12 @@ public class GalleryIndexTest {
         }
         assertEquals(List.of("media/a.jpg", "theme.json"), names);
     }
+
+    @Test public void sizesReadLikeSizes() {
+        assertEquals("1 KB", GalleryActivity.sizeLabel(492, true));     // never "0.0 MB"
+        assertEquals("1 KB", GalleryActivity.sizeLabel(1, true));
+        assertEquals("240 KB", GalleryActivity.sizeLabel(245_760, true));
+        assertEquals("1,3 MB", GalleryActivity.sizeLabel(1_363_149, true));
+        assertEquals("1.3 MB", GalleryActivity.sizeLabel(1_363_149, false));
+    }
 }

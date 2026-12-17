@@ -52,6 +52,7 @@ final class Settings {
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),
             new Group("sections", "Bölümler", "Sections",
                     b("show_music", true, "YouTube ve müzik", "YouTube and music", "Ana ekranda oynatıcıyı göster", "Show the player on the home screen").apply(RELOAD),
+                    b(HomeTube.SHOW, true, "YouTube penceresi", "YouTube window", "Ana ekranda küçük video penceresi; sessiz başlar", "A small video window on the home screen; it starts muted").apply(RELOAD),
                     b("show_welcome", true, "Karşılama yazısı", "Greeting", "Saate göre selamlama", "A greeting that follows the time of day").apply(RELOAD),
                     b("show_meters", true, "Sistem göstergeleri", "System meters", "RAM, depolama ve Wi‑Fi", "Memory, storage and Wi‑Fi").apply(RELOAD),
                     b("show_theme_name", true, "Tema adı", "Theme name", "Sol altta etkin temayı göster", "Show the active theme at bottom left").apply(RELOAD),

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0-beta16 · device preview
+
+- Theme Gallery: a theme's detail page is fully opaque, so the grid no longer shows through its text. Sizes read like sizes: a small theme shows "1 KB" rather than "0.0 MB".
+- The YouTube window no longer covers a theme's words. When a theme's own player is smaller than the window (Sinema, and the gallery's Mürekkep), the window moves to the emptiest corner instead of sitting over the date. The other 17 built-in themes keep their places; this was checked theme by theme.
+- Each theme keeps its own background. Leaving a theme remembers the photo chosen with it, and coming back brings that photo back; the theme picker previews it too.
+- Two themes with the same name (two saved Studio designs) are told apart in the theme picker by the day each was saved, e.g. "Stüdyom · 17 Ara".
+- The YouTube window can be turned back on: Settings › Sections › YouTube window. Before, its close message pointed to a menu that could not be reached. Turning it on from Settings now also puts the window in place of the theme's music card, as a fresh start does.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta15 · device preview
 
 - The YouTube window is redrawn. At rest it shows only the picture, a small muted mark and a thin progress line in the theme's accent. YouTube's own title card and pause screen are covered by the video's still.
@@ -8,7 +17,7 @@
 - Full screen fills the TV with a larger control row; Back returns the window to its place. The screen stays on while a video plays with sound, or full screen.
 - On a crowded screen (a Studio design with a very large clock) the window picks the corner that covers nothing and shrinks a little if it must (to 86 % at most), rather than covering the clock.
 - YouTube's end screen (suggested videos in a video's last seconds) is covered by the still. In full screen the player stays at 720p and is scaled up, so it does not stall and bring YouTube's bar over the picture.
-- It still always starts muted. Close removes it until it is turned on again in Customise › Sections; holding OK or Menu also offers its place.
+- It still always starts muted. Close removes it until it is turned on again (from beta16: Settings › Sections › YouTube window); holding OK or Menu also offers its place.
 - Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
 
 ## 1.1.0-beta14 · device preview
