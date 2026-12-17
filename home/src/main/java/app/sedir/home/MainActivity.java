@@ -421,6 +421,11 @@ public class MainActivity extends Activity {
         t.onLists = this::openMusicPanel;
         t.onPlaced = this::placeTube;
         t.onHidden = this::rebuildAll;
+        t.onFull = on -> {   // "dim the light at full screen": cinema light in, the theme's light back out
+            if (!prefs.getBoolean("light_full", false) || !Bulb.configured(this)) return;
+            if (on) lightScene("white", 0, 0, 80);
+            else { int[] th = themeLight(Ui.ACCENT); lightScene("colour", th[0], th[1], th[2]); }
+        };
         t.setVisibility(View.INVISIBLE);   // shown once it has its corner
         main.addView(t, box(HomeTube.W, HomeTube.H, Gravity.TOP | Gravity.START, HomeTube.MX, HomeTube.MY, 0, 0));
         tube = t;

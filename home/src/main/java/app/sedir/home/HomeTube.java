@@ -79,6 +79,8 @@ final class HomeTube extends FrameLayout {
     Runnable onPlaced;
     /** Closed: the home screen is built again without it. */
     Runnable onHidden;
+    /** Full screen on (true) or off (false): the room light can follow. */
+    java.util.function.Consumer<Boolean> onFull;
 
     HomeTube(Activity a) {
         super(a);
@@ -361,6 +363,7 @@ final class HomeTube extends FrameLayout {
     private void grow() {
         if (full || !(getParent() instanceof FrameLayout)) return;
         full = true;
+        if (onFull != null) onFull.accept(true);
         boxParams = getLayoutParams();
         setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
         // The player itself stays at 720p and is scaled up: at full size YouTube picks a quality a TV box's browser
@@ -388,6 +391,7 @@ final class HomeTube extends FrameLayout {
     private void shrink() {
         if (!full) return;
         full = false;
+        if (onFull != null) onFull.accept(false);
         if (boxParams != null) setLayoutParams(boxParams);
         screen.setLayoutParams(new LayoutParams(-1, -1));
         screen.setScaleX(1f);
