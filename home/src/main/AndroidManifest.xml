@@ -5,6 +5,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Zapla TV's "continue watching" shelf (a signature permission: only apps signed with the same key get it) -->
+    <uses-permission android:name="com.zapla.tv.permission.SHARE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -22,6 +24,7 @@
     <queries>
         <package android:name="com.google.android.apps.mediashell" />
         <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.zapla.tv" />
         <package android:name="com.google.android.youtube.tvmusic" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -65,6 +68,8 @@
         </activity>
 
         <activity android:name=".MediaActivity" android:exported="false"
+            android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity android:name=".GalleryActivity" android:exported="false"
             android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <activity android:name=".ThemeDropActivity" android:exported="false"
             android:screenOrientation="landscape" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />

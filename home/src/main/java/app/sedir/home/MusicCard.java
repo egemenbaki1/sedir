@@ -52,7 +52,7 @@ final class MusicCard extends FrameLayout {
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
     static int panel() { return Ui.pack == null ? Ui.PANEL : Ui.pack.surface; }
 
-    private final int mode;
+    final int mode;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final SharedPreferences prefs;
     private final ImageView art;
@@ -639,7 +639,7 @@ final class MusicCard extends FrameLayout {
                 c.setReadTimeout(8000);
                 Bitmap b = BitmapFactory.decodeStream(c.getInputStream());
                 c.disconnect();
-                if (b != null) ui.post(() -> { if (key.equals(artKey)) setArt(b, true); });
+                if (b != null) ui.post(() -> { if (key.equals(artKey)) setArt(b, !key.startsWith("yt|")); });   // a video poster is not the music art
             } catch (Exception ignored) { }
         }, "muzik-kapak-indir").start();
     }

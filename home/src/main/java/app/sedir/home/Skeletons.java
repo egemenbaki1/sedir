@@ -231,6 +231,99 @@ final class Skeletons {
         }
     }
 
+    /**
+     * Where the YouTube mini screen (560×315) sits in skeletons whose own player is painted into the scene or has no
+     * room for it: {x, y, replaces} in design px; replaces = 1 when the theme's player steps aside. Null: the mini
+     * screen takes the player's own place.
+     */
+    static int[] tubeSlot(String skeleton) {
+        switch (skeleton) {
+            case "anadolu": return new int[]{1304, 130, 1};   // the 45's sleeve, beside a two-day forecast
+            case "disko": return new int[]{56, 100, 1};       // the music corner, clear of the mirror ball
+            case "kaset": return new int[]{1275, 138, 1};     // over the VU meters, right of the counter
+            case "kokpit": return new int[]{1280, 140, 1};    // the right-hand screen, the weather below it
+            case "moduler": return new int[]{1121, 49, 1};    // the oscilloscope module, edge to edge
+            case "fragman": case "teras": case "moai": case "tekillik": case "reaktor":
+                return new int[]{560, 100, 0};                // beside the clock; the music card stays
+            default: return null;
+        }
+    }
+
+    static final int LEFT = 0, UP = 1, RIGHT = 2, DOWN = 3;
+
+    /**
+     * A key that is not in the rows (the YouTube mini screen) joins the D-pad: it goes to the nearest key in each
+     * direction, and a key whose arrow led nowhere now leads to it when it lies that way.
+     */
+    static void attach(View extra, List<View> stops) {
+        if (extra.getId() == View.NO_ID) extra.setId(View.generateViewId());
+        List<View> keys = new java.util.ArrayList<>();
+        List<int[]> boxes = new java.util.ArrayList<>();
+        for (View v : stops) {
+            if (v == extra || !v.isAttachedToWindow() || v.getVisibility() != View.VISIBLE || !v.isFocusable()) continue;
+            if (v.getId() == View.NO_ID) v.setId(View.generateViewId());
+            keys.add(v);
+            boxes.add(boxOf(v));
+        }
+        int[] me = boxOf(extra);
+        for (int dir = 0; dir < 4; dir++) {
+            int i = nearest(me, boxes, dir);
+            setNext(extra, dir, i < 0 ? extra.getId() : keys.get(i).getId());
+        }
+        List<int[]> only = java.util.Collections.singletonList(me);
+        for (int k = 0; k < keys.size(); k++) {
+            View v = keys.get(k);
+            for (int dir = 0; dir < 4; dir++)
+                if (next(v, dir) == v.getId() && nearest(boxes.get(k), only, dir) == 0) setNext(v, dir, extra.getId());
+        }
+    }
+
+    /**
+     * The box nearest {@code from} in a direction, or -1: its centre must lie beyond {@code from}'s edge that way;
+     * the distance along the arrow counts once, the sideways offset twice. Boxes are {left, top, right, bottom}.
+     */
+    static int nearest(int[] from, List<int[]> boxes, int dir) {
+        float fx = (from[0] + from[2]) / 2f, fy = (from[1] + from[3]) / 2f, best = Float.MAX_VALUE;
+        int pick = -1;
+        for (int i = 0; i < boxes.size(); i++) {
+            int[] b = boxes.get(i);
+            float cx = (b[0] + b[2]) / 2f, cy = (b[1] + b[3]) / 2f, along, side;
+            switch (dir) {
+                case LEFT: if (cx >= from[0]) continue; along = Math.max(0, from[0] - b[2]); side = Math.abs(cy - fy); break;
+                case RIGHT: if (cx <= from[2]) continue; along = Math.max(0, b[0] - from[2]); side = Math.abs(cy - fy); break;
+                case UP: if (cy >= from[1]) continue; along = Math.max(0, from[1] - b[3]); side = Math.abs(cx - fx); break;
+                default: if (cy <= from[3]) continue; along = Math.max(0, b[1] - from[3]); side = Math.abs(cx - fx); break;
+            }
+            float d = along + 2 * side;
+            if (d < best) { best = d; pick = i; }
+        }
+        return pick;
+    }
+
+    private static int[] boxOf(View v) {
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return new int[]{at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight()};
+    }
+
+    private static int next(View v, int dir) {
+        switch (dir) {
+            case LEFT: return v.getNextFocusLeftId();
+            case UP: return v.getNextFocusUpId();
+            case RIGHT: return v.getNextFocusRightId();
+            default: return v.getNextFocusDownId();
+        }
+    }
+
+    private static void setNext(View v, int dir, int id) {
+        switch (dir) {
+            case LEFT: v.setNextFocusLeftId(id); break;
+            case UP: v.setNextFocusUpId(id); break;
+            case RIGHT: v.setNextFocusRightId(id); break;
+            default: v.setNextFocusDownId(id);
+        }
+    }
+
     private static View neighbour(List<List<View>> rows, int r, int dir, float x) {
         for (int k = r + dir; k >= 0 && k < rows.size(); k += dir) {
             List<View> row = rows.get(k);

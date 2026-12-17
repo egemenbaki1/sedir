@@ -64,7 +64,7 @@ final class Heykel {
     static final int HOME = 0, WIFI = 1, BT = 2, GEAR = 3, MOONCLOUD = 4, SUNNY = 5, PIN = 6, HOUSE = 7, ARROW = 8,
             BULB = 9, THERMO = 10, SHIELD = 11, CAMERA = 12, MIC = 13, VOLUME = 14, BRIGHT = 15, FULL = 16, GRID = 17, EQ = 18,
             SUNCLOUD = 19, CLOUD = 20, RAIN = 21,
-            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, WALL = 30;
+            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, WALL = 30, SCREEN_PLAY = 31, POWER = 32;
 
     /** İnce çizgi simge; şekiller yolla çizilir (yazı tipinden bağımsız, her boyutta net). */
     static final class Icon extends View {
@@ -279,6 +279,19 @@ final class Heykel {
                     c.drawLine(cx - 1.6f * u, cy + 7 * u, cx + 1.6f * u, cy + 7 * u, st);
                     break;
                 }
+                case POWER: {   // the power symbol: a ring open at the top and a stroke through the gap
+                    r.set(cx - 9 * u, cy - 8 * u, cx + 9 * u, cy + 10 * u);
+                    c.drawArc(r, -55, 290, false, st);
+                    c.drawLine(cx, cy - 11 * u, cx, cy + 0.5f * u, st);
+                    break;
+                }
+                case SCREEN_PLAY: {   // a small screen with a play mark: the YouTube window
+                    r.set(cx - 10.5f * u, cy - 7.5f * u, cx + 10.5f * u, cy + 7.5f * u);
+                    c.drawRoundRect(r, 3.5f * u, 3.5f * u, st);
+                    p.moveTo(cx - 2.6f * u, cy - 3.8f * u); p.lineTo(cx + 4.2f * u, cy); p.lineTo(cx - 2.6f * u, cy + 3.8f * u); p.close();
+                    c.drawPath(p, st);
+                    break;
+                }
                 case CAST: {
                     p.moveTo(cx - 10 * u, cy - 3 * u); p.lineTo(cx - 10 * u, cy - 8 * u); p.lineTo(cx + 10 * u, cy - 8 * u);
                     p.lineTo(cx + 10 * u, cy + 8 * u); p.lineTo(cx + 2 * u, cy + 8 * u);
@@ -457,30 +470,94 @@ final class Heykel {
 
     /** Yuvarlak simge düğmesi (ev, mikrofon): ince halka, odakta altın. */
     static final class Round extends FrameLayout {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         Round(Context c, int kind, float iconDesign) {
             super(c);
-            setWillNotDraw(false);
             setFocusable(true);
             setClickable(true);
-            ring.setStyle(Paint.Style.STROKE);
+            KeyPlate plate = new KeyPlate(0x33101012, 0x4DFFFFFF, false);
+            setBackground(plate);
             Icon i = new Icon(c, kind, INK);
             addView(i, new LayoutParams(Ui.px(iconDesign), Ui.px(iconDesign), android.view.Gravity.CENTER));
-            setOnFocusChangeListener((v, has) -> invalidate());
+            setOnFocusChangeListener((v, has) -> plate.light(has));
         }
-        @Override protected void onDraw(Canvas c) {
-            boolean f = isFocused();
-            float w = getWidth(), h = getHeight();
-            ring.setStrokeWidth(Ui.px(f ? 2.4f : 1.4f));
-            ring.setColor(f ? GOLD : 0x6BFFFFFF);
-            ring.setShadowLayer(f ? Ui.px(10) : 0, 0, 0, GLOW);
-            ring.setStyle(Paint.Style.FILL);
-            ring.setColor(0x33101012);
-            c.drawCircle(w / 2, h / 2, Math.min(w, h) / 2 - Ui.px(2), ring);
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setColor(f ? GOLD : 0x6BFFFFFF);
-            c.drawCircle(w / 2, h / 2, Math.min(w, h) / 2 - Ui.px(2), ring);
+    }
+
+    /**
+     * A dock key's plate, lit like a system shell's focus: no outline ring. Focused, the dark glass turns into bright
+     * frosted glass with a sheen on top, a hairline edge, and a soft glow in the theme's focus colour behind it.
+     * The glow is drawn past the key's bounds, so the key's parent must not clip its children.
+     */
+    static final class KeyPlate extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final int idleFill, idleEdge;
+        private final boolean square;
+        private float lit;
+        private android.animation.ValueAnimator anim;
+
+        KeyPlate(int idleFill, int idleEdge, boolean square) { this.idleFill = idleFill; this.idleEdge = idleEdge; this.square = square; }
+
+        void light(boolean on) {
+            if (anim != null) anim.cancel();
+            anim = android.animation.ValueAnimator.ofFloat(lit, on ? 1f : 0f);
+            anim.setDuration(on ? 220 : 160);
+            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            anim.addUpdateListener(a -> { lit = (float) a.getAnimatedValue(); invalidateSelf(); });
+            anim.start();
         }
+
+        /** A quick extra flash when the key is pressed. */
+        void flash() {
+            if (anim != null) anim.cancel();
+            anim = android.animation.ValueAnimator.ofFloat(1.6f, 1f);
+            anim.setDuration(320);
+            anim.addUpdateListener(a -> { lit = (float) a.getAnimatedValue(); invalidateSelf(); });
+            anim.start();
+        }
+
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float w = b.width(), h = b.height(), cx = b.exactCenterX(), cy = b.exactCenterY();
+            float rad = square ? Ui.px(14) : Math.min(w, h) / 2f;
+            float l = Math.min(1f, lit), extra = Math.max(0f, lit - 1f);
+            if (l > 0.01f) {   // the glow: the focus colour fading out around the plate
+                float gr = Math.max(w, h) * 0.95f;
+                int a = Math.round(150 * l + 90 * extra);
+                p.setShader(new android.graphics.RadialGradient(cx, cy, gr,
+                        new int[]{(Math.min(255, a) << 24) | (GOLD & 0xFFFFFF), ((Math.min(255, a) / 3) << 24) | (GOLD & 0xFFFFFF), GOLD & 0xFFFFFF},
+                        new float[]{0.42f, 0.7f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                c.drawCircle(cx, cy, gr, p);
+                p.setShader(null);
+            }
+            r.set(b);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(mix(idleFill, 0xD9F4F1EC & 0xFFFFFF | 0x5E000000, l));
+            c.drawRoundRect(r, rad, rad, p);
+            if (l > 0.01f) {   // the sheen: light from above on the glass
+                p.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.centerY(),
+                        (Math.round(70 * l) << 24) | 0xFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRoundRect(r, rad, rad, p);
+                p.setShader(null);
+            }
+            int edge = mix(idleEdge, 0x99FFFFFF, l);
+            if (android.graphics.Color.alpha(edge) > 0) {
+                float sw = Ui.px(1.2f);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(sw);
+                p.setColor(edge);
+                r.inset(sw / 2, sw / 2);
+                c.drawRoundRect(r, rad - sw / 2, rad - sw / 2, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+        }
+
+        private static int mix(int a, int b, float t) {
+            return (int) new android.animation.ArgbEvaluator().evaluate(Math.max(0f, Math.min(1f, t)), a, b);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     /** Üst sağdaki çıplak simge (Wi‑Fi, Bluetooth, ayarlar): odakta altın parıltı. */
@@ -586,8 +663,8 @@ final class Heykel {
             if (focused) {
                 d.set(r);
                 d.inset(Ui.px(1.6f), Ui.px(1.6f));
-                glow.setStrokeWidth(Ui.px(3.2f));
-                glow.setColor(focusEdge(GOLD));   // the theme's focus colour, a step lighter for the edge
+                glow.setStrokeWidth(Ui.px(1.6f));
+                glow.setColor(0xE6FFFFFF);   // a bright glass hairline, as on the dock keys; the glow below keeps the theme colour
                 glow.setShadowLayer(Ui.px(18), 0, 0, GOLD_DEEP | 0xFF000000);
                 c.drawRoundRect(d, rad, rad, glow);
             } else {

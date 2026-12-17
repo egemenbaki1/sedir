@@ -44,11 +44,7 @@ public final class MediaActivity extends Activity {
             Video v = VideoLibrary.parse(old.url,old.title);
             if (v!=null) picks.add(v);
         }
-        String[] videos = {"K4DyBUG242c Cartoon, Jéja · On & On","3nQNiWdeH2Q Janji · Heroes Tonight",
-            "J2X5mJ3HDYE DEAF KEV · Invincible","60ItHLz5WEA Alan Walker · Faded",
-            "OPf0YbXqDm0 Mark Ronson · Uptown Funk","fJ9rUzIMcZQ Queen · Bohemian Rhapsody",
-            "2Vv-BfVoq4g Ed Sheeran · Perfect","09R8_2nJtjg Maroon 5 · Sugar"};
-        for (String row : videos) picks.add(new Video(row.substring(0,11),row.substring(12),false));
+        for (Video v : HomeVideo.picks().items) picks.add(v);
         queue = picks;
         current = picks.items.get(0);
         LinearLayout root = column();
@@ -161,6 +157,12 @@ public final class MediaActivity extends Activity {
                     return true;
                 });
             }
+            boolean home = HomeVideo.isChosen(this,g);
+            button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
+                HomeVideo.choose(this,home?null:g);
+                message(home?t("Ana ekrandan kaldırıldı","Removed from the home screen"):t("Ana ekranda sessiz oynayacak · Oynat ile sesi aç","Plays silently on the home screen · Play turns the sound on"));
+                browse(g);
+            });
             if (g!=picks) {
                 button(rows,t("+  Seçkilere git","+  Browse picks"),()->browse(picks));
                 button(rows,t("Listeyi sil","Delete playlist"),()->confirm(t("Listeyi sil","Delete playlist"),g.name,()->{
@@ -176,7 +178,15 @@ public final class MediaActivity extends Activity {
             g==null?t("Listeler yalnızca bu TV’de saklanır.","Playlists are stored on this TV only."):
             t("Videoyu çıkarmak için OK tuşunu basılı tut.","Hold OK to remove a video."));
     }
-    private void persist() { prefs.edit().putString("video_lists_v1",library.encode()).apply(); }
+    private void persist() {
+        prefs.edit().putString("video_lists_v1",library.encode()).apply();
+        // Keep the home screen's copy in step with an edited list; a deleted list leaves the home screen too.
+        VideoLibrary.Group home = HomeVideo.chosen(this);
+        if (home==null || home.name.equals(picks.name)) return;
+        Group now = null;
+        for (Group g : library.groups) if (g.name.equals(home.name)) now = g;
+        HomeVideo.choose(this,now);
+    }
     private void confirm(String heading,String name,Runnable action) {
         new AlertDialog.Builder(this).setTitle(heading).setMessage(name)
             .setPositiveButton(t("Onayla","Confirm"),(d,i)->action.run())

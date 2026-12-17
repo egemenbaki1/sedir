@@ -121,7 +121,7 @@ final class Ui {
         sans700 = font(c, "fonts/source-sans.ttf", 650);
         sans800 = font(c, "fonts/source-sans.ttf", 750);
         display800 = font(c, f, 800);
-        clockBold = font(c, clock, Math.max(280, p.clockWeight));
+        clockBold = font(c, clock, p.studio != null ? p.clockWeight : Math.max(280, p.clockWeight));
         brand = font(c, f, 700);
     }
 
@@ -134,6 +134,9 @@ final class Ui {
         try { return ThemePacks.file(c, p, name).getAbsolutePath(); }
         catch (Exception e) { return "fonts/outfit.ttf"; }
     }
+
+    /** A pack font by id or media path at any weight (Studio's date font). */
+    static Typeface packFace(Context c, ThemePack p, String name, int weight) { return font(c, packFont(c, p, name), weight); }
 
     private static final java.util.HashMap<String, Typeface> FONTS = new java.util.HashMap<>();
 

@@ -102,18 +102,98 @@ final class ThemePack {
 
     int format;
     String id, nameTr, nameEn, author = "", license = "";
+    /**
+     * A phone-designed layout on a 1920×1080 canvas. Every position is in design pixels and may sit anywhere on
+     * screen, including flush against an edge. Packs written before beta11 only have x/y (0–100) and size; those
+     * map to the original centred layout.
+     */
     static final class Studio {
+        static final int W = 1920, H = 1080;
+        static final String[] ALIGN = {"left", "center", "right"}, EDGES = {"bottom", "top", "left", "right"},
+                SHAPES = {"circle", "square", "plain"}, ALONG = {"start", "center", "end"};
+        // legacy fields, still written for older builds
         final int x, y, size, ink;
         final String edge, shape;
-        Studio(JSONObject o) throws ThemeError {
+        // clock
+        final float clockX, clockY;
+        /** Pixel layouts (beta11) measure Y from the top of the digits; older packs from the font's line box. */
+        final boolean glyphTop;
+        final String clockAlign;
+        final int clockSpacing, shadow;
+        // date
+        final boolean dateShow, dateCaps;
+        final float dateX, dateY;
+        final int dateSize, dateInk, dateSpacing, dateWeight;
+        final String dateAlign, dateFont;
+        // dock
+        final String dockAlong;
+        final int dockMargin, dockShift, dockGap, dockScale;
+        final boolean dockLabels;
+        // apps row
+        final boolean appsShow;
+        final float appsX, appsY;
+        final String appsAlign;
+        // the YouTube mini screen: its top-left corner, or -1 for the emptiest corner
+        final boolean tubeShow;
+        final float tubeX, tubeY;
+
+        Studio(JSONObject o, Predicate<String> hasFile) throws ThemeError {
             x = clamp(o.optInt("x", 50), 0, 100);
             y = clamp(o.optInt("y", 40), 0, 100);
-            size = clamp(o.optInt("size", 142), 76, 184);
             ink = colour(o, "ink", 0xffffffff, "studio.ink") | 0xff000000;
-            edge = oneOf(o.optString("edge","bottom"), new String[]{"bottom","top","left","right"}, "studio.edge");
-            shape = oneOf(o.optString("shape","circle"), new String[]{"circle","square","plain"}, "studio.shape");
+            JSONObject c = o.optJSONObject("clock");
+            glyphTop = c != null;
+            size = clamp(c != null ? c.optInt("size", o.optInt("size", 142)) : o.optInt("size", 142), 24, 640);
+            float legacyX = 522 + 8.76f * x, legacyY = 198 + 2.18f * y;
+            if (c == null) c = new JSONObject();
+            clockX = pos(c, "x", legacyX, W);
+            clockY = pos(c, "y", legacyY, H);
+            clockAlign = oneOf(c.optString("align", "center"), ALIGN, "studio.clock.align");
+            clockSpacing = clamp(c.optInt("spacing", -3), -20, 80);
+            shadow = clamp(c.optInt("shadow", 60), 0, 100);
+            JSONObject d = o.optJSONObject("date");
+            if (d == null) d = new JSONObject();
+            dateShow = d.optBoolean("show", true);
+            dateCaps = d.optBoolean("caps", false);
+            dateX = pos(d, "x", clockX, W);
+            dateY = pos(d, "y", clockY + size * 1.16f, H);
+            dateSize = clamp(d.optInt("size", 30), 12, 200);
+            dateInk = d.has("ink") ? colour(d, "ink", ink, "studio.date.ink") | 0xff000000 : ink;
+            dateSpacing = clamp(d.optInt("spacing", 2), -10, 80);
+            dateWeight = clamp(d.optInt("weight", 500), 100, 900);
+            dateAlign = oneOf(d.optString("align", clockAlign), ALIGN, "studio.date.align");
+            dateFont = d.has("font") ? font(d.optString("font"), hasFile, "studio.date.font") : "source-sans";
+            JSONObject k = o.optJSONObject("dock");
+            if (k == null) k = new JSONObject();
+            edge = oneOf(k.optString("edge", o.optString("edge", "bottom")), EDGES, "studio.edge");
+            shape = oneOf(k.optString("shape", o.optString("shape", "circle")), SHAPES, "studio.shape");
+            dockAlong = oneOf(k.optString("align", "center"), ALONG, "studio.dock.align");
+            int legacyMargin = edge.equals("bottom") ? 50 : edge.equals("top") ? 58 : 44;
+            dockMargin = clamp(k.optInt("margin", legacyMargin), 0, 900);
+            dockShift = clamp(k.optInt("shift", 0), -1920, 1920);
+            dockGap = clamp(k.optInt("gap", side() ? 92 : 118), 40, 400);
+            dockScale = clamp(k.optInt("scale", 100), 40, 300);
+            dockLabels = k.optBoolean("labels", true);
+            JSONObject a = o.optJSONObject("apps");
+            if (a == null) a = new JSONObject();
+            appsShow = a.optBoolean("show", true);
+            appsX = pos(a, "x", W / 2f, W);
+            appsY = pos(a, "y", 730, H);
+            appsAlign = oneOf(a.optString("align", "center"), ALIGN, "studio.apps.align");
+            JSONObject t = o.optJSONObject("youtube");
+            if (t == null) t = new JSONObject();
+            tubeShow = t.optBoolean("show", true);
+            boolean placed = t.has("x") && t.has("y");
+            tubeX = placed ? pos(t, "x", 0, W - HomeTube.W) : -1;
+            tubeY = placed ? pos(t, "y", 0, H - HomeTube.H) : -1;
         }
         boolean side() { return edge.equals("left") || edge.equals("right"); }
+
+        private static float pos(JSONObject o, String key, float def, int max) {
+            double v = o.optDouble(key, def);
+            if (Double.isNaN(v) || Double.isInfinite(v)) v = def;
+            return (float) Math.max(0, Math.min(max, v));
+        }
     }
     Studio studio;
     String skeleton;
@@ -271,7 +351,7 @@ final class ThemePack {
             p.slots.put(key, sl);
         }
         if ("vitrin".equals(p.skeleton) && o.optJSONObject("studio") != null)
-            p.studio = new Studio(o.optJSONObject("studio"));
+            p.studio = new Studio(o.optJSONObject("studio"), hasFile);
         p.slots = Collections.unmodifiableMap(p.slots);
         return p;
     }
@@ -403,12 +483,21 @@ final class ThemePack {
         return v;
     }
 
-    static final String[] BUILT_IN_FONTS = {"outfit", "manrope", "spacegrotesk", "playfair", "jetbrainsmono", "cormorant", "fraunces"};
+    /** Fonts bundled in assets/fonts; assets/fonts/catalog.json lists the same ids with names for Studio. */
+    static final String[] BUILT_IN_FONTS = {
+        "outfit", "manrope", "spacegrotesk", "source-sans", "inter", "montserrat", "raleway", "urbanist", "sora",
+        "lexend", "rubik", "worksans", "josefinsans", "quicksand", "comfortaa", "nunito", "exo2", "figtree",
+        "plusjakartasans", "redhatdisplay", "syne", "unbounded", "archivo", "saira", "oswald", "bebasneue", "anton",
+        "bigshoulders", "teko", "rajdhani", "sixcaps", "orbitron", "audiowide", "michroma", "righteous", "monoton",
+        "bungee", "majormonodisplay", "shrikhand", "abrilfatface", "playfair", "cormorant", "fraunces",
+        "dmserifdisplay", "lora", "cinzel", "bodonimoda", "librebaskerville", "italiana", "zillaslab",
+        "jetbrainsmono", "spacemono", "ibmplexmono", "firacode", "sharetechmono", "vt323", "caveat", "caveatbrush",
+        "greatvibes", "permanentmarker", "pacifico", "lobster", "dancingscript", "sacramento"};
 
     private static String font(String v, Predicate<String> hasFile, String field) throws ThemeError {
         for (String b : BUILT_IN_FONTS) if (b.equals(v)) return v;
         if (v.endsWith(".ttf") || v.endsWith(".otf")) return media(v, hasFile, field, true);
-        throw new ThemeError(field + " must be a built-in font (" + String.join(", ", BUILT_IN_FONTS) + ") or a media/*.ttf file");
+        throw new ThemeError(field + " must be a built-in font id (see assets/fonts/catalog.json) or a media/*.ttf file");
     }
 
     /** A path inside the pack: must stay under media/ and exist. */

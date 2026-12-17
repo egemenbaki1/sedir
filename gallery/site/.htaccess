@@ -1,0 +1,10 @@
+Options -Indexes
+DirectoryIndex index.html
+<FilesMatch "\.(sedirtema)$">
+  ForceType application/zip
+  Header set Content-Disposition attachment
+</FilesMatch>
+<FilesMatch "^index\.json$">
+  Header set Cache-Control "public, max-age=300"
+  Header set Access-Control-Allow-Origin "*"
+</FilesMatch>

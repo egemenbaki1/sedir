@@ -121,13 +121,31 @@ final class ThemePacks {
     /** A file path for media players that want one; built-in media is copied to the cache once. */
     static File file(Context c, ThemePack p, String media) throws IOException {
         if (!p.builtIn) return new File(p.root, media);
-        File f = new File(c.getCacheDir(), "theme-" + p.id + "-" + media.replace('/', '_'));
+        // Named after this install, so an update that brings new media never plays an old copy.
+        final String mark = "-" + installStamp(c) + "-";
+        File f = new File(c.getCacheDir(), "theme-" + p.id + mark + media.replace('/', '_'));
+        File[] old = c.getCacheDir().listFiles((d, n) -> n.startsWith("theme-") && !n.contains(mark));
+        if (old != null) for (File o : old) o.delete();   // copies from an earlier install
         if (!f.isFile()) {
             File tmp = new File(f.getPath() + ".part");
             try (InputStream in = open(c, p, media); FileOutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
             if (!tmp.renameTo(f)) throw new IOException("cache rename failed");
         }
         return f;
+    }
+
+    /** The 4K variant of a theme video when this TV can show it and the pack has one; otherwise the video itself. */
+    static String bestVideo(Context c, ThemePack p, String media) {
+        String uhd = Quality.uhdName(media);
+        if (uhd == null || !Quality.uhdVideo(c)) return media;
+        if (!p.builtIn) return new File(p.root, uhd).isFile() ? uhd : media;
+        try (InputStream in = c.getAssets().open(builtInPath(p.id, uhd))) { return uhd; }
+        catch (IOException e) { return media; }
+    }
+
+    private static String installStamp(Context c) {
+        try { return Long.toString(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime, 36); }
+        catch (Exception e) { return "0"; }
     }
 
     static String builtInPath(String id, String media) {
@@ -197,6 +215,114 @@ final class ThemePacks {
         } finally {
             deleteTree(tmp);
         }
+    }
+
+    /** What a received .sedirtema will install, read before the user confirms. Nothing is written. */
+    static final class Peek {
+        final ThemePack pack;
+        /** The first background photo (encoded), or null. */
+        final byte[] image;
+        Peek(ThemePack pack, byte[] image) { this.pack = pack; this.image = image; }
+    }
+
+    static Peek peek(File zip) throws ThemePack.ThemeError {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        String json = null;
+        try (ZipInputStream z = new ZipInputStream(new FileInputStream(zip))) {
+            ZipEntry e;
+            int entries = 0;
+            while ((e = z.getNextEntry()) != null) {
+                checkEntryCount(++entries);
+                String name = unzipEntryName(e.getName());
+                if (name == null) continue;
+                names.add(name);
+                if (name.equals("theme.json")) json = readLimited(z, 1_000_000);
+            }
+        } catch (IOException e) {
+            throw new ThemePack.ThemeError("the theme file can't be read: " + e.getMessage());
+        }
+        if (json == null) throw new ThemePack.ThemeError("theme.json is missing");
+        ThemePack p = ThemePack.parse(json, names::contains);
+        String photo = "photos".equals(p.bg.type) && !p.bg.files.isEmpty() ? p.bg.files.get(0) : null;
+        byte[] image = null;
+        if (photo != null) try (ZipInputStream z = new ZipInputStream(new FileInputStream(zip))) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                if (!photo.equals(unzipEntryName(e.getName()))) continue;
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = z.read(buf)) > 0) {
+                    b.write(buf, 0, n);
+                    if (b.size() > 12_000_000) throw new IOException("photo too large to preview");
+                }
+                image = b.toByteArray();
+                break;
+            }
+        } catch (IOException e) {
+            image = null; // The preview is optional; install still validates everything.
+        }
+        return new Peek(p, image);
+    }
+
+    private static String readLimited(InputStream in, int max) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            b.write(buf, 0, n);
+            if (b.size() > max) throw new IOException("theme.json is too large");
+        }
+        return b.toString("UTF-8");
+    }
+
+    /** The theme.json and first photo of an imported Studio design, so the phone can reopen it; null for other themes. */
+    static String studioSource(ThemePack p) {
+        if (p == null || p.builtIn || p.studio == null || p.root == null) return null;
+        try { return read(new File(p.root, "theme.json")); }
+        catch (IOException e) { return null; }
+    }
+
+    /**
+     * Writes a Studio design made on the TV. {@code root} is the design's own folder when it already exists (its photo stays),
+     * or null for a new design. The file is checked before it replaces anything.
+     */
+    static ThemePack saveStudio(Context c, String json, File root) throws ThemePack.ThemeError {
+        return saveStudio(dir(c), json, root);
+    }
+
+    static ThemePack saveStudio(File themes, String json, File root) throws ThemePack.ThemeError {
+        synchronized (IMPORT_LOCK) {
+            File dest = root;
+            try {
+                String id;
+                try { id = new org.json.JSONObject(json).optString("id"); }
+                catch (org.json.JSONException e) { throw new ThemePack.ThemeError("theme.json is not valid JSON"); }
+                if (!id.matches("[a-z0-9-]{2,32}") || isBuiltIn(id)) throw new ThemePack.ThemeError("can't save over this theme");
+                if (dest == null) dest = new File(themes, id);
+                if (!dest.getCanonicalPath().startsWith(themes.getCanonicalPath() + File.separator))
+                    throw new ThemePack.ThemeError("can't save over this theme");
+                File folder = dest;
+                ThemePack p = ThemePack.parse(json, f -> new File(folder, f).isFile());
+                if (p.studio == null) throw new ThemePack.ThemeError("not a Studio theme");
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new ThemePack.ThemeError("can't write the theme folder");
+                File tmp = new File(folder, "theme.json.tmp");
+                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes("UTF-8")); o.getFD().sync(); }
+                if (!tmp.renameTo(new File(folder, "theme.json"))) { tmp.delete(); throw new ThemePack.ThemeError("can't save the theme"); }
+                invalidate();
+                p.root = folder.getAbsolutePath();
+                return p;
+            } catch (IOException e) {
+                throw new ThemePack.ThemeError("can't save the theme: " + e.getMessage());
+            }
+        }
+    }
+
+    static File studioPhoto(ThemePack p) {
+        if (p == null || p.builtIn || p.studio == null || p.root == null) return null;
+        if (!"photos".equals(p.bg.type) || p.bg.files.isEmpty()) return null;
+        File f = new File(p.root, p.bg.files.get(0));
+        return f.isFile() ? f : null;
     }
 
     static boolean delete(Context c, String id) {

@@ -1,5 +1,88 @@
 # Changelog
 
+## 1.1.0-beta17 · device preview
+
+- A Power key, last in every dock: screen off, sleep timer, restart (press twice) and "Remote access while off". With that option on, switching the TV off with its own remote leaves the box awake and on the network (it turns off the HDMI-CEC "turn this device off with the TV" setting, and puts it back when turned off). A sleeping TV box drops Wi-Fi, so nothing on the network can reach or wake it.
+- Dock keys light up instead of drawing rings: the focused key's plate turns to frosted glass with a soft glow in the theme's colour and springs a little larger; OK dips it in and back with the click sound. The second ring around the focused key is gone. Studio docks hold nine keys, and Settings and Power always stay.
+- A Player key ("Oynatıcı"; the panel is "Mini player") controls the home-screen YouTube window from the menu: open or close it, sound, previous, play or pause, next, full screen, my lists, the YouTube page, the YouTube app and opening a link.
+- Live radio: a "Live radio" shelf of 24-hour music streams (lofi, jazz, synthwave, ambient, chill house). Live streams show no progress line and are never treated as ending.
+- Prayer times (off by default; Settings › Sections): today's six times in the Today panel, computed on the TV with the Diyanet method for the weather location, and the next one on the screensaver. The YouTube window can be muted at each prayer time.
+- Screensaver › Paintings: public-domain paintings from Wikimedia Commons instead of landscapes, with title, artist and year.
+- Lock (Settings › Lock): a PIN for Settings and for apps outside an allowed list. Child mode adds a daily screen-time limit and a bedtime; when time is up a full-screen notice turns the screen off, and the parent PIN adds 30 minutes. Business mode turns the screen on at opening time and off at closing time.
+- Zapla TV's "Continue watching" shelf (when Zapla TV is installed with the same signing key): resumes a half-watched video or the next episode in Zapla.
+- Light panel › Match the theme: the bulb takes the theme's accent colour.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta16 · device preview
+
+- Theme Gallery: a theme's detail page is fully opaque, so the grid no longer shows through its text. Sizes read like sizes: a small theme shows "1 KB" rather than "0.0 MB".
+- The YouTube window no longer covers a theme's words. When a theme's own player is smaller than the window (Sinema, and the gallery's Mürekkep), the window moves to the emptiest corner instead of sitting over the date. The other 17 built-in themes keep their places; this was checked theme by theme.
+- Each theme keeps its own background. Leaving a theme remembers the photo chosen with it, and coming back brings that photo back; the theme picker previews it too.
+- Two themes with the same name (two saved Studio designs) are told apart in the theme picker by the day each was saved, e.g. "Stüdyom · 17 Ara".
+- The YouTube window can be turned back on: Settings › Sections › YouTube window. Before, its close message pointed to a menu that could not be reached. Turning it on from Settings now also puts the window in place of the theme's music card, as a fresh start does.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta15 · device preview
+
+- The YouTube window is redrawn. At rest it shows only the picture, a small muted mark and a thin progress line in the theme's accent. YouTube's own title card and pause screen are covered by the video's still.
+- With focus, a control row rises over its lower part: sound, previous, play or pause, next, music, full screen and close. Left and Right pick a key and its name shows above the row; OK runs it. The row hides five seconds after the last key while a video plays.
+- Music, without leaving the home screen: a sheet opens on the other side of the screen with Sedir's picks and every list made on the YouTube page, each song with its picture. OK plays it in the window, and the choice is kept.
+- Full screen fills the TV with a larger control row; Back returns the window to its place. The screen stays on while a video plays with sound, or full screen.
+- On a crowded screen (a Studio design with a very large clock) the window picks the corner that covers nothing and shrinks a little if it must (to 86 % at most), rather than covering the clock.
+- YouTube's end screen (suggested videos in a video's last seconds) is covered by the still. In full screen the player stays at 720p and is scaled up, so it does not stall and bring YouTube's bar over the picture.
+- It still always starts muted. Close removes it until it is turned on again (from beta16: Settings › Sections › YouTube window); holding OK or Menu also offers its place.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta14 · device preview
+
+- A YouTube window on every home screen, about a twelfth of the screen (560×315 on 1920×1080). It plays the list chosen on the YouTube page, or Sedir's picks until one is chosen, silently. OK turns the sound on, then pauses and resumes; Menu (or holding OK) opens next, previous, choose a list, place and hide.
+- The window takes the place of each theme's own YouTube player. Kokpit shows it on the right-hand screen with a compact weather card below; Modüler on the oscilloscope; Anadolu on the 45's sleeve beside a two-day forecast; the art themes beside the clock. Studio themes put it in the emptiest corner. Its place can also be set by hand.
+- The remote reaches it from the keys around it, and it reaches them back. It stops as soon as another app opens and starts again, silent, back home.
+- It can be hidden in Customise › Sections. The small screen inside the music card from beta12 is gone; the music card plays music again.
+- Studio's side rail keeps the widest label (Background) clear of the screen edge.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta13 · device preview
+
+- Theme Gallery: Settings › Theme Gallery shows every Sedir theme with a large preview. Filter by type, colour and light or dark; sort by most liked, newest or A–Z; like the ones you love. Built-in themes apply at once; downloadable ones are fetched from sedir.brand35.com, checked against their size and SHA-256 fingerprint, installed and applied in one press.
+- Send my theme: a theme you made in Studio or imported goes to the gallery for review, with your consent. Approved themes appear for everyone under Community.
+- The same gallery is on the web at sedir.brand35.com/galeri, with the same filters, likes and a form to send a .sedirtema file.
+- Every theme sent to the gallery passes a security check before it is published (zip structure, file types and contents, images, videos, fonts, and the TV's own importer).
+- Twelve of the thirteen landscape photos are now 3840×2160, with the same framing. They are decoded at the screen's size, so a 1080p TV is not slowed down.
+- The privacy text explains what the gallery stores (a random device id and IP address, both only as one-way hashes).
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md) and [Tema Galerisi](docs/TEMA-GALERISI.md).
+
+## 1.1.0-beta12 · device preview
+
+- Watch a playlist on the home screen. On the YouTube page, open a list and choose Play on the home screen: the music card turns into a small video screen that plays the list silently. Play turns the sound on, Previous and Next move through the list, and the list loops. Videos that cannot be embedded are skipped.
+- The mini screen stops as soon as another app opens and starts again, silent, back on the home screen. It uses the official YouTube player and is never hidden.
+- Sinema's projector beam is redrawn: 3840×2160 HEVC Main10 for 4K screens with a hardware decoder, and a new 1080p version at six times the bitrate for every other TV. The dark gradient no longer shows bands or blocks.
+- Theme videos refresh after an update; an older copy in the cache is no longer played.
+- 4K theme pictures are decoded at the screen's size, so a 2 GB box never holds a full 4K bitmap.
+- The Studio editor no longer wraps: Up, Down, Left and Right stop at the first and last item, and the arrows fade at each end. Back while moving puts the item back.
+- Removed six unused images.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta11 · device preview
+
+- Design the home screen on the TV with the remote. Settings › Sedir Studio opens a side panel over the live home screen: pick a row with Up/Down, change it with Left/Right (hold to speed up) and press OK on Position to move the clock, date, apps or dock with the arrows. Nothing is saved until Save; Back twice leaves without saving.
+- Place the clock, date and apps on any pixel of the 1920×1080 screen with left, centre or right alignment. Every value shows its number.
+- Clock size up to 640 px, date up to 200 px. Letter spacing, shadow, weight and colour for each. The date can have its own font, colour and capitals, or be hidden.
+- Dock: any edge, start, centre or end along it, 0 px from the edge (flush), shift, icon size 40–300 %, spacing and labels. The apps row can be hidden.
+- 64 bundled fonts in six groups: sans, condensed, display, serif, mono and script. The phone editor shows each one in the real font served by the TV.
+- The phone editor is rebuilt: a drag-to-place preview with snapping to the centre and edges, numeric fields with − and +, nudge buttons, undo and redo, and a two-column layout on wide screens.
+- A date placed right under the clock moves with it when the clock grows or moves.
+- Y 0 puts the top of the digits on the screen edge (measured from the letters, not the font's line box). Older Studio designs keep their place when opened.
+- Fonts are listed A to Z. On the TV, OK on Font opens the list; moving through it tries each font on the screen.
+- Save keeps the editor open; Back or Close leaves.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
+## 1.1.0-beta10 · device preview
+
+- Reopen the Studio design that is on screen. Scanning the code on TV fills the phone page with its name, photo, clock and dock settings. Sending it under the same name updates it; a new name keeps both. Start over clears the page.
+- Before installing, the TV shows the received photo, the theme name and whether it is new or replaces one of the same name. Cancel stays the default.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta09 · device preview
 
 - Keep the Lazer clock and date when changing photos. Display an optional active theme caption.
