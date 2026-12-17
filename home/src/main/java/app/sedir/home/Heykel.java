@@ -663,8 +663,8 @@ final class Heykel {
             if (focused) {
                 d.set(r);
                 d.inset(Ui.px(1.6f), Ui.px(1.6f));
-                glow.setStrokeWidth(Ui.px(3.2f));
-                glow.setColor(focusEdge(GOLD));   // the theme's focus colour, a step lighter for the edge
+                glow.setStrokeWidth(Ui.px(1.6f));
+                glow.setColor(0xE6FFFFFF);   // a bright glass hairline, as on the dock keys; the glow below keeps the theme colour
                 glow.setShadowLayer(Ui.px(18), 0, 0, GOLD_DEEP | 0xFF000000);
                 c.drawRoundRect(d, rad, rad, glow);
             } else {
