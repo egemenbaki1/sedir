@@ -1180,6 +1180,13 @@ final class Anadolu {
                     Ufuk.Svg.append(s, "M5 15h30M13 4v7M27 4v7");
                     Ufuk.Svg.append(f, "M20 19 L25 25 L20 31 L15 25Z");
                     return true;
+                case "tube":
+                    s.addRoundRect(new RectF(4, 9, 36, 31), 5, 5, Path.Direction.CW);
+                    Ufuk.Svg.append(f, "M17 14 L26 20 L17 26Z");
+                    return true;
+                case "power":
+                    Ufuk.Svg.append(s, "M12 11 A13 13 0 1 0 28 11M20 5v14");
+                    return true;
                 case "menu":
                     Ufuk.Svg.append(s, "M5 10h30M5 20h30M5 30h30");
                     return true;

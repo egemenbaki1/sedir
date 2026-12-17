@@ -117,9 +117,10 @@ final class HomeTube extends FrameLayout {
         bar.setScaleX(0);
         addView(bar, new LayoutParams(-1, Ui.px(3), Gravity.BOTTOM));
         player.progress = f -> {
-            bar.setScaleX((float) f);
+            boolean live = !list.items.isEmpty() && HomeVideo.isLive(video().id);   // a live radio has no end and no progress
+            bar.setScaleX(live ? 0 : (float) f);
             // YouTube's end screen (suggested videos) fills a video's last seconds: the still covers it.
-            boolean end = player.remaining() < ENDING_S;
+            boolean end = !live && player.remaining() < ENDING_S;
             if (end != ending) { ending = end; show(); }
         };
 
@@ -245,6 +246,12 @@ final class HomeTube extends FrameLayout {
         start();
     }
 
+    /** For the menu's YouTube panel: the same actions as the deck's keys, and what the window is doing. */
+    void act(int what) { run(what); }
+    boolean isMuted() { return muted; }
+    boolean isPlaying() { return playing(); }
+    String nowTitle() { return list == null || list.items.isEmpty() ? "" : video().title; }
+
     VideoLibrary.Group list() { return list; }
     int index() { return at; }
     boolean isFull() { return full; }
@@ -311,6 +318,15 @@ final class HomeTube extends FrameLayout {
         show();
     }
 
+    /** Mutes a window that plays with sound (prayer time); returns true if it did. */
+    boolean quiet() {
+        if (muted || !player.active()) return false;
+        muted = true;
+        player.mute();
+        show();
+        return true;
+    }
+
     private void playPause() {
         if (!player.active()) { start(); return; }
         player.toggle();
@@ -335,8 +351,8 @@ final class HomeTube extends FrameLayout {
         if (full) shrink();
         stop();
         prefs.edit().putBoolean(SHOW, false).apply();
-        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: Ayarlar › Bölümler › YouTube penceresi",
-                "YouTube window closed. To bring it back: Settings › Sections › YouTube window"), android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: menüde YouTube ya da Ayarlar › Bölümler",
+                "YouTube window closed. To bring it back: YouTube in the menu, or Settings › Sections"), android.widget.Toast.LENGTH_LONG).show();
         if (onHidden != null) onHidden.run();
     }
 

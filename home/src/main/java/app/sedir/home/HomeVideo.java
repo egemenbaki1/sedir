@@ -34,6 +34,22 @@ final class HomeVideo {
             "OPf0YbXqDm0 Mark Ronson · Uptown Funk", "fJ9rUzIMcZQ Queen · Bohemian Rhapsody",
             "2Vv-BfVoq4g Ed Sheeran · Perfect", "09R8_2nJtjg Maroon 5 · Sugar"};
 
+    /** 24/7 live radios (checked live on 17 Dec 2026). A stream that ends fails to embed and the window skips it. */
+    static final String[] LIVE = {"5yx6BWlEVcY Chillhop · Jazzy & lofi beats", "7NOSDKb0HlU Chillhop · Lofi hip hop radio",
+            "4xDzrJKXOOY Lofi Girl · Synthwave radio", "S_MOd40zlYU Lofi Girl · Dark ambient radio",
+            "Dx5qFachd3A Cafe Music BGM · Jazz piano radio", "36YnV9STBqc The Good Life Radio · Chill house"};
+
+    static boolean isLive(String id) {
+        for (String row : LIVE) if (row.startsWith(id + " ")) return true;
+        return false;
+    }
+
+    static VideoLibrary.Group live() {
+        VideoLibrary.Group g = new VideoLibrary.Group(L.t("Canlı radyo", "Live radio"));
+        for (String row : LIVE) g.add(new VideoLibrary.Video(row.substring(0, 11), row.substring(12), false));
+        return g;
+    }
+
     static VideoLibrary.Group picks() {
         VideoLibrary.Group g = new VideoLibrary.Group(L.t("Seçkiler", "Picks"));
         for (String row : PICKS) g.add(new VideoLibrary.Video(row.substring(0, 11), row.substring(12), false));
@@ -50,6 +66,7 @@ final class HomeVideo {
     static java.util.List<VideoLibrary.Group> shelves(Context c) {
         java.util.List<VideoLibrary.Group> out = new java.util.ArrayList<>();
         out.add(picks());
+        out.add(live());
         VideoLibrary lib = new VideoLibrary(c.getSharedPreferences("home", Context.MODE_PRIVATE).getString("video_lists_v1", "[]"));
         for (VideoLibrary.Group g : lib.groups) if (!g.items.isEmpty()) out.add(g);
         VideoLibrary.Group now = chosen(c);   // the list playing now, even if it was renamed or deleted on the YouTube page

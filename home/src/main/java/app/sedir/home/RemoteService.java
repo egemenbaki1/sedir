@@ -15,7 +15,8 @@ import android.os.IBinder;
  */
 public class RemoteService extends Service {
     static void start(Context c) {
-        if (!Asleep.enabled(c) && !AlarmGuard.running()) {
+        if (!Asleep.enabled(c) && !AlarmGuard.running() && !Lock.needsWatch(c)) {
+            Lock.stop();
             c.stopService(new Intent(c, RemoteService.class));
             return;
         }
@@ -35,13 +36,15 @@ public class RemoteService extends Service {
                 .build();
         startForeground(8787, n);
         Asleep.start(this);
+        if (Lock.needsWatch(this)) Lock.start(this);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (!Asleep.enabled(this) && !AlarmGuard.running()) stopSelf();
-        return Asleep.enabled(this) ? START_STICKY : START_NOT_STICKY;
+        if (!Asleep.enabled(this) && !AlarmGuard.running() && !Lock.needsWatch(this)) stopSelf();
+        if (Lock.needsWatch(this)) Lock.start(this); else Lock.stop();
+        return Asleep.enabled(this) || Lock.needsWatch(this) ? START_STICKY : START_NOT_STICKY;
     }
-    @Override public void onDestroy() { Asleep.stop(); super.onDestroy(); }
+    @Override public void onDestroy() { Asleep.stop(); Lock.stop(); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return null; }
 
     /** On boot and after an update: upkeep, night mode and alarms. */

@@ -53,6 +53,8 @@ final class Settings {
             new Group("sections", "Bölümler", "Sections",
                     b("show_music", true, "YouTube ve müzik", "YouTube and music", "Ana ekranda oynatıcıyı göster", "Show the player on the home screen").apply(RELOAD),
                     b(HomeTube.SHOW, true, "YouTube penceresi", "YouTube window", "Ana ekranda küçük video penceresi; sessiz başlar", "A small video window on the home screen; it starts muted").apply(RELOAD),
+                    b(Prayer.PREF, false, "Namaz vakitleri", "Prayer times", "Bugün panelinde ve ekran koruyucuda; Diyanet yöntemiyle, hava durumu konumuna göre", "In Today and the screensaver; Diyanet method, at the weather location"),
+                    b(Prayer.PREF_MUTE, true, "Vakitte YouTube'u sustur", "Mute YouTube at prayer time", "Namaz vakti girince sesli oynayan pencereyi sessize alır", "When a prayer time comes, a window playing with sound is muted"),
                     b("show_welcome", true, "Karşılama yazısı", "Greeting", "Saate göre selamlama", "A greeting that follows the time of day").apply(RELOAD),
                     b("show_meters", true, "Sistem göstergeleri", "System meters", "RAM, depolama ve Wi‑Fi", "Memory, storage and Wi‑Fi").apply(RELOAD),
                     b("show_theme_name", true, "Tema adı", "Theme name", "Sol altta etkin temayı göster", "Show the active theme at bottom left").apply(RELOAD),
@@ -61,7 +63,18 @@ final class Settings {
                     new Item("dim_level", "int", 100, "Ekran parlaklığı", "Screen brightness", "100: kısma yok", "100: no dimming").range(5, 100, 5, "%").apply(CUSTOM),
                     b("night_mode", false, "Gece modu", "Night mode", "22:30–07:00 arası ekran ve ışık kısılır", "Dims the screen and light from 22:30 to 07:00").apply(CUSTOM),
                     b("asleep_on", false, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
-                    new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min")),
+                    new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min"),
+                    b(Power.PREF, false, "Kapalıyken uzaktan erişim", "Remote access while off", "TV kendi kumandasıyla kapatılınca kutu uyanık ve ağda kalır: bilgisayardan ve telefondan erişilir", "Switching the TV off with its own remote leaves the box awake and on the network, reachable from a computer or phone")),
+            new Group("lock", "Kilit", "Lock",
+                    new Item(Lock.PIN, "text", "", "PIN", "PIN", "4–8 rakam. Ayarlar ve izin dışı uygulamalar bunu sorar", "4–8 digits. Settings and apps outside the list ask for it").secret(),
+                    b(Lock.KIDS, false, "Çocuk modu", "Child mode", "İzinli uygulamalar, günlük süre ve yatma saati; PIN gerekir", "Allowed apps, daily time and bedtime; needs a PIN"),
+                    new Item(Lock.LIMIT, "int", 0, "Günlük ekran süresi", "Daily screen time", "0: sınır yok", "0: no limit").range(0, 360, 15, "dk|min"),
+                    new Item(Lock.BED, "int", 0, "Yatma saati", "Bedtime", "Bu saatten sabah 6'ya kadar ekran kapanır; 0: yok", "From this hour until 6 in the morning the screen goes off; 0: none").range(0, 23, 1, "h0"),
+                    b(Lock.BIZ, false, "İşletme modu", "Business mode", "İzinli uygulamalar; ekran açılış saatinde açılır, kapanışta kapanır", "Allowed apps; the screen turns on at opening and off at closing"),
+                    new Item(Lock.OPEN, "int", 9, "Açılış", "Opening", "Ekranın açıldığı saat", "When the screen turns on").range(0, 23, 1, "h"),
+                    new Item(Lock.CLOSE, "int", 22, "Kapanış", "Closing", "Ekranın kapandığı saat; açılışla aynıysa hiç kapanmaz", "When the screen turns off; the same as opening: never").range(0, 23, 1, "h")),
+            new Group("saver", "Ekran koruyucu", "Screensaver",
+                    b(Art.PREF, false, "Sanat eserleri", "Paintings", "Manzaralar yerine müzelerden kamu malı tablolar; ilk gösterimde indirilir", "Public-domain paintings from museums instead of landscapes; fetched the first time")),
             new Group("bulb", "Akıllı ampul", "Smart bulb",
                     new Item("bulb_id", "text", "", "Cihaz kimliği", "Device ID", "Tuya uygulaması › cihaz › bilgiler", "Tuya app › device › info"),
                     new Item("bulb_key", "text", "", "Yerel anahtar", "Local key", "16 karakter; Tuya geliştirici hesabından alınır", "16 characters, from your Tuya developer account").secret(),
@@ -133,7 +146,8 @@ final class Settings {
                     boolean v = raw instanceof Boolean ? (Boolean) raw : "1".equals(String.valueOf(raw)) || "true".equals(String.valueOf(raw));
                     if ("night_mode".equals(key)) NightReceiver.set(c, v);
                     else e.putBoolean(key, v).apply();
-                    if ("asleep_on".equals(key)) RemoteService.start(c);
+                    if ("asleep_on".equals(key) || Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) RemoteService.start(c);
+                    if (Power.PREF.equals(key)) Power.apply(c);
                     break;
                 }
                 case "int": {
@@ -160,6 +174,7 @@ final class Settings {
                     String v = String.valueOf(raw).trim();
                     if (i.secret && v.startsWith("•")) return true;   // unchanged mask sent back
                     if ("bulb_key".equals(key) && !v.isEmpty() && v.length() != 16) return false;
+                    if (Lock.PIN.equals(key) && !v.isEmpty() && !v.matches("\\d{4,8}")) return false;
                     if ("home_name".equals(key) && v.length() > 40) v = v.substring(0, 40);
                     if (Weather.PREF.equals(key) && v.length() > 60) v = v.substring(0, 60);
                     e.putString(key, v).apply();

@@ -57,6 +57,14 @@ public class SettingsActivity extends Activity {
         root.addView(scroll, new FrameLayout.LayoutParams(Ui.px(1240), -1, Gravity.CENTER_HORIZONTAL));
         setContentView(root);
         String req = getIntent().getStringExtra("alarm");   // the home screen's alarm panel (and adb: --es alarm new|<id>|menu:<id>|clone:<id>)
+        if (Lock.locked(this)) {   // child or business mode: settings are the parent's / the owner's
+            pinWait = true;
+            Lock.ask(this, L.t("Ayarlar kilitli.", "Settings are locked."), () -> {
+                pinWait = false;
+                if (req == null) build(null); else openAlarmRequest(req);
+            }, this::finish);
+            return;
+        }
         if (req == null) build(null);
         else openAlarmRequest(req);
     }
@@ -64,7 +72,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (editing != null) return;   // the alarm editor keeps its own page
+        if (editing != null || pinWait) return;   // the alarm editor keeps its own page; a locked screen waits for the PIN
         View f = getCurrentFocus();
         build(f == null ? null : (String) f.getTag());
     }
@@ -96,8 +104,9 @@ public class SettingsActivity extends Activity {
                 JSONArray items = grp.getJSONArray("items");
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject entry = items.getJSONObject(i);
-                    if ("wall".equals(entry.optString("key"))) continue;
+                    if ("wall".equals(entry.optString("key")) || !shown(entry.optString("key"))) continue;
                     list.addView(item(entry));
+                    if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());   // shared by both modes, kept beside them
                     if ("theme".equals(entry.optString("key"))) {
                         for (int a = 0; a < items.length(); a++) {
                             JSONObject other = items.getJSONObject(a);
@@ -138,7 +147,50 @@ public class SettingsActivity extends Activity {
         if (f != null) f.requestFocus();
     }
 
-    private boolean pinsChanged;
+    private boolean pinsChanged, pinWait;
+
+    private boolean prefB(String key) { return getSharedPreferences("home", MODE_PRIVATE).getBoolean(key, false); }
+
+    /** Rows that belong to a switch show only while it is on: who does not use a feature does not see it. */
+    private boolean shown(String key) {
+        if (Prayer.PREF_MUTE.equals(key)) return prefB(Prayer.PREF);
+        if (Lock.LIMIT.equals(key) || Lock.BED.equals(key)) return prefB(Lock.KIDS);
+        if (Lock.OPEN.equals(key) || Lock.CLOSE.equals(key)) return prefB(Lock.BIZ);
+        return true;
+    }
+
+    /** The apps child and business mode open without the PIN. */
+    private View allowedAppsRow() {
+        List<String> on = Lock.apps(this);
+        LinearLayout r = row("lock-apps", L.t("İzinli uygulamalar", "Allowed apps"),
+                L.t("Kilit açıkken PIN'siz açılanlar", "Opened without the PIN while locked"), on.size() + L.t(" uygulama", " apps"));
+        r.setOnClickListener(v -> {
+            android.content.pm.PackageManager pm = getPackageManager();
+            java.util.TreeMap<String, String> apps = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (!pkg.equals(getPackageName()) && !apps.containsValue(pkg)) apps.put(String.valueOf(ri.loadLabel(pm)) + "\u0000" + pkg, pkg);
+                }
+            final String[] pkgs = apps.values().toArray(new String[0]);
+            final String[] names = new String[pkgs.length];
+            final boolean[] picked = new boolean[pkgs.length];
+            int k = 0;
+            for (String key : apps.keySet()) { names[k] = key.substring(0, key.indexOf('\u0000')); picked[k] = Lock.apps(this).contains(pkgs[k]); k++; }
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("İzinli uygulamalar", "Allowed apps"))
+                    .setMultiChoiceItems(names, picked, (d, which, is) -> picked[which] = is)
+                    .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
+                        List<String> out = new java.util.ArrayList<>();
+                        for (int i = 0; i < pkgs.length; i++) if (picked[i]) out.add(pkgs[i]);
+                        Lock.setApps(this, out);
+                        valueOf(r).setText(out.size() + L.t(" uygulama", " apps"));
+                    })
+                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                    .show();
+        });
+        return r;
+    }
 
     private void openHomeTool(String id) {
         setResult(RESULT_OK, new Intent().putExtra("action", id).putExtra("pinsChanged", pinsChanged));
@@ -243,7 +295,13 @@ public class SettingsActivity extends Activity {
                 final boolean[] on = {it.optBoolean("value")};
                 LinearLayout r = row(key, label, hint, onOff(on[0]));
                 r.setOnClickListener(v -> {
-                    if (Settings.set(this, key, !on[0])) { on[0] = !on[0]; valueOf(r).setText(onOff(on[0])); }
+                    if (Settings.set(this, key, !on[0])) {
+                        on[0] = !on[0];
+                        valueOf(r).setText(onOff(on[0]));
+                        if (Prayer.PREF.equals(key) || Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) build(key);   // its own rows appear or go
+                        if (on[0] && (Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) && !Lock.hasPin(this))
+                            toast(L.t("Kilit için önce bir PIN belirle", "Set a PIN first for the lock to work"));
+                    }
                 });
                 return r;
             }
@@ -310,7 +368,12 @@ public class SettingsActivity extends Activity {
 
     private static String onOff(boolean on) { return on ? L.t("Açık", "On") : L.t("Kapalı", "Off"); }
 
-    private static String fmt(int v, String unit) { return "%".equals(unit) ? "%" + v : v + (unit.isEmpty() ? "" : " " + unit); }
+    private static String fmt(int v, String unit) {
+        if ("h0".equals(unit) && v == 0) return L.t("Yok", "None");
+        if (unit.startsWith("h")) return String.format(java.util.Locale.ROOT, "%02d:00", v);   // an hour of the day
+        if (v == 0 && ("dk".equals(unit) || "min".equals(unit))) return L.t("Sınırsız", "No limit");
+        return "%".equals(unit) ? "%" + v : v + (unit.isEmpty() ? "" : " " + unit);
+    }
 
     // ------------------------------------------------------------------ alarms
     private void alarms() {

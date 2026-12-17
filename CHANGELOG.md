@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0-beta17 · device preview
+
+- A Power key, last in every dock: screen off, sleep timer, restart (press twice) and "Remote access while off". With that option on, switching the TV off with its own remote leaves the box awake and on the network (it turns off the HDMI-CEC "turn this device off with the TV" setting, and puts it back when turned off). A sleeping TV box drops Wi-Fi, so nothing on the network can reach or wake it.
+- Dock keys light up instead of drawing rings: the focused key's plate turns to frosted glass with a soft glow in the theme's colour and springs a little larger; OK dips it in and back with the click sound. The second ring around the focused key is gone. Studio docks hold nine keys, and Settings and Power always stay.
+- A Player key ("Oynatıcı"; the panel is "Mini player") controls the home-screen YouTube window from the menu: open or close it, sound, previous, play or pause, next, full screen, my lists, the YouTube page, the YouTube app and opening a link.
+- Live radio: a "Live radio" shelf of 24-hour music streams (lofi, jazz, synthwave, ambient, chill house). Live streams show no progress line and are never treated as ending.
+- Prayer times (off by default; Settings › Sections): today's six times in the Today panel, computed on the TV with the Diyanet method for the weather location, and the next one on the screensaver. The YouTube window can be muted at each prayer time.
+- Screensaver › Paintings: public-domain paintings from Wikimedia Commons instead of landscapes, with title, artist and year.
+- Lock (Settings › Lock): a PIN for Settings and for apps outside an allowed list. Child mode adds a daily screen-time limit and a bedtime; when time is up a full-screen notice turns the screen off, and the parent PIN adds 30 minutes. Business mode turns the screen on at opening time and off at closing time.
+- Zapla TV's "Continue watching" shelf (when Zapla TV is installed with the same signing key): resumes a half-watched video or the next episode in Zapla.
+- Light panel › Match the theme: the bulb takes the theme's accent colour.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta16 · device preview
 
 - Theme Gallery: a theme's detail page is fully opaque, so the grid no longer shows through its text. Sizes read like sizes: a small theme shows "1 KB" rather than "0.0 MB".

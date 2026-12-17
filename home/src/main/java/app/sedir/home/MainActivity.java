@@ -227,7 +227,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return setup != null || picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null
+        return setup != null || picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
                 || maintPanel != null || alarmPanel != null || wallPanel != null;
     }
 
@@ -838,7 +838,13 @@ public class MainActivity extends Activity {
         }
         if (intent != null && intent.hasExtra("cazdemo")) { czDemo(intent.getStringExtra("cazdemo")); return; }   // adb: ara | sahnede | sonset | off [,curtain]
         if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); rememberFocus(); return; }   // onResume keeps it
-        if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }   // adb ile seçiciyi açmak için
+        if (intent != null && intent.hasExtra("lockstop")) { lockStop(intent.getStringExtra("lockstop")); intent.removeExtra("lockstop"); return; }
+        if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }
+        if (intent != null && intent.hasExtra("tool") && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {   // adb (QA builds): open a control-centre tool by id
+            String id = intent.getStringExtra("tool");
+            for (Features.F f : features()) if (f.id.equals(id)) { f.open.run(); break; }
+            return;
+        }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
         if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }
@@ -940,6 +946,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (lockStopView != null) return;
         if (setup != null) { setup.back(); return; }
         if (readerPanel != null) { closeReader(); return; }
 
@@ -947,6 +954,9 @@ public class MainActivity extends Activity {
         if (alarmPanel != null) { closeAlarmPanel(); return; }
         if (maintPanel != null) { closeMaintPanel(); return; }
         if (todayPanel != null) { closeTodayPanel(); return; }
+        if (tubePanel != null) { closeTubePanel(); return; }
+        if (zaplaPanel != null) { closeZaplaPanel(); return; }
+        if (powerPanel != null) { closePowerPanel(); return; }
         if (sleepPanel != null) { closeSleepPanel(); return; }
         if (dimPanel != null) { closeDimPanel(); return; }
         if (lightPanel != null) { closeLightPanel(); return; }
@@ -1699,8 +1709,13 @@ public class MainActivity extends Activity {
             String id = key;
             if ("|".equals(id) || !out.contains(id)) out.add(id);
         }
-        if (out.isEmpty()) java.util.Collections.addAll(out, "dim", "sleep", "|", "alarm", "today", "|", "clean", "wall", "settings");
+        if (out.isEmpty()) java.util.Collections.addAll(out, "dim", "sleep", "|", "alarm", "today", "tube", "|", "clean", "wall", "settings");
         else if (!out.contains("settings")) out.add("settings");
+        if (!out.contains("tube")) {   // the YouTube window's remote, in every dock: beside Today, else before Settings
+            int at = out.indexOf("today");
+            out.add(at >= 0 ? at + 1 : out.indexOf("settings"), "tube");
+        }
+        if (!out.contains("power")) out.add(out.indexOf("settings") + 1, "power");   // the power menu, last, as on any system
         return out;
     }
 
@@ -1728,7 +1743,7 @@ public class MainActivity extends Activity {
         if (studio != null) {
             if (studio.side()) row.setOrientation(LinearLayout.VERTICAL);
             keys.removeIf(f -> f==null);
-            while (keys.size()>8) keys.remove(7);
+            while (keys.size() > 9) keys.remove(keys.size() - 3);   // trim from the middle: Settings and Power stay last
         }
         for (Features.F f : keys) {
             if (f == null) {   // a thin divider between groups
@@ -1749,8 +1764,8 @@ public class MainActivity extends Activity {
                 ringBox.setFocusable(true);
                 ringBox.setClickable(true);
                 boolean plain = studio!=null && "plain".equals(studio.shape);
-                ringBox.setBackground(Ui.rounded(studio!=null && "square".equals(studio.shape)?10:999,
-                        plain?0:studio!=null?0xa616181e:0x18FFFFFF,plain?0:0x33FFFFFF));
+                ringBox.setBackground(new Heykel.KeyPlate(plain ? 0 : studio != null ? 0xa616181e : 0x18FFFFFF,
+                        plain ? 0 : 0x33FFFFFF, studio != null && "square".equals(studio.shape)));
                 float ik = studio != null ? studio.dockScale / 100f : 1f;
                 ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28 * ik), Ui.px(28 * ik), Gravity.CENTER));
                 r = ringBox;
@@ -1758,7 +1773,7 @@ public class MainActivity extends Activity {
                 r = new Heykel.Round(this, f.icon, 24);
             }
             r.setContentDescription(f.label());
-            r.setOnClickListener(v -> f.open.run());
+            r.setOnClickListener(v -> { keyPress(v); f.open.run(); });
             float k = studio != null ? studio.dockScale / 100f : 1f;
             cell.addView(r, new LinearLayout.LayoutParams(Ui.px(56 * k), Ui.px(56 * k)));
             TextView l = skText(18 * Math.max(.7f, k), 0xFFE5E5E5, Ui.sans600);
@@ -1772,9 +1787,7 @@ public class MainActivity extends Activity {
             r.setOnFocusChangeListener((v, has) -> {
                 v.invalidate();
                 l.setTextColor(has ? Ui.INK : 0xFFE5E5E5);
-                if (v instanceof android.widget.FrameLayout && v.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-                    ((android.graphics.drawable.GradientDrawable) v.getBackground()).setStroke(Ui.px(has ? 3 : 1), has ? Ui.FOCUS : studio!=null && "plain".equals(studio.shape)?0:0x33FFFFFF);
-                }
+                if (v.getBackground() instanceof Heykel.KeyPlate) ((Heykel.KeyPlate) v.getBackground()).light(has);
             });
             LinearLayout.LayoutParams cl = studio == null ? new LinearLayout.LayoutParams(Ui.px(118), -2)
                     : studio.side() ? new LinearLayout.LayoutParams(-2, Ui.px(studio.dockGap)) : new LinearLayout.LayoutParams(Ui.px(studio.dockGap), -2);
@@ -4836,6 +4849,9 @@ public class MainActivity extends Activity {
         f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, this::openSleepPanel));
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, this::openAlarmPanel));
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
+        f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
+        f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
+        f.add(new Features.F("zapla", Heykel.FULL, "Devam et", "Continue", () -> CastLink.installed(this), this::openZaplaPanel));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
         f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));
@@ -6315,6 +6331,311 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- "Bugün" paneli: piyasalar, Süper Lig, takvim
+    // ================================================================== çocuk modu: süre doldu / yatma saati
+    private View lockStopView;
+
+    /** Says why the screen is going off, gives the parent a PIN key for thirty more minutes, then turns the screen off. */
+    private void lockStop(String why) {
+        if (Lock.stopReason(this) == null) return;
+        if (lockStopView != null) { ui.removeCallbacks(lockSleep); ui.postDelayed(lockSleep, 20_000); return; }   // woken again: off again
+        if (tube != null) tube.leaveHome();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER);
+        v.setBackgroundColor(0xF2070708);
+        v.setClickable(true);
+        TextView t = Ui.text(this, Ui.head, 64, Ui.INK);
+        t.setGravity(Gravity.CENTER);
+        t.setText(Lock.STOP_BED.equals(why) ? L.t("Uyku vakti", "Time for bed") : L.t("Bugünlük bu kadar", "That's all for today"));
+        v.addView(t);
+        TextView s = Ui.text(this, Ui.sans500, 26, Ui.INK_DIM);
+        s.setGravity(Gravity.CENTER);
+        s.setText(Lock.STOP_BED.equals(why) ? L.t("Ekran birazdan kapanacak. İyi geceler!", "The screen will turn off in a moment. Good night!")
+                : L.t("Bugünkü ekran süresi doldu. Ekran birazdan kapanacak.", "Today's screen time is up. The screen will turn off in a moment."));
+        s.setPadding(0, Ui.px(18), 0, Ui.px(48));
+        v.addView(s);
+        View more = todayChip(L.t("Ebeveyn: 30 dakika daha (PIN)", "Parent: 30 more minutes (PIN)"), x -> Lock.ask(this, L.t("30 dakika daha", "30 more minutes"), () -> {
+            if (Lock.STOP_BED.equals(why)) Lock.passBedtime(this, 30); else Lock.addExtra(this, 30);
+            closeLockStop();
+        }, null));
+        more.setOnKeyListener((x, code, e) -> code == KeyEvent.KEYCODE_BACK);   // Back does not dismiss it
+        v.addView(more);
+        lockStopView = v;
+        root.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);   // nothing behind it can be reached
+        more.requestFocus();
+        ui.postDelayed(lockSleep, 20_000);
+    }
+
+    private final Runnable lockSleep = () -> { if (lockStopView != null && Lock.stopReason(this) != null) Lock.sleep(this); };
+
+    private void closeLockStop() {
+        ui.removeCallbacks(lockSleep);
+        if (lockStopView != null) root.removeView(lockStopView);
+        lockStopView = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (tube != null) tube.backHome();
+        focusBack();
+    }
+
+    // ================================================================== Güç menüsü
+    private LinearLayout powerPanel;
+    private boolean powerRestartArmed;
+
+    /** The power menu: screen off, sleep timer, restart, and whether the box stays reachable while the TV is off. */
+    private void openPowerPanel() {
+        if (powerPanel != null) return;
+        powerRestartArmed = false;
+        powerPanel = new LinearLayout(this);
+        powerPanel.setOrientation(LinearLayout.VERTICAL);
+        panelBg(powerPanel);
+        powerPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
+        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
+        t.setText(L.t("Güç", "Power"));
+        powerPanel.addView(t);
+        TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
+        powerPanel.addView(sub);
+        Runnable say = () -> sub.setText(Power.reachable(this)
+                ? L.t("TV'yi kendi kumandasıyla kapatın: kutu uyanık ve ağda kalır. \"Ekranı kapat\" ikisini de uyutur.", "Switch the TV off with its own remote: the box stays awake and on the network. \"Screen off\" puts both to sleep.")
+                : L.t("TV kapanınca kutu da uyur ve ağdan çıkar. Uzaktan erişim için aşağıdan açın.", "When the TV goes off the box sleeps too and leaves the network. Turn on remote access below."));
+        say.run();
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.topMargin = Ui.px(24);
+        powerPanel.addView(row, rl);
+        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> { closePowerPanel(); ui.postDelayed(() -> Power.screenOff(this), 350); });
+        powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); openSleepPanel(); });
+        powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
+            TextView c = (TextView) v;
+            if (!powerRestartArmed) { powerRestartArmed = true; c.setText(L.t("Emin misin? Yeniden bas", "Sure? Press again")); c.setTextColor(0xFFFF8A80); return; }
+            c.setText(L.t("Yeniden başlıyor…", "Restarting…"));
+            Power.restart(this);
+        });
+        powerChip(row, (Power.reachable(this) ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"), v -> {
+            boolean on = !Power.reachable(this);
+            prefs.edit().putBoolean(Power.PREF, on).apply();
+            Power.apply(this);
+            ((TextView) v).setText((on ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"));
+            say.run();
+        });
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        pl.bottomMargin = Ui.px(190);
+        presentPanel(powerPanel, pl, row);
+        off.requestFocus();
+    }
+
+    private View powerChip(LinearLayout row, String label, View.OnClickListener click) {
+        TextView c = (TextView) todayChip(label, click);
+        c.setOnKeyListener((v, code, e) -> {
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closePowerPanel(); return true; }
+            return false;
+        });
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+        if (row.getChildCount() > 0) lp.leftMargin = Ui.px(12);
+        row.addView(c, lp);
+        return c;
+    }
+
+    private void closePowerPanel() {
+        if (powerPanel == null) return;
+        root.removeView(powerPanel);
+        powerPanel = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        focusBack();
+    }
+
+    // ================================================================== Zapla: kaldığın yerden devam et
+    private LinearLayout zaplaPanel;
+
+    /** Zapla TV's "continue watching" shelf: OK resumes the video in Zapla at its saved position. */
+    private void openZaplaPanel() {
+        if (zaplaPanel != null) return;
+        zaplaPanel = new LinearLayout(this);
+        zaplaPanel.setOrientation(LinearLayout.VERTICAL);
+        panelBg(zaplaPanel);
+        zaplaPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
+        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
+        t.setText(L.t("Kaldığın yerden devam et", "Continue watching"));
+        zaplaPanel.addView(t);
+        TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
+        sub.setText(L.t("Zapla TV'de yarım kalanlar ve sıradaki bölümler", "Half-watched videos and next episodes in Zapla TV"));
+        zaplaPanel.addView(sub);
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.topMargin = Ui.px(24);
+        zaplaPanel.addView(row, rl);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        pl.bottomMargin = Ui.px(190);
+        presentPanel(zaplaPanel, pl, row);
+        View open = zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); });
+        row.addView(open);
+        open.requestFocus();
+        runBg(() -> {
+            List<CastLink.Shelf> items = CastLink.shelf(this);
+            postUi(() -> {
+                if (zaplaPanel == null) return;
+                if (items.isEmpty()) { sub.setText(L.t("Zapla TV'de yarım kalan bir şey yok.", "Nothing half-watched in Zapla TV.")); return; }
+                for (int k = 0; k < Math.min(4, items.size()); k++) {
+                    CastLink.Shelf s = items.get(k);
+                    String left = s.dur > 0 && s.pos > 0 ? "  ·  " + L.t("kalan ", "left ") + CastLink.time(Math.max(0, s.dur - s.pos)) : "";
+                    View card = zaplaChip(s.show + (s.episode == null || s.episode.isEmpty() ? "" : "  ·  " + s.episode) + left,
+                            v -> { closeZaplaPanel(); CastLink.open(this, s.page, s.show); });
+                    row.addView(card, k, card.getLayoutParams());
+                }
+                ((LinearLayout.LayoutParams) open.getLayoutParams()).leftMargin = Ui.px(12);
+                row.getChildAt(0).requestFocus();
+            });
+        });
+    }
+
+    private View zaplaChip(String label, View.OnClickListener click) {
+        TextView c = (TextView) todayChip(label, click);
+        c.setOnKeyListener((v, code, e) -> {
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeZaplaPanel(); return true; }
+            return false;
+        });
+        c.setMaxWidth(Ui.px(560));
+        c.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+        lp.rightMargin = Ui.px(12);
+        return c;
+    }
+
+    private void closeZaplaPanel() {
+        if (zaplaPanel == null) return;
+        root.removeView(zaplaPanel);
+        zaplaPanel = null;
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        focusBack();
+    }
+
+    // ================================================================== YouTube penceresi paneli (menü)
+    private LinearLayout tubePanel;
+    private TextView tubeState;
+    private final List<Runnable> tubeRefresh = new ArrayList<>();
+
+    private boolean tubeShown() { return tube != null && prefs.getBoolean(HomeTube.SHOW, true); }
+
+    /** The window's remote: on/off, sound, play, previous/next, full screen, lists, the YouTube page and app, a link. */
+    private void openTubePanel() {
+        if (tubePanel != null) return;
+        tubeRefresh.clear();
+        tubePanel = new LinearLayout(this);
+        tubePanel.setOrientation(LinearLayout.VERTICAL);
+        panelBg(tubePanel);
+        tubePanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
+        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
+        t.setText(L.t("Mini oynatıcı", "Mini player"));
+        tubePanel.addView(t);
+        tubeState = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
+        tubeState.setSingleLine(true);
+        tubeState.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tubeState.setMaxWidth(Ui.px(1100));
+        tubePanel.addView(tubeState);
+
+        LinearLayout row1 = tubeRow(Ui.px(24));
+        tubeChip(row1, () -> tubeShown() ? L.t("Pencereyi kapat", "Close the window") : L.t("Pencereyi aç", "Open the window"), false, () -> setTubeShown(!tubeShown(), null));
+        tubeChip(row1, () -> tubeShown() && !tube.isMuted() ? L.t("Sesi kapat", "Mute") : L.t("Sesi aç", "Sound on"), true, () -> tube.act(HomeTube.SOUND));
+        tubeChip(row1, () -> L.t("‹ Önceki", "‹ Previous"), true, () -> tube.act(HomeTube.PREV));
+        tubeChip(row1, () -> tubeShown() && tube.isPlaying() ? L.t("Durdur", "Pause") : L.t("Oynat", "Play"), true, () -> tube.act(HomeTube.PLAY));
+        tubeChip(row1, () -> L.t("Sonraki ›", "Next ›"), true, () -> tube.act(HomeTube.NEXT));
+        tubeChip(row1, () -> L.t("Tam ekran", "Full screen"), true, () -> { closeTubePanel(); tube.act(HomeTube.FULL); });
+        LinearLayout row2 = tubeRow(Ui.px(16));
+        tubeChip(row2, () -> L.t("Listelerim", "My lists"), false, () -> {
+            closeTubePanel();
+            if (tubeShown() && tube.isAttachedToWindow()) TubeShelf.open(this, tube); else openMusicPanel();
+        });
+        tubeChip(row2, () -> L.t("YouTube sayfası", "YouTube page"), false, () -> { closeTubePanel(); openMusicPanel(); });
+        tubeChip(row2, () -> L.t("YouTube uygulaması", "YouTube app"), false, () -> { closeTubePanel(); launchPkg("com.google.android.youtube.tv", "YouTube"); });
+        tubeChip(row2, () -> L.t("Bağlantı aç", "Open a link"), false, this::askTubeLink);
+        refreshTubePanel();
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        tl.bottomMargin = Ui.px(190);   // low, above the dock: the window above stays in view while its keys are pressed
+        presentPanel(tubePanel, tl, row1);
+        row1.getChildAt(tubeShown() ? 3 : 0).requestFocus();
+    }
+
+    private LinearLayout tubeRow(int top) {
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.topMargin = top;
+        tubePanel.addView(row, rl);
+        return row;
+    }
+
+    /** A chip whose label follows the window; {@code needsWindow} chips are dimmed while it is closed. */
+    private void tubeChip(LinearLayout row, java.util.function.Supplier<String> label, boolean needsWindow, Runnable run) {
+        TextView c = (TextView) todayChip(label.get(), v -> {
+            if (needsWindow && !tubeShown()) { Toast.makeText(this, L.t("Önce pencereyi aç", "Open the window first"), Toast.LENGTH_SHORT).show(); return; }
+            run.run();
+            ui.postDelayed(this::refreshTubePanel, 600);   // the player answers a moment later
+        });
+        c.setOnKeyListener((v, code, e) -> {
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeTubePanel(); return true; }
+            return false;
+        });
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+        if (row.getChildCount() > 0) lp.leftMargin = Ui.px(12);
+        row.addView(c, lp);
+        tubeRefresh.add(() -> { c.setText(label.get()); c.setAlpha(needsWindow && !tubeShown() ? .45f : 1f); });
+    }
+
+    private void refreshTubePanel() {
+        if (tubePanel == null) return;
+        for (Runnable r : tubeRefresh) r.run();
+        if (!tubeShown()) { tubeState.setText(L.t("Pencere kapalı. Açınca sessiz başlar.", "The window is closed. It starts muted.")); return; }
+        String title = tube.nowTitle();
+        tubeState.setText((tube.isMuted() ? L.t("Sessiz", "Muted") : L.t("Sesli", "Sound on")) + "   ·   "
+                + (tube.isPlaying() ? L.t("Oynuyor", "Playing") : L.t("Durdu", "Paused")) + (title.isEmpty() ? "" : "   ·   " + title));
+    }
+
+    private void closeTubePanel() {
+        if (tubePanel == null) return;
+        root.removeView(tubePanel);
+        tubePanel = null;
+        tubeState = null;
+        tubeRefresh.clear();
+        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        focusBack();
+    }
+
+    /** Turns the window on or off from the menu (the same switch as Settings › Sections); {@code then} runs once it is placed. */
+    private void setTubeShown(boolean on, Runnable then) {
+        prefs.edit().putBoolean(HomeTube.SHOW, on).apply();
+        rebuildAll();
+        ui.postDelayed(() -> { refreshTubePanel(); if (then != null && tube != null) then.run(); }, 1200);
+    }
+
+    /** A YouTube link (video or list) typed or pasted with the remote's keyboard, played in the window. */
+    private void askTubeLink() {
+        final android.widget.EditText in = new android.widget.EditText(this);
+        in.setSingleLine(true);
+        in.setHint("youtube.com/watch?v=…");
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+        wrap.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
+        wrap.addView(in);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Bağlantı aç", "Open a link"))
+                .setMessage(L.t("YouTube video ya da liste bağlantısı; pencerede çalar.", "A YouTube video or list link; it plays in the window."))
+                .setView(wrap)
+                .setPositiveButton(L.t("Oynat", "Play"), (d, w) -> {
+                    VideoLibrary.Video v = VideoLibrary.parse(in.getText().toString().trim(), L.t("Bağlantı", "Link"));
+                    if (v == null) { Toast.makeText(this, L.t("Bu bir YouTube bağlantısı değil", "That is not a YouTube link"), Toast.LENGTH_LONG).show(); return; }
+                    VideoLibrary.Group g = new VideoLibrary.Group(L.t("Bağlantı", "Link"));
+                    g.add(v);
+                    if (tubeShown()) { tube.play(g, 0); ui.postDelayed(this::refreshTubePanel, 1500); }
+                    else setTubeShown(true, () -> tube.play(g, 0));
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
+    }
+
     private LinearLayout todayPanel, todayCols;
 
     private void openTodayPanel() {
@@ -6342,7 +6663,7 @@ public class MainActivity extends Activity {
         cl.topMargin = Ui.px(26);
         todayPanel.addView(todayCols, cl);
         fillToday();
-        presentPanel(todayPanel, new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER), null);
+        presentPanel(todayPanel, new FrameLayout.LayoutParams(Ui.px(Prayer.on(this) ? 1500 : 1180), -2, Gravity.CENTER), null);
         close.requestFocus();
         if (!Today.fresh()) runBg(() -> { Today.load(); postUi(() -> { if (todayPanel != null) fillToday(); }); });
     }
@@ -6404,8 +6725,47 @@ public class MainActivity extends Activity {
             c3.addView(row);
         }
         todayCols.addView(c3, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        if (Prayer.on(this)) {   // namaz vakitleri: the next one in the accent colour
+            todayCols.addView(todayGap());
+            LinearLayout c4 = todayCol(L.t("NAMAZ VAKİTLERİ", "PRAYER TIMES"));
+            int[] pt = Prayer.today(this);
+            if (pt == null) c4.addView(todayNote(L.t("Konum bekleniyor: Ayarlar › Hava durumu konumu", "Waiting for a place: Settings › Weather location")));
+            else {
+                Calendar cn = Calendar.getInstance();
+                int nx = Prayer.next(pt, cn.get(Calendar.HOUR_OF_DAY) * 60 + cn.get(Calendar.MINUTE));
+                for (int i = 0; i < 6; i++) {
+                    LinearLayout row = todayRow();
+                    TextView n = Ui.text(this, i == nx ? Ui.sans700 : Ui.sans500, 19, i == nx ? Ui.ACCENT : Ui.INK_DIM);
+                    n.setText(Prayer.name(i));
+                    row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+                    TextView v = Ui.text(this, Ui.sans700, 23, i == nx ? Ui.ACCENT : Ui.INK);
+                    v.setText(Prayer.hhmm(pt[i]));
+                    row.addView(v);
+                    c4.addView(row);
+                }
+            }
+            todayCols.addView(c4, new LinearLayout.LayoutParams(0, -2, 0.8f));
+        }
     }
 
+
+    private int prayerNoted = -1;
+
+    /** At a prayer time: a short note, and the YouTube window is muted if it plays with sound. */
+    private void prayerTick(int minute) {
+        if (!Prayer.on(this) || prayerNoted == minute) return;
+        int[] t = Prayer.today(this);
+        if (t == null) return;
+        for (int i = 0; i < 6; i++) {
+            if (t[i] != minute || i == 1) continue;   // sunrise is not a prayer time
+            prayerNoted = minute;
+            boolean hushed = prefs.getBoolean(Prayer.PREF_MUTE, true) && tube != null && tube.quiet();
+            if (resumed) Toast.makeText(this, L.t(Prayer.name(i) + " vakti · " + Prayer.hhmm(t[i]), Prayer.name(i) + " · " + Prayer.hhmm(t[i]))
+                    + (hushed ? L.t("  ·  YouTube sessize alındı", "  ·  YouTube muted") : ""), Toast.LENGTH_LONG).show();
+            android.util.Log.i("SedirHome", "prayer " + i + " " + Prayer.hhmm(t[i]) + (hushed ? " hushed" : ""));
+        }
+    }
 
     private LinearLayout todayCol(String title) {
         LinearLayout c = new LinearLayout(this);
@@ -6903,6 +7263,13 @@ public class MainActivity extends Activity {
     }
 
     /** Hazır senaryo: tek komutta mod + renk/ton + parlaklık. */
+    /** The theme's accent as a calm room light: its hue, a little less saturated, at 40 %. {hue, saturation, brightness} in Tuya units. */
+    static int[] themeLight(int argb) {
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(argb | 0xff000000, hsv);
+        return new int[]{Math.round(hsv[0]) % 360, Math.round(Math.min(1f, hsv[1]) * 850), 400};
+    }
+
     private void lightScene(String mode, int a, int b, int bright) {
         try {
             org.json.JSONObject d = new org.json.JSONObject().put("20", true).put("21", mode);
@@ -6966,6 +7333,8 @@ public class MainActivity extends Activity {
         });
         r0.addView(nightChip[0]);
         LinearLayout r5 = lightRow(L.t("Senaryolar", "Scenes"));
+        final int[] th = themeLight(Ui.ACCENT);
+        r5.addView(lightChip(L.t("Temaya uy", "Match the theme"), Ui.ACCENT | 0xff000000, v -> lightScene("colour", th[0], th[1], th[2])));
         r5.addView(lightChip(L.t("Okuma", "Reading"), 0, v -> lightScene("white", 900, 0, 1000)));
         r5.addView(lightChip(L.t("Film", "Movie"), 0, v -> lightScene("white", 0, 0, 80)));
         r5.addView(lightChip(L.t("Romantik", "Romantic"), 0xFFFF7AB8, v -> lightScene("colour", 330, 750, 350)));
@@ -7950,6 +8319,7 @@ public class MainActivity extends Activity {
     }
 
     private void launchPkg(String pkg, String label) {
+        if (!Lock.allowed(this, pkg)) { Lock.ask(this, label + L.t(" kilitli.", " is locked."), () -> launchPkg(pkg, label), null); return; }
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
@@ -7960,6 +8330,10 @@ public class MainActivity extends Activity {
 
 
     private void launch(AppItem a) {
+        if (!Lock.allowed(this, a.pkg)) {   // child or business mode: an app outside the list needs the PIN
+            Lock.ask(this, a.label + L.t(" kilitli.", " is locked."), () -> launch(a), null);
+            return;
+        }
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(a.pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(a.pkg);
@@ -8159,6 +8533,7 @@ public class MainActivity extends Activity {
         czUpdateTime();
         dkUpdateTime();
         adUpdateTime();
+        prayerTick(h * 60 + m);
         ui.removeCallbacks(tickRunnable);
         ui.postDelayed(tickRunnable, 60000 - (c.get(Calendar.SECOND) * 1000L + c.get(Calendar.MILLISECOND)) + 50);
         ui.removeCallbacks(blinkRunnable);
@@ -8658,51 +9033,24 @@ public class MainActivity extends Activity {
     private void barFocusLift(View old, View now) {
         if (skRows == null || skRows.isEmpty()) return;
         List<View> bar = skRows.get(skRows.size() - 1);
-        if (old != null && bar.contains(old)) old.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
-        if (now != null && bar.contains(now)) {
+        if (old != null && bar.contains(old))
+            old.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (now != null && bar.contains(now)) {   // a spring: the key lifts a little past its size and settles
             now.setPivotX(now.getWidth() / 2f);
             now.setPivotY(now.getHeight() / 2f);
-            now.animate().scaleX(1.16f).scaleY(1.16f).setDuration(160).start();
-            showBarRing(now);
-        } else if (barRing != null) barRing.animate().alpha(0f).setDuration(120).start();
+            now.animate().scaleX(1.16f).scaleY(1.16f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
+        }
     }
 
-    /** A ring in the theme's focus colour around the focused bar key, drawn above everything. */
-    private View barRing;
-
-    private void showBarRing(View key) {
-        if (root == null) return;
-        if (barRing == null || barRing.getParent() != root) {
-            barRing = new View(this) {
-                final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                @Override protected void onDraw(android.graphics.Canvas c) {
-                    float sw = Ui.px(3);
-                    pt.setStyle(android.graphics.Paint.Style.STROKE);
-                    pt.setStrokeWidth(sw);
-                    pt.setColor(Ui.FOCUS);
-                    float w = getWidth(), h = getHeight();
-                    float r = Math.abs(w - h) < Ui.px(12) ? Math.min(w, h) / 2f : Math.min(Ui.px(18), Math.min(w, h) / 2f);
-                    c.drawRoundRect(sw / 2, sw / 2, w - sw / 2, h - sw / 2, r, r, pt);
-                }
-            };
-            barRing.setFocusable(false);
-            barRing.setAlpha(0f);
-            root.addView(barRing, new FrameLayout.LayoutParams(1, 1));
-        }
-        int[] rp = new int[2], kp = new int[2];
-        root.getLocationInWindow(rp);
-        key.getLocationInWindow(kp);
-        float grow = 1.16f, pad = Ui.px(7);
-        float w = key.getWidth() * grow + 2 * pad, h = key.getHeight() * grow + 2 * pad;
-        float cx = kp[0] - rp[0] + key.getWidth() / 2f, cy = kp[1] - rp[1] + key.getHeight() / 2f;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w), Math.round(h));
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.leftMargin = Math.round(cx - w / 2f);
-        lp.topMargin = Math.round(cy - h / 2f);
-        barRing.setLayoutParams(lp);
-        barRing.bringToFront();
-        barRing.invalidate();
-        barRing.animate().alpha(1f).setDuration(160).start();
+    /** OK on a dock key: it dips in, flashes and springs back, with the system click sound. */
+    private void keyPress(View v) {
+        v.playSoundEffect(android.view.SoundEffectConstants.CLICK);
+        if (v.getBackground() instanceof Heykel.KeyPlate) ((Heykel.KeyPlate) v.getBackground()).flash();
+        float back = v.isFocused() ? 1.16f : 1f;
+        v.animate().cancel();
+        v.animate().scaleX(.94f).scaleY(.94f).setDuration(70).setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> v.animate().scaleX(back).scaleY(back).setDuration(300)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start()).start();
     }
 
 }
