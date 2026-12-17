@@ -11,9 +11,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.LruCache;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -24,11 +26,14 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * The home screen's YouTube window: about a twelfth of the screen (560×315 of 1920×1080), in a corner of its own.
- * It plays the list chosen on the YouTube page, or Sedir's picks, silently; OK turns the sound on, then pauses and
- * resumes; Menu or a long OK opens its options (next, previous, list, place, hide). Nothing plays behind another app.
+ * The home screen's YouTube window: about a twelfth of the screen (560×315 of 1920×1080). Idle it is only the picture,
+ * a small muted mark and a thin progress line. With focus a control deck rises over its lower part: sound, previous,
+ * play, next, music (lists and songs, without leaving the home screen), full screen and close. It always starts
+ * silent; nothing plays behind another app.
  */
 final class HomeTube extends FrameLayout {
     /** Design size: 560 × 315 = 176 400 px², 1/11.8 of a 1920×1080 screen. YouTube asks for at least 200×200. */
@@ -38,90 +43,176 @@ final class HomeTube extends FrameLayout {
     static final String CORNER = "tube_corner", SHOW = "show_tube", AT = "video_home_at";
     static final int AUTO = -1, TOP_LEFT = 0, TOP_RIGHT = 1, BOTTOM_LEFT = 2, BOTTOM_RIGHT = 3;
 
+    /** The deck's keys, in order. */
+    static final int SOUND = 0, PREV = 1, PLAY = 2, NEXT = 3, MUSIC = 4, FULL = 5, CLOSE = 6;
+    private static final int[] SPACE_AFTER = {NEXT};   // a gap splits playing from the window's own keys
+    /** Seconds the deck stays up after the last key while a video plays. */
+    private static final int DECK_MS = 5000;
+
+    private final Activity act;
     private final SharedPreferences prefs;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final FrameLayout screen;
     private final ImageView poster;
     private final MiniPlayer player;
-    private final TextView chip, title, sub, hint;
-    private final LinearLayout caption;
+    private final FrameLayout badge;
+    private final ImageView badgeIcon;
+    private final View track, bar;
+    private final LinearLayout deck, row1, row2, keys;
+    private final TextView title, count, sub, action;
+    private final ImageView[] key = new ImageView[7];
+    private final View[] gap = new View[7];
     private VideoLibrary.Group list;
     private String listKey = "";
-    private int at, failures, posterToken;
-    private boolean muted = true, front = true;
+    private int at, failures, posterToken, sel = PLAY;
+    private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started;
+    private float radius, k = 1f;
     private String state = "";
+    private ViewGroup.LayoutParams boxParams;
+    private float boxElevation;
 
-    /** Opens the YouTube page (choose a list). */
+    /** Opens the YouTube page (search, make lists). */
     Runnable onLists;
     /** The corner changed: the home screen places it again. */
     Runnable onPlaced;
-    /** Hidden from its options: the home screen is built again without it. */
+    /** Closed: the home screen is built again without it. */
     Runnable onHidden;
 
     HomeTube(Activity a) {
         super(a);
+        act = a;
         prefs = a.getSharedPreferences("home", Context.MODE_PRIVATE);
         setFocusable(true);
         setClipChildren(true);
-        setContentDescription(L.t("YouTube mini ekranı", "YouTube mini screen"));
-        final int r = Ui.px(18);
+        setContentDescription(L.t("YouTube penceresi", "YouTube window"));
+        radius = Ui.px(16);
         setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
         setClipToOutline(true);
-        setElevation(Ui.px(18));
-        setBackgroundColor(0xff060708);
+        boxElevation = Ui.px(16);
+        setElevation(boxElevation);
+        setBackgroundColor(0xff050506);
 
         screen = new FrameLayout(a);
-        poster = new ImageView(a);
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        screen.addView(poster, new LayoutParams(-1, -1));
         addView(screen, new LayoutParams(-1, -1));
         player = new MiniPlayer(a, screen, this::onState);
+        player.bare = true;
 
-        chip = Ui.text(a, Ui.sans700, 15, 0xffffffff);
-        chip.setShadowLayer(0, 0, 0, 0);
-        chip.setLetterSpacing(.14f);
-        chip.setSingleLine(true);
-        chip.setPadding(Ui.px(12), Ui.px(6), Ui.px(12), Ui.px(7));
-        chip.setBackground(Ui.rounded(999, 0xcc0b0c10, 0));
-        LayoutParams cl = new LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        cl.leftMargin = cl.topMargin = Ui.px(14);
-        addView(chip, cl);
+        // The still covers the player until the picture moves, and again when paused: YouTube's own pause
+        // overlay (title bar, suggestions) never shows on the home screen.
+        poster = new ImageView(a);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0xff050506);
+        addView(poster, new LayoutParams(-1, -1));
 
-        caption = new LinearLayout(a);
-        caption.setOrientation(LinearLayout.VERTICAL);
-        caption.setPadding(Ui.px(22), Ui.px(40), Ui.px(22), Ui.px(18));
-        caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xf0060708, 0xa0060708, 0x00060708}));
-        title = Ui.text(a, Ui.sans600, 24, 0xffffffff);
+        track = new View(a);
+        track.setBackgroundColor(0x2effffff);
+        addView(track, new LayoutParams(-1, Ui.px(3), Gravity.BOTTOM));
+        bar = new View(a);
+        bar.setBackgroundColor(Ui.ACCENT | 0xff000000);
+        bar.setPivotX(0);
+        bar.setScaleX(0);
+        addView(bar, new LayoutParams(-1, Ui.px(3), Gravity.BOTTOM));
+        player.progress = f -> bar.setScaleX((float) f);
+
+        badge = new FrameLayout(a);
+        badge.setBackground(Ui.rounded(999, 0xb3000000, 0));
+        badgeIcon = new ImageView(a);
+        badgeIcon.setImageResource(R.drawable.t_mute);
+        badge.addView(badgeIcon, new LayoutParams(-1, -1, Gravity.CENTER));
+        addView(badge, new LayoutParams(Ui.px(40), Ui.px(40), Gravity.TOP | Gravity.END));
+
+        deck = new LinearLayout(a);
+        deck.setOrientation(LinearLayout.VERTICAL);
+        deck.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xe6000000, 0x99000000, 0x00000000}));
+        row1 = new LinearLayout(a);
+        row1.setGravity(Gravity.BOTTOM);
+        title = Ui.text(a, Ui.sans600, 26, 0xffffffff);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        sub = Ui.text(a, Ui.sans500, 17, 0xc8ffffff);
+        count = Ui.text(a, Ui.sans500, 20, 0xccffffff);
+        count.setFontFeatureSettings("'tnum'");
+        action = Ui.text(a, Ui.sans600, 20, 0xffffffff);
+        action.setSingleLine(true);
+        row1.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        row1.addView(count, new LinearLayout.LayoutParams(-2, -2));
+        row1.addView(action, new LinearLayout.LayoutParams(-2, -2));
+        deck.addView(row1, new LinearLayout.LayoutParams(-1, -2));
+        row2 = new LinearLayout(a);
+        sub = Ui.text(a, Ui.sans600, 20, Ui.ACCENT | 0xff000000);   // only when a video cannot play
         sub.setSingleLine(true);
         sub.setEllipsize(TextUtils.TruncateAt.END);
-        hint = Ui.text(a, Ui.sans600, 16, Ui.ACCENT);
-        hint.setSingleLine(true);
-        caption.addView(title);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
-        sl.topMargin = Ui.px(5);
-        caption.addView(sub, sl);
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
-        hl.topMargin = Ui.px(10);
-        caption.addView(hint, hl);
-        addView(caption, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        row2.addView(sub, new LinearLayout.LayoutParams(0, -2, 1));
+        deck.addView(row2, new LinearLayout.LayoutParams(-1, -2));
+        keys = new LinearLayout(a);
+        keys.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < key.length; i++) {
+            ImageView b = new ImageView(a);
+            b.setScaleType(ImageView.ScaleType.CENTER);
+            key[i] = b;
+            keys.addView(b);
+            for (int s : SPACE_AFTER) if (s == i) { gap[i] = new View(a); keys.addView(gap[i], new LinearLayout.LayoutParams(0, 1, 1)); }
+        }
+        deck.addView(keys, new LinearLayout.LayoutParams(-1, -2));
+        addView(deck, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
-        setOnClickListener(v -> press());
-        setOnLongClickListener(v -> { options(); return true; });
         setOnFocusChangeListener((v, f) -> {
-            setForeground(f ? Ui.rounded(18, 0, Ui.FOCUS) : null);
-            if (f && getForeground() instanceof GradientDrawable) ((GradientDrawable) getForeground()).setStroke(Ui.px(4), Ui.FOCUS);
-            animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(150).start();
+            if (f) { sel = muted && player.active() ? SOUND : PLAY; wake(); }
+            else if (!full) deckAwake = false;
+            setForeground(full ? null : f ? ring() : edge());
+            animate().scaleX(f && !full ? 1.03f : 1f).scaleY(f && !full ? 1.03f : 1f).setDuration(160).start();
             show();
         });
+        setForeground(edge());
+        sizes(1f);
         reload();
     }
 
-    /** Re-reads the list (the YouTube page may have chosen another); a new list starts from its first video. */
+    /** At rest a faint edge, like the launcher's own tiles; focus replaces it with the ring. */
+    private static GradientDrawable edge() { return Ui.rounded(16, 0, 0x24ffffff); }
+
+    private GradientDrawable ring() {
+        GradientDrawable g = Ui.rounded(16, 0, 0);
+        g.setStroke(Ui.px(3), Ui.FOCUS);
+        return g;
+    }
+
+    /** Lays the deck out at {@code s} times its window size (full screen draws it larger, for the couch). */
+    private void sizes(float s) {
+        k = s;
+        int padX = Ui.px(20 * s);
+        deck.setPadding(padX, Ui.px(32 * s), padX, Ui.px(14 * s));
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(26 * s));
+        count.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
+        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
+        action.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
+        ((LinearLayout.LayoutParams) count.getLayoutParams()).leftMargin = Ui.px(14 * s);
+        ((LinearLayout.LayoutParams) action.getLayoutParams()).leftMargin = Ui.px(14 * s);
+        ((LinearLayout.LayoutParams) row2.getLayoutParams()).topMargin = Ui.px(4 * s);
+        ((LinearLayout.LayoutParams) keys.getLayoutParams()).topMargin = Ui.px(10 * s);
+        int b = Ui.px(52 * s), icon = Ui.px(13 * s);
+        for (int i = 0; i < key.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(b, b);
+            if (i > 0 && gap[i - 1] == null) lp.leftMargin = Ui.px(8 * s);
+            key[i].setLayoutParams(lp);
+            key[i].setPadding(icon, icon, icon, icon);
+            key[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
+        }
+        int bs = Ui.px(40 * s), m = Ui.px(14 * s), bp = Ui.px(9 * s);
+        LayoutParams blp = (LayoutParams) badge.getLayoutParams();
+        blp.width = blp.height = bs;
+        blp.topMargin = blp.rightMargin = m;
+        badge.setLayoutParams(blp);
+        badgeIcon.setPadding(bp, bp, bp, bp);
+        int line = Ui.px(3 * s);
+        track.getLayoutParams().height = line;
+        bar.getLayoutParams().height = line;
+        requestLayout();
+    }
+
+    /** Re-reads the list (the YouTube page or the music shelf may have chosen another); a new list starts from its first video. */
     void reload() {
         VideoLibrary.Group g = HomeVideo.forHome(getContext());
         String key = HomeVideo.encode(g);
@@ -136,6 +227,21 @@ final class HomeTube extends FrameLayout {
         if (!first) restart();
     }
 
+    /** Plays {@code g} from its {@code index}-th video, chosen on the music shelf; the choice is kept for next time. */
+    void play(VideoLibrary.Group g, int index) {
+        HomeVideo.choose(getContext(), HomeVideo.picks().name.equals(g.name) ? null : g);
+        list = HomeVideo.forHome(getContext());
+        listKey = HomeVideo.encode(list);
+        at = Math.max(0, Math.min(list.items.size() - 1, index));
+        prefs.edit().putInt(AT, at).apply();
+        failures = 0;
+        start();
+    }
+
+    VideoLibrary.Group list() { return list; }
+    int index() { return at; }
+    boolean isFull() { return full; }
+
     private VideoLibrary.Video video() { return list.items.get(at); }
 
     // ---------------------------------------------------------------- playing
@@ -149,6 +255,10 @@ final class HomeTube extends FrameLayout {
     private void start() {
         if (!front || !isAttachedToWindow() || getWindowVisibility() != VISIBLE) return;
         state = "loading";
+        revealed = false;
+        started = false;
+        ui.removeCallbacks(reveal);
+        bar.setScaleX(0);
         player.load(video(), muted);
         show();
     }
@@ -169,8 +279,9 @@ final class HomeTube extends FrameLayout {
     }
 
     private void onState(String s) {
+        android.util.Log.d("SedirTube", "state " + s + (full ? " full" : ""));
         state = s;
-        if ("1".equals(s)) failures = 0;
+        if ("1".equals(s)) { failures = 0; started = true; if (!revealed) { ui.removeCallbacks(reveal); ui.postDelayed(reveal, 3200); } }
         if ("0".equals(s)) { ui.postDelayed(() -> step(1), 400); return; }   // ended: the next one
         if (s.startsWith("error") || "timeout".equals(s)) {   // skip a video that cannot be embedded, never spin forever
             if (++failures < list.items.size()) ui.postDelayed(() -> step(1), 1500);
@@ -178,15 +289,95 @@ final class HomeTube extends FrameLayout {
         show();
     }
 
-    /** OK: the first press turns the sound on, later presses pause and resume. */
-    private void press() {
+    /** YouTube lays its title card over the first seconds of a video; the still stays until it has gone. */
+    private final Runnable reveal = () -> { revealed = true; show(); };
+
+    /** Playing, or catching its breath (buffering) after it has played: the picture is still the picture. */
+    private boolean playing() { return "1".equals(state) || started && "3".equals(state); }
+    private boolean failed() { return state.startsWith("error") || "timeout".equals(state); }
+
+    private void sound() {
         if (!player.active()) { muted = false; start(); return; }
-        if (muted) { muted = false; player.unmute(); show(); return; }
+        muted = !muted;
+        if (muted) player.mute(); else player.unmute();
+        show();
+    }
+
+    private void playPause() {
+        if (!player.active()) { start(); return; }
         player.toggle();
     }
 
+    private void run(int what) {
+        switch (what) {
+            case SOUND: sound(); break;
+            case PREV: step(-1); break;
+            case PLAY: playPause(); break;
+            case NEXT: step(1); break;
+            case MUSIC: TubeShelf.open(act, this); break;
+            case FULL: if (full) shrink(); else grow(); break;
+            case CLOSE: close(); break;
+            default: break;
+        }
+        wake();
+    }
+
+    /** Closes the window for good (until it is turned on again under Customise › Sections). */
+    private void close() {
+        if (full) shrink();
+        stop();
+        prefs.edit().putBoolean(SHOW, false).apply();
+        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: Ana ekranı düzenle › Bölümler",
+                "YouTube window closed. To bring it back: Customise › Sections"), android.widget.Toast.LENGTH_LONG).show();
+        if (onHidden != null) onHidden.run();
+    }
+
+    // ---------------------------------------------------------------- full screen
+    /** Fills the home screen; Back, or the deck's key, brings it back to its place. */
+    private void grow() {
+        if (full || !(getParent() instanceof FrameLayout)) return;
+        full = true;
+        boxParams = getLayoutParams();
+        setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+        bringToFront();
+        setElevation(Ui.px(60));
+        setScaleX(1f);
+        setScaleY(1f);
+        radius = 0;
+        invalidateOutline();
+        setForeground(null);
+        sizes(1.4f);
+        sel = FULL;
+        hideChrome();
+        show();
+    }
+
+    private void shrink() {
+        if (!full) return;
+        full = false;
+        if (boxParams != null) setLayoutParams(boxParams);
+        setElevation(boxElevation);
+        radius = Ui.px(16);
+        invalidateOutline();
+        sizes(1f);
+        hideChrome();
+        setForeground(isFocused() ? ring() : edge());
+        if (isFocused()) { setScaleX(1.03f); setScaleY(1.03f); }
+        sel = FULL;
+        show();
+    }
+
+    /** YouTube shows its own bar for a moment when the player changes size: the still covers it until it has gone. */
+    private void hideChrome() {
+        if (!playing()) return;
+        revealed = false;
+        poster.setAlpha(1f);
+        ui.removeCallbacks(reveal);
+        ui.postDelayed(reveal, 3200);
+    }
+
     /** The home screen left the front (another app, the screen off): stop at once. */
-    void leaveHome() { front = false; stop(); }
+    void leaveHome() { front = false; shrink(); stop(); }
 
     /** Back in front: start again, silent. */
     void backHome() { front = true; reload(); restart(); }
@@ -204,66 +395,184 @@ final class HomeTube extends FrameLayout {
         if (v == VISIBLE) restart(); else stop();
     }
 
+    // ---------------------------------------------------------------- keys
+    private final Runnable sleep = new Runnable() {
+        @Override public void run() {
+            if (!playing()) { ui.postDelayed(this, DECK_MS); return; }   // paused or loading: the deck waits for the picture
+            deckAwake = false;
+            show();
+        }
+    };
+
+    /** Shows the deck; it hides again a few seconds after the last key while a video plays. */
+    private void wake() {
+        deckAwake = true;
+        ui.removeCallbacks(sleep);
+        ui.postDelayed(sleep, DECK_MS);
+        show();
+    }
+
+    private boolean deckUp() { return (isFocused() || full) && deckAwake; }
+
+    /** The keys the deck shows now: full screen has no Close (Back or Shrink leave it). */
+    private boolean shown(int i) { return !(full && i == CLOSE); }
+
+    private int move(int from, int d) {
+        for (int i = from + d; i >= 0 && i < key.length; i += d) if (shown(i)) return i;
+        return -1;
+    }
+
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT: {
+                if (!deckUp()) { wake(); return true; }
+                int next = move(sel, code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                if (next < 0) {   // past the deck's end: out of the window (full screen keeps the focus)
+                    if (full) { wake(); return true; }
+                    return false;
+                }
+                sel = next;
+                wake();
+                return true;
+            }
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (full) { wake(); return true; }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                if (e.getRepeatCount() == 0) { e.startTracking(); longOk = false; }
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (full) { e.startTracking(); return true; }
+                return super.onKeyDown(code, e);
             case KeyEvent.KEYCODE_MENU: return true;   // opens on release, before the home screen takes it for Settings
-            case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: step(1); return true;
-            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_REWIND: step(-1); return true;
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: press(); return true;
+            case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: step(1); wake(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_REWIND: step(-1); wake(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: playPause(); wake(); return true;
             default: return super.onKeyDown(code, e);
         }
     }
 
+    @Override public boolean onKeyLongPress(int code, KeyEvent e) {
+        if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            longOk = true;
+            options();
+            return true;
+        }
+        return super.onKeyLongPress(code, e);
+    }
+
     @Override public boolean onKeyUp(int code, KeyEvent e) {
-        if (code == KeyEvent.KEYCODE_MENU) { options(); return true; }
-        return super.onKeyUp(code, e);
+        switch (code) {
+            case KeyEvent.KEYCODE_MENU: options(); return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (full) { shrink(); return true; }
+                return super.onKeyUp(code, e);
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                if (longOk || e.isCanceled()) { longOk = false; return true; }
+                if (!deckUp()) { wake(); return true; }   // the first OK shows what it would do
+                run(sel);
+                return true;
+            default: return super.onKeyUp(code, e);
+        }
     }
 
     // ---------------------------------------------------------------- look
     private void show() {
         VideoLibrary.Video v = video();
-        boolean playing = "1".equals(state), paused = "2".equals(state), failed = state.startsWith("error") || "timeout".equals(state);
-        boolean focused = isFocused();
-        String c = failed ? L.t("OYNATILAMADI", "UNAVAILABLE") : paused ? L.t("❚❚  DURDU", "❚❚  PAUSED")
-                : playing ? (muted ? L.t("SESSİZ", "MUTED") : L.t("●  SESLİ", "●  SOUND ON")) : L.t("YOUTUBE", "YOUTUBE");
-        chip.setText(c);
-        chip.setVisibility(focused || !playing || muted ? VISIBLE : GONE);
+        boolean playing = playing(), focused = isFocused() || full, up = deckUp();
+        boolean loading = !playing && !failed() && !"2".equals(state) && player.active();
         title.setText(v.title);
-        sub.setText(list.name + "  ·  " + (at + 1) + " / " + list.items.size());
-        hint.setText(!playing && !paused ? L.t("OK  oynat   ·   ☰  seçenekler", "OK  play   ·   ☰  options")
-                : muted ? L.t("OK  sesi aç   ·   ☰  seçenekler", "OK  sound on   ·   ☰  options")
-                : paused ? L.t("OK  devam   ·   ☰  seçenekler", "OK  resume   ·   ☰  options")
-                : L.t("OK  duraklat   ·   ☰  seçenekler", "OK  pause   ·   ☰  options"));
-        boolean showCaption = focused || !playing;
-        caption.animate().alpha(showCaption ? 1f : 0f).setDuration(180).start();
-        hint.setVisibility(focused ? VISIBLE : GONE);
+        count.setText((at + 1) + " / " + list.items.size());
+        sub.setText(L.t("Oynatılamadı, sıradakine geçiliyor", "Unavailable, moving on"));
+        row2.setVisibility(failed() ? VISIBLE : GONE);
+        action.setText(name(sel));
+        action.setVisibility(up ? VISIBLE : GONE);   // with the deck up the selected key's name, else where the list is
+        count.setVisibility(up ? GONE : VISIBLE);
+        keys.setVisibility(up ? VISIBLE : GONE);
+        float deckTo = up || !playing ? 1f : 0f;   // idle and playing: only the picture
+        if (deck.getAlpha() != deckTo) deck.animate().alpha(deckTo).translationY(deckTo == 1f ? 0 : Ui.px(12)).setDuration(220)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        boolean picture = playing && revealed;
+        if (poster.getAlpha() != (picture ? 0f : 1f)) poster.animate().alpha(picture ? 0f : 1f).setDuration(picture ? 600 : 160).start();
+        badge.setVisibility(muted && (playing || loading) && !up ? VISIBLE : GONE);   // with the deck up, its Sound key says it
+        boolean progress = playing || "2".equals(state);
+        track.setVisibility(progress ? VISIBLE : GONE);
+        bar.setVisibility(progress ? VISIBLE : GONE);
+        for (int i = 0; i < key.length; i++) {
+            ImageView b = key[i];
+            b.setVisibility(shown(i) ? VISIBLE : GONE);
+            b.setImageResource(icon(i));
+            boolean on = i == sel;
+            b.setBackground(on ? Ui.rounded(999, Ui.FOCUS, 0) : null);
+            b.setColorFilter(on ? Ui.DARK : 0xffffffff);
+            b.setContentDescription(name(i));
+        }
+        setKeepScreenOn(full || playing && !muted);
         loadPoster(v);
     }
 
+    private int icon(int i) {
+        switch (i) {
+            case SOUND: return muted ? R.drawable.t_mute : R.drawable.t_sound;
+            case PREV: return R.drawable.t_prev;
+            case PLAY: return playing() ? R.drawable.t_pause : R.drawable.t_play;
+            case NEXT: return R.drawable.t_next;
+            case MUSIC: return R.drawable.t_music;
+            case FULL: return full ? R.drawable.t_shrink : R.drawable.t_expand;
+            default: return R.drawable.t_close;
+        }
+    }
+
+    private String name(int i) {
+        switch (i) {
+            case SOUND: return muted ? L.t("Sesi aç", "Sound on") : L.t("Sessiz", "Mute");
+            case PREV: return L.t("Önceki", "Previous");
+            case PLAY: return playing() ? L.t("Duraklat", "Pause") : L.t("Oynat", "Play");
+            case NEXT: return L.t("Sonraki", "Next");
+            case MUSIC: return L.t("Müzik seç", "Choose music");
+            case FULL: return full ? L.t("Küçült", "Back to the window") : L.t("Tam ekran", "Full screen");
+            default: return L.t("Kapat", "Close");
+        }
+    }
+
+    // ---------------------------------------------------------------- stills
     private String posterId = "";
-    /** Stills already fetched: the home screen is rebuilt often (themes, Studio), the window should not wait each time. */
-    private static final android.util.LruCache<String, Bitmap> POSTERS = new android.util.LruCache<>(12);
+    /** Stills already fetched: the home screen is rebuilt often (themes, Studio) and the shelf scrolls back and forth. */
+    /** Made on first use, so the window's geometry can be tested without Android. */
+    private static final class Stills {
+        static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
+            @Override protected int sizeOf(String key, Bitmap b) { return b.getByteCount(); }
+        };
+        static final ExecutorService FETCH = Executors.newFixedThreadPool(3);
+        static final Handler MAIN = new Handler(Looper.getMainLooper());
+    }
 
     /** The video's still while it loads or is stopped. */
     private void loadPoster(VideoLibrary.Video v) {
-        if (v.playlist || v.id.equals(posterId)) return;
+        if (v.id.equals(posterId)) return;
         posterId = v.id;
-        Bitmap cached = POSTERS.get(v.id);
-        poster.setImageBitmap(cached);
-        if (cached != null) return;
         final int token = ++posterToken;
-        final String id = v.id;
-        new Thread(() -> {
+        poster.setImageDrawable(null);
+        still(v, true, b -> { if (token == posterToken) poster.setImageBitmap(b); });
+    }
+
+    /** A video's still, {@code large} for the window, small for the shelf's rows; playlists have none. */
+    static void still(VideoLibrary.Video v, boolean large, java.util.function.Consumer<Bitmap> to) {
+        if (v.playlist) return;
+        String key = (large ? "sd:" : "mq:") + v.id;
+        Bitmap cached = Stills.CACHE.get(key);
+        if (cached != null) { to.accept(cached); return; }
+        Stills.FETCH.execute(() -> {
             Bitmap b = null;
-            for (String q : new String[]{"sddefault", "hqdefault"}) {
-                b = fetch("https://i.ytimg.com/vi/" + id + "/" + q + ".jpg");
-                if (b != null) break;
+            for (String q : large ? new String[]{"maxresdefault", "sddefault", "hqdefault"} : new String[]{"mqdefault"}) {
+                b = fetch("https://i.ytimg.com/vi/" + v.id + "/" + q + ".jpg");
+                if (b != null && b.getWidth() > 120) break;
             }
             final Bitmap got = b;
             if (got == null) return;
-            POSTERS.put(id, got);
-            ui.post(() -> { if (token == posterToken) poster.setImageBitmap(got); });
-        }, "sedir-tube-poster").start();
+            Stills.CACHE.put(key, got);
+            Stills.MAIN.post(() -> to.accept(got));
+        });
     }
 
     private static Bitmap fetch(String url) {
@@ -273,8 +582,10 @@ final class HomeTube extends FrameLayout {
             c.setConnectTimeout(8000);
             c.setReadTimeout(10000);
             c.setInstanceFollowRedirects(false);
-            if (c.getResponseCode() != 200 || c.getContentLength() > 2_000_000) return null;
-            try (InputStream in = c.getInputStream()) { return BitmapFactory.decodeStream(in); }
+            if (c.getResponseCode() != 200 || c.getContentLength() > 3_000_000) return null;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inPreferredConfig = Bitmap.Config.RGB_565;   // stills have no alpha; half the memory
+            try (InputStream in = c.getInputStream()) { return BitmapFactory.decodeStream(in, null, o); }
         } catch (Exception e) {
             return null;
         } finally {
@@ -282,23 +593,17 @@ final class HomeTube extends FrameLayout {
         }
     }
 
-    // ---------------------------------------------------------------- options
+    // ---------------------------------------------------------------- options (Menu, or a long OK)
     private void options() {
-        String[] items = {L.t("Sonraki video", "Next video"), L.t("Önceki video", "Previous video"),
-                L.t("Liste seç…", "Choose a list…"), L.t("Yeri  ·  ", "Place  ·  ") + cornerName(prefs.getInt(CORNER, AUTO)),
-                L.t("Mini ekranı gizle", "Hide the mini screen")};
+        String[] items = {L.t("Müzik seç", "Choose music"), L.t("YouTube sayfası (ara, liste yap)", "YouTube page (search, make lists)"),
+                L.t("Yeri  ·  ", "Place  ·  ") + cornerName(prefs.getInt(CORNER, AUTO)), L.t("Pencereyi kapat", "Close the window")};
         new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("YouTube mini ekranı", "YouTube mini screen"))
+                .setTitle(L.t("YouTube penceresi", "YouTube window"))
                 .setItems(items, (d, w) -> {
-                    if (w == 0) step(1);
-                    else if (w == 1) step(-1);
-                    else if (w == 2) { if (onLists != null) onLists.run(); }
-                    else if (w == 3) choosePlace();
-                    else {
-                        prefs.edit().putBoolean(SHOW, false).apply();
-                        android.widget.Toast.makeText(getContext(), L.t("Geri açmak için: Ana ekranı düzenle › Bölümler", "To bring it back: Customise › Sections"), android.widget.Toast.LENGTH_LONG).show();
-                        if (onHidden != null) onHidden.run();
-                    }
+                    if (w == 0) TubeShelf.open(act, this);
+                    else if (w == 1) { if (onLists != null) onLists.run(); }
+                    else if (w == 2) choosePlace();
+                    else close();
                 })
                 .show();
     }
@@ -308,7 +613,7 @@ final class HomeTube extends FrameLayout {
         String[] names = new String[5];
         for (int i = 0; i < 5; i++) names[i] = cornerName(i - 1);
         new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("Mini ekranın yeri", "Where the mini screen sits"))
+                .setTitle(L.t("Pencerenin yeri", "Where the window sits"))
                 .setSingleChoiceItems(names, now + 1, (d, w) -> {
                     prefs.edit().putInt(CORNER, w - 1).apply();
                     d.dismiss();
@@ -323,7 +628,7 @@ final class HomeTube extends FrameLayout {
             case TOP_RIGHT: return L.t("Sağ üst", "Top right");
             case BOTTOM_LEFT: return L.t("Sol alt", "Bottom left");
             case BOTTOM_RIGHT: return L.t("Sağ alt", "Bottom right");
-            default: return L.t("Otomatik (en boş köşe)", "Automatic (the emptiest corner)");
+            default: return L.t("Otomatik (temanın yeri)", "Automatic (the theme's place)");
         }
     }
 

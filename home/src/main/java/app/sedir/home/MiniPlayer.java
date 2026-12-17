@@ -18,6 +18,10 @@ final class MiniPlayer {
     private String last = "";
     private int awaiting;
     private int generation;
+    /** Never show YouTube's own controls (the home screen's window draws its own). */
+    boolean bare;
+    /** How far the video is, 0..1, on every poll while it plays (null: not wanted). */
+    java.util.function.DoubleConsumer progress;
 
     MiniPlayer(Activity host, FrameLayout surface, Consumer<String> status) {
         this.host = host;
@@ -67,9 +71,9 @@ final class MiniPlayer {
                 + "<style>body,html,#player{margin:0;width:100%;height:100%;background:black;border:0}</style>"
                 + "<div id=player></div><script>var state='loading',p;"
                 + "function onYouTubeIframeAPIReady(){p=new YT.Player('player',{"+id
-                + "playerVars:{autoplay:1,playsinline:1,fs:0,"+(muted?"mute:1,controls:0,disablekb:1,cc_load_policy:0,iv_load_policy:3,":"")+"origin:'"+origin+"',"+source+"},"
+                + "playerVars:{autoplay:1,playsinline:1,fs:0,"+(muted?"mute:1,":"")+(muted||bare?"controls:0,disablekb:1,cc_load_policy:0,iv_load_policy:3,rel:0,":"")+"origin:'"+origin+"',"+source+"},"
                 + "events:{onReady:function(){p.playVideo()},onAutoplayBlocked:function(){state='blocked'},"
-                + "onStateChange:function(e){state=String(e.data)"+(muted?";if(e.data==1&&p.unloadModule){p.unloadModule('captions');p.unloadModule('cc')}":"")+"},onError:function(e){state='error'+e.data}}})}"
+                + "onStateChange:function(e){state=String(e.data)"+(muted||bare?";if(e.data==1&&p.unloadModule){p.unloadModule('captions');p.unloadModule('cc')}":"")+"},onError:function(e){state='error'+e.data}}})}"
                 + "</script><script src='https://www.youtube.com/iframe_api'></script>";
             w.loadDataWithBaseURL(origin+"/",doc,"text/html","UTF-8",null);
             last = "";
@@ -83,9 +87,15 @@ final class MiniPlayer {
 
     private void poll(int token) {
         if (token!=generation || web==null) return;
-        web.evaluateJavascript("typeof state=='string'?state:'loading'", s -> {
+        web.evaluateJavascript("typeof state=='string'?state+'|'+(window.p&&p.getDuration&&p.getDuration()>0?p.getCurrentTime()/p.getDuration():-1):'loading'", s -> {
             if (token!=generation || web==null) return;
-            String next = s==null ? "loading" : s.replace("\"","");
+            String raw = s==null ? "loading" : s.replace("\"","");
+            int bar = raw.indexOf('|');
+            String next = bar<0 ? raw : raw.substring(0,bar);
+            if (bar>=0 && progress!=null) {
+                try { double f = Double.parseDouble(raw.substring(bar+1)); if (f>=0) progress.accept(Math.min(1,f)); }
+                catch (NumberFormatException ignored) { }
+            }
             if ("1".equals(next) || "2".equals(next)) awaiting = 0;
             else if (++awaiting > 30) {
                 release();
@@ -104,6 +114,10 @@ final class MiniPlayer {
 
     void unmute() {
         if (web!=null) web.evaluateJavascript("if(window.p&&p.unMute){p.unMute();p.setVolume(100);p.playVideo()}",null);
+    }
+
+    void mute() {
+        if (web!=null) web.evaluateJavascript("if(window.p&&p.mute){p.mute()}",null);
     }
 
     boolean toggle() {

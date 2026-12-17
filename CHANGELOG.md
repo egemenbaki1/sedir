@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0-beta15 · device preview
+
+- The YouTube window is redrawn. At rest it shows only the picture, a small muted mark and a thin progress line in the theme's accent. YouTube's own title card and pause screen are covered by the video's still.
+- With focus, a control row rises over its lower part: sound, previous, play or pause, next, music, full screen and close. Left and Right pick a key and its name shows above the row; OK runs it. The row hides five seconds after the last key while a video plays.
+- Music, without leaving the home screen: a sheet opens on the other side of the screen with Sedir's picks and every list made on the YouTube page, each song with its picture. OK plays it in the window, and the choice is kept.
+- Full screen fills the TV with a larger control row; Back returns the window to its place. The screen stays on while a video plays with sound, or full screen.
+- It still always starts muted. Close removes it until it is turned on again in Customise › Sections; holding OK or Menu also offers its place.
+- Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
+
 ## 1.1.0-beta14 · device preview
 
 - A YouTube window on every home screen, about a twelfth of the screen (560×315 on 1920×1080). It plays the list chosen on the YouTube page, or Sedir's picks until one is chosen, silently. OK turns the sound on, then pauses and resumes; Menu (or holding OK) opens next, previous, choose a list, place and hide.

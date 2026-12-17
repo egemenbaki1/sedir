@@ -46,6 +46,21 @@ final class HomeVideo {
         return g != null ? g : picks();
     }
 
+    /** Every list the window can play from: Sedir's picks first, then the lists made on the YouTube page. */
+    static java.util.List<VideoLibrary.Group> shelves(Context c) {
+        java.util.List<VideoLibrary.Group> out = new java.util.ArrayList<>();
+        out.add(picks());
+        VideoLibrary lib = new VideoLibrary(c.getSharedPreferences("home", Context.MODE_PRIVATE).getString("video_lists_v1", "[]"));
+        for (VideoLibrary.Group g : lib.groups) if (!g.items.isEmpty()) out.add(g);
+        VideoLibrary.Group now = chosen(c);   // the list playing now, even if it was renamed or deleted on the YouTube page
+        if (now != null) {
+            boolean listed = false;
+            for (VideoLibrary.Group g : out) listed |= g.name.equals(now.name);
+            if (!listed) out.add(now);
+        }
+        return out;
+    }
+
     static boolean isChosen(Context c, VideoLibrary.Group g) {
         VideoLibrary.Group now = chosen(c);
         return g != null && now != null && now.name.equals(g.name);
