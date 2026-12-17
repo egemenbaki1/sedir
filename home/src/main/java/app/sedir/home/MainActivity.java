@@ -6552,6 +6552,8 @@ public class MainActivity extends Activity {
         tubeChip(row2, () -> L.t("YouTube sayfası", "YouTube page"), false, () -> { closeTubePanel(); openMusicPanel(); });
         tubeChip(row2, () -> L.t("YouTube uygulaması", "YouTube app"), false, () -> { closeTubePanel(); launchPkg("com.google.android.youtube.tv", "YouTube"); });
         tubeChip(row2, () -> L.t("Bağlantı aç", "Open a link"), false, this::askTubeLink);
+        if (CastLink.installed(this))   // Zapla TV's half-watched videos and next episodes
+            tubeChip(row2, () -> L.t("Zapla'da devam et", "Continue in Zapla"), false, () -> { closeTubePanel(); openZaplaPanel(); });
         refreshTubePanel();
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         tl.bottomMargin = Ui.px(190);   // low, above the dock: the window above stays in view while its keys are pressed

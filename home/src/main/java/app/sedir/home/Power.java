@@ -30,7 +30,7 @@ final class Power {
                 if (!p.contains(SAVED)) p.edit().putString(SAVED, "0".equals(v) ? "1" : v.isEmpty() || "null".equals(v) ? "1" : v).apply();
                 shell(c, "settings put global " + CEC_OFF + " 0", null);
             });
-        } else if (p.contains(SAVED)) {
+        } else {   // back as it was; Android's default (on) when it was never saved
             String back = p.getString(SAVED, "1");
             p.edit().remove(SAVED).apply();
             shell(c, "settings put global " + CEC_OFF + " " + back, null);
