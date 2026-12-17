@@ -106,7 +106,8 @@ public class SettingsActivity extends Activity {
                     JSONObject entry = items.getJSONObject(i);
                     if ("wall".equals(entry.optString("key")) || !shown(entry.optString("key"))) continue;
                     list.addView(item(entry));
-                    if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());   // shared by both modes, kept beside them
+                    if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());
+                    if (Power.PREF.equals(entry.optString("key"))) list.addView(backupRow());   // shared by both modes, kept beside them
                     if ("theme".equals(entry.optString("key"))) {
                         for (int a = 0; a < items.length(); a++) {
                             JSONObject other = items.getJSONObject(a);
@@ -160,6 +161,33 @@ public class SettingsActivity extends Activity {
     }
 
     /** The apps child and business mode open without the PIN. */
+    /** Settings backup: write the settings to a file on the TV, or read them back. */
+    private View backupRow() {
+        java.io.File f = Backup.file(this);
+        LinearLayout r = row("backup", L.t("Ayar yedeği", "Settings backup"),
+                L.t("Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz", "Writes the settings to a file on the TV or reads them back; the PIN and keys are left out"),
+                f.exists() ? new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(f.lastModified())) : L.t("Yok", "None"));
+        r.setOnClickListener(v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Ayar yedeği", "Settings backup"))
+                .setItems(new String[]{L.t("Şimdi yedekle", "Back up now"), L.t("Yedekten geri yükle", "Restore from backup")}, (d, which) -> {
+                    try {
+                        if (which == 0) {
+                            int n = Backup.export(this);
+                            android.widget.Toast.makeText(this, n + L.t(" ayar yedeklendi", " settings backed up"), android.widget.Toast.LENGTH_SHORT).show();
+                        } else {
+                            int n = Backup.restore(this);
+                            android.widget.Toast.makeText(this, n + L.t(" ayar geri yüklendi", " settings restored"), android.widget.Toast.LENGTH_SHORT).show();
+                            MainActivity m = MainActivity.live();
+                            if (m != null) m.recreate();   // the home screen takes the restored theme and keys
+                        }
+                        recreate();
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(this, L.t("Yedek bulunamadı ya da okunamadı", "No backup, or it could not be read"), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }).show());
+        return r;
+    }
+
     private View allowedAppsRow() {
         List<String> on = Lock.apps(this);
         LinearLayout r = row("lock-apps", L.t("İzinli uygulamalar", "Allowed apps"),
