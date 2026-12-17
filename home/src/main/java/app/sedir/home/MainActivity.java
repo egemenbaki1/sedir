@@ -1575,19 +1575,7 @@ public class MainActivity extends Activity {
         calendar.setVisibility(s.dateShow ? View.VISIBLE : View.GONE);
         main.addView(calendar, studioText(s.dateX, s.dateY, s.dateSize * 1.5f, s.dateAlign, calendar));
         List<View> apps = skApps();
-        if (s.appsShow && prefs.getBoolean("show_music",true) && (!prefs.getBoolean(HomeTube.SHOW,true) || !s.tubeShow)) {
-            TextView yt = skText(26,0xffffffff,Ui.sans600);
-            yt.setText("YouTube");
-            yt.setFocusable(true);
-            yt.setGravity(Gravity.CENTER);
-            yt.setBackground(Ui.rounded(18,0xa6111418,0x55ffffff));
-            yt.setOnFocusChangeListener((v,f)->v.setBackground(Ui.rounded(18,f?0xffab2034:0xa6111418,f?0xffffffff:0x55ffffff)));
-            yt.setOnClickListener(v->openMusicPanel());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(146),Ui.px(120));
-            lp.leftMargin = Ui.px(25);
-            actionRow.addView(yt,lp);
-            skStop(apps,yt);
-        }
+        // no "YouTube" tile at the end of the apps: the dock's Player key opens the same panel
         if (!s.appsShow) {
             actionRow.setVisibility(View.GONE);
             for (View a : apps) { a.setFocusable(false); skStops.remove(a); }
