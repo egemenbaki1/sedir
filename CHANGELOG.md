@@ -6,6 +6,8 @@
 - With focus, a control row rises over its lower part: sound, previous, play or pause, next, music, full screen and close. Left and Right pick a key and its name shows above the row; OK runs it. The row hides five seconds after the last key while a video plays.
 - Music, without leaving the home screen: a sheet opens on the other side of the screen with Sedir's picks and every list made on the YouTube page, each song with its picture. OK plays it in the window, and the choice is kept.
 - Full screen fills the TV with a larger control row; Back returns the window to its place. The screen stays on while a video plays with sound, or full screen.
+- On a crowded screen (a Studio design with a very large clock) the window picks the corner that covers nothing and shrinks a little if it must (to 86 % at most), rather than covering the clock.
+- YouTube's end screen (suggested videos in a video's last seconds) is covered by the still. In full screen the player stays at 720p and is scaled up, so it does not stall and bring YouTube's bar over the picture.
 - It still always starts muted. Close removes it until it is turned on again in Customise › Sections; holding OK or Menu also offers its place.
 - Test build only. See [handoff and limitations](docs/BETA09-HANDOFF.md).
 

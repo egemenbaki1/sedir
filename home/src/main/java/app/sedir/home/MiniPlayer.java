@@ -22,6 +22,8 @@ final class MiniPlayer {
     boolean bare;
     /** How far the video is, 0..1, on every poll while it plays (null: not wanted). */
     java.util.function.DoubleConsumer progress;
+    /** Seconds played and the video's length (0 until known). */
+    private double time, length;
 
     MiniPlayer(Activity host, FrameLayout surface, Consumer<String> status) {
         this.host = host;
@@ -35,6 +37,7 @@ final class MiniPlayer {
     @SuppressLint("SetJavaScriptEnabled")
     void load(Video v, boolean muted) {
         release();
+        time = length = 0;
         int token = generation;
         try {
             WebView w = new WebView(host);
@@ -87,14 +90,18 @@ final class MiniPlayer {
 
     private void poll(int token) {
         if (token!=generation || web==null) return;
-        web.evaluateJavascript("typeof state=='string'?state+'|'+(window.p&&p.getDuration&&p.getDuration()>0?p.getCurrentTime()/p.getDuration():-1):'loading'", s -> {
+        web.evaluateJavascript("typeof state=='string'?state+'|'+(window.p&&p.getDuration?p.getCurrentTime()+'|'+p.getDuration():'0|0'):'loading'", s -> {
             if (token!=generation || web==null) return;
             String raw = s==null ? "loading" : s.replace("\"","");
             int bar = raw.indexOf('|');
             String next = bar<0 ? raw : raw.substring(0,bar);
             if (bar>=0 && progress!=null) {
-                try { double f = Double.parseDouble(raw.substring(bar+1)); if (f>=0) progress.accept(Math.min(1,f)); }
-                catch (NumberFormatException ignored) { }
+                String[] tl = raw.substring(bar+1).split("\\|");
+                try {
+                    time = Double.parseDouble(tl[0]);
+                    length = tl.length > 1 ? Double.parseDouble(tl[1]) : 0;
+                    if (length > 0) progress.accept(Math.min(1, time / length));
+                } catch (NumberFormatException ignored) { }
             }
             if ("1".equals(next) || "2".equals(next)) awaiting = 0;
             else if (++awaiting > 30) {
@@ -115,6 +122,9 @@ final class MiniPlayer {
     void unmute() {
         if (web!=null) web.evaluateJavascript("if(window.p&&p.unMute){p.unMute();p.setVolume(100);p.playVideo()}",null);
     }
+
+    /** Seconds left, or a large number while the length is unknown. */
+    double remaining() { return length > 0 ? Math.max(0, length - time) : Double.MAX_VALUE; }
 
     void mute() {
         if (web!=null) web.evaluateJavascript("if(window.p&&p.mute){p.mute()}",null);

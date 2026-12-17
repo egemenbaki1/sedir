@@ -48,6 +48,8 @@ final class HomeTube extends FrameLayout {
     private static final int[] SPACE_AFTER = {NEXT};   // a gap splits playing from the window's own keys
     /** Seconds the deck stays up after the last key while a video plays. */
     private static final int DECK_MS = 5000;
+    /** Seconds before the end at which the still covers YouTube's end screen. */
+    private static final double ENDING_S = 20;
 
     private final Activity act;
     private final SharedPreferences prefs;
@@ -65,7 +67,7 @@ final class HomeTube extends FrameLayout {
     private VideoLibrary.Group list;
     private String listKey = "";
     private int at, failures, posterToken, sel = PLAY;
-    private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started;
+    private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started, ending;
     private float radius, k = 1f;
     private String state = "";
     private ViewGroup.LayoutParams boxParams;
@@ -114,7 +116,12 @@ final class HomeTube extends FrameLayout {
         bar.setPivotX(0);
         bar.setScaleX(0);
         addView(bar, new LayoutParams(-1, Ui.px(3), Gravity.BOTTOM));
-        player.progress = f -> bar.setScaleX((float) f);
+        player.progress = f -> {
+            bar.setScaleX((float) f);
+            // YouTube's end screen (suggested videos) fills a video's last seconds: the still covers it.
+            boolean end = player.remaining() < ENDING_S;
+            if (end != ending) { ending = end; show(); }
+        };
 
         badge = new FrameLayout(a);
         badge.setBackground(Ui.rounded(999, 0xb3000000, 0));
@@ -257,6 +264,7 @@ final class HomeTube extends FrameLayout {
         state = "loading";
         revealed = false;
         started = false;
+        ending = false;
         ui.removeCallbacks(reveal);
         bar.setScaleX(0);
         player.load(video(), muted);
@@ -339,6 +347,15 @@ final class HomeTube extends FrameLayout {
         full = true;
         boxParams = getLayoutParams();
         setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+        // The player itself stays at 720p and is scaled up: at full size YouTube picks a quality a TV box's browser
+        // cannot keep up with, and every stall brings YouTube's own bar over the picture.
+        View parent = (View) getParent();
+        float zoom = 1.5f;
+        screen.setLayoutParams(new LayoutParams(Math.round(parent.getWidth() / zoom), Math.round(parent.getHeight() / zoom), Gravity.TOP | Gravity.START));
+        screen.setPivotX(0);
+        screen.setPivotY(0);
+        screen.setScaleX(zoom);
+        screen.setScaleY(zoom);
         bringToFront();
         setElevation(Ui.px(60));
         setScaleX(1f);
@@ -356,6 +373,9 @@ final class HomeTube extends FrameLayout {
         if (!full) return;
         full = false;
         if (boxParams != null) setLayoutParams(boxParams);
+        screen.setLayoutParams(new LayoutParams(-1, -1));
+        screen.setScaleX(1f);
+        screen.setScaleY(1f);
         setElevation(boxElevation);
         radius = Ui.px(16);
         invalidateOutline();
@@ -492,7 +512,7 @@ final class HomeTube extends FrameLayout {
         float deckTo = up || !playing ? 1f : 0f;   // idle and playing: only the picture
         if (deck.getAlpha() != deckTo) deck.animate().alpha(deckTo).translationY(deckTo == 1f ? 0 : Ui.px(12)).setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-        boolean picture = playing && revealed;
+        boolean picture = playing && revealed && !ending;
         if (poster.getAlpha() != (picture ? 0f : 1f)) poster.animate().alpha(picture ? 0f : 1f).setDuration(picture ? 600 : 160).start();
         badge.setVisibility(muted && (playing || loading) && !up ? VISIBLE : GONE);   // with the deck up, its Sound key says it
         boolean progress = playing || "2".equals(state);
@@ -652,6 +672,31 @@ final class HomeTube extends FrameLayout {
         x = Math.max(mx, Math.min(sw - mx - w, x));
         y = Math.max(my, Math.min(sh - my - h, y));
         return new int[]{x, y, x + w, y + h};
+    }
+
+    /** The smallest the window shrinks to on a crowded screen: 86 %, still about a sixteenth of the screen. */
+    static final float MIN_FIT = .86f;
+
+    /**
+     * {corner, width, height}: the emptiest corner at full size if it covers nothing; else the largest size down to
+     * {@link #MIN_FIT} at which some corner covers nothing; else full size in the corner that covers least.
+     */
+    static int[] fit(int sw, int sh, int w, int h, int mx, int my, List<int[]> busy) {
+        for (float f = 1f; f >= MIN_FIT - 1e-3f; f -= .02f) {
+            int fw = Math.round(w * f), fh = Math.round(h * f);
+            int c = emptiest(sw, sh, fw, fh, mx, my, busy);
+            if (covered(box(c, sw, sh, fw, fh, mx, my), busy) == 0) return new int[]{c, fw, fh};
+        }
+        return new int[]{emptiest(sw, sh, w, h, mx, my, busy), w, h};
+    }
+
+    static long covered(int[] b, List<int[]> busy) {
+        long area = 0;
+        for (int[] r : busy) {
+            long iw = Math.min(b[2], r[2]) - Math.max(b[0], r[0]), ih = Math.min(b[3], r[3]) - Math.max(b[1], r[1]);
+            if (iw > 0 && ih > 0) area += iw * ih;
+        }
+        return area;
     }
 
     /**

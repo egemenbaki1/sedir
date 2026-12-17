@@ -51,6 +51,12 @@ public class HomeVideoTest {
         busy.add(new int[]{520, 770, 1400, 890});    // the apps
         busy.add(new int[]{56, 1030, 200, 1056});    // the theme's name, bottom left
         assertEquals(HomeTube.TOP_LEFT, HomeTube.emptiest(1920, 1080, 560, 315, 56, 52, busy));
+        // No corner is free at full size: it shrinks just enough to clear the clock, never below MIN_FIT.
+        int[] fit = HomeTube.fit(1920, 1080, 560, 315, 56, 52, busy);
+        assertEquals(HomeTube.TOP_LEFT, fit[0]);
+        assertTrue(fit[1] < 560 && fit[1] >= Math.round(560 * HomeTube.MIN_FIT));
+        assertEquals(0, HomeTube.covered(HomeTube.box(fit[0], 1920, 1080, fit[1], fit[2], 56, 52), busy));
+        assertEquals(560, HomeTube.fit(1920, 1080, 560, 315, 56, 52, new java.util.ArrayList<>())[1]);   // room: full size
     }
 
     @Test public void arrowsFindTheNearestKeyThatWay() {

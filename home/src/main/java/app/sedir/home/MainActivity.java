@@ -455,9 +455,15 @@ public class MainActivity extends Activity {
             stepAside(anchor);
             how = "player";
         } else {
-            if (corner == HomeTube.AUTO) corner = HomeTube.emptiest(sw, sh, w, h, mx, my, busyBoxes(t));
+            if (corner == HomeTube.AUTO) {   // the emptiest corner; on a crowded screen a little smaller, so it covers nothing
+                List<int[]> busy = busyBoxes(t);
+                int[] fit = HomeTube.fit(sw, sh, w, h, mx, my, busy);
+                corner = fit[0];
+                w = fit[1];
+                h = fit[2];
+            }
             b = HomeTube.box(corner, sw, sh, w, h, mx, my);
-            how = "corner " + corner;
+            how = "corner " + corner + " " + w + "x" + h;
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
         lp.leftMargin = b[0];
@@ -485,27 +491,16 @@ public class MainActivity extends Activity {
         if (music != null && (anchor == music || music.getWidth() <= Ui.px(4))) music.setVisibility(View.INVISIBLE);
     }
 
-    /** What the home screen shows, as boxes in {@code main}: text by its letters, not its frame; full-screen scenes are background. */
+    /**
+     * What the home screen shows, as boxes in {@code main}: text by its letters, not its frame. A full-screen layer
+     * (Studio's, a scene's) is looked into rather than counted; a full-screen picture is background.
+     */
     private List<int[]> busyBoxes(View skip) {
         List<int[]> out = new ArrayList<>();
+        int[] base = new int[2];
+        main.getLocationOnScreen(base);
         long screen = (long) main.getWidth() * main.getHeight();
-        for (int i = 0; i < main.getChildCount(); i++) {
-            View v = main.getChildAt(i);
-            if (v == skip || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f || v.getWidth() == 0) continue;
-            if ((long) v.getWidth() * v.getHeight() > screen * 45 / 100) continue;
-            int l = v.getLeft(), t = v.getTop(), r = v.getRight(), b = v.getBottom();
-            if (v instanceof TextView && ((TextView) v).getLayout() != null) {
-                TextView tv = (TextView) v;
-                android.text.Layout lay = tv.getLayout();
-                if (lay.getLineCount() == 0 || tv.getText().length() == 0) continue;
-                float left = Float.MAX_VALUE, right = 0;
-                for (int k = 0; k < lay.getLineCount(); k++) { left = Math.min(left, lay.getLineLeft(k)); right = Math.max(right, lay.getLineRight(k)); }
-                int x0 = v.getLeft() + tv.getTotalPaddingLeft() - tv.getScrollX(), y0 = v.getTop() + tv.getTotalPaddingTop();
-                l = x0 + (int) left; r = x0 + (int) Math.ceil(right);
-                t = y0; b = Math.min(v.getBottom(), y0 + lay.getHeight());
-            }
-            out.add(new int[]{l, t, r, b});
-        }
+        for (int i = 0; i < main.getChildCount(); i++) collectBusy(main.getChildAt(i), skip, base, screen, out, 0);
         int[] origin = new int[2], at = new int[2];   // keys that live outside main (the bottom bar, the rail)
         main.getLocationOnScreen(origin);
         for (View v : skStops) {
@@ -515,6 +510,32 @@ public class MainActivity extends Activity {
             out.add(new int[]{at[0] - origin[0] - pad, at[1] - origin[1] - pad, at[0] - origin[0] + v.getWidth() + pad, at[1] - origin[1] + v.getHeight() + pad});
         }
         return out;
+    }
+
+    private void collectBusy(View v, View skip, int[] base, long screen, List<int[]> out, int depth) {
+        if (v == skip || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f || v.getWidth() == 0) return;
+        if (!(v instanceof TextView) && (long) v.getWidth() * v.getHeight() > screen * 45 / 100) {   // a layer the size of the screen: what is in it (a big clock is still its letters)
+            if (v instanceof ViewGroup && depth < 4)
+                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collectBusy(((ViewGroup) v).getChildAt(i), skip, base, screen, out, depth + 1);
+            return;
+        }
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        int l = at[0] - base[0], t = at[1] - base[1], r = l + v.getWidth(), b = t + v.getHeight();
+        if (v instanceof TextView && ((TextView) v).getLayout() != null) {
+            TextView tv = (TextView) v;
+            android.text.Layout lay = tv.getLayout();
+            if (lay.getLineCount() == 0 || tv.getText().length() == 0) return;
+            float left = Float.MAX_VALUE, right = 0;
+            for (int k = 0; k < lay.getLineCount(); k++) { left = Math.min(left, lay.getLineLeft(k)); right = Math.max(right, lay.getLineRight(k)); }
+            int x0 = l + tv.getTotalPaddingLeft() - tv.getScrollX(), y0 = t + tv.getTotalPaddingTop();
+            int r0 = x0 + (int) Math.ceil(right);
+            l = x0 + (int) left;
+            r = r0;
+            t = y0;
+            b = Math.min(b, y0 + lay.getHeight());
+        }
+        out.add(new int[]{l, t, r, b});
     }
 
     private void connectPlayer(List<List<View>> rows) {
