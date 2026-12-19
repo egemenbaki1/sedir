@@ -50,6 +50,11 @@ final class HomeTube extends FrameLayout {
     private static final int DECK_MS = 5000;
     /** Seconds before the end at which the still covers YouTube's end screen. */
     private static final double ENDING_S = 20;
+    /**
+     * A silent window nobody has touched plays this long (loading included), then rests on its still. Its browser
+     * takes more than a whole core and ~200 MB of a 2 GB Mi Box; left on all day it pushed YouTube into swap.
+     */
+    private static final int PREVIEW_MS = 40000;
 
     private final Activity act;
     private final SharedPreferences prefs;
@@ -68,6 +73,8 @@ final class HomeTube extends FrameLayout {
     private String listKey = "";
     private int at, failures, posterToken, sel = PLAY;
     private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started, ending;
+    /** The viewer asked for it (a deck key, a media key, the music shelf): no preview limit until the home is left. */
+    private boolean chosen;
     private float radius, k = 1f;
     private String state = "";
     private ViewGroup.LayoutParams boxParams;
@@ -245,6 +252,7 @@ final class HomeTube extends FrameLayout {
         at = Math.max(0, Math.min(list.items.size() - 1, index));
         prefs.edit().putInt(AT, at).apply();
         failures = 0;
+        chosen = true;
         start();
     }
 
@@ -277,11 +285,17 @@ final class HomeTube extends FrameLayout {
         ui.removeCallbacks(reveal);
         bar.setScaleX(0);
         player.load(video(), muted);
+        ui.removeCallbacks(rest);
+        if (!chosen) ui.postDelayed(rest, PREVIEW_MS);
         show();
     }
 
+    /** The preview is over: let the browser go and keep the still with the title. OK, then Play, starts it again. */
+    private final Runnable rest = () -> { if (!chosen && !full) stop(); };
+
     private void stop() {
         ui.removeCallbacks(autoStart);
+        ui.removeCallbacks(rest);
         player.release();
         state = "";
         muted = true;
@@ -335,6 +349,7 @@ final class HomeTube extends FrameLayout {
     }
 
     private void run(int what) {
+        chosen = true;
         switch (what) {
             case SOUND: sound(); break;
             case PREV: step(-1); break;
@@ -417,7 +432,7 @@ final class HomeTube extends FrameLayout {
     }
 
     /** The home screen left the front (another app, the screen off): stop at once. */
-    void leaveHome() { front = false; shrink(); stop(); }
+    void leaveHome() { front = false; chosen = false; shrink(); stop(); }
 
     /** Back in front: start again, silent. */
     void backHome() { front = true; reload(); restart(); }
@@ -485,9 +500,9 @@ final class HomeTube extends FrameLayout {
                 if (full) { e.startTracking(); return true; }
                 return super.onKeyDown(code, e);
             case KeyEvent.KEYCODE_MENU: return true;   // opens on release, before the home screen takes it for Settings
-            case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: step(1); wake(); return true;
-            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_REWIND: step(-1); wake(); return true;
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: playPause(); wake(); return true;
+            case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: chosen = true; step(1); wake(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_REWIND: chosen = true; step(-1); wake(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE: chosen = true; playPause(); wake(); return true;
             default: return super.onKeyDown(code, e);
         }
     }
