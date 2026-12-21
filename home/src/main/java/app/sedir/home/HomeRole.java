@@ -27,6 +27,21 @@ final class HomeRole {
         return ri != null && ri.activityInfo != null && c.getPackageName().equals(ri.activityInfo.packageName);
     }
 
+    /**
+     * Google TV's launcher is on the device: the Home key goes to it whatever the home app setting says,
+     * so only the helper can make Home open Sedir.
+     */
+    static boolean homeKeyLocked(Context c) {
+        try {
+            c.getPackageManager().getPackageInfo(GOOGLE_TV_HOME, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    static final String GOOGLE_TV_HOME = "com.google.android.apps.tv.launcherx";
+
     /** The helper is switched on in the system's accessibility settings. */
     static boolean helperOn(Context c) {
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -40,8 +55,8 @@ final class HomeRole {
     }
 
     static State state(Context c) {
-        if (isDefault(c)) return State.DEFAULT;
         if (helperOn(c)) return HomeKey.running() ? State.HELPER : State.HELPER_STUCK;
+        if (isDefault(c) && !homeKeyLocked(c)) return State.DEFAULT;
         return State.NONE;
     }
 

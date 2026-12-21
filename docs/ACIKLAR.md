@@ -26,3 +26,5 @@
 ## Yapıldı
 
 - 0222066: Home'a dönüşte paket taraması ana iş parçacığından çıkarıldı, ızgara tembel kuruluyor; targetSdk 36.
+- Home tuşu yardımcısı Google TV 16 emülatöründe sınandı: 10/10 (docs/TEST-GOOGLETV.md). Bulunan iki hata düzeltildi: Sedir diğer ana ekran uygulamalarını göremiyordu; Google TV'de varsayılan olmak Home'u taşımıyor.
+- Yeni açık: ilk açılış kartı hava durumu kartının üstüne biniyor.

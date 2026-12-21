@@ -2,7 +2,6 @@ package app.sedir.home;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
-import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -12,12 +11,14 @@ import android.view.accessibility.AccessibilityEvent;
  * It sees key presses only to answer one: Home. When Sedir is not the system's home app (Google TV keeps its
  * own), Home opens Sedir instead. Every other key passes through untouched and at once, so volume, the
  * Netflix/YouTube keys, Assistant and Cast behave exactly as before. It reads no screen content, keeps nothing
- * and sends nothing. When Sedir is the system's home app it does nothing at all.
+ * and sends nothing.
+ *
+ * It opens Sedir even when Sedir is the system's home app: Google TV sends Home to its own launcher whatever the
+ * home app setting says (tested on the Google TV 16 image, Sedir as the HOME role holder). Where the setting does
+ * work the helper is simply not needed, and opening Sedir is what the system would have done.
  */
 public final class HomeKey extends AccessibilityService {
     private static volatile HomeKey live;
-    private static volatile long defaultCheckedAt;
-    private static volatile boolean defaultCached;
 
     /** The system has bound the helper in this process. */
     static boolean running() { return live != null; }
@@ -41,8 +42,9 @@ public final class HomeKey extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        if (android.util.Log.isLoggable("SedirHomeKey", android.util.Log.DEBUG))
+            android.util.Log.d("SedirHomeKey", "key " + e.getKeyCode() + " action " + e.getAction());
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;   // everything else: untouched
-        if (sedirIsDefault()) return false;                         // the system opens Sedir itself
         if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) {
             try {
                 startActivity(new Intent(this, MainActivity.class)
@@ -53,16 +55,6 @@ public final class HomeKey extends AccessibilityService {
             }
         }
         return true;
-    }
-
-    /** Cached for a few seconds: the check runs on every Home press. */
-    private boolean sedirIsDefault() {
-        long now = SystemClock.elapsedRealtime();
-        if (now - defaultCheckedAt > 5000) {
-            defaultCached = HomeRole.isDefault(this);
-            defaultCheckedAt = now;
-        }
-        return defaultCached;
     }
 
     @Override
