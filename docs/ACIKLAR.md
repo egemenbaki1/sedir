@@ -1,0 +1,28 @@
+# Sedir Launcher: açık listesi
+
+`docs/HEDEF.md`'deki çıtalara göre. Kaynaklar: rakip incelemesi (Projectivy, LeTa, FLauncher, ATV, Google TV, tvOS; 21 Aralık 2026) ve kod denetimi.
+
+**Öncelik:** P0 ürünün amacını engelliyor · P1 en iyi rakibin gerisinde · P2 iyileştirme.
+
+| # | Öncelik | Açık | Bugün | Ne yapılacak |
+|---|---|---|---|---|
+| 1 | P0 | **Home tuşunu sahiplenmek.** Google TV'de Home tuşu stok ana ekrana gider ve "ana ekran seç" ekranı çıkmaz. Rakiplerde 1 numaralı şikâyet bu. | Yok. Mi Box'ta eski ana ekranlar elle kapatıldığı için çalışıyor. | Sedir'in varsayılan ana ekran olup olmadığı denetlenecek. Değilse isteğe bağlı bir "Home tuşu yardımcısı" (erişilebilirlik servisi) yalnızca HOME tuşunu yakalayacak, başka tuşa dokunmayacak. Her açılışta kendi kendini sınayacak ve bozulursa kullanıcıya düz dille söyleyecek. |
+| 2 | P0 | **Mağaza sürümünde ADB yok.** ADB'ye bağlı güç, uyku, yeniden başlatma ve CEC ayarları Play'de red riski taşıyor. | ADB ile çalışıyor. | `store` ve `github` sürümleri ayrılacak. Mağaza sürümünde bu özellikler gizlenecek ya da ADB'siz karşılıkları kullanılacak. |
+| 3 | P0 | **Ölçülmüş hız.** Home'dan ilk kare, boştayken işlemci, kaydırmada kare süresi, bellek. Rakiplerden hiçbiri bunları yayımlamıyor; Projectivy boştayken %17–20 işlemci harcıyor. | Ölçülmedi. Home'a dönüşteki ana iş parçacığı yükü kaldırıldı (0222066). | `scripts/olc.sh`: Mi Box'ta tekrarlanabilir ölçüm. Sonuçlar `docs/OLCUM.md`'ye yazılacak. |
+| 4 | P0 | **Güvenli çıkış.** Sedir çökerse ya da kaldırılırsa Home yine bir yere gitmeli. Stok ana ekrana dönmek tek tuşla olmalı. | Yok. | Ayarlar'a "Stok ana ekranı aç" ve "Home tuşu ayarları" satırları. Stok ana ekran hiçbir zaman kapatılmayacak. |
+| 5 | P1 | **İlk açılış "Home çalışıyor" testiyle bitmeli.** | Kurulum sihirbazı tema ve ayar soruyor, Home'u sınamıyor. | Sihirbazın son adımı: "Home tuşuna basın". Yeşil onay görmeden sihirbaz bitmiş sayılmayacak. |
+| 6 | P1 | **İzlemeye devam rafı.** TV uygulamalarının Watch Next kayıtları (`READ_TV_LISTINGS`) ve "şimdi oynuyor" bilgisi. | Yalnızca Zapla rafı ve bildirim dinleyici. | İzin gerektiği anda ve açıklamasıyla istenecek. Kaynaklar tek rafta birleşecek: Watch Next, Zapla, son açılanlar. Boşsa raf gösterilmeyecek. |
+| 7 | P1 | **Marka tuşları ve ses bozulmamalı.** Netflix, YouTube ve ses tuşları stoktaki gibi çalışmalı. | Sedir tuş filtrelemiyor (iyi). Yardımcı servis eklenince test şart. | Yardımcı yalnızca HOME'u tüketecek. Tuş uyumluluk tablosu tutulacak. |
+| 8 | P1 | **Düşük bellekte soğuk açılış olmamalı.** YouTube 4K'dan dönüşte Sedir yeniden başlamamalı. | Bilinmiyor. | Ölçüm (#3). Gerekirse onTrimMemory stratejisi değişecek. |
+| 9 | P1 | **Yedek, her şeyi geri getirmeli** (gizli uygulamalar, duvar kâğıdı, Stüdyo düzeni). | Ayarlar yedekleniyor; duvar kâğıdı ve Stüdyo dosyaları denetlenmedi. | Denetlenecek ve geri yükleme cihazda sınanacak. |
+| 10 | P1 | **Telefondan duvar kâğıdı ve fotoğraf** (TV'de dosya seçici yok). | Zapla üzerinden kısmen var. | Akış denetlenecek. |
+| 11 | P2 | **Geri tuşu Android 16 API'si.** | `enableOnBackInvokedCallback=false` ile eski yol korunuyor. | Paneller `OnBackInvokedCallback`'e taşınacak. |
+| 12 | P2 | **Metinler kaynak dosyalarında; daha çok dil.** | `L.t("tr","en")` koda gömülü. | `strings.xml`'e taşınacak, sonra DE/ES/AR eklenecek. |
+| 13 | P2 | **MainActivity 9000 satır.** | Değişiklik riski yüksek. | Temalar ve paneller ayrı sınıflara bölünecek. |
+| 14 | P2 | **APK 68 MB.** | 4K duvar kâğıtları ve videolar APK'da. | 4K video yalnızca 4K ekrana indirilecek (Play Asset Delivery ya da galeri). PNG panoramalar kayıpsız WebP'ye çevrilecek. |
+| 15 | P2 | **Erişilebilirlik:** ekran okuyucu, kontrast, büyük yazı. Rakiplerde hiç yok. | Denetlenmedi. | TalkBack ile tur; içerik açıklamaları. |
+| 16 | P2 | **Google TV güncellemelerine karşı gece testi** ("Home'a bas, Sedir önde mi?"). | Yok. | Google TV emülatöründe otomatik test. |
+
+## Yapıldı
+
+- 0222066: Home'a dönüşte paket taraması ana iş parçacığından çıkarıldı, ızgara tembel kuruluyor; targetSdk 36.
