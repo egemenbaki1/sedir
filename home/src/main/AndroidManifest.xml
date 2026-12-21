@@ -43,7 +43,10 @@
         android:banner="@drawable/banner"
         android:theme="@style/HomeTheme"
         android:supportsRtl="false"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:enableOnBackInvokedCallback="false">
+        <!-- Back: Sedir's panels read KEYCODE_BACK themselves. Android 16 stops sending it to apps that target
+             API 36 unless they opt out here; moving every panel to OnBackInvokedCallback is listed in docs/ACIKLAR.md. -->
 
         <activity
             android:name=".MainActivity"

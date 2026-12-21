@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
 
         loadApps();
         rebuildShelf(true);
-        rebuildGrid();
+        gridDirty = true;   // the all-apps grid is built when it is first opened
         Runnable overlaySync = () -> {
             if (effectsHost != null) effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
             syncSceneMotion();
@@ -198,9 +198,13 @@ public class MainActivity extends Activity {
         refreshLight();
         String pendingTheme = ThemeDropActivity.pendingThemeId;
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
-        loadApps();
+        // Coming back home must be instant: no package scan on the main thread. Usage counts may have changed
+        // (an app was just opened), so re-sort the list we have; rescan in the background only when packages
+        // changed or the last scan is old.
+        if (apps.isEmpty()) loadApps();   // released while away (low memory): the shelf needs them now
+        else resortApps();
         rebuildShelf(false, true);
-        rebuildGrid();
+        if (appsDirty || android.os.SystemClock.elapsedRealtime() - appsScannedAt > 10 * 60_000L) reloadAppsAsync();
         showWallpaper(false);
         if (drift != null) drift.resume();
         if (loopWall != null) loopWall.resume();
@@ -8153,7 +8157,54 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ uygulamalar
+    /** Set when a package was added, removed or changed: the next resume rescans. */
+    private boolean appsDirty;
+    /** The grid of all apps is out of date: rebuilt when the drawer opens. */
+    private boolean gridDirty = true;
+    private long appsScannedAt;
+    private int appsScanSeq;
+
     private void loadApps() {
+        List<AppItem> list = scanApps();
+        apps.clear();
+        apps.addAll(list);
+        resortApps();
+        appsDirty = false;
+        appsScannedAt = android.os.SystemClock.elapsedRealtime();
+    }
+
+    /** Scans in the background and swaps the list in on the main thread; a newer scan wins. */
+    private void reloadAppsAsync() {
+        final int seq = ++appsScanSeq;
+        appsDirty = false;
+        runBg(() -> {
+            final List<AppItem> list = scanApps();
+            postUi(() -> {
+                if (seq != appsScanSeq) return;
+                apps.clear();
+                apps.addAll(list);
+                resortApps();
+                appsScannedAt = android.os.SystemClock.elapsedRealtime();
+                rebuildShelf(false, true);
+                gridDirty = true;
+                if (drawer != null && drawer.getVisibility() == View.VISIBLE) { rebuildGrid(); focusFirstTile(); }
+            });
+        });
+    }
+
+    /** Most used first, then watching apps before tools, then by name. */
+    private void resortApps() {
+        final Collator col = Collator.getInstance(L.locale());
+        apps.sort((a, b) -> {
+            int d = Integer.compare(count(b.pkg), count(a.pkg));
+            if (d != 0) return d;
+            d = Integer.compare(priority(a.pkg), priority(b.pkg));
+            return d != 0 ? d : col.compare(a.label, b.label);
+        });
+    }
+
+    /** Every launchable app with its label, icon and banner. Safe off the main thread. */
+    private List<AppItem> scanApps() {
         PackageManager pm = getPackageManager();
         Map<String, ResolveInfo> found = new HashMap<>();
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
@@ -8164,7 +8215,7 @@ public class MainActivity extends Activity {
                 found.put(p, ri);
             }
         }
-        apps.clear();
+        List<AppItem> out = new ArrayList<>();
         for (ResolveInfo ri : found.values()) {
             String p = ri.activityInfo.packageName;
             CharSequence label = ri.loadLabel(pm);
@@ -8177,15 +8228,9 @@ public class MainActivity extends Activity {
                 item.banner = banner;
             } catch (Exception ignored) { }
             item.system = (ri.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
-            apps.add(item);
+            out.add(item);
         }
-        final Collator col = Collator.getInstance(L.locale());
-        apps.sort((a, b) -> {
-            int d = Integer.compare(count(b.pkg), count(a.pkg));
-            if (d != 0) return d;
-            d = Integer.compare(priority(a.pkg), priority(b.pkg));
-            return d != 0 ? d : col.compare(a.label, b.label);
-        });
+        return out;
     }
 
     /** Hiç kullanım yokken başlangıç sırası: izleme uygulamaları önde, araçlar sonda. */
@@ -8421,6 +8466,7 @@ public class MainActivity extends Activity {
     }
 
     private void rebuildGrid() {
+        gridDirty = false;
         grid.removeAllViews();
         Set<String> hid = hidden();
         int gap = Ui.px(26);
@@ -8469,6 +8515,7 @@ public class MainActivity extends Activity {
 
     private void openDrawer() {
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        if (gridDirty) rebuildGrid();
         drawer.setVisibility(View.VISIBLE);
         drawer.animate().alpha(1f).setDuration(300).start();
         focusFirstTile();
@@ -8795,6 +8842,8 @@ public class MainActivity extends Activity {
         lastCard = null;
         shelfSignature = "";
         apps.clear();
+        appsDirty = true;
+        gridDirty = true;
         System.gc();
     }
 
@@ -8876,9 +8925,8 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ paket değişiklikleri
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            loadApps();
-            rebuildShelf(false);
-            rebuildGrid();
+            appsDirty = true;
+            reloadAppsAsync();
         }
     };
 
