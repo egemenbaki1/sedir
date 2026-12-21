@@ -719,10 +719,12 @@ public class MainActivity extends Activity {
             catch (AdbLocal.NeedsApproval e) { err = L.t("İzin onaylanmadı", "Permission not granted"); }
             catch (Exception e) { err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off"); }
             final String fail = err;
+            final boolean noAdb = Boolean.FALSE.equals(AdbLocal.lastProbe()) || (fail != null && !AdbLocal.probe());
             ui.post(() -> {
                 if (isDestroyed() || seq != sleepSeq) return;
                 done[0] = true;
                 if (fail != null) say(sleepLabel, fail);
+                if (noAdb) adbHelp();
                 else if (sleepLabel != null) sleepLabel.setText(sleepText());
                 if (fail != null) ui.postDelayed(() -> { if (seq == sleepSeq && sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
             });
@@ -6402,15 +6404,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
         rl.topMargin = Ui.px(24);
         powerPanel.addView(row, rl);
-        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> { closePowerPanel(); ui.postDelayed(() -> Power.screenOff(this), 350); });
+        runBg(AdbLocal::probe);   // known by the time a chip is pressed
+        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> adbOr(() -> { closePowerPanel(); ui.postDelayed(() -> Power.screenOff(this), 350); }));
         powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); openSleepPanel(); });
         powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
+            if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
             TextView c = (TextView) v;
             if (!powerRestartArmed) { powerRestartArmed = true; c.setText(L.t("Emin misin? Yeniden bas", "Sure? Press again")); c.setTextColor(0xFFFF8A80); return; }
             c.setText(L.t("Yeniden başlıyor…", "Restarting…"));
             Power.restart(this);
         });
         powerChip(row, (Power.reachable(this) ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"), v -> {
+            if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
             boolean on = !Power.reachable(this);
             prefs.edit().putBoolean(Power.PREF, on).apply();
             Power.apply(this);
@@ -6421,6 +6426,23 @@ public class MainActivity extends Activity {
         pl.bottomMargin = Ui.px(190);
         presentPanel(powerPanel, pl, row);
         off.requestFocus();
+    }
+
+    /** Runs an action that needs the box's network debugging, or explains it plainly when that is off. */
+    private void adbOr(Runnable action) {
+        if (Boolean.FALSE.equals(AdbLocal.lastProbe())) adbHelp(); else action.run();
+    }
+
+    /** Advanced features only: ordinary use never needs this. */
+    void adbHelp() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("İleri özellik", "Advanced feature"))
+                .setMessage(L.t("Bu düğme kutunun ağ hata ayıklamasını kullanır. Sedir'in geri kalanı onsuz çalışır; açmanız gerekmez.\n\n"
+                                + "Yine de açmak isterseniz: Ayarlar › Cihaz Tercihleri › Hakkında › Derleme'ye 7 kez basın. Sonra Geliştirici seçenekleri › USB hata ayıklama'yı açın. İlk kullanımda TV bir kez izin sorar; \"Her zaman izin ver\"i seçin.",
+                        "This button uses the box's network debugging. The rest of Sedir works without it; you do not need to turn it on.\n\n"
+                                + "If you still want it: Settings › Device Preferences › About › press Build 7 times. Then turn on Developer options › USB debugging. The first time, the TV asks once; choose \"Always allow\"."))
+                .setPositiveButton(L.t("Tamam", "OK"), null)
+                .show();
     }
 
     private View powerChip(LinearLayout row, String label, View.OnClickListener click) {
