@@ -96,6 +96,7 @@ public class SettingsActivity extends Activity {
         sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
         list.addView(sub);
 
+        list.addView(homeKeyRow());   // the first thing a launcher must get right
         try {
             JSONArray groups = Settings.schema(this, L.tr() ? "tr" : "en").getJSONArray("groups");
             for (int g = 0; g < groups.length(); g++) {
@@ -158,6 +159,47 @@ public class SettingsActivity extends Activity {
         if (Lock.LIMIT.equals(key) || Lock.BED.equals(key)) return prefB(Lock.KIDS);
         if (Lock.OPEN.equals(key) || Lock.CLOSE.equals(key)) return prefB(Lock.BIZ);
         return true;
+    }
+
+    /** Home key: is Sedir what Home opens, and how to fix it; always the way back to the TV's own home. */
+    private View homeKeyRow() {
+        HomeRole.State st = HomeRole.state(this);
+        LinearLayout r = row("home-key", L.t("Home tuşu", "Home key"),
+                st == HomeRole.State.DEFAULT ? L.t("Kumandadaki Home tuşu Sedir'i açıyor", "The remote's Home key opens Sedir")
+                        : L.t("Bu TV kendi ana ekranını tutuyor; OK ile düzeltin", "This TV keeps its own home screen; press OK to fix it"),
+                HomeRole.label(this));
+        r.setOnClickListener(v -> {
+            java.util.List<String> items = new java.util.ArrayList<>();
+            java.util.List<Runnable> acts = new java.util.ArrayList<>();
+            items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
+            acts.add(() -> { if (!HomeRole.openHomeSettings(this)) homeHelperDisclosure(); });
+            items.add(HomeRole.helperOn(this) ? L.t("Home tuşu yardımcısı (açık)", "Home key helper (on)") : L.t("Home tuşu yardımcısını aç", "Turn on the Home key helper"));
+            acts.add(this::homeHelperDisclosure);
+            if (HomeRole.stockHome(this) != null) {
+                items.add(L.t("TV'nin kendi ana ekranını aç", "Open the TV's own home screen"));
+                acts.add(() -> HomeRole.openStockHome(this));
+            }
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Home tuşu", "Home key"))
+                    .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                    .show();
+        });
+        return r;
+    }
+
+    /** Prominent disclosure before the accessibility settings (Google Play policy, and plain honesty). */
+    private void homeHelperDisclosure() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Home tuşu yardımcısı", "Home key helper"))
+                .setMessage(L.t("Bazı TV'ler (Google TV) Home tuşunu her zaman kendi ana ekranına gönderir. Yardımcı, Android'in erişilebilirlik özelliğini kullanarak yalnızca Home tuşunu tanır ve Sedir'i açar.\n\n"
+                                + "Diğer bütün tuşlar olduğu gibi geçer. Ekranı okumaz, hiçbir şey saklamaz ve göndermez.\n\n"
+                                + "Açılacak ekranda \"Sedir Home tuşu\"nu seçip açın. Kapatmak için aynı yere dönmeniz yeter.",
+                        "Some TVs (Google TV) always send Home to their own home screen. The helper uses Android's accessibility feature to recognise only the Home key and open Sedir.\n\n"
+                                + "Every other key goes through unchanged. It does not read the screen, store anything or send anything.\n\n"
+                                + "On the next screen, choose \"Sedir Home key\" and turn it on. To turn it off, come back to the same place."))
+                .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> HomeRole.openAccessibilitySettings(this))
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
     }
 
     /** The apps child and business mode open without the PIN. */

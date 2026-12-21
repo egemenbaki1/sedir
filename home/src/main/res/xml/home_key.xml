@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home key helper: key filtering only, for Home. No window content, events limited to Sedir's own package. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeAnnouncement"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:packageNames="app.sedir.home"
+    android:notificationTimeout="100"
+    android:description="@string/home_key_description"
+    android:summary="@string/home_key_summary" />
