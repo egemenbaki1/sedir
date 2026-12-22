@@ -45,6 +45,11 @@ public final class HomeKey extends AccessibilityService {
         if (android.util.Log.isLoggable("SedirHomeKey", android.util.Log.DEBUG))
             android.util.Log.d("SedirHomeKey", "key " + e.getKeyCode() + " action " + e.getAction());
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;   // everything else: untouched
+        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()
+                && e.getEventTime() - e.getDownTime() >= android.view.ViewConfiguration.getLongPressTimeout()) {
+            longPress();   // a held Home keeps the TV's own meaning: Google TV's panel, Android TV's app list
+            return true;
+        }
         if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) {
             try {
                 startActivity(new Intent(this, MainActivity.class)
@@ -55,6 +60,17 @@ public final class HomeKey extends AccessibilityService {
             }
         }
         return true;
+    }
+
+    /** What the TV does for a held Home key, which the helper would otherwise swallow. */
+    private void longPress() {
+        boolean done = false;
+        if (HomeRole.homeKeyLocked(this)) done = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);   // Google TV: the dashboard
+        if (!done) {   // Android TV starts ALL_APPS itself for a held Home
+            try {
+                startActivity(new Intent(Intent.ACTION_ALL_APPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored) { }
+        }
     }
 
     @Override

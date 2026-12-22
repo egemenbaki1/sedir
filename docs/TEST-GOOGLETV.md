@@ -1,4 +1,4 @@
-# Google TV testi (emülatör)
+# Google TV ve Android TV testi (emülatör)
 
 Tarih: 21 Aralık 2026. Görüntü: Google TV, Android 16 (API 36), x86_64, 1920×1080, 2 GB RAM.
 Emülatör hesapsız ve kurulumsuz; Google TV bu durumda Home'da ana ekran yerine panoyu (dashboard) açıyor.
@@ -14,6 +14,13 @@ Doğru yol, Android'in `uinput` aracıyla sanal bir kumanda tanımlamak:
 
 (Git Bash'te `MSYS_NO_PATHCONV=1` gerekir, yoksa cihaz yolu Windows yoluna çevrilir.)
 
+**Düzeltme (22 Aralık):** ilk betik Home'u 80 ms değil 1,58 sn basılı tutuyordu: `uinput` aracı
+kayıttan sonraki beklemeyi ilk basıştan sonra uyguluyor. 21 Aralık'taki bütün basışlar uzun basıştı.
+Google TV'nin açtığı "pano" aslında uzun Home'un işiydi. Yeni `home.json` basıp bırakmayı tek olayda
+gönderiyor (getevent ile doğrulandı); uzun basış için `home-uzun.json` var.
+Yardımcının sonuçları geçerli (tuşu bırakınca çalışıyor); "Google TV'de varsayılan olmak Home'u taşımıyor"
+sonucu uzun basışla ölçüldü ve kısa basışla Google TV'de yeniden ölçülecek. Android TV'de kısa basışla ölçüldü (aşağıda).
+
 ## Bulgular
 
 | # | Durum | Sonuç |
@@ -25,6 +32,17 @@ Doğru yol, Android'in `uinput` aracıyla sanal bir kumanda tanımlamak:
 | 5 | Aşağı ve Geri tuşları, yardımcı açık | Olduğu gibi geçiyor. |
 | 6 | Kullanıcı yolu: Ayarlar › Home tuşu › yardımcı › açıklama › Erişilebilirlik › Hizmetler › Sedir Home tuşu › Etkinleştir › Tamam | Çalışıyor. Android genel ve korkutucu bir uyarı gösteriyor; Sedir'in açıklaması artık bunu önceden söylüyor. |
 | 7 | "TV'nin kendi ana ekranını aç" | Google TV ana ekranı açılıyor. |
+
+## Android TV 16 (API 36, stok Android TV ana ekranı), kısa basış
+
+| Durum | Sonuç |
+|---|---|
+| Hiçbir şey ayarlı değil | Android TV ana ekranı. |
+| Sedir, Android'in kendi "Varsayılan ana ekran uygulaması" seçicisinden seçildi (rol Sedir'de), yardımcı kapalı | **0/5**: Home yine Android TV ana ekranı. Android HOME çözümlemesini stok ana ekranda tutuyor. Sedir'in ayar satırı doğru söylüyor ("Home Sedir'i açmıyor"), çünkü rolü değil çözümlemeyi okuyor. |
+| Yardımcı açık, Ayarlar'dan ×5, Play Store'dan ×5 | **10/10 Sedir.** |
+| Yardımcı açık, Home basılı tutuldu | Önce yutuluyordu (uzun basışın sistemdeki işi kayboluyordu). Düzeltildi: basılı Home artık TV'nin kendi işini yapıyor (Android TV'de uygulama listesi, Google TV'de pano). 3/3. Kısa basış 3/3 Sedir. |
+
+Sonuç: Android 16 TV'lerde (stok ve Google TV) Home'u Sedir'e yalnızca yardımcı verebiliyor. Mi Box'ta (Android 9) varsayılan ana ekran seçimi yetiyor.
 
 ## Ayrıca görülen
 
