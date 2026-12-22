@@ -317,6 +317,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (setup != null) setup.leftHome();
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (setup != null) setup.cameBack();
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         resumed = false;
@@ -736,7 +748,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (setup != null) return;
+        if (setup != null) {
+            if (intent != null && intent.hasCategory(Intent.CATEGORY_HOME)) setup.homePressed();
+            return;
+        }
         // Only local debug builds accept QA commands through the exported Home activity.
         handleHomeIntent(debugBuild() ? intent : null);
     }

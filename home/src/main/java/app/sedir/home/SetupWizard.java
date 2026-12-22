@@ -21,6 +21,11 @@ final class SetupWizard extends FrameLayout {
     private final LinearLayout sheet;
     private final Runnable update = this::preview;
     private TextView choice;
+    /** The last step, the Home key test: not yet pressed, Sedir opened, the TV's own home opened, or away to fix it. */
+    private enum HomeTest { WAITING, OK, MISSED, FIXING }
+    private HomeTest homeTest = HomeTest.WAITING;
+    private boolean retry;   // back from fixing: ask for Home again
+    private static final int STEPS = 4, HOME_STEP = 3;
 
     SetupWizard(MainActivity home, SetupDraft draft, boolean personal) {
         super(home);
@@ -74,17 +79,18 @@ final class SetupWizard extends FrameLayout {
         sheet.removeAllViews();
         choice = null;
         int step = draft.step;
-        TextView brand = text(t("SEDİR", "SEDIR") + "     /     0" + (step + 1) + "   –   03", 21, GOLD, 0);
+        TextView brand = text(t("SEDİR", "SEDIR") + "     /     0" + (step + 1) + "   –   0" + STEPS, 21, GOLD, 0);
         brand.setLetterSpacing(.12f);
         LinearLayout track = new LinearLayout(home);
         sheet.addView(track, row(5, 20));
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < STEPS; i++) {
             View bar = new View(home);
             bar.setBackground(Ui.rounded(3, i <= step ? GOLD : 0x38FFFFFF, 0));
             LinearLayout.LayoutParams seg = new LinearLayout.LayoutParams(0, -1, 1);
             if (i != 0) seg.leftMargin = px(9);
             track.addView(bar, seg);
         }
+        if (step == HOME_STEP) { renderHome(); return; }
         String title = step == 0 ? t("Sedir’e hoş geldin", "Welcome to Sedir")
                 : step == 1 ? t("Temanı seç", "Choose a theme") : t("Arka planını seç", "Choose a background");
         text(title, 50, WHITE, 32);
@@ -94,8 +100,8 @@ final class SetupWizard extends FrameLayout {
                 : step == 1
                 ? t("Sol ve sağ tuşlarıyla temaları dene. Beğendiğin temada OK tuşuna bas.",
                     "Press Left or Right to preview themes. Press OK to keep your choice.")
-                : t("Sol ve sağ tuşlarıyla fotoğrafları dene. Bitirmek için Kaydet ve başla’yı seç.",
-                    "Press Left or Right to browse photos. Select Save and start to finish.");
+                : t("Sol ve sağ tuşlarıyla fotoğrafları dene. Beğendiğinde Devam et’i seç.",
+                    "Press Left or Right to browse photos. Select Continue when you like one.");
         TextView help = text(hint, 27, MUTED, 14);
         help.setLineSpacing(px(3), 1f);
         if (step > 0) {
@@ -117,11 +123,67 @@ final class SetupWizard extends FrameLayout {
             label();
         }
         TextView confirm = button(step == 0 ? t("Başla", "Get started")
-                : step == 1 ? t("Devam et", "Continue") : t("Kaydet ve başla", "Save and start"),
+                : t("Devam et", "Continue"),
                 step == 0 ? 36 : 14, this::next);
         button(step == 0 ? t("Kurulumu atla", "Skip setup") : t("Geri", "Back"), 12, this::back);
         if (step == 2) choice.setOnClickListener(v -> confirm.requestFocus());
         (choice == null ? confirm : choice).requestFocus();
+    }
+
+    /**
+     * The last step proves the one thing a launcher must do: the remote's Home key opens it. Google TV and many
+     * Android TV 12+ builds keep their own home screen, and the user would otherwise find out only later.
+     */
+    private void renderHome() {
+        boolean ok = homeTest == HomeTest.OK, missed = homeTest == HomeTest.MISSED;
+        text(ok ? t("Home tuşu hazır", "The Home key works") : t("Home tuşunu dene", "Try the Home key"), 50, WHITE, 32);
+        TextView help = text(ok ? t("Kumandadaki Home tuşu artık her zaman Sedir’i açacak.", "The Home key on your remote now always opens Sedir.")
+                : missed ? t("Home tuşu TV’nin kendi ana ekranını açtı. Home tuşu yardımcısı bunu tek seferde düzeltir.",
+                             "Home opened the TV’s own home screen. The Home key helper fixes this once and for all.")
+                : retry ? t("Şimdi kumandanda Home tuşuna yeniden bas.", "Now press Home on your remote again.")
+                : t("Kumandanda Home tuşuna bas. Sedir yeniden açılırsa her şey hazır.", "Press Home on your remote. If Sedir comes back, you are all set."),
+                27, MUTED, 14);
+        help.setLineSpacing(px(3), 1f);
+        TextView state = text(ok ? "✓  " + t("Sedir açıldı", "Sedir opened")
+                : missed ? "✕  " + t("TV’nin ana ekranı açıldı", "The TV’s home screen opened")
+                : "⌂  " + t("Home tuşu bekleniyor…", "Waiting for Home…"), 30, ok ? 0xFF8FE3A8 : missed ? 0xFFFF9E8A : GOLD, 30);
+        state.setGravity(Gravity.CENTER);
+        if (!ok && !missed) state.animate().alpha(.45f).setDuration(900).withEndAction(new Runnable() {
+            @Override public void run() {   // a slow breath while waiting
+                if (!state.isAttachedToWindow() || homeTest == HomeTest.OK || homeTest == HomeTest.MISSED) { state.setAlpha(1f); return; }
+                state.animate().alpha(state.getAlpha() < .7f ? 1f : .45f).setDuration(900).withEndAction(this).start();
+            }
+        }).start();
+        TextView first;
+        if (ok) first = button(t("Kaydet ve başla", "Save and start"), 34, this::next);
+        else {
+            boolean fixable = missed || retry;   // offered once Home is shown not to work
+            first = fixable ? button(t("Home tuşunu düzelt", "Fix the Home key"), 34, () -> { homeTest = HomeTest.FIXING; HomeRole.fix(home); }) : null;
+            TextView later = button(t("Şimdilik atla", "Skip for now"), fixable ? 12 : 34, () -> home.finishSetup(draft, true));
+            if (first == null) first = later;
+        }
+        button(t("Geri", "Back"), 12, this::back);
+        first.requestFocus();
+    }
+
+    /** Home reached Sedir while the test was waiting. */
+    void homePressed() {
+        if (draft.step != HOME_STEP || homeTest == HomeTest.OK) return;
+        homeTest = HomeTest.OK;
+        render();
+        postDelayed(() -> { if (isAttachedToWindow() && homeTest == HomeTest.OK && draft.step == HOME_STEP) next(); }, 2200);
+    }
+
+    /** Sedir left the front during the test: Home went to the TV's own home, unless the user went to fix it. */
+    void leftHome() {
+        if (draft.step == HOME_STEP && homeTest == HomeTest.WAITING) homeTest = HomeTest.MISSED;
+    }
+
+    /** Back in front: show what happened. */
+    void cameBack() {
+        if (draft.step != HOME_STEP) return;
+        if (homeTest == HomeTest.FIXING) { homeTest = HomeTest.WAITING; retry = true; }
+        render();
     }
 
     private void label() {
@@ -135,12 +197,13 @@ final class SetupWizard extends FrameLayout {
 
     private void next() {
         removeCallbacks(update);
-        if (draft.step == 2) {
+        if (draft.step == HOME_STEP) {
             home.finishSetup(draft, true);
             return;
         }
         preview();
         draft.step++;
+        if (draft.step == HOME_STEP) { homeTest = HomeTest.WAITING; retry = false; }
         render();
     }
 

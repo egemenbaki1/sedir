@@ -98,6 +98,26 @@ final class HomeRole {
                 .show();
     }
 
+    /**
+     * Ways to make Home open Sedir. The helper first: it works on every TV from Android 9, Google TV included;
+     * choosing the home app only where the system honours it.
+     */
+    static void fix(android.app.Activity a) {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        items.add(helperOn(a) ? L.t("Home tuşu yardımcısı (açık)", "Home key helper (on)") : L.t("Home tuşu yardımcısını aç", "Turn on the Home key helper"));
+        acts.add(() -> disclose(a));
+        if (!homeKeyLocked(a)) {   // on Google TV the setting does not move the Home key
+            items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
+            acts.add(() -> { if (!openHomeSettings(a)) disclose(a); });
+        }
+        if (acts.size() == 1) { acts.get(0).run(); return; }   // one way: no menu in front of it
+        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Home tuşu", "Home key"))
+                .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                .show();
+    }
+
     static boolean openAccessibilitySettings(Context c) {
         return open(c, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) || open(c, new Intent(Settings.ACTION_SETTINGS));
     }
