@@ -709,6 +709,8 @@ public class MainActivity extends Activity {
 
     /** Ekranı kapatır (uyku). Cihazın kendi ADB'si üzerinden; ilk seferde TV'de izin ister. */
     private void sleepScreen() {
+        if (HomeKey.sleep()) return;   // the helper: at once, no prompt
+        if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { sleepHelp(); return; }
         // Usually the screen goes off at once; the hint shows only while the first-time prompt is waiting.
         final int seq = ++sleepSeq;
         final boolean[] done = {false};
@@ -724,7 +726,7 @@ public class MainActivity extends Activity {
                 if (isDestroyed() || seq != sleepSeq) return;
                 done[0] = true;
                 if (fail != null) say(sleepLabel, fail);
-                if (noAdb) adbHelp();
+                if (noAdb || fail != null) sleepHelp();   // a refusal still leaves a way forward
                 else if (sleepLabel != null) sleepLabel.setText(sleepText());
                 if (fail != null) ui.postDelayed(() -> { if (seq == sleepSeq && sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
             });
@@ -6447,7 +6449,11 @@ public class MainActivity extends Activity {
         rl.topMargin = Ui.px(24);
         powerPanel.addView(row, rl);
         runBg(AdbLocal::probe);   // known by the time a chip is pressed
-        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> adbOr(() -> { closePowerPanel(); ui.postDelayed(() -> Power.screenOff(this), 350); }));
+        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> {
+            if (!Power.canSleep()) { sleepHelp(); return; }
+            closePowerPanel();
+            ui.postDelayed(() -> Power.screenOff(this), 350);
+        });
         powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); openSleepPanel(); });
         powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
             if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
@@ -6470,9 +6476,22 @@ public class MainActivity extends Activity {
         off.requestFocus();
     }
 
-    /** Runs an action that needs the box's network debugging, or explains it plainly when that is off. */
-    private void adbOr(Runnable action) {
-        if (Boolean.FALSE.equals(AdbLocal.lastProbe())) adbHelp(); else action.run();
+    /**
+     * Screen off and the sleep timer need one of two things. The Home key helper is the plain one (two presses in
+     * the TV's settings), so it comes first; network debugging is for those who already use it.
+     */
+    void sleepHelp() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Ekranı kapatmak için", "To turn the screen off"))
+                .setMessage(android.os.Build.VERSION.SDK_INT >= 28
+                        ? L.t("Sedir'in TV'yi uyutabilmesi için Home tuşu yardımcısını bir kez açın. Ekranı kapat, uyku zamanlayıcı ve çocuk kilidinin yatma saati bundan sonra hiçbir şey sormadan çalışır.",
+                              "Turn on the Home key helper once, so Sedir can put the TV to sleep. Screen off, the sleep timer and the child lock's bedtime then work without asking anything.")
+                        : L.t("Bu TV'de ekranı kapatmak için kutunun ağ hata ayıklaması gerekiyor.", "On this TV, turning the screen off needs the box's network debugging."))
+                .setPositiveButton(android.os.Build.VERSION.SDK_INT >= 28 ? L.t("Yardımcıyı aç", "Turn on the helper") : L.t("Tamam", "OK"), (d, w) -> {
+                    if (android.os.Build.VERSION.SDK_INT >= 28) HomeRole.disclose(this);
+                })
+                .setNeutralButton(L.t("Ağ hata ayıklama", "Network debugging"), (d, w) -> adbHelp())
+                .show();
     }
 
     /** Advanced features only: ordinary use never needs this. */
@@ -6981,6 +7000,7 @@ public class MainActivity extends Activity {
 
     private void openSleepPanel() {
         if (sleepPanel != null) return;
+        runBg(AdbLocal::probe);   // known by the time a timer is chosen
         sleepPanel = new LinearLayout(this);
         sleepPanel.setOrientation(LinearLayout.VERTICAL);
         panelBg(sleepPanel);
@@ -6999,7 +7019,8 @@ public class MainActivity extends Activity {
         sleepPanel.addView(row, rl);
         row.addView(sleepChip(L.t("Şimdi", "Now"), 0));
         int[] mins = {5, 15, 30, 60, 120};
-        String[] names = {"5 dk sonra", "15 dk sonra", "30 dk sonra", "1 saat sonra", "2 saat sonra"};
+        String[] names = {L.t("5 dk sonra", "In 5 min"), L.t("15 dk sonra", "In 15 min"), L.t("30 dk sonra", "In 30 min"),
+                L.t("1 saat sonra", "In 1 hour"), L.t("2 saat sonra", "In 2 hours")};
         for (int k = 0; k < mins.length; k++) row.addView(sleepChip(names[k], mins[k]));
         row.addView(sleepChip(L.t("İptal", "Cancel"), -1));
         presentPanel(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), row);
@@ -7023,6 +7044,7 @@ public class MainActivity extends Activity {
         });
         c.setOnClickListener(v -> {
             if (minutes == 0) { closeSleepPanel(); sleepScreen(); return; }
+            if (minutes > 0 && !Power.canSleep()) { sleepHelp(); return; }   // a timer that cannot fire is worse than none
             SleepReceiver.schedule(this, minutes);
             sleepState.setText(minutes < 0 ? L.t("Zamanlayıcı iptal edildi", "Timer cancelled") : sleepText());
             if (sleepLabel != null) sleepLabel.setText(sleepText());

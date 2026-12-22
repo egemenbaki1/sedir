@@ -175,10 +175,10 @@ public class SettingsActivity extends Activity {
             java.util.List<Runnable> acts = new java.util.ArrayList<>();
             if (!HomeRole.homeKeyLocked(this)) {   // on Google TV the setting does not move the Home key
                 items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
-                acts.add(() -> { if (!HomeRole.openHomeSettings(this)) homeHelperDisclosure(); });
+                acts.add(() -> { if (!HomeRole.openHomeSettings(this)) HomeRole.disclose(this); });
             }
             items.add(HomeRole.helperOn(this) ? L.t("Home tuşu yardımcısı (açık)", "Home key helper (on)") : L.t("Home tuşu yardımcısını aç", "Turn on the Home key helper"));
-            acts.add(this::homeHelperDisclosure);
+            acts.add(() -> HomeRole.disclose(this));
             if (HomeRole.stockHome(this) != null) {
                 items.add(L.t("TV'nin kendi ana ekranını aç", "Open the TV's own home screen"));
                 acts.add(() -> HomeRole.openStockHome(this));
@@ -189,21 +189,6 @@ public class SettingsActivity extends Activity {
                     .show();
         });
         return r;
-    }
-
-    /** Prominent disclosure before the accessibility settings (Google Play policy, and plain honesty). */
-    private void homeHelperDisclosure() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("Home tuşu yardımcısı", "Home key helper"))
-                .setMessage(L.t("Bazı TV'ler (Google TV) Home tuşunu her zaman kendi ana ekranına gönderir. Yardımcı, Android'in erişilebilirlik özelliğini kullanarak yalnızca Home tuşunu tanır ve Sedir'i açar.\n\n"
-                                + "Diğer bütün tuşlar olduğu gibi geçer. Ekranı okumaz, hiçbir şey saklamaz ve göndermez.\n\n"
-                                + "Açılacak ekranda Hizmetler altındaki \"Sedir Home tuşu\"nu seçip Etkinleştir'e basın. Android, bu tür hizmetlerin yapabileceği her şeyi sayan genel bir uyarı gösterir; Sedir'in yardımcısı bunlardan yalnızca Home tuşunu tanımayı kullanır. Kapatmak için aynı yere dönmeniz yeter.",
-                        "Some TVs (Google TV) always send Home to their own home screen. The helper uses Android's accessibility feature to recognise only the Home key and open Sedir.\n\n"
-                                + "Every other key goes through unchanged. It does not read the screen, store anything or send anything.\n\n"
-                                + "On the next screen, choose \"Sedir Home key\" under Services and press Enable. Android then shows a general warning listing everything such services could do; Sedir's helper uses only recognising the Home key. To turn it off, come back to the same place."))
-                .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> HomeRole.openAccessibilitySettings(this))
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
     }
 
     /** The apps child and business mode open without the PIN. */

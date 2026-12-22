@@ -23,6 +23,19 @@ public final class HomeKey extends AccessibilityService {
     /** The system has bound the helper in this process. */
     static boolean running() { return live != null; }
 
+    /** The helper can put the box to sleep: Android 9+ and the helper bound. */
+    static boolean canSleep() { return live != null && android.os.Build.VERSION.SDK_INT >= 28; }
+
+    /**
+     * Puts the box to sleep (and the TV with it over HDMI-CEC), as the power key would, with no prompt and no
+     * network debugging. Only when the user asks for it: screen off, the sleep timer, the child-lock bedtime.
+     */
+    static boolean sleep() {
+        HomeKey k = live;
+        if (k == null || android.os.Build.VERSION.SDK_INT < 28) return false;
+        return k.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    }
+
     @Override
     protected void onServiceConnected() {
         live = this;

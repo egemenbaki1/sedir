@@ -76,6 +76,28 @@ final class HomeRole {
                 || open(c, new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
     }
 
+    /**
+     * Prominent disclosure before the accessibility settings (Google Play policy, and plain honesty): what the
+     * helper does, and only that.
+     */
+    static void disclose(android.app.Activity a) {
+        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Home tuşu yardımcısı", "Home key helper"))
+                .setMessage(L.t("Yardımcı, Android'in erişilebilirlik özelliğini kullanarak iki iş yapar:\n\n"
+                                + "• Bazı TV'ler (Google TV) Home tuşunu her zaman kendi ana ekranına gönderir. Yardımcı yalnızca Home tuşunu tanır ve Sedir'i açar.\n"
+                                + "• Siz Ekranı kapat'ı seçtiğinizde ya da uyku zamanlayıcı dolduğunda TV'yi uyutur.\n\n"
+                                + "Diğer bütün tuşlar olduğu gibi geçer. Ekranı okumaz, hiçbir şey saklamaz ve göndermez.\n\n"
+                                + "Açılacak ekranda Hizmetler altındaki \"Sedir Home tuşu\"nu seçip Etkinleştir'e basın. Android, bu tür hizmetlerin yapabileceği her şeyi sayan genel bir uyarı gösterir; Sedir'in yardımcısı bunlardan yalnızca bu ikisini kullanır. Kapatmak için aynı yere dönmeniz yeter.",
+                        "The helper uses Android's accessibility feature for two things:\n\n"
+                                + "• Some TVs (Google TV) always send Home to their own home screen. The helper recognises only the Home key and opens Sedir.\n"
+                                + "• When you choose Screen off, or the sleep timer runs out, it puts the TV to sleep.\n\n"
+                                + "Every other key goes through unchanged. It does not read the screen, store anything or send anything.\n\n"
+                                + "On the next screen, choose \"Sedir Home key\" under Services and press Enable. Android then shows a general warning listing everything such services could do; Sedir's helper uses only these two. To turn it off, come back to the same place."))
+                .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> openAccessibilitySettings(a))
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
+    }
+
     static boolean openAccessibilitySettings(Context c) {
         return open(c, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) || open(c, new Intent(Settings.ACTION_SETTINGS));
     }

@@ -123,7 +123,7 @@ final class Lock {
     }
 
     static void sleep(Context c) {
-        new Thread(() -> { try { AdbLocal.shell(c, "input keyevent KEYCODE_SLEEP", 5555); } catch (Exception e) { android.util.Log.w("SedirHome", "lock sleep", e); } }, "lock-sleep").start();
+        new Thread(() -> { try { Power.sleepNow(c); } catch (Exception e) { android.util.Log.w("SedirHome", "lock sleep", e); } }, "lock-sleep").start();
     }
 
     /** Asks for the PIN on the TV; {@code ok} runs when it is right, {@code cancel} (may be null) otherwise. */

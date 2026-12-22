@@ -6,7 +6,9 @@
 - Moving around right after pressing Home is smooth: the silent YouTube preview starts once the remote has been quiet for 2.5 seconds, instead of loading while you move to an app. On the Mi Box the slowest tenth of frames went from 46–48 ms to 32–38 ms, the same as at rest. Home itself reaches Sedir's first frame in about 100 ms (was 168 ms with beta17).
 - Coming back home is lighter: app icons and banners are read again only when an app is installed or removed (or every 10 minutes, in the background), and the All apps grid is built when opened.
 - Target SDK 36, which Google Play requires.
-- Power keys explain themselves on TVs without network debugging: Screen off, Restart and Remote access open a short guide instead of doing nothing.
+- Screen off without network debugging. Screen off, the sleep timer and the child lock's bedtime now put the TV to sleep through the Home key helper, with no prompt (Android 9 and later); network debugging is only the fallback. Where neither is on, they say so and offer to turn on the helper, and the sleep timer is no longer set when it could not fire. Tested on the Google TV 16 emulator: the box went to sleep at once ("due to accessibility").
+- Power keys explain themselves on TVs without network debugging: Restart and Remote access open a short guide instead of doing nothing.
+- Sleep timer buttons are in English when the TV is.
 - The first-run card no longer covers the weather card; cards under it fade while it is open and come back after.
 - The theme video lets go of the hardware video decoder when the home screen leaves the front (fixes YouTube freezing on the Mi Box), and a silent YouTube preview rests on its still after 40 seconds.
 - Settings backup: write all settings to a file on the TV and restore them later.

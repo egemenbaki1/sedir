@@ -164,7 +164,7 @@ final class Asleep {
         am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
         new Thread(() -> {
             try { Bulb.set(a, new org.json.JSONObject().put("20", false)); } catch (Exception ignored) { }
-            try { Thread.sleep(1500); AdbLocal.shell(a, "input keyevent KEYCODE_SLEEP", 5555); } catch (Exception ignored) { }
+            try { Thread.sleep(1500); Power.sleepNow(a); } catch (Exception ignored) { }
         }, "uyuyakaldi").start();
     }
 }

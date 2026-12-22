@@ -38,7 +38,22 @@ final class Power {
     }
 
     /** Screen off: the box sleeps and, over HDMI-CEC, the TV with it. */
-    static void screenOff(Context c) { shell(c, "input keyevent KEYCODE_SLEEP", null); }
+    static void screenOff(Context c) {
+        Context app = c.getApplicationContext();
+        new Thread(() -> { try { sleepNow(app); } catch (Exception e) { android.util.Log.w("SedirHome", "screen off", e); } }, "power").start();
+    }
+
+    /** Can Sedir turn the screen off here: through the Home key helper, or the box's network debugging. */
+    static boolean canSleep() { return HomeKey.canSleep() || !Boolean.FALSE.equals(AdbLocal.lastProbe()); }
+
+    /**
+     * Sleeps now. The Home key helper first (no prompt, no debugging); the local shell otherwise.
+     * Off the main thread: the shell path blocks. Throws as {@link AdbLocal#shell} does when neither works.
+     */
+    static void sleepNow(Context c) throws Exception {
+        if (HomeKey.sleep()) return;
+        AdbLocal.shell(c.getApplicationContext(), "input keyevent KEYCODE_SLEEP", 5555);
+    }
 
     static void restart(Context c) { shell(c, "svc power reboot", null); }
 

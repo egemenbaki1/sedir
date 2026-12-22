@@ -40,7 +40,7 @@ public class SleepReceiver extends BroadcastReceiver {
         app.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putLong("sleep_at", 0).apply();
         final PendingResult r = goAsync();
         new Thread(() -> {
-            try { AdbLocal.shell(app, "input keyevent KEYCODE_SLEEP", 5555); }
+            try { Power.sleepNow(app); }
             catch (Exception e) { android.util.Log.w("SedirHome", "uyku zamanlayıcısı", e); }
             finally { r.finish(); }
         }, "uyku").start();
