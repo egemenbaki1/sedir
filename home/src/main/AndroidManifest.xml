@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- "Continue watching": read the Watch Next rows TV apps publish (asked once, in the shelf) -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- ekranı kısma: tüm ekranın üstüne koyu katman -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Sedir TV ile paylaşım kanalı (aynı imza) -->

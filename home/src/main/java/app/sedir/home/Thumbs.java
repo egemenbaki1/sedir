@@ -94,7 +94,11 @@ final class Thumbs {
         });
     }
 
+    /** Set by callers that show pictures from other apps (content:// and android.resource:// links). */
+    static volatile android.content.Context app;
+
     private static Bitmap fetch(String url, int wantW) {
+        if (!url.startsWith("http")) return local(url, wantW);
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -107,20 +111,43 @@ final class Thumbs {
                 byte[] buf = new byte[16384];
                 for (int n; (n = in.read(buf)) > 0; ) { out.write(buf, 0, n); if (out.size() > 4_000_000) return null; }
             }
-            byte[] data = out.toByteArray();
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            int s = 1;
-            while (o.outWidth / (s * 2) >= wantW) s *= 2;
-            o.inJustDecodeBounds = false;
-            o.inSampleSize = s;
-            o.inPreferredConfig = Bitmap.Config.RGB_565;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            return decode(out.toByteArray(), wantW);
         } catch (Exception e) {
             return null;
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /** A picture another app shares through its provider or resources. */
+    private static Bitmap local(String url, int wantW) {
+        android.content.Context a = app;
+        if (a == null) return null;
+        android.net.Uri u = android.net.Uri.parse(url);
+        String scheme = u.getScheme(), auth = u.getAuthority();
+        // only what another app shares: never a file path, never Sedir's own provider or resources
+        if (!"content".equals(scheme) && !"android.resource".equals(scheme)) return null;
+        if (auth == null || auth.startsWith(a.getPackageName())) return null;
+        try (InputStream in = a.getContentResolver().openInputStream(u)) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            for (int n; (n = in.read(buf)) > 0; ) { out.write(buf, 0, n); if (out.size() > 4_000_000) return null; }
+            return decode(out.toByteArray(), wantW);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Bitmap decode(byte[] data, int wantW) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        int s = 1;
+        while (o.outWidth / (s * 2) >= wantW) s *= 2;
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = s;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeByteArray(data, 0, data.length, o);
     }
 }

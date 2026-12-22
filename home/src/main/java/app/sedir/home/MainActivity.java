@@ -279,7 +279,7 @@ public class MainActivity extends Activity {
         if (lastDockAt == null) { focusFirstCard(); return; }
         // the screen was just rebuilt: wait for the new layout so positions are real
         final int[] at = lastDockAt;
-        ui.postDelayed(() -> { if (!panelOpen() && !focusNear(at)) focusFirstCard(); }, 150);
+        ui.postDelayed(() -> { if (!panelOpen() && !(tube != null && tube.isFull()) && !focusNear(at)) focusFirstCard(); }, 150);
     }
 
     private boolean focusNear(int[] at) {
@@ -976,6 +976,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (lockStopView != null) return;
         if (setup != null) { setup.back(); return; }
+        if (tube != null && tube.isFull()) { tube.act(HomeTube.FULL); return; }   // full screen always leaves on Back
         if (readerPanel != null) { closeReader(); return; }
 
         if (wallPanel != null) { closeWallPanel(); return; }
@@ -4867,7 +4868,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
-        f.add(new Features.F("zapla", Heykel.FULL, "Devam et", "Continue", () -> CastLink.installed(this), this::openZaplaPanel));
+        f.add(new Features.F("zapla", Heykel.FULL, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
         f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));
@@ -6544,7 +6545,13 @@ public class MainActivity extends Activity {
     // ================================================================== Zapla: kaldığın yerden devam et
     private LinearLayout zaplaPanel;
 
-    /** Zapla TV's "continue watching" shelf: OK resumes the video in Zapla at its saved position. */
+    private static final int REQ_WATCH_NEXT = 41;
+
+    /**
+     * "Continue watching": half-watched shows and next episodes from every TV app that publishes them (Android's
+     * Watch Next list, the one Google TV's own home shows) and from Zapla TV, newest first, as picture cards.
+     * Reading other apps' list needs one permission; the shelf asks for it in place, with the reason.
+     */
     private void openZaplaPanel() {
         if (zaplaPanel != null) return;
         zaplaPanel = new LinearLayout(this);
@@ -6555,35 +6562,184 @@ public class MainActivity extends Activity {
         t.setText(L.t("Kaldığın yerden devam et", "Continue watching"));
         zaplaPanel.addView(t);
         TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        sub.setText(L.t("Zapla TV'de yarım kalanlar ve sıradaki bölümler", "Half-watched videos and next episodes in Zapla TV"));
+        sub.setText(L.t("Uygulamalarda yarım kalanlar ve sıradaki bölümler", "Half-watched shows and next episodes from your apps"));
         zaplaPanel.addView(sub);
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipChildren(false);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(Ui.px(8), Ui.px(14), Ui.px(8), Ui.px(14));
         LinearLayout row = new LinearLayout(this);
         row.setClipChildren(false);
         row.setClipToPadding(false);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = Ui.px(24);
-        zaplaPanel.addView(row, rl);
+        scroll.addView(row);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.px(1500), -2);
+        sl.topMargin = Ui.px(12);
+        zaplaPanel.addView(scroll, sl);
+        LinearLayout foot = new LinearLayout(this);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+        fl.topMargin = Ui.px(10);
+        zaplaPanel.addView(foot, fl);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        pl.bottomMargin = Ui.px(190);
+        pl.bottomMargin = Ui.px(150);
         presentPanel(zaplaPanel, pl, row);
-        View open = zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); });
-        row.addView(open);
-        open.requestFocus();
+        if (CastLink.installed(this)) foot.addView(zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); }));
+        View wait = shelfNote(L.t("Yükleniyor…", "Loading…"), null);
+        row.addView(wait);
+        wait.requestFocus();
+        final boolean asked = WatchNext.allowed(this) || !WatchNext.available(this);
         runBg(() -> {
-            List<CastLink.Shelf> items = CastLink.shelf(this);
+            List<WatchNext.Item> apps = WatchNext.read(this, 12);
+            List<CastLink.Shelf> zapla = CastLink.installed(this) ? CastLink.shelf(this) : new ArrayList<>();
             postUi(() -> {
                 if (zaplaPanel == null) return;
-                if (items.isEmpty()) { sub.setText(L.t("Zapla TV'de yarım kalan bir şey yok.", "Nothing half-watched in Zapla TV.")); return; }
-                for (int k = 0; k < Math.min(4, items.size()); k++) {
-                    CastLink.Shelf s = items.get(k);
-                    String left = s.dur > 0 && s.pos > 0 ? "  ·  " + L.t("kalan ", "left ") + CastLink.time(Math.max(0, s.dur - s.pos)) : "";
-                    View card = zaplaChip(s.show + (s.episode == null || s.episode.isEmpty() ? "" : "  ·  " + s.episode) + left,
-                            v -> { closeZaplaPanel(); CastLink.open(this, s.page, s.show); });
-                    row.addView(card, k, card.getLayoutParams());
+                row.removeAllViews();
+                if (!asked) row.addView(shelfNote(L.t("Diğer uygulamalarda yarım kalanları göster", "Show what's half-watched in your other apps"), v -> {
+                    if (prefs.getBoolean("watch_next_asked", false) && !shouldShowRequestPermissionRationale(WatchNext.PERMISSION)) {
+                        // Android stops asking after "Don't allow" twice: the switch is in Sedir's app settings
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                        catch (Exception e) { say(null, L.t("Ayarlar › Uygulamalar › Sedir › İzinler", "Settings › Apps › Sedir › Permissions")); }
+                        return;
+                    }
+                    prefs.edit().putBoolean("watch_next_asked", true).apply();
+                    requestPermissions(new String[]{WatchNext.PERMISSION}, REQ_WATCH_NEXT);
+                }));
+                for (WatchNext.Item it : apps)
+                    row.addView(shelfCard(it.title, it.episode, it.pkg, it.art, null, it.progress(), WatchNext.meta(it), v -> openWatchNext(it)));
+                for (int k = 0; k < Math.min(6, zapla.size()); k++) {
+                    CastLink.Shelf z = zapla.get(k);
+                    float p = z.dur > 0 && z.pos > 0 ? Math.min(1f, (float) z.pos / z.dur) : -1f;
+                    String meta = z.dur > 0 && z.pos > 0 ? L.t("kalan ", "") + CastLink.time(Math.max(0, z.dur - z.pos)) + L.t("", " left") : L.t("Sıradaki bölüm", "Next episode");
+                    row.addView(shelfCard(z.show, z.episode, CastLink.PKG, null, z.art, p, meta, v -> { closeZaplaPanel(); CastLink.open(this, z.page, z.show); }));
                 }
-                ((LinearLayout.LayoutParams) open.getLayoutParams()).leftMargin = Ui.px(12);
-                row.getChildAt(0).requestFocus();
+                if (row.getChildCount() == 0)
+                    row.addView(shelfNote(L.t("Şimdilik yarım kalan bir şey yok. YouTube, Netflix gibi uygulamalarda izlediklerin burada çıkar.",
+                            "Nothing half-watched yet. What you watch in apps such as YouTube and Netflix shows up here."), null));
+                View first = row.getChildAt(0);
+                if (first.isFocusable()) first.requestFocus(); else if (foot.getChildCount() > 0) foot.getChildAt(0).requestFocus(); else { first.setFocusable(true); first.requestFocus(); }
             });
+        });
+    }
+
+    private void openWatchNext(WatchNext.Item it) {
+        String label = appLabel(it.pkg);
+        if (!Lock.allowed(this, it.pkg)) { Lock.ask(this, label + L.t(" kilitli.", " is locked."), () -> openWatchNext(it), null); return; }
+        closeZaplaPanel();
+        if (!WatchNext.open(this, it)) say(null, label + L.t(" açılamadı", " could not be opened"));
+    }
+
+    private String appLabel(String pkg) {
+        try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)).toString(); }
+        catch (Exception e) { return pkg; }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code != REQ_WATCH_NEXT || zaplaPanel == null) return;
+        closeZaplaPanel();
+        openZaplaPanel();   // with the apps' rows now, or the plain empty state
+    }
+
+    private static final int CARD_W = 300, CARD_H = 169;
+
+    /** A picture card: the still, the app's icon, a progress line, the title and one line below it. */
+    private View shelfCard(String title, String episode, String pkg, String artUrl, android.graphics.Bitmap art, float progress, String meta, View.OnClickListener click) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setClipChildren(false);
+        FrameLayout pic = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable plate = Ui.rounded(14, 0xFF24242A, 0x1FFFFFFF);   // opaque: the window behind must not show through
+        pic.setBackground(plate);
+        pic.setClipToOutline(true);
+        pic.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.px(14)); }
+        });
+        TextView initial = Ui.text(this, Ui.head, 54, 0x55FFFFFF);   // shown until (or instead of) the picture
+        initial.setText(title.isEmpty() ? "?" : title.substring(0, 1).toUpperCase(L.locale()));
+        initial.setGravity(Gravity.CENTER);
+        pic.addView(initial, new FrameLayout.LayoutParams(-1, -1));
+        android.widget.ImageView img = new android.widget.ImageView(this);
+        img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        pic.addView(img, new FrameLayout.LayoutParams(-1, -1));
+        if (art != null) img.setImageBitmap(art);
+        else if (artUrl != null) { Thumbs.app = getApplicationContext(); Thumbs.load(artUrl, img, Ui.px(CARD_W)); }
+        View shade = new View(this);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x99000000}));
+        pic.addView(shade, new FrameLayout.LayoutParams(-1, Ui.px(56), Gravity.BOTTOM));
+        android.widget.ImageView badge = new android.widget.ImageView(this);
+        PackIcons.bindAppIcon(badge, this, Ui.pack, pkg);
+        badge.setBackground(Ui.rounded(9, 0xCC111114, 0));
+        badge.setPadding(Ui.px(4), Ui.px(4), Ui.px(4), Ui.px(4));
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.px(38), Ui.px(38), Gravity.TOP | Gravity.START);
+        bl.leftMargin = bl.topMargin = Ui.px(10);
+        pic.addView(badge, bl);
+        if (progress > 0f) {
+            FrameLayout track = new FrameLayout(this);
+            track.setBackgroundColor(0x40FFFFFF);
+            View done = new View(this);
+            done.setBackgroundColor(Ui.ACCENT);
+            track.addView(done, new FrameLayout.LayoutParams(Math.max(Ui.px(6), Math.round(Ui.px(CARD_W) * progress)), -1));
+            pic.addView(track, new FrameLayout.LayoutParams(-1, Ui.px(5), Gravity.BOTTOM));
+        }
+        card.addView(pic, new LinearLayout.LayoutParams(Ui.px(CARD_W), Ui.px(CARD_H)));
+        TextView name = Ui.text(this, Ui.sans600, 19, Ui.INK);
+        name.setText(title);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(Ui.px(CARD_W), -2);
+        nl.topMargin = Ui.px(10);
+        card.addView(name, nl);
+        TextView line = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
+        line.setText(episode == null || episode.isEmpty() ? meta : episode + "  ·  " + meta);
+        line.setSingleLine(true);
+        line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(line, new LinearLayout.LayoutParams(Ui.px(CARD_W), -2));
+        card.setOnFocusChangeListener((v, has) -> {
+            plate.setStroke(Ui.px(has ? 3 : 1), has ? Ui.INK : 0x1FFFFFFF);
+            pic.setForeground(has ? Ui.rounded(14, 0, Ui.INK) : null);
+            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).translationZ(has ? Ui.px(12) : 0).setDuration(160).start();
+            name.setSelected(has);
+        });
+        card.setOnClickListener(click);
+        shelfKeys(card);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+        cl.rightMargin = Ui.px(22);
+        card.setLayoutParams(cl);
+        return card;
+    }
+
+    /** A card-sized note: the permission ask (focusable, with an action) or a plain message. */
+    private View shelfNote(String text, View.OnClickListener click) {
+        TextView n = Ui.text(this, Ui.sans600, 20, Ui.INK);
+        n.setText(text);
+        n.setGravity(Gravity.CENTER);
+        n.setPadding(Ui.px(26), 0, Ui.px(26), 0);
+        n.setLineSpacing(Ui.px(3), 1f);
+        android.graphics.drawable.GradientDrawable bg = Ui.rounded(14, 0x1AFFFFFF, 0x33FFFFFF);
+        n.setBackground(bg);
+        if (click != null) {
+            n.setFocusable(true);
+            n.setClickable(true);
+            n.setOnClickListener(click);
+            n.setOnFocusChangeListener((v, has) -> {
+                bg.setColor(has ? Ui.FOCUS : 0x1AFFFFFF);
+                n.setTextColor(has ? Ui.DARK : Ui.INK);
+            });
+        }
+        shelfKeys(n);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(click != null ? CARD_W : CARD_W * 2), Ui.px(CARD_H));
+        lp.rightMargin = Ui.px(22);
+        n.setLayoutParams(lp);
+        return n;
+    }
+
+    private void shelfKeys(View v) {
+        v.setOnKeyListener((x, code, e) -> {
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeZaplaPanel(); return true; }
+            return false;
         });
     }
 
@@ -6648,7 +6804,7 @@ public class MainActivity extends Activity {
         tubeChip(row2, () -> L.t("YouTube uygulaması", "YouTube app"), false, () -> { closeTubePanel(); launchPkg("com.google.android.youtube.tv", "YouTube"); });
         tubeChip(row2, () -> L.t("Bağlantı aç", "Open a link"), false, this::askTubeLink);
         if (CastLink.installed(this))   // Zapla TV's half-watched videos and next episodes
-            tubeChip(row2, () -> L.t("Zapla'da devam et", "Continue in Zapla"), false, () -> { closeTubePanel(); openZaplaPanel(); });
+            tubeChip(row2, () -> L.t("Devam et", "Continue"), false, () -> { closeTubePanel(); openZaplaPanel(); });
         refreshTubePanel();
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         tl.bottomMargin = Ui.px(190);   // low, above the dock: the window above stays in view while its keys are pressed

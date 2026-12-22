@@ -417,6 +417,7 @@ final class HomeTube extends FrameLayout {
         sel = FULL;
         hideChrome();
         show();
+        requestFocus();   // opened from the Player menu, the focus was on the dock behind: Back and the keys belong here now
     }
 
     private void shrink() {
