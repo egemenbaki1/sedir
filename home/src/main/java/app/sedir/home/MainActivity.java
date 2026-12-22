@@ -4870,6 +4870,42 @@ public class MainActivity extends Activity {
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         root.addView(setup, new FrameLayout.LayoutParams(-1, -1));
         setup.render();
+        clearUnderSetup();
+    }
+
+    /**
+     * Home-screen cards that would sit under the setup card (the weather card on the right) fade out while setup
+     * is open, so two cards never overlap; full-screen layers such as the wallpaper stay, the preview needs them.
+     */
+    private final java.util.List<View> underSetup = new java.util.ArrayList<>();
+
+    /** How much of a view (0..1) lies under the card. */
+    private static float covered(android.graphics.Rect v, android.graphics.Rect card) {
+        android.graphics.Rect x = new android.graphics.Rect();
+        if (!x.setIntersect(v, card) || v.isEmpty()) return 0f;
+        return (float) x.width() * x.height() / ((float) v.width() * v.height());
+    }
+
+    private void clearUnderSetup() {
+        if (setup == null) return;
+        setup.post(() -> {
+            if (setup == null) return;
+            View sheet = setup.sheet();
+            android.graphics.Rect card = new android.graphics.Rect();
+            sheet.getGlobalVisibleRect(card);
+            if (card.isEmpty()) return;
+            android.graphics.Rect r = new android.graphics.Rect();
+            for (int i = 0; i < main.getChildCount(); i++) {
+                View v = main.getChildAt(i);
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (v.getWidth() >= main.getWidth() * 0.9f || v.getHeight() >= main.getHeight() * 0.9f) continue;
+                if (v.getAlpha() > 0f && v.getGlobalVisibleRect(r) && covered(r, card) >= 0.25f) {   // mostly under the card, not a wide row grazing it
+                    v.setTag(R.id.sedir_under_setup, v.getAlpha());
+                    underSetup.add(v);
+                    v.animate().alpha(0f).setDuration(180).start();
+                }
+            }
+        });
     }
 
     void setupPreview(int theme, int wall) {
@@ -4879,6 +4915,7 @@ public class MainActivity extends Activity {
             Ui.applyPack(this, ThemePacks.all(this).get(theme));
             rebuildAll();
             setup.bringToFront();
+            clearUnderSetup();
         } else showWallpaper(true);
     }
 
@@ -4892,6 +4929,11 @@ public class MainActivity extends Activity {
         edit.apply();
         root.removeView(setup);
         setup = null;
+        for (View v : underSetup) {   // back as they were (a rebuilt screen has new views and needs nothing)
+            Object a = v.getTag(R.id.sedir_under_setup);
+            v.animate().alpha(a instanceof Float ? (Float) a : 1f).setDuration(180).start();
+        }
+        underSetup.clear();
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         previewWall = -2;
         int selected = savedThemeIndex();

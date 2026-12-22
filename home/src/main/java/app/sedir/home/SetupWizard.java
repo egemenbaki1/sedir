@@ -67,6 +67,9 @@ final class SetupWizard extends FrameLayout {
         return v;
     }
 
+    /** The card, for keeping the home screen's own cards out from under it. */
+    View sheet() { return sheet; }
+
     void render() {
         sheet.removeAllViews();
         choice = null;
