@@ -19,7 +19,14 @@ kayıttan sonraki beklemeyi ilk basıştan sonra uyguluyor. 21 Aralık'taki büt
 Google TV'nin açtığı "pano" aslında uzun Home'un işiydi. Yeni `home.json` basıp bırakmayı tek olayda
 gönderiyor (getevent ile doğrulandı); uzun basış için `home-uzun.json` var.
 Yardımcının sonuçları geçerli (tuşu bırakınca çalışıyor); "Google TV'de varsayılan olmak Home'u taşımıyor"
-sonucu uzun basışla ölçüldü ve kısa basışla Google TV'de yeniden ölçülecek. Android TV'de kısa basışla ölçüldü (aşağıda).
+sonucu uzun basışla ölçülmüştü; kısa basışla yeniden ölçüldü ve **doğrulandı**:
+
+| Google TV 16, kısa basış | Sonuç |
+|---|---|
+| Yardımcı kapalı | Google TV ana ekranı (pano değil). |
+| Android'in seçicisinden Sedir seçildi (rol Sedir'de), yardımcı kapalı | 0/3: Google TV ana ekranı. |
+| Yardımcı açık | 3/3 Sedir. |
+| Yardımcı açık, Home basılı | 2/2 Google TV panosu (sistemin kendi uzun basışı korunuyor). |
 
 ## Bulgular
 
