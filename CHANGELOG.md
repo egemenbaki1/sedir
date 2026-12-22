@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (next: 1.1.0-beta18)
+
+- Home key on Android 16 TVs. Google TV and stock Android TV 16 keep sending Home to their own home screen even when Sedir is chosen as the home app (measured: 0 of 8 presses). An optional helper (Settings › Home key) now opens Sedir on a short press: 13 of 13 on Google TV, 10 of 10 on Android TV, 5–25 ms after the key is released. Holding Home keeps the TV's own action (Google TV's panel, Android TV's app list). The settings row says which of the four states the TV is in, and hides "Choose the home app" where it cannot work.
+- Coming back home is lighter: app icons and banners are read again only when an app is installed or removed (or every 10 minutes, in the background), and the All apps grid is built when opened.
+- Target SDK 36, which Google Play requires.
+- Power keys explain themselves on TVs without network debugging: Screen off, Restart and Remote access open a short guide instead of doing nothing.
+- The first-run card no longer covers the weather card; cards under it fade while it is open and come back after.
+- The theme video lets go of the hardware video decoder when the home screen leaves the front (fixes YouTube freezing on the Mi Box), and a silent YouTube preview rests on its still after 40 seconds.
+- Settings backup: write all settings to a file on the TV and restore them later.
+- Light panel: dim the bulb while something plays full screen (off by default).
+- App tiles focus with a thin glass edge instead of a thick gold frame. The extra "YouTube" text tile after the apps is gone; the dock's Player key does the same job.
+- Test build only.
+
 ## 1.1.0-beta17 · device preview
 
 - A Power key, last in every dock: screen off, sleep timer, restart (press twice) and "Remote access while off". With that option on, switching the TV off with its own remote leaves the box awake and on the network (it turns off the HDMI-CEC "turn this device off with the TV" setting, and puts it back when turned off). A sleeping TV box drops Wi-Fi, so nothing on the network can reach or wake it.
