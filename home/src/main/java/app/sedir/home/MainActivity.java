@@ -6604,8 +6604,10 @@ public class MainActivity extends Activity {
                     prefs.edit().putBoolean("watch_next_asked", true).apply();
                     requestPermissions(new String[]{WatchNext.PERMISSION}, REQ_WATCH_NEXT);
                 }));
-                for (WatchNext.Item it : apps)
+                for (WatchNext.Item it : apps) {
+                    if (CastLink.PKG.equals(it.pkg) && !zapla.isEmpty()) continue;   // Zapla's own shelf below says more (exact position)
                     row.addView(shelfCard(it.title, it.episode, it.pkg, it.art, null, it.progress(), WatchNext.meta(it), v -> openWatchNext(it)));
+                }
                 for (int k = 0; k < Math.min(6, zapla.size()); k++) {
                     CastLink.Shelf z = zapla.get(k);
                     float p = z.dur > 0 && z.pos > 0 ? Math.min(1f, (float) z.pos / z.dur) : -1f;
