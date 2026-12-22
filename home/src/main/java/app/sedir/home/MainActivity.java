@@ -9096,6 +9096,11 @@ public class MainActivity extends Activity {
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (studioEd != null && studioEd.onKey(e)) return true;
+        if (tube != null && e.getAction() == KeyEvent.ACTION_DOWN) {
+            int k = e.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)
+                tube.keyPressed();
+        }
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0)
             return super.dispatchKeyEvent(e);
         int c = e.getKeyCode();

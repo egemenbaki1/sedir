@@ -3,6 +3,7 @@
 ## Unreleased (next: 1.1.0-beta18)
 
 - Home key on Android 16 TVs. Google TV and stock Android TV 16 keep sending Home to their own home screen even when Sedir is chosen as the home app (measured: 0 of 8 presses). An optional helper (Settings › Home key) now opens Sedir on a short press: 13 of 13 on Google TV, 10 of 10 on Android TV, 5–25 ms after the key is released. Holding Home keeps the TV's own action (Google TV's panel, Android TV's app list). The settings row says which of the four states the TV is in, and hides "Choose the home app" where it cannot work.
+- Moving around right after pressing Home is smooth: the silent YouTube preview starts once the remote has been quiet for 2.5 seconds, instead of loading while you move to an app. On the Mi Box the slowest tenth of frames went from 46–48 ms to 32–38 ms, the same as at rest. Home itself reaches Sedir's first frame in about 100 ms (was 168 ms with beta17).
 - Coming back home is lighter: app icons and banners are read again only when an app is installed or removed (or every 10 minutes, in the background), and the All apps grid is built when opened.
 - Target SDK 36, which Google Play requires.
 - Power keys explain themselves on TVs without network debugging: Screen off, Restart and Remote access open a short guide instead of doing nothing.

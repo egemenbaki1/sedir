@@ -55,6 +55,12 @@ final class HomeTube extends FrameLayout {
      * takes more than a whole core and ~200 MB of a 2 GB Mi Box; left on all day it pushed YouTube into swap.
      */
     private static final int PREVIEW_MS = 40000;
+    /**
+     * The silent preview starts only once the remote has been quiet this long. Loading YouTube's page takes more than
+     * a core of a Mi Box for its first seconds and doubles the time a frame takes (90th percentile 57-61 ms against
+     * 28-32 ms), which is exactly when someone who has just pressed Home moves to an app.
+     */
+    private static final int QUIET_MS = 2500;
 
     private final Activity act;
     private final SharedPreferences prefs;
@@ -72,7 +78,7 @@ final class HomeTube extends FrameLayout {
     private VideoLibrary.Group list;
     private String listKey = "";
     private int at, failures, posterToken, sel = PLAY;
-    private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started, ending;
+    private boolean muted = true, front = true, full, deckAwake, longOk, revealed, started, ending, waiting;
     /** The viewer asked for it (a deck key, a media key, the music shelf): no preview limit until the home is left. */
     private boolean chosen;
     private float radius, k = 1f;
@@ -271,12 +277,21 @@ final class HomeTube extends FrameLayout {
     // ---------------------------------------------------------------- playing
     private void restart() {
         ui.removeCallbacks(autoStart);
-        ui.postDelayed(autoStart, 900);
+        waiting = true;
+        ui.postDelayed(autoStart, QUIET_MS);
+    }
+
+    /** A key on the home screen: a preview that has not started yet waits for the remote to be quiet again. */
+    void keyPressed() {
+        if (!waiting || hasFocus()) return;
+        ui.removeCallbacks(autoStart);
+        ui.postDelayed(autoStart, QUIET_MS);
     }
 
     private final Runnable autoStart = this::start;
 
     private void start() {
+        waiting = false;
         if (!front || !isAttachedToWindow() || getWindowVisibility() != VISIBLE) return;
         state = "loading";
         revealed = false;
@@ -295,6 +310,7 @@ final class HomeTube extends FrameLayout {
 
     private void stop() {
         ui.removeCallbacks(autoStart);
+        waiting = false;
         ui.removeCallbacks(rest);
         player.release();
         state = "";
