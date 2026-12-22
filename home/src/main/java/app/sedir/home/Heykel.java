@@ -64,7 +64,7 @@ final class Heykel {
     static final int HOME = 0, WIFI = 1, BT = 2, GEAR = 3, MOONCLOUD = 4, SUNNY = 5, PIN = 6, HOUSE = 7, ARROW = 8,
             BULB = 9, THERMO = 10, SHIELD = 11, CAMERA = 12, MIC = 13, VOLUME = 14, BRIGHT = 15, FULL = 16, GRID = 17, EQ = 18,
             SUNCLOUD = 19, CLOUD = 20, RAIN = 21,
-            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, WALL = 30, SCREEN_PLAY = 31, POWER = 32;
+            MENU = 22, MOON = 23, ALARM = 24, PHONE = 25, CAST = 26, CLEAN = 27, THEME = 28, WALL = 30, SCREEN_PLAY = 31, POWER = 32, RESUME = 33;
 
     /** İnce çizgi simge; şekiller yolla çizilir (yazı tipinden bağımsız, her boyutta net). */
     static final class Icon extends View {
@@ -283,6 +283,13 @@ final class Heykel {
                     r.set(cx - 9 * u, cy - 8 * u, cx + 9 * u, cy + 10 * u);
                     c.drawArc(r, -55, 290, false, st);
                     c.drawLine(cx, cy - 11 * u, cx, cy + 0.5f * u, st);
+                    break;
+                }
+                case RESUME: {   // continue watching: a ring two-thirds round, the watched part, around a play mark
+                    r.set(cx - 10 * u, cy - 10 * u, cx + 10 * u, cy + 10 * u);
+                    c.drawArc(r, -90, 250, false, st);
+                    p.moveTo(cx - 2.8f * u, cy - 4.4f * u); p.lineTo(cx + 4.6f * u, cy); p.lineTo(cx - 2.8f * u, cy + 4.4f * u); p.close();
+                    c.drawPath(p, st);
                     break;
                 }
                 case SCREEN_PLAY: {   // a small screen with a play mark: the YouTube window

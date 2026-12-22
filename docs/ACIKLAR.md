@@ -11,7 +11,7 @@
 | 3 | P0 | **Ölçülmüş hız.** Home'dan ilk kare, boştayken işlemci, kaydırmada kare süresi, bellek. Rakiplerden hiçbiri bunları yayımlamıyor; Projectivy boştayken %17–20 işlemci harcıyor. | Ölçülmedi. Home'a dönüşteki ana iş parçacığı yükü kaldırıldı (0222066). | `scripts/olc.sh`: Mi Box'ta tekrarlanabilir ölçüm. Sonuçlar `docs/OLCUM.md`'ye yazılacak. |
 | 4 | P0 | **Güvenli çıkış.** Sedir çökerse ya da kaldırılırsa Home yine bir yere gitmeli. Stok ana ekrana dönmek tek tuşla olmalı. | Yok. | Ayarlar'a "Stok ana ekranı aç" ve "Home tuşu ayarları" satırları. Stok ana ekran hiçbir zaman kapatılmayacak. |
 | 5 | P1 | **İlk açılış "Home çalışıyor" testiyle bitmeli.** | **Yapıldı** (aşağıda). | Kalan: "Şimdilik atla" diyen kullanıcıya Ayarlar'daki Home satırı hatırlatıyor; ayrıca bir hatırlatma yok. |
-| 6 | P1 | **İzlemeye devam rafı.** | **Panel yapıldı** (aşağıda). | Kalan: ana ekranda (temaya göre) bir "Devam et" sırası; varsayılan dock'ta Devam et tuşu (bugün yalnızca Zapla kuruluysa ya da Stüdyo'dan eklenirse görünüyor); Mi Box'ta gerçek YouTube kayıtlarıyla doğrulandı (23 Ara): 12 kart, resim ve kalan süre doğru. |
+| 6 | P1 | **İzlemeye devam rafı.** | **Panel yapıldı** (aşağıda). | Kalan: ana ekranda (temaya göre) bir "Devam et" sırası; Mi Box'ta gerçek YouTube kayıtlarıyla doğrulandı (23 Ara): 12 kart, resim ve kalan süre doğru. |
 | 7 | P1 | **Marka tuşları ve ses bozulmamalı.** Netflix, YouTube ve ses tuşları stoktaki gibi çalışmalı. | Sedir tuş filtrelemiyor (iyi). Yardımcı servis eklenince test şart. | Yardımcı yalnızca HOME'u tüketecek. Tuş uyumluluk tablosu tutulacak. |
 | 8 | P1 | **Düşük bellekte soğuk açılış olmamalı.** YouTube 4K'dan dönüşte Sedir yeniden başlamamalı. | Bilinmiyor. | Ölçüm (#3). Gerekirse onTrimMemory stratejisi değişecek. |
 | 9 | P1 | **Yedek, her şeyi geri getirmeli** (gizli uygulamalar, duvar kâğıdı, Stüdyo düzeni). | Ayarlar yedekleniyor; duvar kâğıdı ve Stüdyo dosyaları denetlenmedi. | Denetlenecek ve geri yükleme cihazda sınanacak. |
@@ -24,6 +24,8 @@
 | 16 | P2 | **Google TV güncellemelerine karşı gece testi** ("Home'a bas, Sedir önde mi?"). | Yok. | Google TV emülatöründe otomatik test. |
 
 ## Yapıldı
+
+- **Devam et tuşu her dock'ta** (Oynatıcı'nın yanında, yeni RESUME simgesi). Stüdyo dock'ları dokuz tuşta kalıyor: önce Bakım, Ekran, Arka plan, Alarm düşüyor. Emülatörde tuş rafı açtı.
 
 - **İzlemeye devam paneli (#6).** `WatchNext.java`: `READ_TV_LISTINGS` ile TvProvider başka paketlerin `searchable=1` (varsayılan) Watch Next satırlarını veriyor (AOSP TvProvider `createSqlParams`; seçim ve sıralama gönderilmiyor, sağlayıcı reddediyor). Resimli kartlar, uygulama simgesi, ilerleme çizgisi, kalan süre; Zapla öğeleri arkadan. Kartın bağlantısı yalnızca yayımlayan uygulamayı açabiliyor (resolveActivity paketi = yayımlayan, exported, FLAG_GRANT_* düşürülüyor); resimler yalnızca content/android.resource ve Sedir'in kendi sağlayıcısı dışından. Google TV 16 emülatöründe: izin kartı → Android izin penceresi → `com.android.shell`'in eklediği satır kart olarak göründü. Aynı turda: Oynatıcı menüsünden açılan tam ekranda Geri çalışmıyordu (odak dock'ta kalıyordu), düzeltildi.
 

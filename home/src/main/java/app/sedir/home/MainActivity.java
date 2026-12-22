@@ -1732,6 +1732,7 @@ public class MainActivity extends Activity {
             int at = out.indexOf("today");
             out.add(at >= 0 ? at + 1 : out.indexOf("settings"), "tube");
         }
+        if (!out.contains("zapla")) out.add(out.indexOf("tube") + 1, "zapla");   // continue watching, beside the Player
         if (!out.contains("power")) out.add(out.indexOf("settings") + 1, "power");   // the power menu, last, as on any system
         return out;
     }
@@ -1760,7 +1761,11 @@ public class MainActivity extends Activity {
         if (studio != null) {
             if (studio.side()) row.setOrientation(LinearLayout.VERTICAL);
             keys.removeIf(f -> f==null);
-            while (keys.size() > 9) keys.remove(keys.size() - 3);   // trim from the middle: Settings and Power stay last
+            // Over nine keys: the least used go first (each is still in the control centre), then from the middle;
+            // Settings and Power stay last
+            for (String spare : new String[]{"clean", "dim", "wall", "alarm"})
+                if (keys.size() > 9) keys.removeIf(f -> f.id.equals(spare));
+            while (keys.size() > 9) keys.remove(keys.size() - 3);
         }
         for (Features.F f : keys) {
             if (f == null) {   // a thin divider between groups
@@ -4868,7 +4873,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
-        f.add(new Features.F("zapla", Heykel.FULL, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
+        f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
         f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));
