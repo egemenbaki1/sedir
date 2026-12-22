@@ -28,3 +28,5 @@
 - 0222066: Home'a dönüşte paket taraması ana iş parçacığından çıkarıldı, ızgara tembel kuruluyor; targetSdk 36.
 - Home tuşu yardımcısı Google TV 16 emülatöründe sınandı: 10/10 (docs/TEST-GOOGLETV.md). Bulunan iki hata düzeltildi: Sedir diğer ana ekran uygulamalarını göremiyordu; Google TV'de varsayılan olmak Home'u taşımıyor.
 - İlk açılış kartı hava durumu kartının üstüne biniyordu: kurulum açıkken kartın en az dörtte birini örten ana ekran kartları soluyor, kurulum bitince geri geliyor (Google TV emülatöründe görüldü ve doğrulandı).
+- **Yeni ölçülen açık (P0): boştayken işlemci.** Google TV emülatöründe Sedir önde ve dokunulmazken %43–56 (docs/olcum/emu-gtv16.txt). Kaynak: tema animasyonu, mini YouTube penceresi ve tema videosu hiç durmadan çiziyor. Öneri: birkaç dakika tuşa basılmazsa animasyonları ve mini pencereyi dondurmak, ilk tuşta sürdürmek. Mi Box'ta doğrulanacak.
+- scripts/olc.sh: Sedir artık açıkça hedefleniyor (Google TV'de genel HOME Google TV'yi açıyordu) ve Android 16'nın topResumedActivity alanı okunuyor.

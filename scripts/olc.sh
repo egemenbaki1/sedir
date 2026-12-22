@@ -1,6 +1,7 @@
 #!/bin/sh
 # Sedir ölçümü (docs/HEDEF.md çıtaları): sh scripts/olc.sh <cihaz> [etiket]
 # Örnek: sh scripts/olc.sh 192.168.1.58:5555 beta18
+# Sedir açıkça hedeflenir: Google TV'de genel HOME niyeti Google TV'yi açar.
 # Yalnızca TV boşken çalıştırın: uygulama açar, Home'a basar ve kumanda tuşu gönderir.
 # Bir şey oynuyorsa durur. Sonunda Sedir ana ekranı önde bırakılır.
 set -u
@@ -11,13 +12,13 @@ A="adb -s $DEV"
 OUT="docs/olcum/$TAG.txt"
 mkdir -p docs/olcum
 
-front() { $A shell dumpsys activity activities | grep -m1 mResumedActivity | sed 's/.*u0 //; s/ .*//'; }
+front() { $A shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/.*u0 //; s/ .*//'; }
 playing() { $A shell dumpsys media_session | grep -c 'state=PlaybackState {state=3'; }
 
 if [ "$(playing)" != "0" ]; then echo "Bir şey oynuyor; ölçüm yapılmadı."; exit 1; fi
 case "$(front)" in "$PKG"/*) ;; *) echo "Önde Sedir yok ($(front)); ölçüm yapılmadı."; exit 1;; esac
 
-home() { $A shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep -m1 TotalTime | tr -dc 0-9; }
+home() { $A shell am start -W -n $PKG/.MainActivity -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep -m1 TotalTime | tr -dc 0-9; }
 settings() { $A shell am start -W -a android.settings.SETTINGS >/dev/null 2>&1; sleep 2; }
 
 {
@@ -57,5 +58,5 @@ for i in 1 2 3; do $A shell am force-stop $PKG; sleep 2; C="$C $(home)"; sleep 4
 echo "değerler:$C"
 } | tee "$OUT"
 
-$A shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
+$A shell am start -n $PKG/.MainActivity -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
 echo "→ $OUT"

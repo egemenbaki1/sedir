@@ -1,0 +1,31 @@
+# Sedir ölçümü emu-gtv16
+cihaz: sdk_google_atv64_amati_x86_64 · Android 16
+sürüm: versionName=1.1.0-beta17
+
+## Home'a dönüş (sıcak), ms: Ayarlar açılır, Home'a basılır; 5 kez
+değerler: 115 220 143 110 123
+ortanca: 123 ms
+
+## Bellek (PSS)
+ TOTAL PSS: 149989 TOTAL RSS: 306968 TOTAL SWAP PSS: 378
+
+## Boştayken işlemci: 6 × 2 sn, Sedir önde, dokunulmuyor
+%CPU: 56.0 44.0 51.5 45.5 47.0 43.0 
+
+## Kaydırma: 40 kumanda tuşu (sağ ×20, sol ×20), kare istatistiği
+Total frames rendered: 166
+Janky frames: 55 (33.13%)
+Janky frames (legacy): 76 (45.78%)
+50th percentile: 19ms
+90th percentile: 32ms
+95th percentile: 34ms
+
+## Soğuk açılış, ms: süreç kapatılır, Home'a basılır; 3 kez
+değerler: 483 738 696
+
+## Not
+Emülatör (Google TV 16, x86_64, PC üzerinde): görüntü çözme ve çizim yazılımla, değerler Mi Box'tan farklıdır.
+Tema: Heykel (canlı duvar, dalga çubukları), YouTube mini pencere açık ve sessiz oynuyor.
+Boştayken işlemci dökümü (top -H): RenderThread %20 (tema animasyonu sürekli çiziyor),
+WebView GPU/Viz %12 + WebView süreci %19 (mini pencere), MediaCodec döngüleri (tema videosu).
+Yani Sedir boşta da sürekli çiziyor: çıta "stoka yakın" (stok ~%3,8, Projectivy %17–20).
