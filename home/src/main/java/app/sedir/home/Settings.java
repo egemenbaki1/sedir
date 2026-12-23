@@ -86,6 +86,8 @@ final class Settings {
                     new Item("bulb_key", "text", "", "Yerel anahtar", "Local key", "16 karakter; Tuya geliştirici hesabından alınır", "16 characters, from your Tuya developer account").secret(),
                     new Item("bulb_ip", "text", "", "IP adresi", "IP address", "Boş bırakın: ağda kendisi bulur", "Leave empty to find it on the network"),
                     b("light_full", false, "Tam ekranda ışığı kıs", "Dim the light at full screen", "Mini oynatıcı tam ekrana geçince sinema ışığı; dönünce temanın rengi", "Cinema light when the mini player goes full screen; the theme's colour when it comes back")),
+            new Group("media_server", "Medya sunucusu", "Media server",
+                    new Item(Jellyfin.URL_PREF, "text", "", "Jellyfin sunucusu", "Jellyfin server", "Ör. 192.168.1.20:8096. Sonra Devam et panelinde \"Jellyfin'e bağlan\": şifre yok, Hızlı Bağlan kodu", "E.g. 192.168.1.20:8096. Then \"Connect to Jellyfin\" on the Continue panel: no password, a Quick Connect code")),
     };
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }

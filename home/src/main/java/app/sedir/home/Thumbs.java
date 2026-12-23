@@ -81,7 +81,8 @@ final class Thumbs {
         if (hit != null) { iv.setImageBitmap(hit); return; }
         iv.setImageDrawable(null);
         POOL.execute(() -> {
-            Bitmap b = fetch(url, wantW);
+            Bitmap first = fetch(url, wantW);
+            final Bitmap b = first != null ? first : fetch(url, wantW);   // once more: a pooled connection the server already closed fails the first try
             if (b == null) { android.util.Log.w("SedirHome", "görsel alınamadı: " + url); return; }
             CACHE.put(url, b);
             UI.post(() -> {

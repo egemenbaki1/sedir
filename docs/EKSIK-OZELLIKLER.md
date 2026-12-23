@@ -14,7 +14,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ✅ 23 Ara (ad ve simge) |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ✅ 23 Ara (Tüm uygulamalar ve tema rafları) |
-| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
+| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | 🔶 Jellyfin ✅ 23 Ara, Plex/Emby ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
@@ -143,4 +143,21 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - "Raftan kaldır" ile Play Games ve Zapla TV rafa geri geldi.
   - **Not:** Devam et kartı geldiğinde raftaki son uygulama zaten yer açıyor. Emülatörde az uygulama olduğu için klasör rafta iken Zapla TV görünmedi; bu eski davranış.
   - **Denenmeyen:** klasörü yeniden adlandırıp raftaki yerine bakmak (yalnızca birim testi).
+
+- **#9, Jellyfin kısmı (23 Ara): Jellyfin'den izlemeye devam.**
+  - **Kurulum:** Ayarlar › Medya sunucusu › "Jellyfin sunucusu" (ör. 192.168.1.20:8096; port yazılmazsa 8096).
+  - **Giriş:** Devam et panelinde "Jellyfin'e bağlan" Hızlı Bağlan'ı başlatıyor; TV'de büyük bir kod çıkıyor. Kullanıcı kodu oturumu açık bir telefon ya da bilgisayarda onaylıyor; TV'ye şifre yazılmıyor. Onay 3 saniyede bir yoklanıyor.
+  - **Belirteç:** Sedir'in özel ayarlarında duruyor (yedekleme kapalı) ve yalnızca girilen sunucuya gidiyor. Sunucu belirteci reddederse oturum kapanıyor ve panel yeniden bağlanmayı öneriyor.
+  - **Raf:** Devam et panelinin başında sunucudaki yarım kalanlar: dizi adı, "S1 · B3 · bölüm adı" ve kalan süre, ilerleme çubuğu ve görsel.
+  - **Kartlar:** Tamam Jellyfin uygulamasını açıyor; uygulama yoksa Play Store'dan kurulmasını söylüyor. Panelin altında "Jellyfin bağlantısını kes" var.
+  - **Ek düzeltme:** `Thumbs` bir görseli ilk denemede alamazsa bir kez daha deniyor. Sunucunun kapattığı havuzdaki bağlantı ilk isteği düşürüyordu; emülatörde görüldü.
+  - **Birim testi:** `JellyfinTest` (adres, süre ve bölüm etiketi).
+  - **Google TV emülatöründe, bilgisayardaki sahte bir Jellyfin sunucusuyla denenenler:**
+    - Kod büyük göründü (ekran görüntüsü).
+    - İkinci yoklamada onaylandı; belirteçle istenen 2 öğe kartlarıyla ve görselleriyle göründü.
+    - "Bağlantıyı kes" belirteci sildi ve "bağlan" kartı geri geldi.
+  - **Denenmeyenler:**
+    - gerçek bir Jellyfin sunucusu (sürüm farkları dahil);
+    - Jellyfin uygulaması kurulu değilken çıkan uyarı (ekranda okunamadı);
+    - öğeyi doğrudan oynatmak (Jellyfin TV uygulaması öğe bağlantısı almadığı için yalnızca uygulama açılıyor).
 

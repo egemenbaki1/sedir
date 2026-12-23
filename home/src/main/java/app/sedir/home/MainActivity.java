@@ -7209,9 +7209,31 @@ public class MainActivity extends Activity {
         runBg(() -> {
             List<WatchNext.Item> apps = WatchNext.read(this, 12);
             List<CastLink.Shelf> zapla = CastLink.installed(this) ? CastLink.shelf(this) : new ArrayList<>();
+            List<Jellyfin.Item> jf = new ArrayList<>();
+            String jfErr = null;
+            if (Jellyfin.signedIn(this)) {
+                try { jf = Jellyfin.resume(this, 12); }
+                catch (SecurityException e) { jfErr = L.t("Jellyfin oturumu bitti; yeniden bağlanın", "Jellyfin signed you out; connect again"); }
+                catch (Exception e) { jfErr = L.t("Jellyfin sunucusuna ulaşılamadı", "Couldn't reach the Jellyfin server"); }
+                android.util.Log.i("SedirHome", "jellyfin resume: " + jf.size() + (jfErr != null ? " (" + jfErr + ")" : ""));
+            }
+            final List<Jellyfin.Item> jfItems = jf;
+            final String jfNote = jfErr;
             postUi(() -> {
                 if (zaplaPanel == null) return;
                 row.removeAllViews();
+                for (Jellyfin.Item j : jfItems) {
+                    float p = j.progress();
+                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> openJellyfin()));
+                }
+                if (jfNote != null) row.addView(shelfNote(jfNote, null));
+                if (Jellyfin.server(this) != null && !Jellyfin.signedIn(this))
+                    row.addView(shelfNote(L.t("Jellyfin'e bağlan: şifre yok, TV'de çıkan kodu onaylarsın", "Connect to Jellyfin: no password, you approve a code shown on the TV"), v -> jellyfinConnect()));
+                if (Jellyfin.signedIn(this) && foot.findViewWithTag("jf_out") == null) {
+                    View out = zaplaChip(L.t("Jellyfin bağlantısını kes", "Disconnect Jellyfin"), v -> { Jellyfin.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
+                    out.setTag("jf_out");
+                    foot.addView(out);
+                }
                 if (!asked) row.addView(shelfNote(L.t("Diğer uygulamalarda yarım kalanları göster", "Show what's half-watched in your other apps"), v -> {
                     if (prefs.getBoolean("watch_next_asked", false) && !shouldShowRequestPermissionRationale(WatchNext.PERMISSION)) {
                         // Android stops asking after "Don't allow" twice: the switch is in Sedir's app settings
@@ -7238,6 +7260,75 @@ public class MainActivity extends Activity {
                             "Nothing half-watched yet. What you watch in apps such as YouTube and Netflix shows up here."), null));
                 View first = row.getChildAt(0);
                 if (first.isFocusable()) first.requestFocus(); else if (foot.getChildCount() > 0) foot.getChildAt(0).requestFocus(); else { first.setFocusable(true); first.requestFocus(); }
+            });
+        });
+    }
+
+    private void openJellyfin() {
+        if (!Lock.allowed(this, Jellyfin.APP)) { Lock.ask(this, "Jellyfin" + L.t(" kilitli.", " is locked."), this::openJellyfin, null); return; }
+        PackageManager pm = getPackageManager();
+        if (pm.getLeanbackLaunchIntentForPackage(Jellyfin.APP) == null && pm.getLaunchIntentForPackage(Jellyfin.APP) == null) {
+            say(null, L.t("Oynatmak için Play Store'dan Jellyfin uygulamasını kurun", "Install the Jellyfin app from the Play Store to play it"));
+            return;
+        }
+        closeZaplaPanel();
+        launchPkg(Jellyfin.APP, "Jellyfin");
+    }
+
+    /** Quick Connect: show the server's code; the user approves it where they are signed in; no password on the TV. */
+    private void jellyfinConnect() {
+        say(null, L.t("Jellyfin'e bağlanılıyor…", "Connecting to Jellyfin…"));
+        runBg(() -> {
+            Jellyfin.Code code;
+            try { code = Jellyfin.start(this); }
+            catch (Exception e) {
+                android.util.Log.i("SedirHome", "jellyfin quick connect: " + e);
+                postUi(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("Jellyfin")
+                        .setMessage(L.t("Sunucuya ulaşılamadı ya da Hızlı Bağlan kapalı. Adresi Ayarlar › Medya sunucusu'ndan kontrol edin; Hızlı Bağlan'ı Jellyfin'in Pano › Genel ayarlarından açabilirsiniz.",
+                                "Couldn't reach the server, or Quick Connect is off. Check the address in Settings › Media server; Quick Connect is turned on in Jellyfin's Dashboard › General."))
+                        .setPositiveButton(L.t("Tamam", "OK"), null).show());
+                return;
+            }
+            final boolean[] open = {true};
+            postUi(() -> {
+                LinearLayout box = new LinearLayout(this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setPadding(Ui.px(48), Ui.px(8), Ui.px(48), 0);
+                TextView how = Ui.text(this, Ui.sans500, 20, 0xDDFFFFFF);
+                how.setText(L.t("Jellyfin'de oturumu açık bir telefon ya da bilgisayarda: Kullanıcı menüsü › Hızlı Bağlan › bu kodu girin",
+                        "On a phone or computer signed in to Jellyfin: user menu › Quick Connect › enter this code"));
+                box.addView(how);
+                TextView big = Ui.text(this, Ui.head, 64, 0xFFFFFFFF);
+                big.setText(code.code.length() == 6 ? code.code.substring(0, 3) + " " + code.code.substring(3) : code.code);
+                big.setLetterSpacing(0.12f);
+                big.setContentDescription(code.code);
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
+                bl.topMargin = Ui.px(18);
+                box.addView(big, bl);
+                TextView wait = Ui.text(this, Ui.sans500, 17, 0x99FFFFFF);
+                wait.setText(L.t("Onayı bekliyor… Kod yaklaşık 5 dakika geçerli.", "Waiting for approval… The code lasts about 5 minutes."));
+                box.addView(wait);
+                AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(L.t("Jellyfin'e bağlan", "Connect to Jellyfin"))
+                        .setView(box)
+                        .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                        .create();
+                d.setOnDismissListener(x -> open[0] = false);
+                d.show();
+                runBg(() -> {
+                    for (int i = 0; i < 100 && open[0]; i++) {   // the code lives about 5 minutes on the server
+                        try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
+                        try {
+                            if (Jellyfin.finish(this, code)) {
+                                android.util.Log.i("SedirHome", "jellyfin connected");
+                                postUi(() -> { d.dismiss(); say(null, L.t("Jellyfin bağlandı", "Jellyfin connected")); closeZaplaPanel(); openZaplaPanel(); });
+                                return;
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                    postUi(() -> { if (open[0]) { d.dismiss(); say(null, L.t("Kodun süresi doldu", "The code ran out")); } });
+                });
             });
         });
     }
