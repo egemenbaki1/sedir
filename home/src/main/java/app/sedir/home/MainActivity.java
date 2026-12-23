@@ -859,6 +859,11 @@ public class MainActivity extends Activity {
             android.util.Log.i("SedirHome", "fake inputs " + TvInputs.fake);
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("pattern")) {   // adb: --ei pattern n
+            startActivity(new Intent(this, PatternActivity.class).putExtra("pattern", intent.getIntExtra("pattern", 0)));
+            intent.removeExtra("pattern");
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("opensettings")) { intent.removeExtra("opensettings"); openSettings(); return; }   // adb: Sedir's settings
         if (intent != null && debugBuild() && intent.hasExtra("inputs")) { intent.removeExtra("inputs"); openInputs(); return; }   // adb
         if (intent != null && debugBuild() && intent.getBooleanExtra("holdcheck", false)) {   // adb: every app on the row has a long-press menu
@@ -1812,6 +1817,12 @@ public class MainActivity extends Activity {
         if (pkg == null) return;
         prefs.edit().remove("focus_pkg").apply();
         for (View v : skStops) if (v instanceof Heykel.Tile && pkg.equals(((Heykel.Tile) v).pkg) || pkg.equals(v.getTag(R.id.sedir_pkg))) { v.requestFocus(); return; }
+    }
+
+    /** Test patterns for setting the TV's picture by eye. */
+    private void openPatterns() {
+        try { startActivity(new Intent(this, PatternActivity.class)); }
+        catch (Exception e) { android.util.Log.w("SedirHome", "patterns", e); }
     }
 
     /** The TV's inputs: one press to HDMI 1, the console, the set-top box. */
@@ -5260,6 +5271,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
+        f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));

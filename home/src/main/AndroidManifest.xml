@@ -133,6 +133,9 @@
         <!-- YouTube alarmı: saatinde TV'yi uyandırır ve şarkıyı / canlı yayını açar -->
         <activity android:name=".AlarmGuard$Screen" android:exported="false"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <!-- Picture test patterns (control centre: "Picture test") -->
+        <activity android:name=".PatternActivity" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <receiver android:name=".Alarms$Fire" android:exported="false" />
         <receiver android:name=".RemoteService$Boot" android:exported="false">
             <intent-filter>
