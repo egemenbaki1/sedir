@@ -60,6 +60,19 @@ Google Cloud projesini **Sedir açar**, kullanıcı değil. Bütün kullanıcıl
 - Pro değeri başka yerde olur: birden çok TV'de aynı hesap, işletme modu, zamanlanmış listeler.
 - Karar kullanıcının (Egemen'in). Ödeme kodu yine yok.
 
+## Durum (23 Ara)
+
+- **Yapıldı:**
+  - `YouTubeAccount` (cihaz kodu, onay sorgusu, jeton yenileme, çıkış).
+  - `YouTubeLists` (Beğendiklerim + kendi listeler, liste videoları, 10 dk önbellek, bağlantı yoksa son yanıt).
+  - Yenileme jetonu Android Keystore ile şifreli olarak ayrı `yt` ayar dosyasında tutuluyor; `home` yedeğine hiç girmiyor.
+  - İstemci kimliği `local.properties` (`sedir.yt.clientId`, `sedir.yt.secret`) → `BuildConfig`; dosya git'te yok. Kimlik yoksa giriş kapalı, ekran bugünkü gibi.
+  - Birim testleri: `YouTubeAccountTest` (4).
+- **Sırada:**
+  - MediaActivity ekranı (kod kartı, listeler).
+  - Sahte Google sunucusuyla emülatör denemesi.
+  - Google Cloud kurulumu: kullanıcının Chrome'unda yapılacak; kullanıcı yalnızca giriş ve onay adımlarında devreye girecek.
+
 ## Adım 1: Kod (Sedir, `app.sedir.home`)
 
 **Yeni dosya `YouTubeAccount.java`:**
