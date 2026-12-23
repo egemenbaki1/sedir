@@ -2,6 +2,11 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- A way out when Sedir keeps crashing. With the Home key helper on, every Home press opened Sedir; a Sedir that crashed at start would have left the TV's own home screen out of reach. Each crash is now written down before the process dies. After three crashes within two minutes, the helper lets Home through to the TV's own home screen for ten minutes, and it opens Sedir again once Sedir has stayed up for 20 seconds. Tried on the Google TV emulator with the real Home key (virtual remote):
+  - Home opened Sedir.
+  - With three crashes on record and the helper running, Home opened the TV's own home screen (logged).
+  - After Sedir had been up 20 seconds, Home opened Sedir again.
+  - Real crashes were recorded.
 - A Google Play build (`:home:bundleStore`) without self-ADB. Play doesn't allow an app to drive the box's own network debugging. In that build the power menu has Screen off and Sleep timer, and Upkeep has the speed test and the memory and storage meters. R8 leaves no ADB connection code in it (checked in the APK). Both builds were tried on the Google TV emulator. GitHub releases are unchanged.
 - Play listing texts (Turkish and English) in `fastlane/metadata/android/`, checked against Play's length limits by a unit test. The unused `KILL_BACKGROUND_PROCESSES` permission is gone, one of the store-review risks in the store plan. The debug-only `dumptext` and `clipcheck` checks now work only in debug builds.
 - Focused controls are no longer cut off. In Fragman, Moai, Reaktör, Tekillik and Teras the music card's focused Play and "Videos and lists" buttons lost the edge of their ring to the button row's box. In Modüler the tenth bottom key, Power, sat past the right edge of the screen; the rack's own POWER module is now the power key. A new debug check (`scripts/kirpma.sh`) focuses every control on the home in turn and reports any whose focused size plus glow reaches past a clipping box or the screen. Across the 19 themes on the Google TV emulator it found 11 before (16–18 controls per theme) and 0 after.

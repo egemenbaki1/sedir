@@ -44,6 +44,7 @@
     </queries>
 
     <application
+        android:name=".SedirApp"
         android:allowBackup="false"
         android:label="Sedir Home"
         android:icon="@drawable/app_icon"

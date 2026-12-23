@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String[] MONTHS = L.tr() ? new String[]{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"} : new String[]{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /** The home screen stayed up: earlier crashes no longer hand Home to the TV's own home screen. */
+    private final Runnable stayedUp = () -> CrashLoop.clear(this);
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private int sleepSeq, castSeq, cleanSeq;
@@ -113,6 +115,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (debugBuild() && getIntent() != null && getIntent().getBooleanExtra("crashtest", false))   // adb: CrashLoop check
+            throw new IllegalStateException("crashtest");
         Back.claim(this);   // Back reaches onBackPressed() on every Android version
         Weather.init(this);
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(this::barFocusLift);
@@ -188,6 +192,8 @@ public class MainActivity extends Activity {
         super.onResume();
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
+        ui.removeCallbacks(stayedUp);
+        ui.postDelayed(stayedUp, CrashLoop.STABLE_MS);
         if (tube != null) tube.backHome();
         if (placeOnResume) { placeOnResume = false; placeWaits = 0; main.post(this::placeTube); }
         if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
@@ -335,6 +341,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        ui.removeCallbacks(stayedUp);
         if (tube != null) tube.leaveHome();
         rememberFocus();
         ui.removeCallbacks(tickRunnable);
@@ -751,6 +758,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (debugBuild() && intent != null && intent.getBooleanExtra("crashtest", false))   // adb: CrashLoop check, process up
+            throw new IllegalStateException("crashtest");
+        if (debugBuild() && intent != null && intent.getBooleanExtra("crashrecord", false)) {   // adb: a loop on record, helper alive
+            for (int i = 0; i < CrashLoop.CRASHES; i++) CrashLoop.record(this);
+            return;
+        }
         if (setup != null) {
             if (intent != null && intent.hasCategory(Intent.CATEGORY_HOME)) setup.homePressed();
             return;

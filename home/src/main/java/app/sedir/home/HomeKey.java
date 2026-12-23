@@ -58,6 +58,10 @@ public final class HomeKey extends AccessibilityService {
         if (android.util.Log.isLoggable("SedirHomeKey", android.util.Log.DEBUG))
             android.util.Log.d("SedirHomeKey", "key " + e.getKeyCode() + " action " + e.getAction());
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;   // everything else: untouched
+        if (CrashLoop.looping(this)) {   // Sedir keeps crashing: Home goes to the TV's own home screen, the way out
+            if (e.getAction() == KeyEvent.ACTION_UP) android.util.Log.w("SedirHomeKey", "Sedir is crash-looping: Home passed to the system");
+            return false;
+        }
         if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()
                 && e.getEventTime() - e.getDownTime() >= android.view.ViewConfiguration.getLongPressTimeout()) {
             longPress();   // a held Home keeps the TV's own meaning: Google TV's panel, Android TV's app list
