@@ -172,7 +172,7 @@ final class MusicCard extends FrameLayout {
             col.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
             for (TextView t : new TextView[]{title, artist}) {
                 t.setTypeface(dp ? Ui.sans600 : Ui.sans300);
-                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(dp ? 17 : 16));
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(dp ? 17 : 16));
                 t.setLetterSpacing(dp ? .10f : .18f);
                 t.setAllCaps(true);
                 t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
@@ -185,11 +185,11 @@ final class MusicCard extends FrameLayout {
                 title.setAllCaps(false);
                 title.setLetterSpacing(0f);
                 title.setTypeface(Ui.sans300);
-                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(28));
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(28));
                 title.setTextColor(ink());
                 artist.setAllCaps(false);
                 artist.setLetterSpacing(.08f);
-                artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(18));
+                artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(18));
                 artist.setTextColor(inkDim());
             }
             artist.setTextColor(inkDim());
@@ -206,10 +206,10 @@ final class MusicCard extends FrameLayout {
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             title.setTypeface(Ui.sans700);
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(26));
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(26));
             for (TextView t : new TextView[]{artist, time}) {
                 t.setTypeface(Ui.sans600);
-                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(19));
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(19));
             }
             for (TextView t : new TextView[]{title, artist, time}) t.setIncludeFontPadding(false);
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));

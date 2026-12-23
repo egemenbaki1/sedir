@@ -74,7 +74,7 @@ final class Lazer {
     static TextView text(Context c, String font, int weight, float size, int color, float spacing) {
         TextView t = new TextView(c);
         t.setTypeface(font(c, font, weight));
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(size));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(size));
         t.setTextColor(color);
         t.setLetterSpacing(spacing);
         t.setSingleLine(true);

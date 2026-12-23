@@ -182,6 +182,8 @@ final class Ui {
     /** The TV's own text size setting (Settings › Display › Text size), kept to 1–1.3 so the design still holds. */
     static float textScale = 1f;
     static float textScale(float fontScale) { return Math.max(1f, Math.min(1.3f, fontScale)); }
+    /** Font size in pixels for a design size: small text follows the TV's text size, display text (clocks, 40+) keeps its drawn size. */
+    static float sized(float designPx) { return px(designPx) * (designPx >= 40f ? 1f : textScale); }
 
     /**
      * For a one-line label in a box the design fixed: with the TV's large text on, a word that no longer fits is drawn
@@ -211,7 +213,7 @@ final class Ui {
         TextView t = new TextView(c);
         t.setTypeface(tf);
         textScale = textScale(c.getResources().getConfiguration().fontScale);   // read each time: a screen opened before the setting changed stays right
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(sizePx) * textScale);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sized(sizePx));
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
         t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.SUBPIXEL_TEXT_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);

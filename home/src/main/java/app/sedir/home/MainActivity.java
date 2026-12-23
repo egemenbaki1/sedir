@@ -540,6 +540,40 @@ public class MainActivity extends Activity {
         t.setVisibility(View.VISIBLE);
         android.util.Log.i("SedirTube", Ui.pack.id + " " + how + " box=" + b[0] + "," + b[1]);
         main.post(() -> { if (tube == t) Skeletons.attach(t, skStops); });
+        if (Ui.textScale > 1f) { final int[] box = b; main.post(() -> { if (tube == t) clearOfTube(t, box); }); }
+    }
+
+    /**
+     * With the TV's large text on, a one-line text that now runs under the window (a long date beside it) is drawn
+     * smaller until it ends before the window, never below its normal size. At normal text size the window was placed
+     * clear of the words already, so this does nothing there.
+     */
+    private void clearOfTube(View t, int[] b) {
+        int[] base = new int[2];
+        main.getLocationOnScreen(base);
+        int gap = Ui.px(16), n = 0;
+        java.util.ArrayDeque<View> walk = new java.util.ArrayDeque<>();
+        walk.add(main);
+        while (!walk.isEmpty()) {
+            View v = walk.poll();
+            if (v == t || v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof ViewGroup) { for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk.add(((ViewGroup) v).getChildAt(i)); continue; }
+            if (!(v instanceof TextView) || v.getWidth() == 0) continue;
+            TextView tv = (TextView) v;
+            if (tv.getLineCount() > 1 || tv.getText().length() == 0) continue;
+            int[] a = new int[2];
+            tv.getLocationOnScreen(a);
+            int l = a[0] - base[0], top = a[1] - base[1], r = l + tv.getWidth(), bot = top + tv.getHeight();
+            if (bot <= b[1] || top >= b[3] || l >= b[0] || r <= b[0] - gap) continue;   // not running under the window's left edge
+            int room = b[0] - gap - l - tv.getPaddingLeft() - tv.getPaddingRight();
+            float size = tv.getTextSize(), floor = size / Ui.textScale;
+            android.graphics.Paint p = new android.graphics.Paint(tv.getPaint());
+            float need = p.measureText(String.valueOf(tv.getText()));
+            if (room <= 0 || need <= room) continue;
+            float want = Math.max(floor, size * room / need);
+            if (want < size - .5f) { tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, want); n++; }
+        }
+        if (n > 0) android.util.Log.i("SedirTube", "large text: " + n + " text(s) drawn smaller to end before the window");
     }
 
     /** The theme's own player gives its place and its keys to the mini screen. */
@@ -1644,7 +1678,7 @@ public class MainActivity extends Activity {
                         label.setSingleLine(true);
                         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
                         label.setMaxWidth(Ui.px(tw - 8));
-                        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(16));
+                        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(16));
                         cell.bottomMargin = Ui.px(14);
                     } else {
                         cell.topMargin = Ui.px(t.pkg == null ? 26 : 20);

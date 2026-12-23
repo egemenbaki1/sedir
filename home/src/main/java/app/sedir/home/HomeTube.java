@@ -208,10 +208,10 @@ final class HomeTube extends FrameLayout {
         k = s;
         int padX = Ui.px(20 * s);
         deck.setPadding(padX, Ui.px(32 * s), padX, Ui.px(14 * s));
-        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(26 * s));
-        count.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
-        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
-        action.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(20 * s));
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(26 * s));
+        count.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(20 * s));
+        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(20 * s));
+        action.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(20 * s));
         ((LinearLayout.LayoutParams) count.getLayoutParams()).leftMargin = Ui.px(14 * s);
         ((LinearLayout.LayoutParams) action.getLayoutParams()).leftMargin = Ui.px(14 * s);
         ((LinearLayout.LayoutParams) row2.getLayoutParams()).topMargin = Ui.px(4 * s);

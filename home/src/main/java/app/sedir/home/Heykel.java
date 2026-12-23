@@ -439,7 +439,7 @@ final class Heykel {
             this.selected = selected;
             setText(label);
             setTypeface(Ui.sans500);
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(23));
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(23));
             setTextColor(INK);
             setIncludeFontPadding(false);
             setGravity(android.view.Gravity.CENTER);
