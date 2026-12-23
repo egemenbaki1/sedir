@@ -195,6 +195,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(meterRunnable);
         ui.post(meterRunnable);
         if (hub != null) hub.start();
+        ui.postDelayed(() -> { if (resumed && setup == null && hasWindowFocus() && !isFinishing()) HomeReminder.maybeShow(this, prefs); }, 2500);
         if (heroTitle != null && !heroItems.isEmpty()) { ui.removeCallbacks(heroRunnable); ui.postDelayed(heroRunnable, 12000); }
         refreshLight();
         String pendingTheme = ThemeDropActivity.pendingThemeId;
@@ -4946,7 +4947,7 @@ public class MainActivity extends Activity {
 
     void finishSetup(SetupDraft draft, boolean save) {
         if (setup == null) return;
-        SharedPreferences.Editor edit = prefs.edit().putBoolean(SetupDraft.DONE, true);
+        SharedPreferences.Editor edit = prefs.edit().putBoolean(SetupDraft.DONE, true).putLong(HomeReminder.AT, System.currentTimeMillis());
         if (save) {
             edit.putString("theme_id", ThemePacks.all(this).get(draft.theme).id);
             edit.putInt("wall", draft.wall);
