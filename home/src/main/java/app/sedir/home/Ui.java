@@ -210,6 +210,7 @@ final class Ui {
     static TextView text(Context c, Typeface tf, float sizePx, int color) {
         TextView t = new TextView(c);
         t.setTypeface(tf);
+        textScale = textScale(c.getResources().getConfiguration().fontScale);   // read each time: a screen opened before the setting changed stays right
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(sizePx) * textScale);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
