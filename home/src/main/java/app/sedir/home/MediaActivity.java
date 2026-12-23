@@ -33,12 +33,25 @@ public final class MediaActivity extends Activity {
     private ScrollView scroll;
     private TextView title, note, placeholder, play, section, more;
     private boolean active;
+    /** YouTube sign-in is offered (this build has Sedir's Google client) and the user is signed in. */
+    private boolean yt, signed;
+    private LinearLayout tabs;
+    private TextView saveButton;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Ui.sans500==null) Ui.init(this,getResources().getDisplayMetrics().widthPixels);
         prefs = getSharedPreferences("home",MODE_PRIVATE);
+        Intent in = getIntent();   // adb (debug builds only): a stand-in Google server on the computer for tests
+        if (in!=null && in.hasExtra("ytmock") && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0) {
+            String base = in.getStringExtra("ytmock");
+            YouTubeAccount.oauth = base;
+            YouTubeLists.api = base+"/youtube/v3";
+            YouTubeAccount.test = true;
+        }
+        yt = YouTubeAccount.available();
+        signed = yt && YouTubeAccount.signedIn(this);
         library = new VideoLibrary(prefs.getString("video_lists_v1","[]"));
         for (MusicLists.Item old : MusicLists.all(this)) {
             Video v = VideoLibrary.parse(old.url,old.title);
@@ -54,7 +67,11 @@ public final class MediaActivity extends Activity {
         TextView brand = label("Sedir   /   YouTube",40,WHITE);
         fill(header,brand);
         button(header,t("YouTube’da ara","Search YouTube"),()->input(t("YouTube’da ara","Search YouTube"),"",100,q->external(q,false)));
-        button(header,t("Hesap ve giriş","Account & sign-in"),()->new AlertDialog.Builder(this)
+        if (yt) {
+            String who = YouTubeAccount.name(this);
+            button(header,signed?t("Hesap: ","Account: ")+(who.isEmpty()?"YouTube":who):t("YouTube hesabınla giriş yap","Sign in with YouTube"),
+                ()->{ if (signed) account(); else signIn(); });
+        } else button(header,t("Hesap ve giriş","Account & sign-in"),()->new AlertDialog.Builder(this)
             .setTitle(t("YouTube hesabı","YouTube account"))
             .setMessage(t("YouTube uygulamasında profil simgesinden oturum açabilirsin. Sedir bu hesaba erişmez. Buradaki listeler yalnızca bu TV’de saklanır.",
               "Sign in from the profile icon in the YouTube app. Sedir has no access to the account. These playlists stay on this TV."))
@@ -64,7 +81,7 @@ public final class MediaActivity extends Activity {
         LinearLayout left = column();
         body.addView(left,new LinearLayout.LayoutParams(px(636),-1));
         left.setPadding(0,px(24),px(48),0);
-        LinearLayout tabs = bar(left,78);
+        tabs = bar(left,78);
         button(tabs,picks.name,()->browse(picks));
         button(tabs,t("Listelerim","My lists"),()->browse(null));
         button(tabs,t("+ Yeni","+ New"),()->create(null));
@@ -91,12 +108,160 @@ public final class MediaActivity extends Activity {
         LinearLayout controls = bar(right,82);
         play = button(controls,t("Oynat","Play"),this::toggle);
         button(controls,t("Sonraki","Next"),()->advance(true));
-        button(controls,t("+ Listeye ekle","+ Save to list"),()->saveTo(current));
+        saveButton = button(controls,t("+ Listeye ekle","+ Save to list"),()->saveTo(current));
         button(controls,t("YouTube’da aç","Open in YouTube"),()->external(null,false));
         note = label(t("Listeler bu TV’ye kaydedilir.","Playlists are saved on this TV."),25,MUTED);
         right.addView(note,-1,px(70));
         setContentView(root);
-        browse(picks);
+        if (signed) {   // the user's own YouTube: Sedir's picks and local lists step aside
+            tabs.setVisibility(View.GONE);
+            more.setVisibility(View.GONE);
+            saveButton.setVisibility(View.GONE);
+            title.setText("");   // nothing of Sedir's picks here: the first list sets the video
+            ownLists();
+        } else browse(picks);
+    }
+
+    // ------------------------------------------------------------------ the user's own YouTube
+
+    private void signIn() {
+        TextView status = label(t("Kod alınıyor…","Getting a code…"),26,MUTED);
+        LinearLayout box = column();
+        box.setPadding(px(48),px(16),px(48),px(8));
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView qr = new ImageView(this);
+        box.addView(qr,px(260),px(260));
+        TextView how = label(t("Telefonla QR'ı okut ya da google.com/device adresine git, bu kodu gir:","Scan the QR with a phone or go to google.com/device and enter this code:"),24,WHITE);
+        how.setSingleLine(false);
+        how.setGravity(Gravity.CENTER);
+        box.addView(how,-1,-2);
+        TextView code = label("",64,LIME);
+        code.setGravity(Gravity.CENTER);
+        code.setLetterSpacing(0.08f);
+        box.addView(code,-1,px(110));
+        status.setGravity(Gravity.CENTER);
+        box.addView(status,-1,px(60));
+        AlertDialog d = new AlertDialog.Builder(this,android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(t("YouTube hesabınla giriş yap","Sign in with YouTube")).setView(box)
+            .setNegativeButton(t("Şimdi değil","Not now"),null).create();
+        final boolean[] open = {true};
+        d.setOnDismissListener(x->open[0]=false);
+        d.show();
+        new Thread(()->{
+            while (open[0]) {
+                YouTubeAccount.Code c;
+                try { c = YouTubeAccount.start(); }
+                catch (Exception e) { runOnUiThread(()->status.setText(t("Google'a ulaşılamadı. Bağlantını kontrol et.","Couldn't reach Google. Check the connection."))); return; }
+                runOnUiThread(()->{
+                    code.setText(c.user);
+                    code.setContentDescription(c.user);
+                    qr.setImageBitmap(qr(c.url,px(260)));
+                    status.setText(t("Telefonda onay bekleniyor…","Waiting for approval on the phone…"));
+                });
+                long until = System.currentTimeMillis()+c.expires*1000L;
+                int wait = c.interval;
+                while (open[0] && System.currentTimeMillis()<until) {
+                    try { Thread.sleep(wait*1000L); } catch (InterruptedException e) { return; }
+                    if (!open[0]) return;
+                    YouTubeAccount.Poll p;
+                    try { p = YouTubeAccount.poll(this,c); } catch (Exception e) { continue; }   // a dropped request: ask again
+                    if (p==YouTubeAccount.Poll.SLOWER) wait+=5;
+                    else if (p==YouTubeAccount.Poll.DONE) {
+                        try { YouTubeAccount.setName(this,YouTubeLists.channelName(this)); } catch (Exception ignored) { }
+                        runOnUiThread(()->{ if (open[0]) { d.dismiss(); recreate(); } });
+                        return;
+                    } else if (p==YouTubeAccount.Poll.DENIED) {
+                        runOnUiThread(()->status.setText(t("İzin verilmedi. Yeniden denemek için kapatıp tekrar aç.","Access was not given. Close and open again to retry.")));
+                        return;
+                    } else if (p==YouTubeAccount.Poll.EXPIRED || p==YouTubeAccount.Poll.FAILED) break;   // a fresh code
+                }
+            }
+        },"yt-signin").start();
+    }
+
+    private static android.graphics.Bitmap qr(String url,int side) {
+        try {
+            com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter().encode(url,com.google.zxing.BarcodeFormat.QR_CODE,side,side);
+            int[] px = new int[side*side];
+            for (int y=0;y<side;y++) for (int x=0;x<side;x++) px[y*side+x] = m.get(x,y)?0xff000000:0xffffffff;
+            return android.graphics.Bitmap.createBitmap(px,side,side,android.graphics.Bitmap.Config.ARGB_8888);
+        } catch (Exception e) { return null; }
+    }
+
+    private void account() {
+        String who = YouTubeAccount.name(this);
+        new AlertDialog.Builder(this).setTitle(t("YouTube hesabı","YouTube account"))
+            .setMessage((who.isEmpty()?"":who+"\n\n")+t("Sedir yalnızca listelerini okuyabilir; hiçbir şeyi değiştiremez.","Sedir can only read your playlists; it can't change anything."))
+            .setPositiveButton(t("Çıkış yap","Sign out"),(d,i)->new Thread(()->{
+                YouTubeAccount.signOut(this);
+                YouTubeLists.forget();
+                runOnUiThread(this::recreate);
+            }).start())
+            .setNegativeButton(t("Kapat","Close"),null).show();
+    }
+
+    private void waitRow(String text) {
+        rows.removeAllViews();
+        TextView w = label(text,27,MUTED);
+        w.setFocusable(true);
+        rows.addView(w,-1,px(78));
+        w.requestFocus();
+    }
+
+    private void ownLists() {
+        page = null;
+        section.setText(t("YouTube hesabın","Your YouTube"));
+        waitRow(t("Listeler yükleniyor…","Loading your playlists…"));
+        new Thread(()->{
+            List<YouTubeLists.Entry> l;
+            try { l = YouTubeLists.playlists(this,t("Beğendiklerim","Liked videos")); }
+            catch (Exception e) { runOnUiThread(()->failed(this::ownLists)); return; }
+            runOnUiThread(()->{
+                rows.removeAllViews();
+                for (YouTubeLists.Entry e : l)
+                    button(rows,e.title+(e.count>=0?"   ·   "+e.count:""),()->ownVideos(e));
+                if (l.size()==1) note.setText(t("Hesabında henüz liste yok; Beğendiklerim burada.","No playlists on the account yet; your liked videos are here."));
+                else note.setText(t("YouTube ve YouTube Music listelerin. OK ile aç.","Your YouTube and YouTube Music playlists. OK opens one."));
+                scroll.scrollTo(0,0);
+                rows.getChildAt(0).requestFocus();
+            });
+        },"yt-lists").start();
+    }
+
+    private void ownVideos(YouTubeLists.Entry list) {
+        section.setText(list.title);
+        waitRow(t("Videolar yükleniyor…","Loading videos…"));
+        new Thread(()->{
+            List<YouTubeLists.Entry> l;
+            try { l = YouTubeLists.videos(this,list.id); }
+            catch (Exception e) { runOnUiThread(()->failed(()->ownVideos(list))); return; }
+            Group g = new Group(list.title);
+            for (YouTubeLists.Entry e : l) g.add(new Video(e.id,e.title,false));
+            runOnUiThread(()->{
+                if (!g.items.isEmpty() && placeholder.getVisibility()==View.VISIBLE) { queue=g; current=g.items.get(0); title.setText(current.title); }   // nothing loaded yet
+                rows.removeAllViews();
+                button(rows,t("‹  Listelerim","‹  My playlists"),this::ownLists);
+                int i = 0;
+                for (Video v : g.items) button(rows,(++i<10?"0":"")+i+"    "+v.title,()->start(g,v));
+                if (!g.items.isEmpty()) {
+                    boolean home = HomeVideo.isChosen(this,g);
+                    button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
+                        HomeVideo.choose(this,home?null:g);
+                        message(home?t("Ana ekrandan kaldırıldı","Removed from the home screen"):t("Ana ekranda sessiz oynayacak · Oynat ile sesi aç","Plays silently on the home screen · Play turns the sound on"));
+                        ownVideos(list);
+                    });
+                }
+                note.setText(g.items.isEmpty()?t("Bu liste boş.","This playlist is empty."):t("OK ile oynat.","Press OK to play."));
+                scroll.scrollTo(0,0);
+                rows.getChildAt(g.items.isEmpty()?0:1).requestFocus();
+            });
+        },"yt-videos").start();
+    }
+
+    private void failed(Runnable retry) {
+        rows.removeAllViews();
+        note.setText(t("YouTube'a ulaşılamadı.","Couldn't reach YouTube."));
+        button(rows,t("Tekrar dene","Try again"),retry).requestFocus();
     }
 
     private LinearLayout column() {

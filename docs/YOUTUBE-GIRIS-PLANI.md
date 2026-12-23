@@ -68,9 +68,19 @@ Google Cloud projesini **Sedir açar**, kullanıcı değil. Bütün kullanıcıl
   - Yenileme jetonu Android Keystore ile şifreli olarak ayrı `yt` ayar dosyasında tutuluyor; `home` yedeğine hiç girmiyor.
   - İstemci kimliği `local.properties` (`sedir.yt.clientId`, `sedir.yt.secret`) → `BuildConfig`; dosya git'te yok. Kimlik yoksa giriş kapalı, ekran bugünkü gibi.
   - Birim testleri: `YouTubeAccountTest` (4).
+- **Ekran yapıldı (MediaActivity):**
+  - Sağ üstte "YouTube hesabınla giriş yap". Basınca QR, büyük kod ve "Telefonda onay bekleniyor…" çıkıyor; süresi dolan kodun yerine yenisi geliyor.
+  - Girişten sonra sol sütunda Beğendiklerim ve kendi listeler görünüyor; seçkiler, "+ Yeni", "+ Video kodu" ve "+ Listeye ekle" gizleniyor.
+  - Listedeki videolar mini pencerede oynuyor; "Ana ekranda oynat" da çalışıyor.
+  - "Hesap: ad" düğmesi çıkış yaptırıyor; Google'a iptal isteği gidiyor.
+- **Emülatör denemesi (23 Ara):** sahte Google sunucusuyla (debug `ytmock`) yapıldı.
+  - Giriş akışı: kod; iki "bekleniyor" yanıtından sonra listeler kendiliğinden geldi.
+  - Silinmiş video atlandı.
+  - Uygulama yeniden başlayınca giriş kaldı ve jeton yenilendi.
+  - Çıkışta iptal isteği gitti, yerel kayıt boşaldı.
+  - Jetonlar `home` ayarlarında ve logda yok. `yt` dosyasında şifreli; düz metin yok.
+- **Denenmeyen:** gerçek Google (istemci kimliği yok).
 - **Sırada:**
-  - MediaActivity ekranı (kod kartı, listeler).
-  - Sahte Google sunucusuyla emülatör denemesi.
   - Google Cloud kurulumu: kullanıcının Chrome'unda yapılacak; kullanıcı yalnızca giriş ve onay adımlarında devreye girecek.
 
 ## Adım 1: Kod (Sedir, `app.sedir.home`)

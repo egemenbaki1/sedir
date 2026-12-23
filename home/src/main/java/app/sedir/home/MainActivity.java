@@ -955,6 +955,12 @@ public class MainActivity extends Activity {
         }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
+        if (intent != null && debugBuild() && intent.hasExtra("ytmock")) {   // adb: the YouTube page against a stand-in Google server
+            String m = intent.getStringExtra("ytmock");
+            intent.removeExtra("ytmock");
+            startActivity(new Intent(this, MediaActivity.class).putExtra("ytmock", m));
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("allapps")) { intent.removeExtra("allapps"); ui.postDelayed(this::openDrawer, 600); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("asleepcheck")) { intent.removeExtra("asleepcheck"); Asleep.checkNow(this); return; }   // adb
         if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }

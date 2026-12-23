@@ -40,7 +40,10 @@ final class YouTubeAccount {
     private static String access;
     private static long accessUntil;
 
-    static boolean available() { return !BuildConfig.YT_CLIENT_ID.isEmpty(); }
+    /** Debug builds only: a stand-in Google server is in use (MediaActivity's "ytmock"), so sign-in is offered. */
+    static volatile boolean test;
+
+    static boolean available() { return !BuildConfig.YT_CLIENT_ID.isEmpty() || test; }
 
     /** The code the TV shows, and how often to ask whether it was approved. */
     static final class Code {
