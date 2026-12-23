@@ -24,7 +24,9 @@ final class Lock {
 
     static final String PIN = "lock_pin", KIDS = "kids_on", BIZ = "biz_on", APPS = "lock_apps",
             LIMIT = "kids_limit", BED = "kids_bed", OPEN = "biz_open", CLOSE = "biz_close";
-    static final String STOP_LIMIT = "limit", STOP_BED = "bed";
+    static final String STOP_LIMIT = "limit", STOP_BED = "bed", STOP_SESSION = "session";
+    /** Timed watching: the parent hands the TV over for N minutes (pref: when it ends, ms; 0: none). */
+    static final String SESSION = "kids_session_until";
     private static final long UNLOCK_MS = 10 * 60_000L;
     private static long unlockedUntil;
 
@@ -59,7 +61,25 @@ final class Lock {
         return null;
     }
 
+    /** Timed watching is over: it was started and its time has come. Pure, for tests. */
+    static boolean sessionOver(long until, long now) { return until > 0 && now >= until; }
+
+    static long sessionUntil(Context c) { return p(c).getLong(SESSION, 0); }
+    static boolean sessionOn(Context c) { return sessionUntil(c) > 0; }
+
+    static void startSession(Context c, int minutes) {
+        p(c).edit().putLong(SESSION, System.currentTimeMillis() + minutes * 60_000L).apply();
+        RemoteService.start(c);   // the watch that ends it
+    }
+
+    static void extendSession(Context c, int minutes) {
+        p(c).edit().putLong(SESSION, Math.max(System.currentTimeMillis(), sessionUntil(c)) + minutes * 60_000L).apply();
+    }
+
+    static void endSession(Context c) { p(c).edit().remove(SESSION).apply(); RemoteService.start(c); }
+
     static String stopReason(Context c) {
+        if (sessionOver(sessionUntil(c), System.currentTimeMillis())) return STOP_SESSION;   // with or without child mode
         if (!kids(c)) return null;
         int bed = p(c).getInt(BED, 0);
         if (bed > 0 && p(c).getLong("kids_bed_pass", 0) > System.currentTimeMillis()) bed = 0;   // the parent allowed a while longer
@@ -75,7 +95,7 @@ final class Lock {
     }
 
     // ------------------------------------------------------------------ the watch (runs in RemoteService)
-    static boolean needsWatch(Context c) { return kids(c) || biz(c); }
+    static boolean needsWatch(Context c) { return kids(c) || biz(c) || sessionOn(c); }
 
     private static Handler watch;
 
@@ -98,11 +118,11 @@ final class Lock {
         boolean on = pm != null && pm.isInteractive();
         String day = today();
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (on && !kids(c) && sessionOver(sessionUntil(c), System.currentTimeMillis())) stopNow(c, STOP_SESSION);   // timed watching without child mode
         if (kids(c) && on) {
             p(c).edit().putInt("kids_used_" + day, used(c) + 1).apply();
             String why = stopReason(c);
-            if (why != null) c.startActivity(new Intent(c, MainActivity.class).putExtra("lockstop", why)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            if (why != null) stopNow(c, why);
         }
         if (biz(c)) {
             boolean open = openAt(p(c).getInt(OPEN, 9), p(c).getInt(CLOSE, 22), hour);
@@ -113,6 +133,22 @@ final class Lock {
                 else if (!open && on) sleep(c);
                 android.util.Log.i("SedirHome", "business hours: " + (open ? "open" : "closed"));
             }
+        }
+    }
+
+    /**
+     * Time is up: the home screen says so and then turns the screen off. Android lets Sedir come to the front from
+     * the background only while it is already showing or while the Home key helper runs; otherwise the screen goes
+     * off straight away (the helper's lock action, or ADB), and the home screen says why when it is next opened.
+     */
+    private static void stopNow(Context c, String why) {
+        android.util.Log.i("SedirHome", "lock: " + why + " (home shown " + MainActivity.shown + ", helper " + HomeKey.running() + ")");
+        if (MainActivity.shown || HomeKey.running())   // running, not only switched on: Android counts the bound service
+            c.startActivity(new Intent(c, MainActivity.class).putExtra("lockstop", why)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        else {
+            android.util.Log.i("SedirHome", "lock: " + why + ", Sedir can't come forward: screen off");
+            sleep(c);
         }
     }
 

@@ -31,4 +31,11 @@ public class LockTest {
         assertFalse(Lock.openAt(18, 2, 2));
         assertTrue(Lock.openAt(9, 9, 4));   // same hour: never closes
     }
+
+    @Test public void timedWatchingEndsAtItsTime() {
+        org.junit.Assert.assertFalse(Lock.sessionOver(0, 5_000));        // none started
+        org.junit.Assert.assertFalse(Lock.sessionOver(10_000, 9_999));   // still running
+        org.junit.Assert.assertTrue(Lock.sessionOver(10_000, 10_000));
+        org.junit.Assert.assertTrue(Lock.sessionOver(10_000, 99_000));   // over until the parent ends or extends it
+    }
 }

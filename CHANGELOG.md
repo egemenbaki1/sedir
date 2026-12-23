@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Timed watching: a parent gives the TV for 15 to 120 minutes with the PIN. When the time is up, the home screen says so and the screen turns off; "15 more minutes" and "End the timer" ask for the PIN. Fixed: when child mode's daily limit or bedtime came while another app was in front, Android blocked Sedir from coming forward unless the Home key helper was running. Now the screen turns off straight away, and Sedir explains why when it next opens.
 - "Navigation sound" in Settings › Look: a quiet click each time the focus moves with the remote. It is off by default.
 - Picture test in the control centre: seven patterns for setting the TV's picture by eye. They are black level, white level, colour bars, a grey ramp for banding, sharpness, edges and overscan, and solid colours for dead pixels. Each pattern has a one-line tip. Right / Left: next pattern · OK: hide the text · Back: close.
 - Inputs and "Open at start-up". On TVs with Android TV built in, "Inputs" switches to HDMI 1, the console or the set-top box in one press; it is hidden on boxes that have no inputs. Under the Home key row in Settings, "Open at start-up" opens a chosen app or input once each time the TV starts, and Home brings you back. On Google TV this needs the Home key helper. Tried on the Google TV emulator: after a real restart, the chosen app opened by itself, and Home then stayed on Sedir. Switching to a real HDMI input has not been tried, because the emulator has no inputs.

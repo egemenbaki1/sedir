@@ -200,7 +200,10 @@ public class MainActivity extends Activity {
         super.onResume();
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
+        shown = true;
         startupOpen();
+        String stopWhy = Lock.stopReason(this);   // time ran out while another app was in front
+        if (stopWhy != null) ui.post(() -> lockStop(stopWhy));
         ui.removeCallbacks(stayedUp);
         ui.postDelayed(stayedUp, CrashLoop.STABLE_MS);
         if (tube != null) tube.backHome();
@@ -350,6 +353,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        shown = false;
         ui.removeCallbacks(stayedUp);
         if (tube != null) tube.leaveHome();
         rememberFocus();
@@ -871,6 +875,13 @@ public class MainActivity extends Activity {
             intent.removeExtra("pattern");
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("timedwatch")) { intent.removeExtra("timedwatch"); openTimedWatching(); return; }   // adb
+        if (intent != null && debugBuild() && intent.hasExtra("timedsec")) {   // adb: timed watching that ends in N seconds
+            getSharedPreferences("home", MODE_PRIVATE).edit().putLong(Lock.SESSION, System.currentTimeMillis() + intent.getIntExtra("timedsec", 60) * 1000L).apply();
+            intent.removeExtra("timedsec");
+            RemoteService.start(this);
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("opensettings")) { intent.removeExtra("opensettings"); openSettings(); return; }   // adb: Sedir's settings
         if (intent != null && debugBuild() && intent.hasExtra("inputs")) { intent.removeExtra("inputs"); openInputs(); return; }   // adb
         if (intent != null && debugBuild() && intent.getBooleanExtra("holdcheck", false)) {   // adb: every app on the row has a long-press menu
@@ -1110,6 +1121,8 @@ public class MainActivity extends Activity {
     private LinearLayout actionRow;
     /** What the first tile of the apps row offers to continue (Watch Next), or null for no such tile. */
     private WatchNext.Item homeContinue;
+    /** The home screen is in front: Android lets the lock watch bring it forward. */
+    static volatile boolean shown;
     private static final String[] SHORT_DAYS = {L.t("PZR", "SUN"), L.t("PZT", "MON"), L.t("SAL", "TUE"), L.t("ÇAR", "WED"), L.t("PER", "THU"), L.t("CUM", "FRI"), L.t("CMT", "SAT")};
 
     private FrameLayout.LayoutParams box(float w, float h, int gravity, float l, float t, float r, float b) {
@@ -1824,6 +1837,45 @@ public class MainActivity extends Activity {
         if (pkg == null) return;
         prefs.edit().remove("focus_pkg").apply();
         for (View v : skStops) if (v instanceof Heykel.Tile && pkg.equals(((Heykel.Tile) v).pkg) || pkg.equals(v.getTag(R.id.sedir_pkg))) { v.requestFocus(); return; }
+    }
+
+    /** Timed watching: the parent gives the TV for N minutes with the PIN; then the screen says so and goes off. */
+    private void openTimedWatching() {
+        if (!HomeRole.helperOn(this) && !getIntent().getBooleanExtra("helperwarned", false)) {
+            // without the helper, Android does not let Sedir come forward over another app when the time is up
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Süreli izleme", "Timed watching"))
+                    .setMessage(L.t("Süre dolunca başka bir uygulamanın üstüne çıkıp ekranı kapatabilmek için Home tuşu yardımcısı gerekir.",
+                            "To come up over another app and turn the screen off when the time is up, Sedir needs the Home key helper."))
+                    .setPositiveButton(L.t("Yardımcıyı aç", "Turn on the helper"), (d, w) -> HomeRole.disclose(this))
+                    .setNegativeButton(L.t("Yine de başlat", "Start anyway"), (d, w) -> { getIntent().putExtra("helperwarned", true); openTimedWatching(); })
+                    .show();
+            return;
+        }
+        if (!Lock.hasPin(this)) {
+            Toast.makeText(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG).show();
+            openSettings();
+            return;
+        }
+        Lock.ask(this, L.t("Süreli izleme", "Timed watching"), () -> {
+            final int[] mins = {15, 30, 45, 60, 90, 120};
+            List<String> items = new ArrayList<>();
+            for (int m : mins) items.add(m + L.t(" dakika", " minutes"));
+            boolean on = Lock.sessionOn(this) && !Lock.sessionOver(Lock.sessionUntil(this), System.currentTimeMillis());
+            if (on) items.add(L.t("Süreyi bitir", "End the timer"));
+            String title = on ? L.t("Süre ", "Ends at ") + new java.text.SimpleDateFormat("HH:mm", L.locale()).format(new java.util.Date(Lock.sessionUntil(this))) + L.t("'de bitiyor", "")
+                    : L.t("Ne kadar izlesin?", "How long?");
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(title)
+                    .setItems(items.toArray(new String[0]), (d, which) -> {
+                        if (which >= mins.length) { Lock.endSession(this); Toast.makeText(this, L.t("Süre bitirildi", "Timer ended"), Toast.LENGTH_SHORT).show(); return; }
+                        Lock.startSession(this, mins[which]);
+                        String end = new java.text.SimpleDateFormat("HH:mm", L.locale()).format(new java.util.Date(Lock.sessionUntil(this)));
+                        android.util.Log.i("SedirHome", "timed watching: " + mins[which] + " min, until " + end);
+                        Toast.makeText(this, mins[which] + L.t(" dakika; ekran ", " minutes; the screen turns off at ") + end + L.t("'de kapanır", ""), Toast.LENGTH_LONG).show();
+                    })
+                    .show();
+        }, null);
     }
 
     /** Test patterns for setting the TV's picture by eye. */
@@ -5278,6 +5330,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
+        f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
         f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
@@ -6820,20 +6873,34 @@ public class MainActivity extends Activity {
         v.setClickable(true);
         TextView t = Ui.text(this, Ui.head, 64, Ui.INK);
         t.setGravity(Gravity.CENTER);
-        t.setText(Lock.STOP_BED.equals(why) ? L.t("Uyku vakti", "Time for bed") : L.t("Bugünlük bu kadar", "That's all for today"));
+        final boolean session = Lock.STOP_SESSION.equals(why);
+        t.setText(session ? L.t("Süre doldu", "Time's up") : Lock.STOP_BED.equals(why) ? L.t("Uyku vakti", "Time for bed") : L.t("Bugünlük bu kadar", "That's all for today"));
         v.addView(t);
         TextView s = Ui.text(this, Ui.sans500, 26, Ui.INK_DIM);
         s.setGravity(Gravity.CENTER);
-        s.setText(Lock.STOP_BED.equals(why) ? L.t("Ekran birazdan kapanacak. İyi geceler!", "The screen will turn off in a moment. Good night!")
+        s.setText(session ? L.t("Verilen izleme süresi bitti. Ekran birazdan kapanacak.", "The watching time you were given is over. The screen will turn off in a moment.")
+                : Lock.STOP_BED.equals(why) ? L.t("Ekran birazdan kapanacak. İyi geceler!", "The screen will turn off in a moment. Good night!")
                 : L.t("Bugünkü ekran süresi doldu. Ekran birazdan kapanacak.", "Today's screen time is up. The screen will turn off in a moment."));
         s.setPadding(0, Ui.px(18), 0, Ui.px(48));
         v.addView(s);
-        View more = todayChip(L.t("Ebeveyn: 30 dakika daha (PIN)", "Parent: 30 more minutes (PIN)"), x -> Lock.ask(this, L.t("30 dakika daha", "30 more minutes"), () -> {
-            if (Lock.STOP_BED.equals(why)) Lock.passBedtime(this, 30); else Lock.addExtra(this, 30);
+        View more = todayChip(session ? L.t("Ebeveyn: 15 dakika daha (PIN)", "Parent: 15 more minutes (PIN)") : L.t("Ebeveyn: 30 dakika daha (PIN)", "Parent: 30 more minutes (PIN)"),
+                x -> Lock.ask(this, session ? L.t("15 dakika daha", "15 more minutes") : L.t("30 dakika daha", "30 more minutes"), () -> {
+            if (session) Lock.extendSession(this, 15);
+            else if (Lock.STOP_BED.equals(why)) Lock.passBedtime(this, 30); else Lock.addExtra(this, 30);
             closeLockStop();
         }, null));
         more.setOnKeyListener((x, code, e) -> code == KeyEvent.KEYCODE_BACK);   // Back does not dismiss it
         v.addView(more);
+        if (session) {   // the parent takes the TV back: no more time limit
+            View end = todayChip(L.t("Ebeveyn: süreyi bitir (PIN)", "Parent: end the timer (PIN)"), x -> Lock.ask(this, L.t("Süreyi bitir", "End the timer"), () -> {
+                Lock.endSession(this);
+                closeLockStop();
+            }, null));
+            end.setOnKeyListener((x, code, e) -> code == KeyEvent.KEYCODE_BACK);
+            LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-2, -2);
+            el.topMargin = Ui.px(16);
+            v.addView(end, el);
+        }
         lockStopView = v;
         root.addView(v, new FrameLayout.LayoutParams(-1, -1));
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);   // nothing behind it can be reached

@@ -11,7 +11,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 3 | **TV girişleri (HDMI) kısayolu**; açılışta bir girişi ya da uygulamayı başlatma | Projectivy, ATV, LTvLauncher | Yok | ✅ 23 Ara |
 | 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ✅ 23 Ara |
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
-| 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ⬜ |
+| 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ⬜ |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
@@ -43,4 +43,15 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
 - **#4 (23 Ara): görüntü testi.** Kontrol merkezinde ve kısayollarda "Görüntü testi" var. 7 desen: siyah seviyesi (%1–10), beyaz seviyesi (%90–99), renk çubukları, gri geçiş (bant kontrolü), keskinlik, kenarlar ve taşma (%0 / 2,5 / 5), düz renkler ve ölü piksel. Desenlerin geçişi Sağ / Sol ile yapılıyor; OK yazıyı gizliyor, Geri kapatıyor. Her desenin altında ne ayarlanacağını söyleyen kısa bir açıklama var. Keskinlik deseni küçük bir döşemenin tekrarı, yani bir resim pikseli bir ekran pikseline düşüyor. Google TV emülatöründe 7 desenin ekran görüntüsü alındı. Keskinlik deseninde pikseller tek tek okundu: 1 px dikey ve yatay çizgiler, 1 px dama, 2 px çizgiler doğru. Sınır: uygulama penceresi 1920×1080; 4K ekranda TV bunu büyütür.
 
 - **#5 (23 Ara): gezinme sesi.** Ayarlar › Görünüm › "Gezinme sesi" (varsayılan kapalı). Her odak değişiminde sistemin gezinme tıkı düşük seste çalıyor (`AudioManager.playSoundEffect`, sistemin dokunma sesi ayarından bağımsız). Emülatörde açıkken 3 hareket 3 çağrı, kapalıyken 0 (debug log). Emülatör sessiz çalıştığı için ses duyularak denenmedi.
+
+- **#6 (23 Ara): süreli izleme.**
+  - **Nasıl çalışıyor:** kontrol merkezinde "Süreli izleme". Ebeveyn PIN'i girip 15–120 dakika seçiyor. Süre dolunca ana ekran "Süre doldu" diyor ve 20 saniye sonra ekran kapanıyor. Ekranda iki düğme var: "15 dakika daha (PIN)" ve "Süreyi bitir (PIN)". Çocuk modu açık olmasa da çalışıyor. PIN yoksa Ayarlar açılıyor. Home yardımcısı kapalıysa önce bunun neden gerektiği söyleniyor.
+  - **Bulunan ve düzeltilen eski açık:** Android, arka plandaki Sedir'in başka bir uygulamanın üstüne çıkmasını yalnızca Sedir öndeyken ya da Home yardımcısı çalışırken izin veriyor. Çocuk modunun günlük sınırı ve yatma saati de bu yüzden YouTube'un üstüne çıkamıyordu (emülatörde `Background activity launch blocked`). Şimdi bu durumda ekran doğrudan kapanıyor, Sedir bir sonraki açılışta nedenini söylüyor. Kontrol, yardımcının ayarda açık olmasına değil gerçekten bağlı olmasına bakıyor.
+  - **Google TV emülatöründe denenenler:**
+    - PIN yokken Ayarlar açıldı.
+    - PIN'le 15 dakika başladı, bekçi servis çalıştı.
+    - Ayarlar öndeyken süre doldu; yardımcı çalışırken Sedir "Süre doldu" ekranıyla öne geldi (log: `lock: session (home shown false, helper true)`).
+    - "Süreyi bitir (PIN)" uyarıyı kapattı ve kaydı sildi.
+    - Ekran uyandırılınca, süresi dolmuş oturum "Süre doldu"yu yeniden gösterdi.
+  - **Test notu:** uiautomator dökümü erişilebilirlik yardımcısını geçici olarak ayırıyor. Bu yüzden ekranı kapatma adımı iki kez ADB yedeğine düştü ve emülatörde "USB hata ayıklamaya izin verilsin mi?" penceresi açıldı. İkisi de reddedildi (`adbd_auth: received packet: NO`). Mağaza derlemesinde ADB yedeği yok.
 
