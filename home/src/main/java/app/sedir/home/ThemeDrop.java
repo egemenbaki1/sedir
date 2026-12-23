@@ -16,6 +16,9 @@ final class ThemeDrop implements Closeable {
     volatile File currentPhoto;
     /** Bundled font bytes by id for the phone preview, or null for an unknown id. */
     volatile java.util.function.Function<String, byte[]> fonts;
+    /** Adds one JPEG to the screensaver album; returns the album size, or -1 if it was not a usable photo. */
+    volatile java.util.function.ToIntFunction<byte[]> album;
+    static final int MAX_PHOTO = 12_000_000;
     private final java.util.Set<Socket> clients = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Object upload = new Object();
     private volatile boolean received;
@@ -123,6 +126,18 @@ final class ThemeDrop implements Closeable {
             if (photo != null && photo.isFile() && photo.length() <= ThemePacks.MAX_TOTAL)
                 reply(s, "200 OK", "image/jpeg", java.nio.file.Files.readAllBytes(photo.toPath()));
             else reply(s, "404 Not Found", "");
+            return false;
+        }
+        if (host.equals(authority) && lines[0].equals("POST " + path + "/album HTTP/1.1")) {   // does not end the session
+            java.util.function.ToIntFunction<byte[]> sink = album;
+            if (sink == null || !("http://" + host).equals(origin) || !"image/jpeg".equalsIgnoreCase(type)) { reply(s, "403 Forbidden", ""); return false; }
+            if (length == null || !length.matches("[1-9][0-9]{0,7}") || Long.parseLong(length) > MAX_PHOTO) { reply(s, "413 Content Too Large", ""); return false; }
+            byte[] data = new byte[Integer.parseInt(length)];
+            int at = 0;
+            while (at < data.length) { int n = in.read(data, at, data.length - at); if (n < 0) throw new EOFException(); at += n; }
+            int count = sink.applyAsInt(data);
+            if (count < 0) reply(s, "415 Unsupported Media Type", "");
+            else reply(s, "200 OK", "application/json", ("{\"count\":" + count + "}").getBytes(StandardCharsets.UTF_8));
             return false;
         }
         if (!host.equals(authority) || !lines[0].equals("POST " + path + " HTTP/1.1")

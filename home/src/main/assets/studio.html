@@ -356,7 +356,8 @@ function render(){
   let rm=null;if(st.photo){rm=h('button',{class:'secondary'},t('Kaldır','Remove'));rm.onclick=()=>{st.photo=false;commit();render()}}
   p.append(card(t('Fotoğraf','Photo'),h('div',{class:'row'},h('div',{class:'file'},h('label',{},st.photo?t('Fotoğrafı değiştir','Change photo'):t('Fotoğraf seç','Choose photo'),pickPhoto),rm)),slider(t('Karartma','Dimming'),st,'dim',0,85,'%')),
    st.photo?null:card(t('Renk geçişi','Gradient'),colour(t('Başlangıç','Start'),st,'bg1'),colour(t('Bitiş','End'),st,'bg2')),
-   h('p',{class:'note'},t('Fotoğraf bu telefonda 1920×1080’e kırpılır; aslı telefondan çıkmaz.','The photo is cropped to 1920×1080 on this phone; the original stays here.')));}
+   h('p',{class:'note'},t('Fotoğraf bu telefonda 1920×1080’e kırpılır; aslı telefondan çıkmaz.','The photo is cropped to 1920×1080 on this phone; the original stays here.')),
+   BASE?albumCard():null);}
  if(layer==='theme'){
   const name=h('input',{class:'field',maxlength:30,value:st.name,'aria-label':t('Tema adı','Theme name')});name.oninput=()=>{st.name=name.value;later()};
   const fresh=h('button',{class:'secondary',style:'width:100%'},t('Sıfırdan başla','Start over'));fresh.onclick=()=>{if(!confirm(t('Tüm ayarlar varsayılana dönsün mü? Geri al ile geri getirebilirsin.','Reset every setting? Undo brings it back.')))return;const keep=st.name;st=defaults();st.name=keep;commit();render()};
@@ -364,6 +365,23 @@ function render(){
   p.append(card(t('Ad','Name'),h('div',{class:'row'},name,h('div',{class:'note'},t('Aynı adla gönderirsen TV’deki tema güncellenir; yeni ad ayrı bir tema olur.','The same name updates the theme on TV; a new name keeps both.')))),
    card(t('Başlangıç','Start'),h('div',{class:'row'},fresh)),
    BASE?card(t('Gelişmiş','Advanced'),h('details',{},h('summary',{},t('Hazır .sedirtema yükle','Upload an existing .sedirtema')),up,upb)):null);}
+}
+
+// ---------------------------------------------------------------- screensaver album
+// Photos go straight to the TV's screensaver album (not into the theme), one by one, shrunk on this phone.
+function albumCard(){
+ const pick=h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true}),out=h('div',{class:'note'},'');
+ pick.onchange=async()=>{const files=[...pick.files];pick.value='';let ok=0,count=null;
+  for(let i=0;i<files.length;i++){out.textContent=t('Gönderiliyor ','Sending ')+(i+1)+' / '+files.length+'…';
+   try{const img=await createImageBitmap(files[i]),s=Math.min(1,2560/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    const r=await fetch(BASE+'/album',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+    if(r.ok){ok++;count=(await r.json()).count}}catch(e){}}
+  out.textContent=ok?t(ok+' fotoğraf eklendi. Albümde '+count+' fotoğraf var; ekran koruyucu bunları gösterir.',ok+' photo(s) added. The album has '+count+'; the screensaver shows them.')
+   :t('Fotoğraf gönderilemedi. JPEG veya PNG dene.','Could not send. Try JPEG or PNG.')};
+ return card(t('Ekran koruyucu albümü','Screensaver album'),h('div',{class:'row'},h('div',{class:'file'},h('label',{},t('Fotoğraf ekle','Add photos'),pick)),
+  h('div',{class:'note'},t('Birden çok fotoğraf seçebilirsin. Telefonda küçültülür, en fazla 60 fotoğraf saklanır (en eskisi çıkar).','Pick several at once. Shrunk on this phone; up to 60 are kept (the oldest goes).')),out));
 }
 
 // ---------------------------------------------------------------- photo

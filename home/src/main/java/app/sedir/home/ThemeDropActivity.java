@@ -96,6 +96,12 @@ public final class ThemeDropActivity extends Activity {
                     } catch (IOException e) { return null; }
                 };
                 drop.studioPage = page;
+                drop.album = data -> {
+                    if (!Album.add(this, data)) return -1;
+                    int n = Album.count(this);
+                    ui.post(() -> { if (!cancelled) status.setText(L.t("Albüme fotoğraf geldi · albümde " + n + " fotoğraf", "Photo added to the album · " + n + " in the album")); });
+                    return n;
+                };
             }
             session = drop;
             if (cancelled) return;
@@ -107,8 +113,8 @@ public final class ThemeDropActivity extends Activity {
             ui.post(() -> {
                 if (cancelled) return;
                 code.setImageBitmap(qr);
-                status.setText(L.t("Aynı ağdaki telefonla kodu tara. Tema oluştur veya bir .sedirtema seç.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n10 dakika • 30 MB • Geri ile iptal",
-                        "Scan on the same network to design a theme or upload a .sedirtema file.\nUse a trusted network only. Transfer is unencrypted.\n10 minutes • 30 MB • Back to cancel"));
+                status.setText(L.t("Aynı ağdaki telefonla kodu tara. Tema oluştur, bir .sedirtema seç ya da\nArka plan bölümünden ekran koruyucuya fotoğraf gönder.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n10 dakika • 30 MB • Geri ile iptal",
+                        "Scan on the same network to design a theme, upload a .sedirtema file\nor send photos to the screensaver (Background tab).\nUse a trusted network only. Transfer is unencrypted.\n10 minutes • 30 MB • Back to cancel"));
             });
             file = File.createTempFile("theme-drop-", ".zip", getCacheDir());
             drop.receive(file);
