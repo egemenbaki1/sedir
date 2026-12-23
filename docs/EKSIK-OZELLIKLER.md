@@ -8,7 +8,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 |---|---|---|---|---|
 | 1 | **Raftaki uygulamaların sırasını kullanıcı belirler**, yerleri değişmez (kas hafızası) | Projectivy, ATV, FLauncher, Google TV | Sıra otomatikti (bilinen uygulamalar önde); yalnızca gizlenebiliyordu. 19 temanın uygulama kutularında basılı tutma menüsü yoktu. | ✅ 23 Ara |
 | 2 | Uygulama menüsünden **kaldırma** | Projectivy, FLauncher, ATV, Google TV | Yalnızca "Uygulama bilgisi" vardı | ✅ 23 Ara |
-| 3 | **TV girişleri (HDMI) kısayolu**; açılışta bir girişi ya da uygulamayı başlatma | Projectivy, ATV, LTvLauncher | Yok | ⬜ |
+| 3 | **TV girişleri (HDMI) kısayolu**; açılışta bir girişi ya da uygulamayı başlatma | Projectivy, ATV, LTvLauncher | Yok | ✅ 23 Ara |
 | 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ⬜ |
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ⬜ |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ⬜ |
@@ -29,3 +29,14 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - Depo'da gerçek uzun basışla "Sağa taşı" Live TV'yi bir sağa aldı, odak onda kaldı.
 
   Yan bulgu: Depo'da "Devam et" kartı sonradan gelince ışık konisi bir yanlış kutuyu aydınlatıyordu. Düzeltildi.
+
+- **#3 (23 Ara): girişler ve açılışta aç.**
+  - **Girişler:** kontrol merkezinde ve kısayollarda "Girişler" var. Yalnızca TV'nin geçiş girişleri (HDMI, AV) varsa görünüyor; Mi Box gibi kutularda hiç görünmüyor. TV'de gizlenen girişler ve özel adları dikkate alınıyor. Çocuk ve işletme modunda girişler PIN istiyor.
+  - **Açılışta aç:** Ayarlar'da, Home tuşu satırının altında. Seçilen uygulama ya da giriş TV her açıldığında bir kez açılıyor (Android'in açılış sayacı); Home ile ana ekrana dönülüyor. Seçim o anda değil, bir sonraki açılışta işliyor. Google TV açılışta kendi ana ekranını gösterdiği için Home yardımcısı açıksa açılış alıcısı Sedir'i öne alıyor.
+  - **Emülatörde denenenler:**
+    - Ayarlar'dan Play Store seçildi; aynı açılışta Sedir yeniden başlatılınca açılmadı.
+    - Gerçek yeniden başlatmada (açılış 37) Play Store kendiliğinden açıldı.
+    - Ardından gerçek Home tuşu Sedir'i açtı, Play Store yeniden açılmadı.
+    - Sahte girişlerle (`--ez fakeinputs true`) menü göründü.
+  - **Denenmeyen:** emülatörde HDMI girişi olmadığı için gerçek bir girişe geçiş denenmedi.
+

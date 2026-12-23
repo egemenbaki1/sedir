@@ -193,6 +193,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
+        startupOpen();
         ui.removeCallbacks(stayedUp);
         ui.postDelayed(stayedUp, CrashLoop.STABLE_MS);
         if (tube != null) tube.backHome();
@@ -852,6 +853,14 @@ public class MainActivity extends Activity {
         }
         if (intent != null && debugBuild() && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
         if (intent != null && debugBuild() && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
+        if (intent != null && debugBuild() && intent.hasExtra("fakeinputs")) {   // adb: made-up inputs, to see the menus on a box without any
+            TvInputs.fake = intent.getBooleanExtra("fakeinputs", false);
+            intent.removeExtra("fakeinputs");
+            android.util.Log.i("SedirHome", "fake inputs " + TvInputs.fake);
+            return;
+        }
+        if (intent != null && debugBuild() && intent.hasExtra("opensettings")) { intent.removeExtra("opensettings"); openSettings(); return; }   // adb: Sedir's settings
+        if (intent != null && debugBuild() && intent.hasExtra("inputs")) { intent.removeExtra("inputs"); openInputs(); return; }   // adb
         if (intent != null && debugBuild() && intent.getBooleanExtra("holdcheck", false)) {   // adb: every app on the row has a long-press menu
             intent.removeExtra("holdcheck");
             int apps = 0, hold = 0;
@@ -1803,6 +1812,37 @@ public class MainActivity extends Activity {
         if (pkg == null) return;
         prefs.edit().remove("focus_pkg").apply();
         for (View v : skStops) if (v instanceof Heykel.Tile && pkg.equals(((Heykel.Tile) v).pkg) || pkg.equals(v.getTag(R.id.sedir_pkg))) { v.requestFocus(); return; }
+    }
+
+    /** The TV's inputs: one press to HDMI 1, the console, the set-top box. */
+    private void openInputs() {
+        List<TvInputs.In> ins = TvInputs.list(this);
+        if (ins.isEmpty()) { Toast.makeText(this, L.t("Bu cihazda TV girişi yok", "This device has no TV inputs"), Toast.LENGTH_SHORT).show(); return; }
+        String[] names = new String[ins.size()];
+        for (int i = 0; i < names.length; i++) names[i] = ins.get(i).label;
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Girişler", "Inputs"))
+                .setItems(names, (d, which) -> {
+                    TvInputs.In in = ins.get(which);
+                    android.util.Log.i("SedirHome", "input: " + in.id);
+                    if (!Lock.allowed(this, "input:" + in.id)) { Lock.ask(this, in.label + L.t(" kilitli.", " is locked."), () -> TvInputs.open(this, in.id), null); return; }
+                    if (!TvInputs.open(this, in.id)) Toast.makeText(this, L.t("Giriş açılamadı: ", "Couldn't open the input: ") + in.label, Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    /** "Open at start-up": once per start of the device, the chosen app or input opens over the home screen. */
+    private void startupOpen() {
+        String v = prefs.getString(Startup.PREF, "");
+        int boot = android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0);
+        if (!Startup.due(v, boot, prefs.getInt(Startup.DONE, -1))) return;
+        prefs.edit().putInt(Startup.DONE, boot).apply();   // once: Home after that is the home screen
+        String t = Startup.target(v);
+        android.util.Log.i("SedirHome", "start-up open: " + v + " (boot " + boot + ")");
+        ui.postDelayed(() -> {
+            if (Startup.isApp(v)) launchPkg(t, t);
+            else if (!TvInputs.open(this, t)) Toast.makeText(this, L.t("Açılış girişi açılamadı", "Couldn't open the start-up input"), Toast.LENGTH_SHORT).show();
+        }, 1200);
     }
 
     private void appInfo(String pkg) {
@@ -5220,6 +5260,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
+        f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
         f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
         f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));

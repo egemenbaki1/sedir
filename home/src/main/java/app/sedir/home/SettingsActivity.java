@@ -98,6 +98,7 @@ public class SettingsActivity extends Activity {
         list.addView(sub);
 
         list.addView(homeKeyRow());   // the first thing a launcher must get right
+        list.addView(startupRow());
         try {
             JSONArray groups = Settings.schema(this, L.tr() ? "tr" : "en").getJSONArray("groups");
             for (int g = 0; g < groups.length(); g++) {
@@ -187,6 +188,49 @@ public class SettingsActivity extends Activity {
             new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Home tuşu", "Home key"))
                     .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                    .show();
+        });
+        return r;
+    }
+
+    /** "Open at start-up": an app or a TV input that opens when the TV starts. */
+    private View startupRow() {
+        android.content.SharedPreferences p = getSharedPreferences("home", MODE_PRIVATE);
+        String v = p.getString(Startup.PREF, ""), t = Startup.target(v), now;
+        if (Startup.isApp(v)) {
+            String name = t;
+            try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(t, 0))); } catch (Exception ignored) { }
+            now = name;
+        } else if (Startup.isInput(v)) {
+            String name = TvInputs.label(this, t);
+            now = name != null ? name : L.t("Giriş", "Input");
+        } else now = L.t("Kapalı", "Off");
+        LinearLayout r = row("startup", L.t("Açılışta aç", "Open at start-up"),
+                L.t("TV açılınca doğrudan bir uygulama ya da giriş açılır; Home ile ana ekrana dönülür", "When the TV starts, an app or an input opens straight away; Home brings you back"), now);
+        r.setOnClickListener(x -> {
+            java.util.List<String> names = new java.util.ArrayList<>(), vals = new java.util.ArrayList<>();
+            names.add(L.t("Kapalı", "Off")); vals.add("");
+            for (TvInputs.In in : TvInputs.list(this)) { names.add(in.label + L.t(" (giriş)", " (input)")); vals.add("input:" + in.id); }
+            android.content.pm.PackageManager pm = getPackageManager();
+            java.util.List<String[]> apps = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                    String pk = ri.activityInfo.packageName;
+                    if (pk.equals(getPackageName()) || !seen.add(pk)) continue;
+                    apps.add(new String[]{String.valueOf(ri.loadLabel(pm)), pk});
+                }
+            final java.text.Collator col = java.text.Collator.getInstance(L.locale());
+            apps.sort((a, b) -> col.compare(a[0], b[0]));
+            for (String[] a : apps) { names.add(a[0]); vals.add("app:" + a[1]); }
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Açılışta aç", "Open at start-up"))
+                    .setItems(names.toArray(new String[0]), (d, which) -> {
+                        int boot = android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0);
+                        // from the next start on: choosing it now does not open it now
+                        p.edit().putString(Startup.PREF, vals.get(which)).putInt(Startup.DONE, boot).apply();
+                        build("startup");
+                    })
                     .show();
         });
         return r;
