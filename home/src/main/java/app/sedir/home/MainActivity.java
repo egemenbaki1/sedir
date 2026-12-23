@@ -6462,14 +6462,16 @@ public class MainActivity extends Activity {
         left.addView(maintDisk);
         maintDiskBar = maintBar(left);
         cols.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
-        cols.addView(todayGap());
-
-        LinearLayout right = todayCol(L.t("EN ÇOK YER KAPLAYANLAR", "LARGEST APPS"));
-        maintApps = new LinearLayout(this);
-        maintApps.setOrientation(LinearLayout.VERTICAL);
-        maintApps.addView(todayNote(L.t("Hesaplanıyor…", "Calculating…")));
-        right.addView(maintApps);
-        cols.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
+        maintApps = null;
+        if (AdbLocal.ON) {   // app sizes come from "dumpsys diskstats" over self-ADB, which the Play build leaves out
+            cols.addView(todayGap());
+            LinearLayout right = todayCol(L.t("EN ÇOK YER KAPLAYANLAR", "LARGEST APPS"));
+            maintApps = new LinearLayout(this);
+            maintApps.setOrientation(LinearLayout.VERTICAL);
+            maintApps.addView(todayNote(L.t("Hesaplanıyor…", "Calculating…")));
+            right.addView(maintApps);
+            cols.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
 
         LinearLayout row = new LinearLayout(this);
         row.setClipChildren(false);
@@ -6479,13 +6481,15 @@ public class MainActivity extends Activity {
         maintPanel.addView(row, rl);
         View speed = maintChip(L.t("Hız testi", "Speed test"), v -> runSpeedTest());
         row.addView(speed);
-        row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
-        View ram = maintChip(cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> cleanRam());
-        cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
-        row.addView(ram);
+        if (AdbLocal.ON) {   // both run shell commands through self-ADB, which the Play build leaves out
+            row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
+            View ram = maintChip(cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> cleanRam());
+            cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
+            row.addView(ram);
+        }
         row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
 
-        presentPanel(maintPanel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER), null);
+        presentPanel(maintPanel, new FrameLayout.LayoutParams(Ui.px(AdbLocal.ON ? 1500 : 820), -2, Gravity.CENTER), null);
         speed.requestFocus();
         fillMaint();
     }
@@ -6519,10 +6523,10 @@ public class MainActivity extends Activity {
         maintDisk.setText(Maint.size(d[0]) + " / " + Maint.size(d[1]) + L.t(" dolu   ·   ", " used   ·   ") + Maint.size(d[1] - d[0]) + L.t(" boş", " free"));
         setBar(maintDiskBar, d[0] / (float) d[1]);
         maintWifi.setText(Maint.wifiText(this));
-        runBg(() -> {
+        if (maintApps != null) runBg(() -> {
             List<Maint.AppSize> list = Maint.apps(this, 7);
             postUi(() -> {
-                if (maintPanel == null) return;
+                if (maintPanel == null || maintApps == null) return;
                 maintApps.removeAllViews();
                 if (list.isEmpty()) maintApps.addView(todayNote(L.t("Uygulama boyutları okunamadı", "Couldn't read app sizes")));
                 for (Maint.AppSize a : list) {
@@ -6675,14 +6679,14 @@ public class MainActivity extends Activity {
             ui.postDelayed(() -> Power.screenOff(this), 350);
         });
         powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); openSleepPanel(); });
-        powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
+        if (AdbLocal.ON) powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
             if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
             TextView c = (TextView) v;
             if (!powerRestartArmed) { powerRestartArmed = true; c.setText(L.t("Emin misin? Yeniden bas", "Sure? Press again")); c.setTextColor(0xFFFF8A80); return; }
             c.setText(L.t("Yeniden başlıyor…", "Restarting…"));
             Power.restart(this);
         });
-        powerChip(row, (Power.reachable(this) ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"), v -> {
+        if (AdbLocal.ON) powerChip(row, (Power.reachable(this) ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"), v -> {
             if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
             boolean on = !Power.reachable(this);
             prefs.edit().putBoolean(Power.PREF, on).apply();
@@ -6706,11 +6710,12 @@ public class MainActivity extends Activity {
                 .setMessage(android.os.Build.VERSION.SDK_INT >= 28
                         ? L.t("Sedir'in TV'yi uyutabilmesi için Home tuşu yardımcısını bir kez açın. Ekranı kapat, uyku zamanlayıcı ve çocuk kilidinin yatma saati bundan sonra hiçbir şey sormadan çalışır.",
                               "Turn on the Home key helper once, so Sedir can put the TV to sleep. Screen off, the sleep timer and the child lock's bedtime then work without asking anything.")
-                        : L.t("Bu TV'de ekranı kapatmak için kutunun ağ hata ayıklaması gerekiyor.", "On this TV, turning the screen off needs the box's network debugging."))
+                        : AdbLocal.ON ? L.t("Bu TV'de ekranı kapatmak için kutunun ağ hata ayıklaması gerekiyor.", "On this TV, turning the screen off needs the box's network debugging.")
+                        : L.t("Bu TV'nin Android sürümü ekranın uygulamadan kapatılmasına izin vermiyor. Kumandanın güç tuşunu kullanın.", "This TV's Android version doesn't let an app turn the screen off. Use the remote's power button."))
                 .setPositiveButton(android.os.Build.VERSION.SDK_INT >= 28 ? L.t("Yardımcıyı aç", "Turn on the helper") : L.t("Tamam", "OK"), (d, w) -> {
                     if (android.os.Build.VERSION.SDK_INT >= 28) HomeRole.disclose(this);
                 })
-                .setNeutralButton(L.t("Ağ hata ayıklama", "Network debugging"), (d, w) -> adbHelp())
+                .setNeutralButton(AdbLocal.ON ? L.t("Ağ hata ayıklama", "Network debugging") : null, AdbLocal.ON ? (d, w) -> adbHelp() : null)
                 .show();
     }
 

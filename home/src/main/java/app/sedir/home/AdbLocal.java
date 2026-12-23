@@ -39,13 +39,17 @@ final class AdbLocal {
             CLSE = 0x45534c43, WRTE = 0x45545257;
     private static final int VERSION = 0x01000000, MAXDATA = 4096;
 
-    private static volatile Boolean open;
+    /** False in the Play build: no connection to the box's debugging port is ever made. */
+    static final boolean ON = BuildConfig.SELF_ADB;
+
+    private static volatile Boolean open = ON ? null : Boolean.FALSE;
 
     /**
      * Is the box's network debugging on? A quick connect to the local port, no prompt on the TV.
      * Off the main thread. Sedir's ordinary features never need it; a few advanced ones do.
      */
     static boolean probe() {
+        if (!ON) { open = false; return false; }
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", 5555), 400);
             open = true;
@@ -60,6 +64,7 @@ final class AdbLocal {
 
     /** Komutu çalıştırır ve çıktısını döndürür. */
     static String shell(Context c, String command, int port) throws Exception {
+        if (!ON) throw new UnsupportedOperationException("self-ADB is not in this build");
         KeyPair kp = keys(c);
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 3000);

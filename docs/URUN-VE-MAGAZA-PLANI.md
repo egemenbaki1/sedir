@@ -87,7 +87,7 @@ LeTa hazır odalar sunuyor. Sedir ise kumandayla kendi ekranını kurdurur, gale
 - **targetSdk:** Şu an 34. Yeni uygulamalar için en az 35 gerekiyor; 2026 kuralı muhtemelen 36. Play Console'da teyit edilecek.
 - **AAB ve Play App Signing:** Mevcut dağıtım anahtarı yükleme anahtarı olur.
 - **Riskli izinler ve davranışlar:**
-  - **Kendi kendine ADB (`AdbLocal`):** `settings put`, uyku, yeniden başlatma, CEC ayarı. "Cihaz ve ağ kötüye kullanımı" politikasında red riski taşıyor. Bunlar mağaza sürümünde kapatılmalı, GitHub sürümünde kalmalı (iki "flavor").
+  - **Kendi kendine ADB (`AdbLocal`):** `settings put`, uyku, yeniden başlatma, CEC ayarı. "Cihaz ve ağ kötüye kullanımı" politikasında red riski taşıyor. **Yapıldı (23 Ara):** `store` derleme türü (`BuildConfig.SELF_ADB` false). ADB'ye bağlı düğmeler orada görünmüyor ve R8 bağlantı kodunu çıkarıyor. GitHub `release` sürümü aynı kaldı. Bkz. RELEASE.md.
   - **`KILL_BACKGROUND_PROCESSES`:** Kaldırıldı (23 Ara): kodda hiç kullanılmıyordu.
   - **`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE_SPECIAL_USE`, `SCHEDULE_EXACT_ALARM`:** Her biri için Console'da gerekçe yazılmalı. Alarm için `USE_EXACT_ALARM` değerlendirilecek.
 - **TV kalite şartları:**
