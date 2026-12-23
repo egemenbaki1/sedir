@@ -174,7 +174,7 @@ public class SettingsActivity extends Activity {
         r.setOnClickListener(v -> {
             java.util.List<String> items = new java.util.ArrayList<>();
             java.util.List<Runnable> acts = new java.util.ArrayList<>();
-            if (!HomeRole.homeKeyLocked(this)) {   // on Google TV the setting does not move the Home key
+            if (!HomeRole.homeKeyLocked(this)) {   // where the setting cannot move the Home key, it is not offered
                 items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
                 acts.add(() -> { if (!HomeRole.openHomeSettings(this)) HomeRole.disclose(this); });
             }

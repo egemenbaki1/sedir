@@ -28,14 +28,35 @@ final class HomeRole {
     }
 
     /**
-     * Google TV's launcher is on the device: the Home key goes to it whatever the home app setting says,
-     * so only the helper can make Home open Sedir.
+     * Choosing the home app cannot move the Home key, so only the helper can make Home open Sedir: on Google TV
+     * (its launcher takes Home whatever the setting says), and on Android TV builds whose stock launcher outranks
+     * the choice (Android TV 16: Sedir holds the home role, yet the system still resolves Home to tvlauncher).
      */
     static boolean homeKeyLocked(Context c) {
+        return locked(googleTv(c), roleHeld(c), isDefault(c));
+    }
+
+    static boolean locked(boolean googleTv, boolean roleHeld, boolean resolvesToSedir) {
+        return googleTv || (roleHeld && !resolvesToSedir);
+    }
+
+    /** Google TV's launcher is on the device (a held Home opens its dashboard). */
+    static boolean googleTv(Context c) {
         try {
             c.getPackageManager().getPackageInfo(GOOGLE_TV_HOME, 0);
             return true;
         } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Sedir already holds the system's home role (the choice was made), API 29+. */
+    static boolean roleHeld(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false;
+        try {
+            android.app.role.RoleManager rm = c.getSystemService(android.app.role.RoleManager.class);
+            return rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME);
+        } catch (Exception e) {
             return false;
         }
     }
@@ -107,7 +128,7 @@ final class HomeRole {
         java.util.List<Runnable> acts = new java.util.ArrayList<>();
         items.add(helperOn(a) ? L.t("Home tuşu yardımcısı (açık)", "Home key helper (on)") : L.t("Home tuşu yardımcısını aç", "Turn on the Home key helper"));
         acts.add(() -> disclose(a));
-        if (!homeKeyLocked(a)) {   // on Google TV the setting does not move the Home key
+        if (!homeKeyLocked(a)) {   // where the setting cannot move the Home key, it is not offered
             items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
             acts.add(() -> { if (!openHomeSettings(a)) disclose(a); });
         }

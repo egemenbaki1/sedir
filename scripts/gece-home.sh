@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly Home-key check (ACIKLAR #16): after a Google TV update, does the remote's Home key still open Sedir?
+# Nightly Home-key check (ACIKLAR #16): after a Google TV or Android TV update, does the remote's Home key still open Sedir?
 #   scripts/gece-home.sh <adb-serial> [--enable-helper]
 # Presses a real Home key (uinput, as a remote does) from several places and checks that Sedir is in front.
 # --enable-helper switches on Sedir's Home key helper first; it is refused on anything but an emulator, because
@@ -26,7 +26,9 @@ check() {   # $1 = where we start, $2 = command that brings it to the front
 }
 check "Sedir"          "MSYS_NO_PATHCONV=1 $ADB shell am start -n app.sedir.home/.MainActivity"
 check "System settings" "MSYS_NO_PATHCONV=1 $ADB shell am start -a android.settings.SETTINGS"
-check "Stock home"     "MSYS_NO_PATHCONV=1 $ADB shell am start -a android.intent.action.MAIN -c android.intent.category.HOME -p com.google.android.apps.tv.launcherx"
+# the stock home: Google TV's launcherx or Android TV's tvlauncher (Mi Box), whichever this TV has
+STOCK=""; for p in com.google.android.apps.tv.launcherx com.google.android.tvlauncher; do $ADB shell pm path "$p" >/dev/null 2>&1 && { STOCK=$p; break; }; done
+[ -n "$STOCK" ] && check "Stock home"     "MSYS_NO_PATHCONV=1 $ADB shell am start -a android.intent.action.MAIN -c android.intent.category.HOME -p $STOCK"
 check "Play Store"     "MSYS_NO_PATHCONV=1 $ADB shell monkey -p com.android.vending -c android.intent.category.LEANBACK_LAUNCHER 1"
 if $ADB shell pm path com.zapla.tv >/dev/null 2>&1; then check "Zapla" "MSYS_NO_PATHCONV=1 $ADB shell am start -n com.zapla.tv/.ReadyActivity"; fi
 echo "$(date '+%F %T')  $($ADB shell getprop ro.build.fingerprint | tr -d '\r')  pass=$pass fail=$fail"

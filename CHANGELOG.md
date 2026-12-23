@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Home key on Android TV: measured on the Android TV 16 emulator, the stock launcher outranks the home app choice, so Home still opened it with Sedir holding the home role (0/4; with the helper 4/4). Sedir now recognises this case as well as Google TV: "Fix" no longer offers "Choose the home app" there, which could not help, and goes to the Home key helper. `scripts/gece-home.sh` finds the stock home on both Google TV and Android TV.
 - Şafak is easier to read by day. Its clock, date, weather and name were cream on a sky that turns pale in the morning (the date measured 1.2:1). Words written on the sky now turn to a deep ink when that stands out more, the weather block decides as one, and the clock's colon follows. A unit test checks the clock against the sky at every quarter hour of the day (at least 3:1). Small weather text on the mid-blue morning sky is still 3–4:1, under the 4.5:1 target.
 - `scripts/kontrast.py`: estimates the contrast of every text on every built-in theme from a screenshot and the window's text nodes (WCAG 4.5:1, 3:1 for large text). It is an estimate: it skips views with nothing drawn, but can still count a hidden label over the YouTube window.
 - `scripts/tus-uyum.sh`: checks that Sedir's Home helper leaves every other remote key alone. It presses real volume, mute, Back and Play/Pause keys through a virtual remote and reads what the TV did. Google TV 16 emulator, helper on and off: 5/5 both ways (table in `docs/olcum/tus-uyum.md`).

@@ -78,7 +78,7 @@ public final class HomeKey extends AccessibilityService {
     /** What the TV does for a held Home key, which the helper would otherwise swallow. */
     private void longPress() {
         boolean done = false;
-        if (HomeRole.homeKeyLocked(this)) done = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);   // Google TV: the dashboard
+        if (HomeRole.googleTv(this)) done = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);   // Google TV: the dashboard
         if (!done) {   // Android TV starts ALL_APPS itself for a held Home
             try {
                 startActivity(new Intent(Intent.ACTION_ALL_APPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
