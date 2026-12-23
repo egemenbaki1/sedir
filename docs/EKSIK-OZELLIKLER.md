@@ -12,7 +12,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ✅ 23 Ara |
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
-| 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | 🔶 Ad ✅ 23 Ara, simge ⬜ |
+| 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ✅ 23 Ara (ad ve simge) |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | 🔶 Tüm uygulamalar'da ✅ 23 Ara, tema raflarında ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
@@ -118,4 +118,18 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Sonra yalnızca kabuktan gönderilen deneme mesajı göründü ("Ayse — Yarin 8de bulusalim", ekran görüntüsü).
     - Erişim sonra geri alındı.
   - **Denenmeyen:** bildirime Tamam'la açılacak bir uygulamaya ait gerçek bir bildirimle denenmedi (deneme bildiriminin açılacak hedefi yok).
+
+- **#7, simge kısmı (23 Ara): simgeyi değiştirme.**
+  - **Nerede:** uzun basma menüsünde (tema rafları) ve Tüm uygulamalar menüsünde "Simgeyi değiştir".
+  - **Seçenekler:**
+    - kendi simgesi;
+    - afişi (uygulamanın varsa);
+    - 7 renkten birinde harf rozeti (özel ad varsa onun ilk harfi);
+    - başka bir yüklü uygulamanın simgesi. O uygulama kaldırılırsa kendi simgesine dönüyor.
+  - **Nasıl bağlandı:** temaların 12 simge noktası, Tüm uygulamalar ve tema simge paketleri (`PackIcons.bindAppIcon`) `AppIcons.icon`'a soruyor. Kullanıcının seçimi tema paketinin simgesinden önce geliyor. 3 birim testi var.
+  - **Google TV emülatöründe yalnızca kumanda tuşlarıyla denenenler (Depo):**
+    - Zapla TV'ye Play Store simgesi verildi; raf yeni simgeyi gösterdi.
+    - Mavi harf rozeti verildi; raf ve Tüm uygulamalar mavi "Z" gösterdi (ekran görüntüleri).
+    - "Kendi simgesi" ile geri dönüldü.
+  - **Denenmeyen:** simge paketli (Heykel karolu) bir temada ekranda bakılmadı.
 

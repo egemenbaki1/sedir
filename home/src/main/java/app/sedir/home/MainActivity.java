@@ -1827,6 +1827,7 @@ public class MainActivity extends Activity {
             recreate();
         });
         items.add(L.t("Yeniden adlandır", "Rename")); acts.add(() -> renameApp(pkg, label));
+        items.add(L.t("Simgeyi değiştir", "Change icon")); acts.add(() -> changeIcon(pkg, label));
         items.add(L.t("Uygulama bilgisi", "App info")); acts.add(() -> appInfo(pkg));
         if (canUninstall(pkg)) { items.add(L.t("Kaldır", "Uninstall")); acts.add(() -> uninstall(pkg)); }
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -3043,7 +3044,7 @@ public class MainActivity extends Activity {
             names[j] = label;
             centers[j] = 96 + 113 + j * 190f;
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Pikap.Sleeve s = new Pikap.Sleeve(this, idx, pkg, label, icon);
             s.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(s, pkg, label);
@@ -3210,7 +3211,7 @@ public class MainActivity extends Activity {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             names.add(label);
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Kaset.Case k = new Kaset.Case(this, idx, pkg, label, icon);
             k.edge = j == 0 ? -1 : j == list.size() - 1 ? 1 : 0;
             k.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
@@ -3475,7 +3476,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Ufuk.Buoy b = new Ufuk.Buoy(this, pkg, label, icon);
             b.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(b, pkg, label);
@@ -3596,7 +3597,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < n; j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final float cx = Huzme.appX(j, n);
             final Lazer.Node node = new Lazer.Node(this, pkg, label, icon);
             node.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
@@ -3737,7 +3738,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final ModulerScene.AppSlot slot = new ModulerScene.AppSlot(this, j, pkg, label, icon);
             slot.setFinish(modFinish);
             slot.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
@@ -3984,7 +3985,7 @@ public class MainActivity extends Activity {
             final int idx = j;
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Depo.AppPlate plate = new Depo.AppPlate(this, pkg, label, icon);
             plate.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(plate, pkg, label);
@@ -4162,7 +4163,7 @@ public class MainActivity extends Activity {
             final int node = first + j;
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             float top = Anadolu.NODE_Y[node] - Anadolu.Madalyon.CY;
             final Anadolu.Madalyon m = new Anadolu.Madalyon(this, pkg, label, icon, top);
             m.rotate = adScene.fullMotion;
@@ -4341,7 +4342,7 @@ public class MainActivity extends Activity {
             final int idx = j;
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Disko.App a = new Disko.App(this, pkg, label, icon);
             a.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(a, pkg, label);
@@ -4522,7 +4523,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Caz.Bell bell = new Caz.Bell(this, j, pkg, label, icon);
             bell.first = j == 0;
             bell.last = j == list.size() - 1;
@@ -4696,7 +4697,7 @@ public class MainActivity extends Activity {
             final int idx = j;
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final FlyerScene.RoomCol col = new FlyerScene.RoomCol(this, j, pkg, label, icon);
             col.setContentDescription(label);   // drawn text: TalkBack and voice control need the name
             col.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
@@ -4925,7 +4926,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final Reaktor.AppCard card = new Reaktor.AppCard(this, pkg, label, icon);
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(card, pkg, label);
@@ -5066,7 +5067,7 @@ public class MainActivity extends Activity {
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             Drawable icon = null;
-            if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
+            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
             final ArtHud.AppCard card = new ArtHud.AppCard(this, st, pkg, label, icon);
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             appHold(card, pkg, label);
@@ -7239,6 +7240,51 @@ public class MainActivity extends Activity {
         catch (Exception e) { return pkg; }
     }
 
+    /** "Change icon": the app's banner, a letter badge in a colour, another app's icon, or back to its own. */
+    private void changeIcon(String pkg, String shown) {
+        final List<String> items = new ArrayList<>();
+        final List<String> picks = new ArrayList<>();
+        items.add(L.t("Kendi simgesi", "Its own icon")); picks.add(null);
+        if (AppIcons.banner(this, pkg) != null) { items.add(L.t("Afişi (geniş görsel)", "Its banner (wide picture)")); picks.add(AppIcons.BANNER); }
+        String[] colours = {L.t("Kırmızı", "Red"), L.t("Turuncu", "Orange"), L.t("Sarı", "Yellow"), L.t("Yeşil", "Green"), L.t("Mavi", "Blue"), L.t("Mor", "Purple"), L.t("Gri", "Grey")};
+        String letter = AppIcons.letter(shown);
+        for (int i = 0; i < colours.length; i++) { items.add(L.t("Harf rozeti \"", "Letter badge \"") + letter + "\" · " + colours[i]); picks.add(AppIcons.LETTER + i); }
+        items.add(L.t("Başka bir uygulamanın simgesi…", "Another app's icon…")); picks.add("pick");
+        String now = AppIcons.choice(this, pkg);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Simge: ", "Icon: ") + shown)
+                .setSingleChoiceItems(items.toArray(new String[0]), Math.max(0, picks.indexOf(now)), (d, which) -> {
+                    d.dismiss();
+                    String p = picks.get(which);
+                    if ("pick".equals(p)) pickIconApp(pkg, shown); else saveIcon(pkg, p);
+                })
+                .show();
+    }
+
+    private void pickIconApp(String pkg, String shown) {
+        PackageManager pm = getPackageManager();
+        java.util.TreeMap<String, String> found = new java.util.TreeMap<>(java.text.Collator.getInstance(L.locale()));
+        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+            for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                String p = ri.activityInfo.packageName;
+                if (p.equals(pkg) || found.containsValue(p)) continue;
+                found.put(ownLabel(p) + "\u0000" + p, p);
+            }
+        final List<String> pkgs = new ArrayList<>(found.values());
+        String[] names = new String[pkgs.size()];
+        for (int i = 0; i < names.length; i++) names[i] = ownLabel(pkgs.get(i));
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Hangi uygulamanın simgesi?", "Which app's icon?"))
+                .setItems(names, (d, which) -> saveIcon(pkg, AppIcons.APP + pkgs.get(which)))
+                .show();
+    }
+
+    private void saveIcon(String pkg, String choice) {
+        prefs.edit().putString(AppIcons.PREF, AppIcons.put(prefs.getString(AppIcons.PREF, ""), pkg, choice)).putString("focus_pkg", pkg).apply();
+        android.util.Log.i("SedirHome", "icon " + pkg + ": " + (choice == null ? "(own)" : choice));
+        if (drawer != null && drawer.getVisibility() == View.VISIBLE) { skAppsStale = true; loadApps(); rebuildShelf(true); rebuildGrid(); focusGridTag(pkg); } else recreate();
+    }
+
     /** "Rename": the name every theme's row and All apps show; empty brings back the app's own name. */
     private void renameApp(String pkg, String shown) {
         final String own = ownLabel(pkg);
@@ -9251,7 +9297,8 @@ public class MainActivity extends Activity {
             String p = ri.activityInfo.packageName;
             CharSequence label = names.containsKey(p) ? names.get(p) : ri.loadLabel(pm);
             Drawable icon;
-            try { icon = pm.getApplicationIcon(p); } catch (Exception e) { icon = ri.loadIcon(pm); }
+            icon = AppIcons.icon(this, p);
+            if (icon == null) icon = ri.loadIcon(pm);
             AppItem item = new AppItem(p, label == null ? p : label.toString(), icon);
             try {
                 Drawable banner = ri.activityInfo.loadBanner(pm);
@@ -9434,8 +9481,8 @@ public class MainActivity extends Activity {
         boolean del = canUninstall(a.pkg);
         String folderItem = Folders.folderOf(Folders.parse(prefs.getString(Folders.PREF, "")), a.pkg) != null
                 ? L.t("Klasörden çıkar", "Take out of the folder") : L.t("Klasöre koy…", "Put in a folder…");
-        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Kaldır", "Uninstall")}
-                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem};
+        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Simgeyi değiştir", "Change icon"), L.t("Kaldır", "Uninstall")}
+                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Simgeyi değiştir", "Change icon")};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
@@ -9463,6 +9510,7 @@ public class MainActivity extends Activity {
                         Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
                     } else if (which == 4) renameApp(a.pkg, a.label);
                     else if (which == 5) folderMenu(a);
+                    else if (which == 6) changeIcon(a.pkg, a.label);
                     else uninstall(a.pkg);
                 })
                 .show();
