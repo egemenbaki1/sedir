@@ -50,6 +50,7 @@ public final class MediaActivity extends Activity {
             YouTubeLists.api = base+"/youtube/v3";
             YouTubeAccount.test = true;
         }
+        only = in!=null && in.getBooleanExtra("signin",false);   // from the setup wizard: just the sign-in card, then back
         yt = YouTubeAccount.available();
         signed = yt && YouTubeAccount.signedIn(this);
         library = new VideoLibrary(prefs.getString("video_lists_v1","[]"));
@@ -113,6 +114,7 @@ public final class MediaActivity extends Activity {
         note = label(t("Listeler bu TV’ye kaydedilir.","Playlists are saved on this TV."),25,MUTED);
         right.addView(note,-1,px(70));
         setContentView(root);
+        if (only) { if (yt && !signed) signIn(); else finish(); }
         if (signed) {   // the user's own YouTube: Sedir's picks and local lists step aside
             tabs.setVisibility(View.GONE);
             more.setVisibility(View.GONE);
@@ -123,6 +125,8 @@ public final class MediaActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ the user's own YouTube
+
+    private boolean only;
 
     private void signIn() {
         TextView status = label(t("Kod alınıyor…","Getting a code…"),26,MUTED);
@@ -145,7 +149,7 @@ public final class MediaActivity extends Activity {
             .setTitle(t("YouTube hesabınla giriş yap","Sign in with YouTube")).setView(box)
             .setNegativeButton(t("Şimdi değil","Not now"),null).create();
         final boolean[] open = {true};
-        d.setOnDismissListener(x->open[0]=false);
+        d.setOnDismissListener(x->{ open[0]=false; if (only) finish(); });
         d.show();
         new Thread(()->{
             while (open[0]) {
@@ -168,7 +172,7 @@ public final class MediaActivity extends Activity {
                     if (p==YouTubeAccount.Poll.SLOWER) wait+=5;
                     else if (p==YouTubeAccount.Poll.DONE) {
                         try { YouTubeAccount.setName(this,YouTubeLists.channelName(this)); } catch (Exception ignored) { }
-                        runOnUiThread(()->{ if (open[0]) { d.dismiss(); recreate(); } });
+                        runOnUiThread(()->{ if (open[0]) { d.dismiss(); if (!only) recreate(); } });
                         return;
                     } else if (p==YouTubeAccount.Poll.DENIED) {
                         runOnUiThread(()->status.setText(t("İzin verilmedi. Yeniden denemek için kapatıp tekrar aç.","Access was not given. Close and open again to retry.")));

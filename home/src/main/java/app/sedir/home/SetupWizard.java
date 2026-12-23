@@ -25,7 +25,8 @@ final class SetupWizard extends FrameLayout {
     private enum HomeTest { WAITING, OK, MISSED, FIXING }
     private HomeTest homeTest = HomeTest.WAITING;
     private boolean retry;   // back from fixing: ask for Home again
-    private static final int STEPS = 4, HOME_STEP = 3;
+    /** With Sedir's Google client in the build, a "link your YouTube" step comes before the Home key test. */
+    private final int YT_STEP = YouTubeAccount.available() ? 3 : -1, HOME_STEP = YT_STEP < 0 ? 3 : 4, STEPS = HOME_STEP + 1;
 
     SetupWizard(MainActivity home, SetupDraft draft, boolean personal) {
         super(home);
@@ -91,6 +92,7 @@ final class SetupWizard extends FrameLayout {
             track.addView(bar, seg);
         }
         if (step == HOME_STEP) { renderHome(); return; }
+        if (step == YT_STEP) { renderYouTube(); return; }
         String title = step == 0 ? t("Sedir’e hoş geldin", "Welcome to Sedir")
                 : step == 1 ? t("Temanı seç", "Choose a theme") : t("Arka planını seç", "Choose a background");
         text(title, 50, WHITE, 32);
@@ -166,6 +168,26 @@ final class SetupWizard extends FrameLayout {
         first.requestFocus();
     }
 
+    /** Optional: link the YouTube account so its own lists show in the home screen's window. */
+    private void renderYouTube() {
+        boolean in = YouTubeAccount.signedIn(home);
+        text(t("YouTube hesabını bağla", "Link your YouTube"), 50, WHITE, 32);
+        TextView help = text(t("Kendi YouTube ve YouTube Music listelerin ana ekrandaki pencerede çıksın. Telefondan onaylarsın; Sedir yalnızca listeleri okur.",
+                        "Your own YouTube and YouTube Music playlists in the home screen's window. You approve on your phone; Sedir only reads the lists."),
+                27, MUTED, 14);
+        help.setLineSpacing(px(3), 1f);
+        if (in) {
+            String who = YouTubeAccount.name(home);
+            TextView state = text("✓  " + (who.isEmpty() ? t("Bağlandı", "Linked") : who), 30, 0xFF8FE3A8, 30);
+            state.setGravity(Gravity.CENTER);
+        }
+        TextView first = in ? button(t("Devam", "Continue"), 34, this::next)
+                : button(t("Bağla", "Link"), 34, () -> home.startActivity(new android.content.Intent(home, MediaActivity.class).putExtra("signin", true)));
+        if (!in) button(t("Şimdi değil", "Not now"), 12, this::next);
+        button(t("Geri", "Back"), 12, this::back);
+        first.requestFocus();
+    }
+
     /** Home reached Sedir while the test was waiting. */
     void homePressed() {
         if (draft.step != HOME_STEP || homeTest == HomeTest.OK) return;
@@ -181,6 +203,7 @@ final class SetupWizard extends FrameLayout {
 
     /** Back in front: show what happened. */
     void cameBack() {
+        if (draft.step == YT_STEP) { render(); return; }   // back from the sign-in card: show the account, or the choice again
         if (draft.step != HOME_STEP) return;
         if (homeTest == HomeTest.FIXING) { homeTest = HomeTest.WAITING; retry = true; }
         render();
