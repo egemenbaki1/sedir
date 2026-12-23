@@ -83,7 +83,7 @@ final class Teras {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.20f);
-            try (InputStream in = c.getAssets().open("themes/teras/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/teras/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 

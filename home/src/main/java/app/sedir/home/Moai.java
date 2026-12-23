@@ -78,7 +78,7 @@ final class Moai {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.24f);
-            try (InputStream in = c.getAssets().open("themes/moai/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/moai/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
