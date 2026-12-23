@@ -67,8 +67,14 @@ for i in 1 2 3; do
 done
 echo
 
-echo "## Bellek (PSS)"
-$A shell dumpsys meminfo $PKG | grep -m1 -i "TOTAL PSS\|TOTAL:" | tr -s ' '
+echo "## Bellek, KB: PSS ve kirli (sistemin yazmadan geri alamadığı) bellek; önde ve 20 sn arka planda"
+# Kirli = TOTAL satırının Private Dirty + SwapPss sütunları. Temiz sayfalar (APK, .so) baskıda bedavaya bırakılır;
+# düşük bellekte Sedir'in öldürülüp soğuk açılması asıl kirli belleğe bağlı.
+mem() { $A shell dumpsys meminfo $PKG | awk '$1 == "TOTAL" && $2 ~ /^[0-9]+$/ && NF >= 9 {printf "PSS %s · kirli %d · native %s", $2, $3 + $5, n; exit} $1 == "Native" && $2 == "Heap" && !n {n = $3}'; }
+echo "önde: $(mem)"
+settings; sleep 18
+echo "arka planda: $(mem) · oom_adj $($A shell dumpsys activity processes $PKG | grep -m1 -o 'cur=[0-9]*')"
+home >/dev/null; sleep 3
 echo
 
 echo "## Boştayken işlemci, Sedir önde, dokunulmuyor (%; 4 çekirdek = %400)"
