@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Backups no longer contain media server sign-in tokens or ids that only mean something on this TV (widget ids, the Plex client id), and restoring a backup can't plant them either. Server addresses, custom names, icons and folders are still backed up.
 - Emby on the Continue panel (Settings › Media server › Emby server): sign in once with the Emby user name and password. The password goes only to that server and is not kept.
 - Plex on the Continue panel (Settings › Media server › Plex): connect with a plex.tv/link code, so no password is typed on the TV. The server's On Deck list leads the panel. Tokens are sent only as headers, the account token to plex.tv and the server token to that server.
 - Widgets panel in the control centre: up to four widgets from installed apps. Where the TV has no widget permission screen (Google TV), Sedir offers the one-time grant over network debugging or shows the one command to run. Sedir now also offers its own clock widget.

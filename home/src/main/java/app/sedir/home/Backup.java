@@ -18,12 +18,15 @@ import java.util.Set;
 /**
  * Settings backup: Sedir's settings to one file on the TV (Android/data/app.sedir.home/files/sedir-yedek.json),
  * and the user's own Studio themes and photo album beside it (sedir-yedek/themes, sedir-yedek/album), to copy to
- * another TV or to restore after a reset. Secrets (the PIN, the bulb's key) are never written. Restoring never
+ * another TV or to restore after a reset. Secrets (the PIN, the bulb's key, media server sign-ins) are never written. Restoring never
  * deletes anything: files of the same name are replaced, others are kept.
  */
 final class Backup {
     static final String FILE = "sedir-yedek.json", DIR = "sedir-yedek";
-    private static final String[] SECRET = {Lock.PIN, "bulb_key"};
+    /** Never written or restored: secrets, sign-in tokens, and what only means something on this TV. */
+    static final String[] SECRET = {Lock.PIN, "bulb_key",
+            Jellyfin.TOKEN, Jellyfin.USER, Emby.TOKEN, Emby.USER, Plex.ACCOUNT, Plex.TOKEN, Plex.SERVER, Plex.CLIENT,
+            WidgetIds.PREF};   // widget ids are given out by this TV's widget service
     /** Folders in filesDir that hold what the user made. */
     static final String[] FOLDERS = {"themes", "album"};
     /** Set-valued keys that backups before 1.1.0-beta18 wrote as the text of an array. */

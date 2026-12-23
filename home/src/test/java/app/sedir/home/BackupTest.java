@@ -54,6 +54,19 @@ public class BackupTest {
         assertFalse(r.m.containsKey("bulb_key"));
     }
 
+    @Test public void signInsAndDeviceIdsStayOut() throws Exception {
+        Map<String, Object> p = new HashMap<>();
+        p.put("jf_url", "192.168.1.5");
+        p.put(Jellyfin.TOKEN, "a"); p.put(Emby.TOKEN, "b"); p.put(Plex.ACCOUNT, "c"); p.put(Plex.TOKEN, "d");
+        p.put(Plex.CLIENT, "e"); p.put(WidgetIds.PREF, "4"); p.put(AppNames.PREF, "x.y=Ad"); p.put(Folders.PREF, "F=x.y");
+        JSONObject o = Backup.encode(p);
+        assertEquals(3, o.length());   // the server address, names and folders go; tokens and widget ids don't
+        for (String k : Backup.SECRET) assertEquals(false, o.has(k));
+        Rec r = new Rec();
+        JSONObject bad = new JSONObject().put(Plex.TOKEN, new JSONObject().put("t", "s").put("v", "x"));
+        assertEquals(0, Backup.apply(bad, r));   // a hand-made backup can't plant a token either
+    }
+
     @Test public void olderBackupsGetTheHiddenSetBack() throws Exception {
         // before beta18 a set was written as the text of an array
         JSONObject o = new JSONObject("{\"hidden\":{\"t\":\"s\",\"v\":\"[\\\"com.a\\\"]\"},\"theme_id\":{\"t\":\"s\",\"v\":\"[x]\"}}");
