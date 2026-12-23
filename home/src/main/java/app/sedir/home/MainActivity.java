@@ -1564,8 +1564,9 @@ public class MainActivity extends Activity {
         String[][] known = {{"com.google.android.youtube.tv", "YouTube"}, {"com.netflix.ninja", "Netflix"}, {"com.amazon.amazonvideo.livingroom", "Prime Video"},
                 {"com.disney.disneyplus", "Disney+"}, {"com.blutv.android", "BluTV"}, {"com.turktelekom.tvplus", "TV+"}};
         java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(getPackageName(), "com.android.tv.settings", "com.android.settings"));
+        skip.addAll(hidden());   // "Not on shelf" in All apps holds for every theme's app row too
         for (int i = 0; i < known.length && tiles.size() < max; i++)
-            if (pm.getLeanbackLaunchIntentForPackage(known[i][0]) != null || pm.getLaunchIntentForPackage(known[i][0]) != null) {
+            if (!skip.contains(known[i][0]) && (pm.getLeanbackLaunchIntentForPackage(known[i][0]) != null || pm.getLaunchIntentForPackage(known[i][0]) != null)) {
                 tiles.add(known[i]);
                 skip.add(known[i][0]);
             }
@@ -8676,6 +8677,8 @@ public class MainActivity extends Activity {
                         rebuildShelf(true);
                         rebuildGrid();
                         if (!fromShelf) focusFirstTile();
+                        // a theme's app row is built with the home screen: rebuild it once All apps closes
+                        if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
                     } else {
                         try {
                             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg))
@@ -8789,10 +8792,14 @@ public class MainActivity extends Activity {
         if (grid.getChildCount() > 0) grid.getChildAt(0).requestFocus();
     }
 
+    /** An app was taken off or put back on the shelf while All apps was open. */
+    private boolean skAppsStale;
+
     private void closeDrawer() {
         drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> {
             drawer.setVisibility(View.GONE);
             flushDeferredShelf();
+            if (skAppsStale) { skAppsStale = false; recreate(); }
         }).start();
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         focusBack();   // back to "All apps" (v2 themes have no v1 dock; this used to throw)
