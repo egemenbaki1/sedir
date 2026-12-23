@@ -1452,7 +1452,9 @@ public class MainActivity extends Activity {
                 col.addView(new Heykel.Icon(this, Heykel.SUNNY, ink), new LinearLayout.LayoutParams(Ui.px(36), Ui.px(36)));
                 TextView d = skText(16, dim, Ui.sans500);
                 d.setText("--");
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+                d.setGravity(Gravity.CENTER_HORIZONTAL);
+                Ui.shrinkToFit(d);   // "Tomorrow" in a 78 px column under large text
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
                 dl.topMargin = Ui.px(8);
                 col.addView(d, dl);
                 TextView tv = skText(23, ink, Ui.sans500);
@@ -1480,7 +1482,7 @@ public class MainActivity extends Activity {
                 c.addView(v);
                 hkDetail.addView(c, new LinearLayout.LayoutParams(Ui.px(i == 0 ? 99 : 89), -2));
             }
-            wx.addView(hkDetail, box(-2, -2, TL, 26, 166, 0, 0));
+            wx.addView(hkDetail, box(-2, -2, TL, 26, 166 - Math.round((Ui.textScale - 1f) * 14), 0, 0));   // large text: the two lines still end inside the card
         }
         wx.setFocusable(false);
         if (hug) {   // keep the zone's centre line; a right-hand zone keeps its right edge
@@ -2318,7 +2320,8 @@ public class MainActivity extends Activity {
             int sideAir = studio != null && studio.side() ? Ui.px(8) : 0;   // a flush side rail: the widest label clear of the screen edge
             l.setPadding(sideAir, Ui.px(8), sideAir, 0);
             l.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.addView(l, new LinearLayout.LayoutParams(-2, -2));   // its own width: a side rail is as wide as its widest label
+            if (studio == null) { l.setEllipsize(null); Ui.shrinkToFit(l); }   // the fixed 118 px cell: a long word is drawn smaller under large text
+            cell.addView(l, new LinearLayout.LayoutParams(studio == null ? -1 : -2, -2));   // its own width: a side rail is as wide as its widest label
             r.setOnFocusChangeListener((v, has) -> {
                 v.invalidate();
                 l.setTextColor(has ? Ui.INK : 0xFFE5E5E5);

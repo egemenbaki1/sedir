@@ -39,6 +39,7 @@ final class Ui {
 
     static void init(Context c, int screenWidth) {
         s = screenWidth / 1920f;
+        textScale = textScale(c.getResources().getConfiguration().fontScale);
         android.content.SharedPreferences pr = c.getSharedPreferences("home", Context.MODE_PRIVATE);
         String id = pr.getString("theme_id", null);
         if (id == null) {   // v1 → v2: the saved theme number becomes the closest new theme
@@ -178,10 +179,38 @@ final class Ui {
                 Math.round(lerp(Color.blue(a), Color.blue(b), t)));
     }
 
+    /** The TV's own text size setting (Settings › Display › Text size), kept to 1–1.3 so the design still holds. */
+    static float textScale = 1f;
+    static float textScale(float fontScale) { return Math.max(1f, Math.min(1.3f, fontScale)); }
+
+    /**
+     * For a one-line label in a box the design fixed: with the TV's large text on, a word that no longer fits is drawn
+     * smaller, never below its normal size, instead of being cut. At normal text size it does nothing.
+     */
+    static void shrinkToFit(TextView t) {
+        if (textScale <= 1f) return;
+        final float full = t.getTextSize(), floor = full / textScale;
+        final android.graphics.Paint probe = new android.graphics.Paint(t.getPaint());
+        Runnable fit = () -> {
+            int room = t.getWidth() - t.getPaddingLeft() - t.getPaddingRight();
+            if (room <= 0) return;
+            probe.setTextSize(full);
+            float need = probe.measureText(String.valueOf(t.getText()));
+            float want = need <= room ? full : Math.max(floor, full * room / need);
+            if (Math.abs(want - t.getTextSize()) > .5f) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, want);
+        };
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) t.post(fit); });
+        t.addTextChangedListener(new android.text.TextWatcher() {   // the text often arrives after the box is laid out
+            @Override public void beforeTextChanged(CharSequence x, int st, int c, int a) { }
+            @Override public void onTextChanged(CharSequence x, int st, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) { fit.run(); }
+        });
+    }
+
     static TextView text(Context c, Typeface tf, float sizePx, int color) {
         TextView t = new TextView(c);
         t.setTypeface(tf);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(sizePx));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(sizePx) * textScale);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
         t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.SUBPIXEL_TEXT_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);

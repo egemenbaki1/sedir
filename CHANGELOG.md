@@ -5,6 +5,7 @@
 - YouTube sign-in on the YouTube page: a code and QR to approve on the phone, then your own YouTube and YouTube Music playlists (liked videos first) play in the mini window; sign out from the Account button. Tried against the real Google: your lists come in and play.
 - Your own lists and their songs on the YouTube page now show their cover art.
 - The setup wizard has an optional "Link your YouTube" step before the Home key test.
+- The home screen's texts follow the TV's text size setting (up to 1.3×); labels in tight spots shrink to fit instead of being cut.
 - Signed in, the home screen's music shelf (the YouTube window's lists) also has your own YouTube and YouTube Music lists; pick a song and it plays in the window.
 - Settings › YouTube account shows who is signed in and signs out; the sign-out box opens on Close, so a stray OK keeps you signed in.
 - Groundwork for more languages: on a TV in another language, texts come from a translation table when the app ships one (English otherwise). No new language ships yet.
