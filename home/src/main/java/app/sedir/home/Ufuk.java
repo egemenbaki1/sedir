@@ -182,6 +182,33 @@ final class Ufuk {
 
     private static int alpha(int c, float a) { return (Math.round(Math.max(0, Math.min(1, a)) * (c >>> 24)) << 24) | (c & 0x00FFFFFF); }
 
+    // ------------------------------------------------------------------ a veil behind small words
+    /** An edgeless elliptical glow filling its bounds: full {@code color} at the centre, nothing at the edge. */
+    static final class Veil extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.DITHER_FLAG);
+        private final android.graphics.Matrix m = new android.graphics.Matrix();
+        private final int color;
+
+        Veil(int color) {
+            this.color = color;
+            p.setShader(new RadialGradient(0, 0, 1, new int[]{color, color, color & 0xFFFFFF}, new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
+        }
+
+        int color() { return color; }
+
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            m.setScale(b.width() / 2f, b.height() / 2f);
+            m.postTranslate(b.exactCenterX(), b.exactCenterY());
+            p.getShader().setLocalMatrix(m);
+            c.drawRect(b, p);
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     // ------------------------------------------------------------------ the sky and the sea
     static final class Sky extends View {
         private static final int STARS = 90, ROWS = 60;

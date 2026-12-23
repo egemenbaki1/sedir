@@ -104,6 +104,22 @@ final class Gunes {
 
     private static double lin(double v) { return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
 
+    /** Light behind ink, shade behind cream. */
+    static final int VEIL_LIGHT = 0xFFFFF8EE, VEIL_SHADE = 0xFF0E1428;
+
+    /**
+     * The least veil (0 to .6) that lifts small text to {@code target}:1 on this sky: a soft light behind ink, a
+     * soft shade behind cream. 0 when the sky alone is enough.
+     */
+    static float veil(int sky, boolean ink, double target) {
+        int text = ink ? INK : CREAM, toward = ink ? VEIL_LIGHT : VEIL_SHADE;
+        for (int i = 0; i <= 12; i++) {
+            float a = i * .05f;
+            if (contrast(text, mix(sky, toward, a)) >= target) return a;
+        }
+        return .6f;
+    }
+
     /** Cream by night, ink by day: whichever stands out more from the sky behind. */
     static boolean inkOn(int sky) { return contrast(INK, sky) > contrast(CREAM, sky); }
 

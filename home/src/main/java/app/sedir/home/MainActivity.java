@@ -1074,7 +1074,7 @@ public class MainActivity extends Activity {
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
-        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null; ufInk.clear();
+        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null; ufInk.clear(); ufVeil.clear();
         dpScene = null; dpWeather = null; dpMusic = null; dpApps = null; dpLastApp = dpLastKey = null; dpForeAt = 0;
         adScene = null; adTeller = null; adIsik = null; adSaat = null; adHava = null; adKapak = null; adMusic = null; adLastApp = adLastKey = null; adViews.clear();
         pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
@@ -2972,6 +2972,17 @@ public class MainActivity extends Activity {
     private TextView ufTemp, ufDesc;
     /** Words written straight on Şafak's sky, with the canvas height they sit at: they turn to ink on a bright day. */
     private final List<Object[]> ufInk = new ArrayList<>();
+    /** Blocks of small words on the sky ({view, canvas y}): a soft, edgeless veil behind them where the sky is mid-tone. */
+    private final List<Object[]> ufVeil = new ArrayList<>();
+
+    /** The words inside a frame that carries their veil, with room around them for it to fade out. */
+    private View ufVeilAround(View words, float y, int padX, int padY, double target) {
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(Ui.px(padX), Ui.px(padY), Ui.px(padX), Ui.px(padY));
+        f.addView(words, new FrameLayout.LayoutParams(-2, -2));
+        ufVeil.add(new Object[]{f, y, target});
+        return f;
+    }
 
     private TextView ufInkAdd(TextView t, float y) {
         ufInk.add(new Object[]{t, y, t.getCurrentTextColor(), t.getShadowRadius(), t.getShadowDx(), t.getShadowDy(), t.getShadowColor()});
@@ -2980,6 +2991,18 @@ public class MainActivity extends Activity {
 
     /** Cream (with its glow) on a dark sky, ink (with a faint light halo) on a bright one; the alpha stays the theme's. */
     private void ufInkApply(int[] cols) {
+        for (Object[] o : ufVeil) {
+            View v = (View) o[0];
+            int sky = Gunes.skyAt(cols, (Float) o[1]);
+            boolean ink = Gunes.inkOn(sky);
+            // aimed at 6:1 on the drawn sky (haze and clouds make the real one lighter), and the centre carries 1.4×
+            // so the words near the edge of the glow still get enough
+            float a = Math.min(.75f, Gunes.veil(sky, ink, (Double) o[2]) * 1.4f);
+            if (a <= 0) { v.setBackground(null); continue; }
+            int c = (Math.round(a * 255) << 24) | ((ink ? Gunes.VEIL_LIGHT : Gunes.VEIL_SHADE) & 0xFFFFFF);
+            if (v.getBackground() instanceof Ufuk.Veil && ((Ufuk.Veil) v.getBackground()).color() == c) continue;   // every minute: only when it changes
+            v.setBackground(new Ufuk.Veil(c));
+        }
         for (Object[] o : ufInk) {
             TextView t = (TextView) o[0];
             int base = (Integer) o[2];
@@ -3028,7 +3051,7 @@ public class MainActivity extends Activity {
             b.setText(name.toUpperCase(L.locale()));
             b.setLetterSpacing(.5f);
             b.setPadding(Ui.px(10), 0, 0, 0);   // the tracking after the last letter, mirrored: the word stays centred
-            main.addView(ufInkAdd(b, 70), at(TC, 0, 58, 0, 0));
+            main.addView(ufVeilAround(ufInkAdd(b, 70), 70, 70, 12, 4.5), at(TC, 0, 58 - 12, 0, 0));
         }
         // the daylight arc
         ufArc = new Ufuk.DayArc(this);
@@ -3056,7 +3079,7 @@ public class MainActivity extends Activity {
             TextView d = skText(18, 0xCCF7F1E8, Ui.sans500);
             d.setText("--");
             ufInkAdd(d, 250);
-            col.addView(d);
+            col.addView(d, new LinearLayout.LayoutParams(-2, -2));   // its own width: "Tomorrow" was cut to the width of "16°"
             TextView v = skText(26, 0xCCF7F1E8, Ui.sans300);
             v.setText("--°");
             ufInkAdd(v, 250);
@@ -3070,7 +3093,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
         fl.topMargin = Ui.px(18);
         wx.addView(ufFore, fl);
-        main.addView(wx, at(TR, 0, 150 - 12, 110, 0));
+        wx.setPadding(Ui.px(60), Ui.px(30), Ui.px(60), Ui.px(30));   // room for the veil to fade out
+        ufVeil.add(new Object[]{wx, 250f, 6.0});
+        main.addView(wx, at(TR, 0, 150 - 12 - 30, 110 - 60, 0));
         ufForeAt = 0;
         if (!weatherText.isEmpty()) ufWeatherFill();
         // music, two quiet lines under the weather
@@ -3087,11 +3112,11 @@ public class MainActivity extends Activity {
         clk.setShadowLayer(Ui.px(40), 0, 0, 0x59FFBE82);
         main.addView(ufInkAdd(clk, 500), at(TC, 0, 372, 0, 0));
         TextView dt = makeDate(22, .38f);
-        dt.setTypeface(Ui.sans300);
+        dt.setTypeface(Ui.sans500);   // 300 was too thin on the bright horizon of a morning sky
         dt.setTextColor(0xD9FFE2C2);
         dt.setShadowLayer(Ui.px(12), 0, Ui.px(1), 0xCC140A1E);
         dt.setPadding(Ui.px(8), 0, 0, 0);
-        main.addView(ufInkAdd(dt, 625), at(TC, 0, 610, 0, 0));
+        main.addView(ufVeilAround(ufInkAdd(dt, 625), 625, 80, 14, 6.0), at(TC, 0, 610 - 14, 0, 0));
         // the apps, floating on the sea
         List<View> apps = new ArrayList<>();
         ufApps = new LinearLayout(this);
