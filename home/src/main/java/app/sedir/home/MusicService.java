@@ -63,6 +63,9 @@ public class MusicService extends Service {
     static MediaSession.Token token() { return currentToken; }
     private Bitmap art;
     private String status = "";
+    /** This song has played (a drop then retries it instead of skipping), and since when it has been failing. */
+    private boolean songPlayed;
+    private long failingSince;
 
     @Override
     @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
@@ -82,9 +85,26 @@ public class MusicService extends Service {
                 if (s == Player.STATE_ENDED) skip(1);
                 publish();
             }
-            @Override public void onIsPlayingChanged(boolean p) { if (p) errors = 0; publish(); }
+            @Override public void onIsPlayingChanged(boolean p) {
+                if (p) {
+                    errors = 0;
+                    songPlayed = true;
+                    if (failingSince > 0) { failingSince = 0; status = ""; }
+                }
+                publish();
+            }
             @Override public void onPlayerError(PlaybackException e) {
                 android.util.Log.w("SedirHome", "müzik oynatma hatası", e);
+                long now = System.currentTimeMillis();
+                if (Reconnect.retry(e.errorCode, songPlayed, failingSince == 0 ? 0 : now - failingSince)) {
+                    if (failingSince == 0) failingSince = now;
+                    status = L.t("Bağlantı koptu · yeniden bağlanılıyor…", "Connection lost · reconnecting…");
+                    publish();
+                    final int seq = loadSeq;
+                    ui.postDelayed(() -> { if (seq == loadSeq && exo.getPlayerError() != null) exo.prepare(); }, Reconnect.EVERY_MS);
+                    return;
+                }
+                failingSince = 0;
                 if (++errors <= 3) skip(1); else { status = L.t("Çalınamadı", "Couldn't play"); publish(); }
             }
         });
@@ -255,6 +275,8 @@ public class MusicService extends Service {
 
     private void playAt(int i) {
         index = i;
+        songPlayed = false;
+        failingSince = 0;
         final Yt.Track t = queue.get(i);
         final int seq = ++loadSeq;
         art = null;

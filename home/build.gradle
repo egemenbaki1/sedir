@@ -25,6 +25,12 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // The QA build goes through R8 as well: unshrunk, NewPipeExtractor's Java records point at
+        // com.android.tools.r8.RecordTag, which plain dexing never defines, and the first song crashed the launcher.
+        debug {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
     }
 
     compileOptions {
