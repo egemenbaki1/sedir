@@ -75,5 +75,4 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Tüm uygulamalar'dan boş ad kaydedildi; "Zapla TV" geri geldi (log: `rename com.zapla.tv: (own name)`).
   - **Açık kalanlar:**
     - Uygulamaya özel simge seçme henüz yapılmadı.
-    - Raftan adlandırma sonrası odak Devam kartına gitti, yeniden adlandırılan kutuya dönmedi.
-
+  - **Odak notu:** ilk denemede odak Devam kartında kalmıştı. Sebep testti: kaydetmeye `input tap` ile dokunulunca Android dokunma moduna geçiyor ve kutu odak alamıyor (`requestFocus` false; kutu görünür ve odaklanabilir). Aynı adımlar yalnızca kumanda tuşlarıyla yapılınca odak ilk denemede yeniden adlandırılan kutuya döndü (log `focus back on com.zapla.tv (try 1)`, ekran görüntüsü). Kodda değişiklik gerekmedi.
