@@ -155,7 +155,14 @@ public class MainActivity extends Activity {
 
         buildUi();
         setContentView(root);
-        ui.postDelayed(this::focusMovedApp, 500);   // after "Move left / right": the focus stays on the app that moved
+        ui.postDelayed(this::focusMovedApp, 500);
+        // "Navigation sound" (off by default): a quiet click on every focus move, like FLauncher's
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+            if (was == null || now == null || was == now || !prefs.getBoolean(app.sedir.home.Settings.NAV_SOUND, false)) return;
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) am.playSoundEffect(android.media.AudioManager.FX_FOCUS_NAVIGATION_DOWN, 0.4f);
+            if (debugBuild()) android.util.Log.d("SedirSound", "nav click");
+        });   // after "Move left / right": the focus stays on the app that moved
         if (Dim.level(this) < 100) Dim.apply(this, Dim.level(this));
         NightReceiver.rearm(this);   // gece modu alarmları (cihaz yeniden başlayınca da)
         Alarms.rearm(this);          // YouTube alarmları

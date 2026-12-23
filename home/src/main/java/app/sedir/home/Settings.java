@@ -42,11 +42,14 @@ final class Settings {
         return new Item(key, "bool", def, tr, en, trHint, enHint);
     }
 
+    static final String NAV_SOUND = "nav_sound";
+
     private static final Group[] GROUPS = {
             new Group("look", "Görünüm", "Look",
                     new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
                     new Item("wall", "choice", -1, "Arka plan", "Background", "Fotoğrafları ve tema seçeneklerini önizle", "Preview photos and scene options").apply(CUSTOM),
                     b(MotionBudget.PREF_REDUCED, false, "Hafif efektler", "Reduced effects", "Hareketli dekorları yavaşlatır ve parçacıkları azaltır", "Slows animated decor and reduces particles").apply(RELOAD),
+                    b(NAV_SOUND, false, "Gezinme sesi", "Navigation sound", "Kumandayla gezinirken kısa, sessiz bir tık", "A short, quiet click as you move with the remote"),
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
                     new Item(Weather.PREF, "text", "", "Hava durumu konumu", "Weather location", "Semt ya da şehir, ör. Kadıköy veya Bornova, İzmir; boş: internet bağlantısından tahmin edilir", "Town or city, e.g. Camden or Springfield, Illinois; empty: guessed from your internet connection").apply(RELOAD),
                     new Item("owner_name", "text", "", "Adınız", "Your name", "Karşılamada görünür; boş bırakılabilir", "Shown in the greeting; can be left empty").apply(RELOAD)),

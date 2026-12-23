@@ -10,7 +10,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 2 | Uygulama menüsünden **kaldırma** | Projectivy, FLauncher, ATV, Google TV | Yalnızca "Uygulama bilgisi" vardı | ✅ 23 Ara |
 | 3 | **TV girişleri (HDMI) kısayolu**; açılışta bir girişi ya da uygulamayı başlatma | Projectivy, ATV, LTvLauncher | Yok | ✅ 23 Ara |
 | 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ✅ 23 Ara |
-| 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ⬜ |
+| 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ⬜ |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ⬜ |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ⬜ |
@@ -41,4 +41,6 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Denenmeyen:** emülatörde HDMI girişi olmadığı için gerçek bir girişe geçiş denenmedi.
 
 - **#4 (23 Ara): görüntü testi.** Kontrol merkezinde ve kısayollarda "Görüntü testi" var. 7 desen: siyah seviyesi (%1–10), beyaz seviyesi (%90–99), renk çubukları, gri geçiş (bant kontrolü), keskinlik, kenarlar ve taşma (%0 / 2,5 / 5), düz renkler ve ölü piksel. Desenlerin geçişi Sağ / Sol ile yapılıyor; OK yazıyı gizliyor, Geri kapatıyor. Her desenin altında ne ayarlanacağını söyleyen kısa bir açıklama var. Keskinlik deseni küçük bir döşemenin tekrarı, yani bir resim pikseli bir ekran pikseline düşüyor. Google TV emülatöründe 7 desenin ekran görüntüsü alındı. Keskinlik deseninde pikseller tek tek okundu: 1 px dikey ve yatay çizgiler, 1 px dama, 2 px çizgiler doğru. Sınır: uygulama penceresi 1920×1080; 4K ekranda TV bunu büyütür.
+
+- **#5 (23 Ara): gezinme sesi.** Ayarlar › Görünüm › "Gezinme sesi" (varsayılan kapalı). Her odak değişiminde sistemin gezinme tıkı düşük seste çalıyor (`AudioManager.playSoundEffect`, sistemin dokunma sesi ayarından bağımsız). Emülatörde açıkken 3 hareket 3 çağrı, kapalıyken 0 (debug log). Emülatör sessiz çalıştığı için ses duyularak denenmedi.
 
