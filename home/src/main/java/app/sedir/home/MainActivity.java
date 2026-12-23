@@ -836,8 +836,8 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if (intent != null && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
-        if (intent != null && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
+        if (intent != null && debugBuild() && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
+        if (intent != null && debugBuild() && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
         if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
         // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
         if (intent != null && intent.getBooleanExtra("listthemes", false)) {

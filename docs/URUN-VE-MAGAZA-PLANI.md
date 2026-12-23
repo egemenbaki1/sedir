@@ -88,7 +88,7 @@ LeTa hazır odalar sunuyor. Sedir ise kumandayla kendi ekranını kurdurur, gale
 - **AAB ve Play App Signing:** Mevcut dağıtım anahtarı yükleme anahtarı olur.
 - **Riskli izinler ve davranışlar:**
   - **Kendi kendine ADB (`AdbLocal`):** `settings put`, uyku, yeniden başlatma, CEC ayarı. "Cihaz ve ağ kötüye kullanımı" politikasında red riski taşıyor. Bunlar mağaza sürümünde kapatılmalı, GitHub sürümünde kalmalı (iki "flavor").
-  - **`KILL_BACKGROUND_PROCESSES`:** Mağaza sürümünden çıkmalı.
+  - **`KILL_BACKGROUND_PROCESSES`:** Kaldırıldı (23 Ara): kodda hiç kullanılmıyordu.
   - **`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE_SPECIAL_USE`, `SCHEDULE_EXACT_ALARM`:** Her biri için Console'da gerekçe yazılmalı. Alarm için `USE_EXACT_ALARM` değerlendirilecek.
 - **TV kalite şartları:**
   - `touchscreen required=false`
@@ -103,7 +103,7 @@ LeTa hazır odalar sunuyor. Sedir ise kumandayla kendi ekranını kurdurur, gale
 - **Mağaza sayfası:**
   - TV banner'ı (1280×720), 1920×1080 ekran görüntüleri (gerçek TV'den), özellik görseli.
   - 30 saniyelik video.
-  - TR ve EN metin.
+  - TR ve EN metin: **hazır**, `fastlane/metadata/android/` (sınırları `StoreListingTest` denetliyor). Yalnızca kodda olan ve denenmiş özellikler yazıldı.
 
 ## 6. Para kazanma önerisi (karar sizin; kod yazılmayacak)
 

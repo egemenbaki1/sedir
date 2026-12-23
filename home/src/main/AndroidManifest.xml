@@ -21,7 +21,6 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Sedir TV ile paylaşım kanalı (aynı imza) -->
     <!-- "RAM boşalt": arka plandaki uygulamaları kapatmak için -->
-    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <queries>
         <package android:name="com.google.android.apps.mediashell" />
