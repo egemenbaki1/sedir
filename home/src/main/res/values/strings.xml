@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_key_label">Sedir Home key</string>
+    <string name="widget_clock_label">Sedir clock</string>
     <string name="home_key_summary">Opens Sedir when you press Home</string>
     <string name="home_key_description">Opens Sedir when you press Home on the remote, on TVs that keep their own home screen. It sees which key was pressed only to recognise Home; every other key goes through unchanged. When you choose Screen off, or the sleep timer runs out, it puts the TV to sleep. It does not read the screen, store anything or send anything. Turn it off here at any time, and Home opens the TV\'s own home screen again.</string>
 </resources>

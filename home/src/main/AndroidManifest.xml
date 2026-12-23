@@ -105,6 +105,13 @@
         </service>
         <!-- uyku zamanlayıcısı: kurulan saatte ekranı kapatır -->
         <receiver android:name=".SleepReceiver" android:exported="false" />
+        <!-- Sedir's own clock widget: any home screen that hosts widgets can show it, Sedir's widget panel too -->
+        <receiver android:name=".ClockWidget" android:exported="true" android:label="@string/widget_clock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_info" />
+        </receiver>
         <receiver android:name=".NightReceiver" android:exported="false" />
         <!-- background upkeep; starts on boot and after an update -->
         <!-- Optional Home key helper for TVs that keep their own home (Google TV). Off until the user turns it on. -->

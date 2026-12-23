@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_key_label">Sedir Home tuşu</string>
+    <string name="widget_clock_label">Sedir saat</string>
     <string name="home_key_summary">Home tuşuna basınca Sedir\'i açar</string>
     <string name="home_key_description">Kendi ana ekranını bırakmayan TV\'lerde, kumandada Home tuşuna basınca Sedir\'i açar. Hangi tuşa basıldığını yalnızca Home\'u tanımak için görür; diğer bütün tuşlar olduğu gibi geçer. Ekranı kapat\'ı seçtiğinizde ya da uyku zamanlayıcı dolduğunda TV\'yi uyutur. Ekranı okumaz, hiçbir şey saklamaz ve göndermez. İstediğiniz an buradan kapatın; Home yeniden TV\'nin kendi ana ekranını açar.</string>
 </resources>

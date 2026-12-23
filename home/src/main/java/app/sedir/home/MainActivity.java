@@ -875,6 +875,7 @@ public class MainActivity extends Activity {
             intent.removeExtra("pattern");
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("widgets")) { intent.removeExtra("widgets"); openWidgets(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("notifs")) { intent.removeExtra("notifs"); openNotifs(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("guest")) { intent.removeExtra("guest"); openGuest(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("timedwatch")) { intent.removeExtra("timedwatch"); openTimedWatching(); return; }   // adb
@@ -5466,6 +5467,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
         f.add(new Features.F("guest", Heykel.HOUSE, "Misafir modu", "Guest mode", () -> true, this::openGuest));
         f.add(new Features.F("notifs", Heykel.MENU, "Bildirimler", "Notifications", () -> prefs.getBoolean(app.sedir.home.Settings.NOTIF_HOME, false), this::openNotifs));
+        f.add(new Features.F("widgets", Heykel.GRID, "Widget'lar", "Widgets", () -> true, this::openWidgets));
         f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
@@ -5568,6 +5570,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == REQ_WIDGET_BIND || request == REQ_WIDGET_CONF) { widgetResult(request, result); return; }
         if (request != SETTINGS_REQUEST || result != RESULT_OK || data == null) return;
         String action = data.getStringExtra("action");
         ui.post(() -> {
@@ -7262,6 +7265,197 @@ public class MainActivity extends Activity {
                 if (first.isFocusable()) first.requestFocus(); else if (foot.getChildCount() > 0) foot.getChildAt(0).requestFocus(); else { first.setFocusable(true); first.requestFocus(); }
             });
         });
+    }
+
+    // ================================================================== Widget'lar
+    private static final int WIDGET_HOST = 0x5ED1, REQ_WIDGET_BIND = 61, REQ_WIDGET_CONF = 62;
+    private android.appwidget.AppWidgetHost widgetHost;
+    private android.app.Dialog widgetDialog;
+    private int widgetPending;
+
+    private android.appwidget.AppWidgetHost widgetHost() {
+        if (widgetHost == null) widgetHost = new android.appwidget.AppWidgetHost(getApplicationContext(), WIDGET_HOST);
+        return widgetHost;
+    }
+
+    /** Widgets from any installed app on a panel of their own: up to four, added and taken off with the remote. */
+    private void openWidgets() {
+        if (widgetDialog != null) widgetDialog.dismiss();
+        android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(this);
+        android.appwidget.AppWidgetHost host = widgetHost();
+        host.startListening();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        panelBg(box);
+        box.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
+        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
+        t.setText(L.t("Widget'lar", "Widgets"));
+        box.addView(t);
+        TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
+        sub.setText(L.t("Uzun basınca kaldırırsın; Tamam widget'ın uygulamasını açar", "Long-press to take one off; OK opens the widget's app"));
+        box.addView(sub);
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.topMargin = Ui.px(20);
+        box.addView(row, rl);
+        List<Integer> ids = WidgetIds.parse(prefs.getString(WidgetIds.PREF, ""));
+        int shown = 0;
+        for (int id : ids) {
+            android.appwidget.AppWidgetProviderInfo info = mgr.getAppWidgetInfo(id);
+            if (info == null) { prefs.edit().putString(WidgetIds.PREF, WidgetIds.remove(prefs.getString(WidgetIds.PREF, ""), id)).apply(); continue; }   // its app was removed
+            int w = ids.size() > 2 ? 400 : 560, h = 300;
+            android.appwidget.AppWidgetHostView hv = host.createView(getApplicationContext(), id, info);
+            hv.setAppWidget(id, info);
+            float dens = getResources().getDisplayMetrics().density;
+            int wd = Math.round(Ui.px(w) / dens), hd = Math.round(Ui.px(h) / dens);
+            hv.updateAppWidgetSize(null, wd, hd, wd, hd);
+            hv.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            FrameLayout frame = new FrameLayout(this);
+            frame.setFocusable(true);
+            frame.setClickable(true);
+            frame.setPadding(Ui.px(6), Ui.px(6), Ui.px(6), Ui.px(6));
+            frame.setBackground(Ui.rounded(18, 0x00000000, 0x00000000));
+            frame.setOnFocusChangeListener((v, has) -> v.setBackground(Ui.rounded(18, 0x00000000, has ? 0xFFFFFFFF : 0x00000000)));
+            frame.addView(hv, new FrameLayout.LayoutParams(-1, -1));
+            final String pkg = info.provider.getPackageName();
+            final String name = String.valueOf(info.loadLabel(getPackageManager()));
+            frame.setContentDescription(name);
+            frame.setOnClickListener(v -> {
+                if (pkg.equals(getPackageName())) { widgetDialog.dismiss(); return; }
+                widgetDialog.dismiss();
+                launchPkg(pkg, appLabel(pkg));
+            });
+            frame.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(name)
+                        .setItems(new String[]{L.t("Widget'ı kaldır", "Take the widget off")}, (d, which) -> {
+                            host.deleteAppWidgetId(id);
+                            prefs.edit().putString(WidgetIds.PREF, WidgetIds.remove(prefs.getString(WidgetIds.PREF, ""), id)).apply();
+                            android.util.Log.i("SedirHome", "widget off: " + id);
+                            openWidgets();
+                        }).show();
+                return true;
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(w), Ui.px(h));
+            if (row.getChildCount() > 0) lp.leftMargin = Ui.px(20);
+            row.addView(frame, lp);
+            shown++;
+        }
+        if (shown < WidgetIds.MAX) {
+            TextView add = Ui.text(this, Ui.sans500, 20, Ui.INK);
+            add.setText(shown == 0 ? L.t("+  Widget ekle\n\nSaat, hava, takvim gibi uygulamaların küçük pencereleri", "+  Add a widget\n\nSmall windows of apps such as a clock, weather or calendar") : L.t("+  Ekle", "+  Add"));
+            add.setGravity(Gravity.CENTER);
+            add.setFocusable(true);
+            add.setClickable(true);
+            add.setPadding(Ui.px(24), 0, Ui.px(24), 0);
+            add.setBackground(Ui.rounded(18, 0x1FFFFFFF, 0x33FFFFFF));
+            add.setOnFocusChangeListener((v, has) -> v.setBackground(Ui.rounded(18, has ? 0x40FFFFFF : 0x1FFFFFFF, has ? 0xFFFFFFFF : 0x33FFFFFF)));
+            add.setOnClickListener(v -> pickWidget());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(shown == 0 ? 560 : 220), Ui.px(300));
+            if (row.getChildCount() > 0) lp.leftMargin = Ui.px(20);
+            row.addView(add, lp);
+        }
+        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.addView(box, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        d.setContentView(wrap);
+        d.setOnDismissListener(x -> { if (widgetDialog == d) { widgetDialog = null; host.stopListening(); } });
+        widgetDialog = d;
+        d.show();
+        if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
+        android.util.Log.i("SedirHome", "widgets: " + shown);
+    }
+
+    private void pickWidget() {
+        android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(this);
+        final List<android.appwidget.AppWidgetProviderInfo> all = new ArrayList<>();
+        for (android.appwidget.AppWidgetProviderInfo i : mgr.getInstalledProviders())
+            if (Lock.shows(this, i.provider.getPackageName())) all.add(i);
+        if (all.isEmpty()) { say(null, L.t("Bu TV'de widget sunan bir uygulama yok", "No app on this TV offers a widget")); return; }
+        java.text.Collator col = java.text.Collator.getInstance(L.locale());
+        all.sort((a, b) -> col.compare(appLabel(a.provider.getPackageName()) + a.loadLabel(getPackageManager()), appLabel(b.provider.getPackageName()) + b.loadLabel(getPackageManager())));
+        String[] names = new String[all.size()];
+        for (int i = 0; i < names.length; i++) {
+            String app = appLabel(all.get(i).provider.getPackageName()), w = String.valueOf(all.get(i).loadLabel(getPackageManager()));
+            names[i] = w.equals(app) ? app : app + " · " + w;
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Hangi widget?", "Which widget?"))
+                .setItems(names, (d, which) -> addWidget(all.get(which)))
+                .show();
+    }
+
+    private void addWidget(android.appwidget.AppWidgetProviderInfo info) {
+        int id = widgetHost().allocateAppWidgetId();
+        widgetPending = id;
+        android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(this);
+        if (mgr.bindAppWidgetIdIfAllowed(id, info.provider)) { configureWidget(id); return; }
+        // Android asks the user once whether Sedir may show this app's widgets; Google TV has no such screen
+        Intent i = new Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider);
+        if (getPackageManager().resolveActivity(i, 0) != null) {
+            try { startActivityForResult(i, REQ_WIDGET_BIND); return; } catch (Exception ignored) { }
+        }
+        widgetHost().deleteAppWidgetId(id);   // only the id Sedir just took
+        widgetPending = 0;
+        widgetGrant(info);
+    }
+
+    /** No permission screen on this TV: the one-time grant goes through the TV's own debugging connection. */
+    private void widgetGrant(android.appwidget.AppWidgetProviderInfo info) {
+        final String cmd = "appwidget grantbind --package " + getPackageName();
+        runBg(() -> {
+            boolean adb = AdbLocal.probe();
+            postUi(() -> {
+                AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(L.t("Widget izni", "Widget permission"));
+                if (adb) {
+                    b.setMessage(L.t("Bu TV widget iznini kendisi sormuyor. Sedir izni TV'nin ağ hata ayıklama bağlantısıyla bir kez kendine verebilir; TV ekranında bir onay sorusu çıkabilir.",
+                                    "This TV doesn't ask for the widget permission itself. Sedir can give it to itself once over the TV's network debugging; the TV may ask you to allow it."))
+                            .setPositiveButton(L.t("İzni ver", "Grant it"), (d, w) -> runBg(() -> {
+                                String err = null;
+                                try { AdbLocal.shell(this, cmd, 5555); } catch (Exception e) { err = e.getMessage(); }
+                                final String fail = err;
+                                android.util.Log.i("SedirHome", "widget grant: " + (fail == null ? "ok" : fail));
+                                postUi(() -> {
+                                    if (fail != null) { say(null, fail); return; }
+                                    addWidget(info);
+                                });
+                            }))
+                            .setNegativeButton(L.t("Vazgeç", "Cancel"), null);
+                } else {
+                    b.setMessage(L.t("Bu TV widget iznini kendisi sormuyor. Bir kez, aynı ağdaki bir bilgisayardan şu komutu çalıştırın (TV'de Geliştirici seçenekleri › Ağ hata ayıklaması açık olmalı):\n\nadb shell ",
+                                    "This TV doesn't ask for the widget permission itself. Run this once from a computer on the same network (Developer options › Network debugging on the TV):\n\nadb shell ") + cmd)
+                            .setPositiveButton(L.t("Tamam", "OK"), null);
+                }
+                b.show();
+            });
+        });
+    }
+
+    private void configureWidget(int id) {
+        android.appwidget.AppWidgetProviderInfo info = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetInfo(id);
+        if (info != null && info.configure != null) {
+            try { widgetHost().startAppWidgetConfigureActivityForResult(this, id, 0, REQ_WIDGET_CONF, null); return; }
+            catch (Exception e) { android.util.Log.i("SedirHome", "widget configure: " + e); }
+        }
+        widgetDone(id);
+    }
+
+    private void widgetDone(int id) {
+        prefs.edit().putString(WidgetIds.PREF, WidgetIds.add(prefs.getString(WidgetIds.PREF, ""), id)).apply();
+        widgetPending = 0;
+        android.util.Log.i("SedirHome", "widget on: " + id);
+        ui.post(this::openWidgets);
+    }
+
+    private void widgetResult(int request, int result) {
+        int id = widgetPending;
+        if (id == 0) return;
+        if (result != RESULT_OK) { widgetHost().deleteAppWidgetId(id); widgetPending = 0; android.util.Log.i("SedirHome", "widget cancelled"); return; }   // only the id Sedir just took
+        if (request == REQ_WIDGET_BIND) configureWidget(id); else widgetDone(id);
     }
 
     private void openJellyfin() {

@@ -17,7 +17,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | 🔶 Jellyfin ✅ 23 Ara, Plex/Emby ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
-| 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
+| 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | 🔶 23 Ara: widget paneli ✅, ana ekran raflarında ⬜ |
 | 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
 
 Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
@@ -160,4 +160,21 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - gerçek bir Jellyfin sunucusu (sürüm farkları dahil);
     - Jellyfin uygulaması kurulu değilken çıkan uyarı (ekranda okunamadı);
     - öğeyi doğrudan oynatmak (Jellyfin TV uygulaması öğe bağlantısı almadığı için yalnızca uygulama açılıyor).
+
+- **#12 (23 Ara): widget'lar, panelde.**
+  - **Açma:** kontrol merkezinde "Widget'lar". En çok dört widget; "Ekle" yüklü uygulamaların widget'larını listeliyor.
+  - **Kullanım:** uzun basma "Widget'ı kaldır", Tamam widget'ın uygulamasını açıyor. Kaldırılan uygulamanın widget'ı listeden kendiliğinden düşüyor (`WidgetIds`, birim testli).
+  - **İzin:** Google TV'de Android'in widget izni penceresi yok (`ACTION_APPWIDGET_BIND` için etkinlik bulunamadı, emülatörde görüldü). Bu yüzden Sedir:
+    - TV'nin ağ hata ayıklaması açıksa izni bir kez kendine vermeyi öneriyor (`appwidget grantbind`, TV onay sorabilir);
+    - değilse bilgisayardan çalıştırılacak tek komutu gösteriyor.
+  - **Sedir saat widget'ı:** Sedir artık kendi saat/tarih widget'ını da sunuyor (TextClock, kendini güncellemek için uyanmıyor). Widget gösteren başka ana ekranlarda da kullanılabilir.
+  - **Google TV emülatöründe denenenler:**
+    - İzinsizken açıklama penceresi çıktı. "İzni ver" emülatörde onaylanmadı; ADB onay penceresi kuralı.
+    - İzin emülatörde kabuktan verilince Sedir saat eklendi ve göründü (ekran görüntüsü), uzun basınca kaldırıldı.
+    - İzin sonra geri alındı.
+  - **Denenmeyenler:**
+    - başka uygulamaların widget'ları (emülatörde sağlayıcı yok);
+    - widget'ın kendi ayar ekranı;
+    - "İzni ver" ile yerel ADB yolu.
+  - **Açık:** widget'ları ana ekranın kendisinde (tema raflarında) göstermek.
 
