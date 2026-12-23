@@ -197,7 +197,8 @@ public final class MediaActivity extends Activity {
                 YouTubeLists.forget();
                 runOnUiThread(this::recreate);
             }).start())
-            .setNegativeButton(t("Kapat","Close"),null).show();
+            .setNegativeButton(t("Kapat","Close"),null).show()
+                    .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).requestFocus();   // a stray OK keeps the account
     }
 
     private void waitRow(String text) {

@@ -135,6 +135,7 @@ public class SettingsActivity extends Activity {
                         View media = row("media", "YouTube", L.t("Kumandayla liste oluştur ve video izle.", "Build playlists and watch videos with the remote."), "›");
                         media.setOnClickListener(v -> openHomeTool("media"));
                         list.addView(media);
+                        if (YouTubeAccount.available()) list.addView(youtubeAccountRow());
                         addControls();
                         heading(L.t("Kişiselleştirme", "Personalisation"));
                     }
@@ -189,6 +190,30 @@ public class SettingsActivity extends Activity {
                     .setTitle(L.t("Home tuşu", "Home key"))
                     .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
                     .show();
+        });
+        return r;
+    }
+
+    /** YouTube account: who is signed in, and the way out; signing in happens on the YouTube page, where the lists are. */
+    private View youtubeAccountRow() {
+        boolean in = YouTubeAccount.signedIn(this);
+        String who = YouTubeAccount.name(this);
+        LinearLayout r = row("youtube-account", L.t("YouTube hesabı", "YouTube account"),
+                in ? L.t("Kendi YouTube ve YouTube Music listelerin YouTube sayfasında. OK: çıkış", "Your own YouTube and YouTube Music playlists are on the YouTube page. OK: sign out")
+                   : L.t("Giriş yapınca kendi listelerin YouTube sayfasında görünür. OK: giriş", "Sign in to see your own playlists on the YouTube page. OK: sign in"),
+                in ? (who.isEmpty() ? L.t("Açık", "On") : who) : L.t("Giriş yok", "Not signed in"));
+        r.setOnClickListener(v -> {
+            if (!YouTubeAccount.signedIn(this)) { openHomeTool("media"); return; }
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("YouTube hesabı", "YouTube account"))
+                    .setMessage((who.isEmpty() ? "" : who + "\n\n") + L.t("Sedir yalnızca listelerini okuyabilir; hiçbir şeyi değiştiremez.", "Sedir can only read your playlists; it can't change anything."))
+                    .setPositiveButton(L.t("Çıkış yap", "Sign out"), (d, i) -> new Thread(() -> {
+                        YouTubeAccount.signOut(this);
+                        YouTubeLists.forget();
+                        runOnUiThread(this::recreate);
+                    }).start())
+                    .setNegativeButton(L.t("Kapat", "Close"), null).show()
+                    .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).requestFocus();   // a stray OK keeps the account
         });
         return r;
     }
