@@ -1,0 +1,31 @@
+package app.sedir.home;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class NotifRuleTest {
+    private static final String OWN = "app.sedir.home";
+
+    @Test public void messagesAreKept() {
+        assertTrue(NotifRule.keep(false, false, "com.whatsapp", OWN, "Ayşe", "msg"));
+        assertTrue(NotifRule.keep(false, false, "com.x", OWN, "Yeni bölüm", null));
+    }
+
+    @Test public void statusAndOwnAreDropped() {
+        assertFalse(NotifRule.keep(true, false, "com.x", OWN, "İndiriliyor", null));   // ongoing
+        assertFalse(NotifRule.keep(false, true, "com.x", OWN, "3 mesaj", null));      // group summary
+        assertFalse(NotifRule.keep(false, false, OWN, OWN, "Sedir", null));
+        assertFalse(NotifRule.keep(false, false, "com.x", OWN, "  ", null));
+        assertFalse(NotifRule.keep(false, false, "com.x", OWN, "Çalıyor", "transport"));
+    }
+
+    @Test public void ageReads() {
+        assertEquals("şimdi", NotifRule.age(1000, 30_000, true));
+        assertEquals("5 dk", NotifRule.age(0, 5 * 60_000L, true));
+        assertEquals("3 h", NotifRule.age(0, 3 * 3_600_000L, false));
+        assertEquals("2 gün", NotifRule.age(0, 2 * 86_400_000L, true));
+    }
+}

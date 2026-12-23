@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Notifications on the home screen (opt-in, off by default): other apps' current notifications in the control centre, newest first. Statuses and running services are left out, and OK opens the notification. Uses the existing notification access; nothing is stored or sent off the TV. The privacy policy is updated.
 - Guest mode: the owner picks the apps a guest may use with the PIN. The home screen and All apps show only those. Settings, other apps and leaving guest mode ask for the PIN. Nothing of the owner's is changed.
 - Folders in All apps: "Put in a folder…" from an app's menu (an existing folder or a new one). Folders come first, showing up to four icons. Back leaves a folder. A folder can be renamed or broken up; its apps always stay installed.
 - Rename an app: "Rename" in an app's long-press menu on any theme's row and in All apps. Every theme and All apps show the new name; leave it empty to bring back the app's own name.

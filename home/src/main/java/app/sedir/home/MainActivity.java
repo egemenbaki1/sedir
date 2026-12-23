@@ -875,6 +875,7 @@ public class MainActivity extends Activity {
             intent.removeExtra("pattern");
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("notifs")) { intent.removeExtra("notifs"); openNotifs(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("guest")) { intent.removeExtra("guest"); openGuest(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("timedwatch")) { intent.removeExtra("timedwatch"); openTimedWatching(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("timedsec")) {   // adb: timed watching that ends in N seconds
@@ -1939,6 +1940,55 @@ public class MainActivity extends Activity {
                     .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
                     .show();
         }, null);
+    }
+
+    /**
+     * Notifications on the home screen (opt-in): other apps' current notifications, newest first; OK opens the one
+     * picked, through the lock like any app. Read from the notification-access service only while this list is shown.
+     */
+    private void openNotifs() {
+        if (!MediaListener.connected()) {
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Bildirimler", "Notifications"))
+                    .setMessage(L.t("Bildirimleri burada görmek için Sedir'e bildirim erişimi verin: Ayarlar › Uygulamalar › Özel uygulama erişimi › Bildirim erişimi › Sedir. Bildirimler yalnızca bu ekranda gösterilir; saklanmaz ve TV'den dışarı gönderilmez.",
+                            "To see notifications here, give Sedir notification access: Settings › Apps › Special app access › Notification access › Sedir. They are only shown on this screen; nothing is stored or sent off the TV."))
+                    .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> {
+                        try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                        catch (Exception e) { Toast.makeText(this, L.t("Bu TV'de o ekran yok: Ayarlar › Uygulamalar'a bakın", "This TV has no such screen: look in Settings › Apps"), Toast.LENGTH_LONG).show(); }
+                    })
+                    .setNegativeButton(L.t("Kapat", "Close"), null)
+                    .show();
+            return;
+        }
+        final List<MediaListener.Notif> list = new ArrayList<>();
+        for (MediaListener.Notif n : MediaListener.active(this)) if (Lock.shows(this, n.pkg)) list.add(n);
+        android.util.Log.i("SedirHome", "notifications: " + list.size());
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(list.isEmpty() ? L.t("Bildirim yok", "No notifications") : L.t("Bildirimler", "Notifications") + " · " + list.size())
+                .setNegativeButton(L.t("Kapat", "Close"), null);
+        if (list.isEmpty()) {
+            b.setMessage(L.t("Yeni bir bildirim gelince burada görünür.", "New notifications show up here."));
+        } else {
+            boolean tr = L.tr();
+            long now = System.currentTimeMillis();
+            String[] items = new String[list.size()];
+            for (int i = 0; i < items.length; i++) {
+                MediaListener.Notif n = list.get(i);
+                items[i] = appLabel(n.pkg) + "  ·  " + NotifRule.age(n.when, now, tr) + "\n" + n.title + (n.text.isEmpty() ? "" : " — " + n.text);
+            }
+            b.setItems(items, (d, which) -> openNotif(list.get(which)));
+        }
+        b.show();
+    }
+
+    private void openNotif(MediaListener.Notif n) {
+        if (!Lock.allowed(this, n.pkg)) { Lock.ask(this, appLabel(n.pkg) + L.t(" kilitli.", " is locked."), () -> openNotif(n), null); return; }
+        try {
+            if (n.open != null) n.open.send();
+            else launchPkg(n.pkg, appLabel(n.pkg));
+        } catch (Exception e) {
+            launchPkg(n.pkg, appLabel(n.pkg));
+        }
     }
 
     /** Test patterns for setting the TV's picture by eye. */
@@ -5395,6 +5445,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
         f.add(new Features.F("guest", Heykel.HOUSE, "Misafir modu", "Guest mode", () -> true, this::openGuest));
+        f.add(new Features.F("notifs", Heykel.MENU, "Bildirimler", "Notifications", () -> prefs.getBoolean(app.sedir.home.Settings.NOTIF_HOME, false), this::openNotifs));
         f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));

@@ -15,7 +15,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | 🔶 Ad ✅ 23 Ara, simge ⬜ |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | 🔶 Tüm uygulamalar'da ✅ 23 Ara, tema raflarında ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
-| 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
+| 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
 | 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
@@ -105,4 +105,17 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - PIN'le çıkışta bütün uygulamalar geri geldi.
     - Yalnızca Play Games seçilince Zapla'dan gelen "Devam et" kartı gizlendi (ekran görüntüsü).
   - **"Devam et" paneli de süzülüyor:** kontrol merkezindeki panel misafir modunda yalnızca seçili uygulamaların kayıtlarını ve izinliyse "Zapla TV'yi aç" düğmesini gösteriyor. Emülatörde ev sahibi görünümünde 3 "Gece Treni" kaydı vardı; yalnızca Play Games'e izin verilen misafirde 0 kayıt vardı ve düğme yoktu.
+
+- **#10 (23 Ara): ana ekranda bildirimler.**
+  - **Açma:** isteğe bağlı, varsayılanı kapalı. Ayarlar › Görünüm › "Ana ekranda bildirimler" açılınca kontrol merkezinde "Bildirimler" çıkıyor.
+  - **Liste:** diğer uygulamaların güncel bildirimleri en yenisi başta (uygulama, ne zaman, başlık ve metin). Tamam bildirimi açıyor; kilitli uygulama PIN istiyor, misafir modunda yalnızca izinli uygulamaların bildirimleri görünüyor.
+  - **Elenenler:** süren, temizlenemeyen, ön plan servisi, grup özeti, medya ve Sedir'in kendi bildirimleri (`NotifRule`, birim testli).
+  - **Erişim:** müzik kartının zaten kullandığı bildirim dinleyicisinden (MediaListener) okunuyor. Erişim yoksa nereden verileceği yazıyor ve "Ayarları aç" Google TV'nin Bildirim erişimi ekranını açıyor (emülatörde çözümlendi: `NotificationAccessActivity`).
+  - **Gizlilik metni** (TR/EN) buna göre güncellendi: içerik saklanmıyor, TV'den dışarı çıkmıyor.
+  - **Google TV emülatöründe denenenler:**
+    - Erişim yokken açıklama çıktı.
+    - Erişim (yalnızca emülatörde `cmd notification allow_listener`) verilince ilk sürüm "Google Cast çalışıyor" ve "Live TV DVR" durum bildirimlerini de listeledi; temizlenemeyen ve ön plan servisi bildirimleri de elendi.
+    - Sonra yalnızca kabuktan gönderilen deneme mesajı göründü ("Ayse — Yarin 8de bulusalim", ekran görüntüsü).
+    - Erişim sonra geri alındı.
+  - **Denenmeyen:** bildirime Tamam'la açılacak bir uygulamaya ait gerçek bir bildirimle denenmedi (deneme bildiriminin açılacak hedefi yok).
 
