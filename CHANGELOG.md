@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Every button on the home screen now has a name for screen readers and voice control. A sweep of all 19 built-in themes found 18 drawn buttons with no name (the music card's previous / play / next / lists keys in every theme, and the Flyer theme's app tiles and dock keys); all are named now, and the label follows play / pause.
 - A reminder for whoever skipped the Home test during setup: if Home still opens the TV's own home screen a day later, Sedir says so once with a "Fix it" button (the Home key helper or the home-app choice), and once more a week later. Never more than twice; nothing is shown when Home already opens Sedir.
 - The app is 3.7 MB smaller (68.2 → 64.5 MB) with no change to any picture: the five PNG theme backgrounds (Fragment, Rooftop, Moai, Singularity, Synapse) are now lossless WebP, pixel for pixel the same.
 - A TV left on the home screen can go to its screensaver and sleep again. The YouTube mini window's web player (Chromium) kept the screen on for any playing video, even the muted preview, so the TV never slept while the mini window played; a paused full-screen video also kept it awake. Now the screen stays on only while a video plays full screen or with sound.

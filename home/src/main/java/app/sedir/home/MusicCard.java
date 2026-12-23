@@ -754,9 +754,17 @@ final class MusicCard extends FrameLayout {
                 invalidate();
             });
             setElevation(main ? Ui.px(8) : 0);
+            name();
         }
 
-        void setKind(int k) { if (k != kind) { kind = k; invalidate(); } }
+        void setKind(int k) { if (k != kind) { kind = k; name(); invalidate(); } }
+
+        /** Drawn icons have no text: say what the button does, for TalkBack and voice control. */
+        private void name() {
+            setContentDescription(kind == PREV ? L.t("Önceki", "Previous") : kind == NEXT ? L.t("Sonraki", "Next")
+                    : kind == PAUSE ? L.t("Duraklat", "Pause") : kind == LIST ? L.t("Video ve listeler", "Videos and lists")
+                    : L.t("Oynat", "Play"));
+        }
 
         void setEnabledLook(boolean on) {
             setFocusable(on);

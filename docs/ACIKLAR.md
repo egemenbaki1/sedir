@@ -20,7 +20,7 @@
 | 12 | P2 | **Metinler kaynak dosyalarında; daha çok dil.** | `L.t("tr","en")` koda gömülü. | `strings.xml`'e taşınacak, sonra DE/ES/AR eklenecek. |
 | 13 | P2 | **MainActivity 9000 satır.** | Değişiklik riski yüksek. | Temalar ve paneller ayrı sınıflara bölünecek. |
 | 14 | P2 | **APK 64,5 MB** (68,2'ydi). | PNG panoramalar kayıpsız WebP'ye çevrildi (−3,7 MB, piksel piksel aynı). Kalan büyükler: duvar kâğıtları 29,7 MB (JPEG), 4K döngü videosu 11,7 MB, yazı tipleri 5,8 MB. | 4K video yalnızca 4K ekrana indirilecek (Play Asset Delivery ya da galeri); JPEG'ler kalite kaybı olmadan küçülmez, dokunulmayacak. |
-| 15 | P2 | **Erişilebilirlik:** ekran okuyucu, kontrast, büyük yazı. Rakiplerde hiç yok. | Denetlenmedi. | TalkBack ile tur; içerik açıklamaları. |
+| 15 | P2 | **Erişilebilirlik:** ekran okuyucu, kontrast, büyük yazı. Rakiplerde hiç yok. | **Ölçüldü ve düzeltildi:** 19 hazır temada odaklanabilir her öğe uiautomator ile tarandı; adsız 18 öğe (müzik kartının 4 tuşu, Flyer'ın uygulama ve dock tuşları) adlandırıldı, şimdi 0. Ayarlar ve Tüm uygulamalar zaten tamdı. | Kalan: gerçek TalkBack turu, kontrast ve büyük yazı. |
 | 16 | P2 | **Google TV güncellemelerine karşı gece testi** ("Home'a bas, Sedir önde mi?"). | Yok. | Google TV emülatöründe otomatik test. |
 
 ## Yapıldı

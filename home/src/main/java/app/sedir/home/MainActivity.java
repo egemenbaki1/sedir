@@ -4140,6 +4140,7 @@ public class MainActivity extends Activity {
             Drawable icon = null;
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final FlyerScene.RoomCol col = new FlyerScene.RoomCol(this, j, pkg, label, icon);
+            col.setContentDescription(label);   // drawn text: TalkBack and voice control need the name
             col.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
             col.onFocused = () -> {
                 flLastRoom = col;
@@ -4182,6 +4183,7 @@ public class MainActivity extends Activity {
                 gap = false;
             }
             final FlyerScene.BandKey k = new FlyerScene.BandKey(this, ft.id, ft.label());
+            k.setContentDescription(ft.label());
             if ("wall".equals(ft.id)) sceneOption = () -> {
                     int next = (prefs.getInt("flyer_pair", 0) + 1) % Flyer.PAIRS.length;
                     prefs.edit().putInt("flyer_pair", next).apply();
