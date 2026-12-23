@@ -166,7 +166,7 @@ final class AlarmGuard {
     public static final class Screen extends Activity {
         private AlarmGuard owner;
         @Override protected void onCreate(Bundle saved) {
-            super.onCreate(saved);
+            super.onCreate(saved); Back.claim(this);
             owner = active;
             if (owner == null || !owner.fallback) { finish(); return; }
             owner.screen = this;

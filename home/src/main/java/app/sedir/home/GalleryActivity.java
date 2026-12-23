@@ -97,6 +97,7 @@ public class GalleryActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Back.claim(this);   // Back reaches onBackPressed() on every Android version
         if (Ui.sans500 == null) Ui.init(this, getResources().getDisplayMetrics().widthPixels);
         prefs = getSharedPreferences("home", MODE_PRIVATE);
         voter = prefs.getString("galeri_oylayan", "");

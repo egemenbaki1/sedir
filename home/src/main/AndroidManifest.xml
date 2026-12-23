@@ -52,9 +52,9 @@
         android:theme="@style/HomeTheme"
         android:supportsRtl="false"
         android:usesCleartextTraffic="true"
-        android:enableOnBackInvokedCallback="false">
-        <!-- Back: Sedir's panels read KEYCODE_BACK themselves. Android 16 stops sending it to apps that target
-             API 36 unless they opt out here; moving every panel to OnBackInvokedCallback is listed in docs/ACIKLAR.md. -->
+        android:enableOnBackInvokedCallback="true">
+        <!-- Back: each activity registers one OnBackInvokedCallback (Back.java) that runs its own back logic, so
+             Back works on Android 16+ without the opt-out the platform is retiring. -->
 
         <activity
             android:name=".MainActivity"

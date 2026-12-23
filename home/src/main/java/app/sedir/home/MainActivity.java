@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Back.claim(this);   // Back reaches onBackPressed() on every Android version
         Weather.init(this);
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(this::barFocusLift);
         instance = new java.lang.ref.WeakReference<>(this);

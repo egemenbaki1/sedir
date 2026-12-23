@@ -40,6 +40,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Back.claim(this);   // Back reaches onBackPressed() on every Android version
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Ui.sans500 == null) {
             int w = Math.max(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);

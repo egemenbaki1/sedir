@@ -16,7 +16,7 @@
 | 8 | P1 | **Düşük bellekte soğuk açılış olmamalı.** YouTube 4K'dan dönüşte Sedir yeniden başlamamalı. | Bilinmiyor. | Ölçüm (#3). Gerekirse onTrimMemory stratejisi değişecek. |
 | 9 | P1 | **Yedek, her şeyi geri getirmeli** (gizli uygulamalar, duvar kâğıdı, Stüdyo düzeni). | **Yapıldı:** gizli uygulamalar doğru tipte (eski yedek açılışta çökertebiliyordu), Stüdyo temaları ve albüm yedekte; geri yükleme silmiyor. BackupTest; emülatörde eski biçim yedek geri yüklendi, çökme yok. | Kalan: Mi Box'ta gerçek Stüdyo temasıyla geri yükleme denemesi. |
 | 10 | P1 | **Telefondan duvar kâğıdı ve fotoğraf** (TV'de dosya seçici yok). | Zapla üzerinden kısmen var. | Akış denetlenecek. |
-| 11 | P2 | **Geri tuşu Android 16 API'si.** | `enableOnBackInvokedCallback=false` ile eski yol korunuyor. | Paneller `OnBackInvokedCallback`'e taşınacak. |
+| 11 | P2 | **Geri tuşu Android 16 API'si.** | **Yapıldı:** bayrak `true`, her etkinlik `Back.claim` ile tek `OnBackInvokedCallback` kaydediyor (onBackPressed'e gidiyor); paneller KEYCODE_BACK'i yine önce alıyor. Google TV 16'da gerçek Geri tuşuyla sınandı. | Kalan: API 33–35 bir cihazda (Mi Box Android 12, etkilenmiyor) deneme. |
 | 12 | P2 | **Metinler kaynak dosyalarında; daha çok dil.** | `L.t("tr","en")` koda gömülü. | `strings.xml`'e taşınacak, sonra DE/ES/AR eklenecek. |
 | 13 | P2 | **MainActivity 9000 satır.** | Değişiklik riski yüksek. | Temalar ve paneller ayrı sınıflara bölünecek. |
 | 14 | P2 | **APK 68 MB.** | 4K duvar kâğıtları ve videolar APK'da. | 4K video yalnızca 4K ekrana indirilecek (Play Asset Delivery ya da galeri). PNG panoramalar kayıpsız WebP'ye çevrilecek. |
