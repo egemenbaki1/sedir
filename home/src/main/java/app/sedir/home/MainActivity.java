@@ -206,6 +206,7 @@ public class MainActivity extends Activity {
         if (apps.isEmpty()) loadApps();   // released while away (low memory): the shelf needs them now
         else resortApps();
         rebuildShelf(false, true);
+        refreshHomeContinue();
         if (appsDirty || android.os.SystemClock.elapsedRealtime() - appsScannedAt > 10 * 60_000L) reloadAppsAsync();
         showWallpaper(false);
         if (drift != null) drift.resume();
@@ -1053,6 +1054,8 @@ public class MainActivity extends Activity {
     private final List<Integer> heroCats = new ArrayList<>();
     private int heroIdx;
     private LinearLayout actionRow;
+    /** What the first tile of the apps row offers to continue (Watch Next), or null for no such tile. */
+    private WatchNext.Item homeContinue;
     private static final String[] SHORT_DAYS = {L.t("PZR", "SUN"), L.t("PZT", "MON"), L.t("SAL", "TUE"), L.t("ÇAR", "WED"), L.t("PER", "THU"), L.t("CUM", "FRI"), L.t("CMT", "SAT")};
 
     private FrameLayout.LayoutParams box(float w, float h, int gravity, float l, float t, float r, float b) {
@@ -1509,16 +1512,26 @@ public class MainActivity extends Activity {
         actionRow.setClipChildren(false);
         actionRow.setClipToPadding(false);
         int max = Ui.pack.studio != null ? 6 : s.max > 0 ? s.max : 6;
+        final WatchNext.Item cont = homeContinue;
         List<Heykel.Tile> tiles = new ArrayList<>();
-        for (String[] a : skAppList(max)) tiles.add(Heykel.app(this, a[0], a[1]));
+        for (String[] a : skAppList(cont != null ? Math.max(1, max - 1) : max)) tiles.add(Heykel.app(this, a[0], a[1]));
         tiles.add(Heykel.allApps(this));
+        if (cont != null) tiles.add(0, null);   // its place; built below, once the size is known
         int[] az = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, "apps"));
         float zw = az == null ? 1760 : az[2];
         float tw = Math.min(232, (zw - 25 * (tiles.size() - 1)) / tiles.size()), th = tw * 128 / 232;
         boolean compact = Ui.pack.studio != null || "s".equals(s.size) || "ayaz".equals(Ui.pack.id);
         if (compact) th = tw = Math.min("ayaz".equals(Ui.pack.id) ? 132 : 120, tw);
+        if (cont != null) tiles.set(0, continueTile(cont, Ui.px(tw), Ui.px(th)));
         for (int j = 0; j < tiles.size(); j++) {
             Heykel.Tile t = tiles.get(j);
+            if (CONTINUE_TAG.equals(t.getTag())) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(tw), Ui.px(th));
+                actionRow.addView(t, lp);
+                out.add(t);
+                skStops.add(t);
+                continue;
+            }
             if (compact) {
                 for (int k = 0; k < t.getChildCount(); k++) {
                     View child = t.getChildAt(k);
@@ -1557,6 +1570,118 @@ public class MainActivity extends Activity {
         else if (compact || "sakin".equals(Ui.pack.skeleton) || "kokpit".equals(Ui.pack.skeleton)) main.addView(actionRow, box(-2, th, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, az[1], 0, 0));
         else main.addView(actionRow, zoneBox("apps", -2, th));
         return out;
+    }
+
+    private static final String CONTINUE_TAG = "continue";
+
+    /**
+     * The apps row's "Continue" tile: the show's picture, its name and a progress line, like Google TV's own top row.
+     * OK opens it where it was left (child lock still asks first).
+     */
+    private Heykel.Tile continueTile(WatchNext.Item it, int w, int h) {
+        String label = L.t("Devam et: ", "Continue: ") + it.title;
+        Heykel.Tile t = new Heykel.Tile(this, it.pkg, label, (android.graphics.Bitmap) null, false);
+        t.setTag(CONTINUE_TAG);
+        String meta = WatchNext.meta(it);
+        t.setContentDescription(meta == null || meta.isEmpty() ? label : label + ", " + meta);
+        final int r = Ui.px(16), inset = Ui.px(2);
+        FrameLayout pic = new FrameLayout(this);
+        pic.setBackground(Ui.rounded(16, 0xFF24242A, 0));
+        pic.setClipToOutline(true);
+        pic.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+        });
+        android.widget.ImageView img = new android.widget.ImageView(this);
+        if (it.art != null) {
+            img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            Thumbs.app = getApplicationContext();
+            Thumbs.load(it.art, img, w);
+            pic.addView(img, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            PackIcons.bindAppIcon(img, this, Ui.pack, it.pkg);
+            int icon = Math.min(Ui.px(44), h / 3);   // below the "Continue" line, above the name
+            FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(icon, icon, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            il.topMargin = Math.max(Ui.px(32), (h - icon) / 2 - Ui.px(10));
+            pic.addView(img, il);
+        }
+        View shade = new View(this);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xD9000000}));
+        pic.addView(shade, new FrameLayout.LayoutParams(-1, Math.max(h / 2, Ui.px(56)), Gravity.BOTTOM));
+        TextView kicker = Ui.text(this, Ui.sans600, 13, Heykel.GOLD);
+        kicker.setText(L.t("DEVAM ET", "CONTINUE"));
+        kicker.setLetterSpacing(.12f);
+        kicker.setShadowLayer(Ui.px(6), 0, 0, 0xCC000000);
+        FrameLayout.LayoutParams kl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        kl.leftMargin = kl.topMargin = Ui.px(10);
+        pic.addView(kicker, kl);
+        TextView name = Ui.text(this, Ui.sans600, h < Ui.px(100) ? 14 : 17, Ui.INK);
+        name.setText(it.episode != null && !it.episode.isEmpty() && h >= Ui.px(100) ? it.title + " · " + it.episode : it.title);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.START);
+        nl.leftMargin = nl.rightMargin = Ui.px(10);
+        nl.bottomMargin = Ui.px(12);
+        pic.addView(name, nl);
+        float p = it.progress();
+        if (p > 0f) {
+            FrameLayout track = new FrameLayout(this);
+            track.setBackgroundColor(0x40FFFFFF);
+            View done = new View(this);
+            done.setBackgroundColor(Heykel.GOLD);
+            track.addView(done, new FrameLayout.LayoutParams(Math.max(Ui.px(6), Math.round((w - 2 * inset) * p)), -1));
+            pic.addView(track, new FrameLayout.LayoutParams(-1, Ui.px(4), Gravity.BOTTOM));
+        }
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-1, -1);
+        pl.setMargins(inset, inset, inset, inset);
+        t.addView(pic, pl);
+        t.setOnClickListener(v -> openWatchNext(it));
+        return t;
+    }
+
+    /** Back home: read Watch Next off the main thread and update the Continue tile in place (no rebuild). */
+    private void refreshHomeContinue() {
+        if (!WatchNext.allowed(this) || !WatchNext.available(this)) return;
+        runBg(() -> {
+            WatchNext.Item it = WatchNext.pickHome(WatchNext.read(this, 4));
+            postUi(() -> applyHomeContinue(it));
+        });
+    }
+
+    private void applyHomeContinue(WatchNext.Item it) {
+        if (WatchNext.same(homeContinue, it)) return;
+        homeContinue = it;
+        LinearLayout row = actionRow;
+        if (row == null || !row.isAttachedToWindow() || row.getChildCount() == 0) return;
+        View first = row.getChildAt(0);
+        boolean had = CONTINUE_TAG.equals(first.getTag());
+        if (it == null) {
+            if (!had) return;
+            row.removeView(first);
+            skStops.remove(first);
+            if (row.getChildCount() > 0) ((LinearLayout.LayoutParams) row.getChildAt(0).getLayoutParams()).leftMargin = 0;
+            row.requestLayout();
+            return;
+        }
+        LinearLayout.LayoutParams ref = (LinearLayout.LayoutParams) row.getChildAt(row.getChildCount() - 1).getLayoutParams();
+        Heykel.Tile nt = continueTile(it, ref.width, ref.height);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ref.width, ref.height);
+        if (had) {
+            boolean focused = first.hasFocus();
+            row.removeView(first);
+            skStops.remove(first);
+            row.addView(nt, 0, lp);
+            if (focused) nt.requestFocus();
+        } else {
+            if (row.getChildCount() >= 3) {   // keep the row's width: the last app gives its place (All apps stays)
+                View last = row.getChildAt(row.getChildCount() - 2);
+                if (last.hasFocus()) row.getChildAt(row.getChildCount() - 1).requestFocus();
+                row.removeView(last);
+                skStops.remove(last);
+            }
+            ((LinearLayout.LayoutParams) first.getLayoutParams()).leftMargin = ref.leftMargin;
+            row.addView(nt, 0, lp);
+        }
+        skStops.add(nt);
     }
 
     /** The apps a row shows, {package, name}: the well-known TV apps first, then the rest (the player first, Play Store last). */

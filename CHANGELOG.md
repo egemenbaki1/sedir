@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- A Continue tile on the home screen. When a TV app has a half-watched show or a next episode in Android's Watch Next list, the first tile of the apps row shows it: the show's picture (or the app's icon), "Continue", its name and a progress line. OK opens it where it was left; child lock still asks first. The row keeps its width (the last app gives its place; All apps stays), and the tile updates in place when you come back home, without rebuilding the screen or stopping the mini window.
 - Music survives a dropped connection. When Wi-Fi drops in the middle of a song, the music card says "Connection lost · reconnecting…" and tries the same song from the same spot every 4 seconds for up to 3 minutes. Before, it skipped to the next song, and after three failures it stopped.
 - Fixed: in the QA (debug) build, the first song crashed the launcher (`NoClassDefFoundError: com.android.tools.r8.RecordTag`, from NewPipeExtractor's Java records). The debug build now goes through R8 like the release build. Release builds were not affected.
 - `scripts/gece-home.sh`: an automatic Home-key check for each Google TV update. It presses a real Home key (as a remote does) from Sedir, system settings, the stock home screen, Play Store and Zapla, and reports whether Sedir came to the front. First run on the Google TV 16 emulator: helper off 0/5 (Home goes to Google TV's own home), helper on 5/5.

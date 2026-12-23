@@ -36,6 +36,21 @@ final class WatchNext {
 
     private WatchNext() { }
 
+    /** The one show the home screen offers to continue: the newest half-watched show or next episode. */
+    static Item pickHome(List<Item> items) {
+        if (items == null) return null;
+        for (Item it : items)
+            if (it != null && (it.type == CONTINUE || it.type == NEXT) && it.title != null && !it.title.isEmpty()) return it;
+        return null;
+    }
+
+    /** Same show, same episode, within the same minute: the home tile need not change. */
+    static boolean same(Item a, Item b) {
+        if (a == null || b == null) return a == b;
+        return java.util.Objects.equals(a.pkg, b.pkg) && java.util.Objects.equals(a.title, b.title)
+                && java.util.Objects.equals(a.episode, b.episode) && a.pos / 60_000 == b.pos / 60_000;
+    }
+
     /** The TV has Android's TV provider (every Android TV and Google TV does). */
     static boolean available(Context c) {
         return c.getPackageManager().resolveContentProvider(TvContract.AUTHORITY, 0) != null;
