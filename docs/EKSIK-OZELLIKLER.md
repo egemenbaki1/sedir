@@ -18,7 +18,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ⬜ |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
-| 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ⬜ |
+| 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
 
 Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
 
@@ -54,4 +54,15 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - "Süreyi bitir (PIN)" uyarıyı kapattı ve kaydı sildi.
     - Ekran uyandırılınca, süresi dolmuş oturum "Süre doldu"yu yeniden gösterdi.
   - **Test notu:** uiautomator dökümü erişilebilirlik yardımcısını geçici olarak ayırıyor. Bu yüzden ekranı kapatma adımı iki kez ADB yedeğine düştü ve emülatörde "USB hata ayıklamaya izin verilsin mi?" penceresi açıldı. İkisi de reddedildi (`adbd_auth: received packet: NO`). Mağaza derlemesinde ADB yedeği yok.
+
+- **#13 (23 Ara): boşta kalınca uyutma.**
+  - **Ne değişti:** "Uyuyakaldınız mı?" eskiden yalnızca gece (23:30–06:00) soruyordu. Yeni "Gündüz de sor" ayarı açılırsa gündüz de N dakika tuşa basılmayınca sorar, ama ses ya da video çalarken sormaz (`AudioManager.isMusicActive`). Gece eskisi gibi oynatma sırasında da sorar, çünkü amaç video açıkken uyuyakalan kişi. Karar `IdleRule.due` içinde ve 3 birim testi var.
+  - **ADB gerekmiyor:** Home yardımcısı çalışıyorsa boşta kalma süresi yardımcının gördüğü son kumanda tuşundan ölçülüyor. Eskiden cihazın kendi ADB'siyle `dumpsys power` okunuyordu; o yol artık yalnızca yardımcı kapalıyken yedek.
+  - **Google TV emülatöründe denenenler:**
+    - Bekleme 1 dakikaya ve gündüz açığa ayarlandı. 72 sn tuşa basılmayınca uyarı çıktı (log: `asleep check: idle 1 min, night false, playing false`, ekran görüntüsü).
+    - uinput ile gerçek bir kumanda tuşu (sol) gönderildi. Uyarı kapandı, sonraki denetim `idle 0 min` dedi.
+    - "Gündüz de sor" kapalıyken gündüz denetim hiçbir şey göstermedi.
+  - **Denenemeyenler:**
+    - Ses çalarken atlama yalnızca birim testiyle doğrulandı; emülatör sessiz (-no-audio) çalışıyor.
+    - `adb shell input keyevent` ile gönderilen tuşlar yardımcıya ulaşmıyor, yalnızca gerçek giriş aygıtı tuşları ulaşıyor. Testte bu yüzden uinput kullanıldı.
 

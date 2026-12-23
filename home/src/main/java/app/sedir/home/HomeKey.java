@@ -23,6 +23,9 @@ public final class HomeKey extends AccessibilityService {
     /** The system has bound the helper in this process. */
     static boolean running() { return live != null; }
 
+    /** Uptime of the last remote key the helper saw: how long the TV has gone untouched, with no ADB. */
+    static volatile long lastKey = android.os.SystemClock.uptimeMillis();
+
     /** The helper can put the box to sleep: Android 9+ and the helper bound. */
     static boolean canSleep() { return live != null && android.os.Build.VERSION.SDK_INT >= 28; }
 
@@ -39,6 +42,7 @@ public final class HomeKey extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         live = this;
+        lastKey = android.os.SystemClock.uptimeMillis();
     }
 
     @Override
@@ -55,6 +59,7 @@ public final class HomeKey extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        lastKey = android.os.SystemClock.uptimeMillis();
         if (android.util.Log.isLoggable("SedirHomeKey", android.util.Log.DEBUG))
             android.util.Log.d("SedirHomeKey", "key " + e.getKeyCode() + " action " + e.getAction());
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME) return false;   // everything else: untouched

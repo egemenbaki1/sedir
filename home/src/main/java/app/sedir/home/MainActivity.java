@@ -943,6 +943,7 @@ public class MainActivity extends Activity {
         }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
+        if (intent != null && debugBuild() && intent.hasExtra("asleepcheck")) { intent.removeExtra("asleepcheck"); Asleep.checkNow(this); return; }   // adb
         if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }
         if (intent != null && intent.hasExtra("musicplay")) {   // adb ile çalma denemesi: "" → otomatik, metin → arama, "toggle/next/prev"
             String m = intent.getStringExtra("musicplay");

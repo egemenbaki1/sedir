@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Idle sleep: the "Still watching?" prompt can now ask in the daytime too ("Ask in the daytime too"), but never while sound or video plays. At night it still asks during playback. With the Home key helper on, idle time comes from the last remote key the helper saw, without ADB.
 - Timed watching: a parent gives the TV for 15 to 120 minutes with the PIN. When the time is up, the home screen says so and the screen turns off; "15 more minutes" and "End the timer" ask for the PIN. Fixed: when child mode's daily limit or bedtime came while another app was in front, Android blocked Sedir from coming forward unless the Home key helper was running. Now the screen turns off straight away, and Sedir explains why when it next opens.
 - "Navigation sound" in Settings › Look: a quiet click each time the focus moves with the remote. It is off by default.
 - Picture test in the control centre: seven patterns for setting the TV's picture by eye. They are black level, white level, colour bars, a grey ramp for banding, sharpness, edges and overscan, and solid colours for dead pixels. Each pattern has a one-line tip. Right / Left: next pattern · OK: hide the text · Back: close.

@@ -66,6 +66,7 @@ final class Settings {
                     new Item("dim_level", "int", 100, "Ekran parlaklığı", "Screen brightness", "100: kısma yok", "100: no dimming").range(5, 100, 5, "%").apply(CUSTOM),
                     b("night_mode", false, "Gece modu", "Night mode", "22:30–07:00 arası ekran ve ışık kısılır", "Dims the screen and light from 22:30 to 07:00").apply(CUSTOM),
                     b("asleep_on", false, "\"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" prompt", "Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır", "Asks at night after a long time without a key press, then turns the TV off"),
+                    b(Asleep.ALL_DAY, false, "Gündüz de sor", "Ask in the daytime too", "Gündüz de boşta kalınca uyutur; ses ya da video çalarken sormaz", "Puts the TV to sleep when idle in the daytime too; never while sound or video plays"),
                     new Item("asleep_min", "int", 90, "Soru için bekleme", "Wait before asking", "Son tuşa basıştan sonra", "After the last key press").range(30, 240, 15, "dk|min"),
                     b(Power.PREF, false, "Kapalıyken uzaktan erişim", "Remote access while off", "TV kendi kumandasıyla kapatılınca kutu uyanık ve ağda kalır: bilgisayardan ve telefondan erişilir", "Switching the TV off with its own remote leaves the box awake and on the network, reachable from a computer or phone")),
             new Group("lock", "Kilit", "Lock",
@@ -150,7 +151,7 @@ final class Settings {
                     boolean v = raw instanceof Boolean ? (Boolean) raw : "1".equals(String.valueOf(raw)) || "true".equals(String.valueOf(raw));
                     if ("night_mode".equals(key)) NightReceiver.set(c, v);
                     else e.putBoolean(key, v).apply();
-                    if ("asleep_on".equals(key) || Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) RemoteService.start(c);
+                    if ("asleep_on".equals(key) || Asleep.ALL_DAY.equals(key) || Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) RemoteService.start(c);
                     if (Power.PREF.equals(key)) Power.apply(c);
                     break;
                 }

@@ -47,6 +47,26 @@ final class Asleep {
 
     static int minutes(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getInt("asleep_min", 90); }
 
+    static final String ALL_DAY = "asleep_allday";
+
+    /** Ask in the daytime too: idle sleep at any hour, except while something plays. */
+    static boolean allDay(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean(ALL_DAY, false); }
+
+    /**
+     * Whether to ask now. At night it asks even while a video plays: falling asleep in front of one is the point.
+     * In the daytime it asks only when the user turned that on, and never while sound or video plays.
+     */
+    static boolean due(boolean night, boolean allDay, boolean playing, long idleMs, int minutes) {
+        return IdleRule.due(night, allDay, playing, idleMs, minutes);
+    }
+
+    /** Debug: run the check now instead of in five minutes. */
+    static void checkNow(Context c) {
+        app = c.getApplicationContext();
+        UI.removeCallbacks(check);
+        UI.post(check);
+    }
+
     /** RemoteService açılınca: 5 dakikada bir denetim. */
     static void start(Context c) {
         app = c.getApplicationContext();
@@ -65,7 +85,17 @@ final class Asleep {
     private static final Runnable check = new Runnable() {
         @Override public void run() {
             UI.postDelayed(this, CHECK_MS);
-            if (app == null || prompt != null || !enabled(app) || !night()) return;
+            if (app == null || prompt != null || !enabled(app)) return;
+            final boolean night = night();
+            if (!night && !allDay(app)) return;
+            final boolean playing = app.getSystemService(AudioManager.class).isMusicActive();
+            if (HomeKey.running()) {   // the helper sees every key: no ADB needed
+                android.os.PowerManager pm = app.getSystemService(android.os.PowerManager.class);
+                long idle = SystemClock.uptimeMillis() - HomeKey.lastKey;
+                android.util.Log.i("SedirHome", "asleep check: idle " + idle / 60_000 + " min, night " + night + ", playing " + playing);
+                if (pm.isInteractive() && due(night, allDay(app), playing, idle, minutes(app))) show(app, false);
+                return;
+            }
             new Thread(() -> {
                 try {
                     String d = AdbLocal.shell(app, "dumpsys power", 5555);
@@ -73,7 +103,7 @@ final class Asleep {
                     Matcher m = LAST.matcher(d);
                     if (!m.find()) return;
                     long idle = SystemClock.uptimeMillis() - Long.parseLong(m.group(1));
-                    if (idle >= minutes(app) * 60_000L) UI.post(() -> show(app, false));
+                    if (due(night, allDay(app), playing, idle, minutes(app))) UI.post(() -> show(app, false));
                 } catch (Exception e) {
                     android.util.Log.w("SedirHome", "uyuyakaldınız denetimi", e);
                 }

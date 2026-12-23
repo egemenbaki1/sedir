@@ -1,0 +1,15 @@
+package app.sedir.home;
+
+/** When the "Still watching?" prompt is due; plain Java so it runs in unit tests. */
+final class IdleRule {
+    private IdleRule() { }
+
+    /**
+     * At night it asks even while a video plays: falling asleep in front of one is the point. In the daytime it asks
+     * only when the user turned that on, and never while sound or video plays.
+     */
+    static boolean due(boolean night, boolean allDay, boolean playing, long idleMs, int minutes) {
+        if (!night && (!allDay || playing)) return false;
+        return idleMs >= minutes * 60_000L;
+    }
+}
