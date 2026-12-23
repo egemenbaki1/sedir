@@ -340,12 +340,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (widgetHost != null) try { widgetHost.stopListening(); } catch (Exception ignored) { }   // widgets update only while seen
         if (setup != null) setup.leftHome();
     }
 
     @Override
     protected void onRestart() {
         super.onRestart();
+        if (widgetHost != null) try { widgetHost.startListening(); } catch (Exception ignored) { }
         if (setup != null) setup.cameBack();
     }
 
@@ -1239,6 +1241,7 @@ public class MainActivity extends Activity {
         main.addView(dockTip, at(Gravity.TOP | Gravity.START, 0, 0, 0, 0));
         configurePlayer();
         addTube();
+        addHomeWidget();
         if (music != null) {
             music.onLists = this::openMusicPanel;
             MusicCard card = music;
@@ -7319,6 +7322,39 @@ public class MainActivity extends Activity {
     private android.app.Dialog widgetDialog;
     private int widgetPending;
 
+    /** A Studio theme's "Widget" layer: the first widget of the Widgets panel where the theme puts it. Not focusable. */
+    private void addHomeWidget() {
+        ThemePack.Studio s = Ui.pack.studio;
+        if (s == null || !s.widgetShow) return;
+        List<Integer> ids = WidgetIds.parse(prefs.getString(WidgetIds.PREF, ""));
+        android.appwidget.AppWidgetManager mgr = android.appwidget.AppWidgetManager.getInstance(this);
+        android.appwidget.AppWidgetProviderInfo info = null;
+        int id = 0;
+        for (int i : ids) { info = mgr.getAppWidgetInfo(i); if (info != null) { id = i; break; } }
+        View v;
+        if (info == null) {   // nothing on the Widgets panel yet: a quiet frame that says where to add one
+            TextView hint = Ui.text(this, Ui.sans500, 18, 0x99FFFFFF);
+            hint.setText(L.t("Widget: kontrol merkezi › Widget'lar'dan ekleyin", "Widget: add one in the control centre › Widgets"));
+            hint.setGravity(Gravity.CENTER);
+            hint.setBackground(Ui.rounded(18, 0x22000000, 0x33FFFFFF));
+            v = hint;
+        } else {
+            android.appwidget.AppWidgetHost host = widgetHost();
+            host.startListening();
+            android.appwidget.AppWidgetHostView hv = host.createView(getApplicationContext(), id, info);
+            hv.setAppWidget(id, info);
+            float dens = getResources().getDisplayMetrics().density;
+            int wd = Math.round(Ui.px(s.widgetW) / dens), hd = Math.round(Ui.px(s.widgetH) / dens);
+            hv.updateAppWidgetSize(null, wd, hd, wd, hd);
+            hv.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            hv.setFocusable(false);
+            v = hv;
+        }
+        v.setTag("home_widget");
+        main.addView(v, box(s.widgetW, s.widgetH, Gravity.TOP | Gravity.START, Math.round(s.widgetX), Math.round(s.widgetY), 0, 0));
+        android.util.Log.i("SedirHome", "home widget: " + (info == null ? "none yet" : id));
+    }
+
     private android.appwidget.AppWidgetHost widgetHost() {
         if (widgetHost == null) widgetHost = new android.appwidget.AppWidgetHost(getApplicationContext(), WIDGET_HOST);
         return widgetHost;
@@ -7406,7 +7442,11 @@ public class MainActivity extends Activity {
         FrameLayout wrap = new FrameLayout(this);
         wrap.addView(box, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         d.setContentView(wrap);
-        d.setOnDismissListener(x -> { if (widgetDialog == d) { widgetDialog = null; host.stopListening(); } });
+        d.setOnDismissListener(x -> {
+            if (widgetDialog != d) return;
+            widgetDialog = null;
+            if (Ui.pack.studio != null && Ui.pack.studio.widgetShow) rebuildAll();   // the home screen's widget may have changed
+        });
         widgetDialog = d;
         d.show();
         if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();

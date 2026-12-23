@@ -136,6 +136,10 @@ final class ThemePack {
         // the YouTube mini screen: its top-left corner, or -1 for the emptiest corner
         final boolean tubeShow;
         final float tubeX, tubeY;
+        // a widget from the Widgets panel (the first one), placed anywhere; off until the user turns it on
+        final boolean widgetShow;
+        final float widgetX, widgetY;
+        final int widgetW, widgetH;
 
         Studio(JSONObject o, Predicate<String> hasFile) throws ThemeError {
             x = clamp(o.optInt("x", 50), 0, 100);
@@ -186,7 +190,15 @@ final class ThemePack {
             boolean placed = t.has("x") && t.has("y");
             tubeX = placed ? pos(t, "x", 0, W - HomeTube.W) : -1;
             tubeY = placed ? pos(t, "y", 0, H - HomeTube.H) : -1;
+            JSONObject w = o.optJSONObject("widget");
+            if (w == null) w = new JSONObject();
+            widgetShow = w.optBoolean("show", false);
+            widgetW = Math.max(WIDGET_MIN_W, Math.min(W, w.optInt("w", 520)));
+            widgetH = Math.max(WIDGET_MIN_H, Math.min(H, w.optInt("h", 240)));
+            widgetX = pos(w, "x", 1340, W - widgetW);
+            widgetY = pos(w, "y", 140, H - widgetH);
         }
+        static final int WIDGET_MIN_W = 200, WIDGET_MIN_H = 120;
         boolean side() { return edge.equals("left") || edge.equals("right"); }
 
         private static float pos(JSONObject o, String key, float def, int max) {

@@ -35,7 +35,7 @@ final class StudioEditor extends FrameLayout {
         int[] tubeAt();
     }
 
-    static final String[] LAYERS = {"clock", "date", "apps", "youtube", "dock", "bg"};
+    static final String[] LAYERS = {"clock", "date", "apps", "youtube", "widget", "dock", "bg"};
     private static final int[] SWATCHES = {0xffffffff, 0xfffff5e3, 0xfff5c995, 0xffff6a13, 0xffff4d6d, 0xffc084fc, 0xff7dd3fc, 0xff5eead4, 0xffa3e635, 0xff111111};
     private static final int W = 1920, H = 1080;
 
@@ -225,6 +225,8 @@ final class StudioEditor extends FrameLayout {
         JSONObject y = new JSONObject().put("show", s.tubeShow);
         if (s.tubeX >= 0) y.put("x", Math.round(s.tubeX)).put("y", Math.round(s.tubeY));
         st.put("youtube", y);
+        st.put("widget", new JSONObject().put("show", s.widgetShow).put("x", Math.round(s.widgetX)).put("y", Math.round(s.widgetY))
+                .put("w", s.widgetW).put("h", s.widgetH));
         st.put("clock", c).put("date", d).put("dock", k).put("apps", a).put("ink", hex(s.ink)).put("edge", s.edge).put("shape", s.shape);
         JSONObject f = t.optJSONObject("fonts");
         if (f == null) { f = new JSONObject(); t.put("fonts", f); }
@@ -381,7 +383,7 @@ final class StudioEditor extends FrameLayout {
 
     private void build() {
         rows.clear();
-        String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("YouTube penceresi", "YouTube window"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
+        String[] layerNames = {L.t("Saat", "Clock"), L.t("Tarih", "Date"), L.t("Uygulamalar", "Apps"), L.t("YouTube penceresi", "YouTube window"), L.t("Widget", "Widget"), L.t("Menü", "Dock"), L.t("Arka plan", "Background")};
         rows.add(new Row(L.t("Düzenlenen", "Editing")) {
             String show() { return layerNames[layer]; }
             boolean change(int dir, int fast) { layer = Math.max(0, Math.min(LAYERS.length - 1, layer + dir)); rebuildRows(); return false; }
@@ -439,6 +441,17 @@ final class StudioEditor extends FrameLayout {
                 rows.add(mover(pos, "youtube"));
                 rows.add(num("X", y, "x", 0, W - HomeTube.W, 2, "px"));
                 rows.add(num("Y", y, "y", 0, H - HomeTube.H, 2, "px"));
+                break;
+            }
+            case "widget": {
+                JSONObject w = part("widget");
+                if (!w.has("x")) { put(w, "x", 1340); put(w, "y", 140); put(w, "w", 520); put(w, "h", 240); }
+                rows.add(bool(L.t("Göster (Widget'lar panelindeki ilk widget)", "Show (the first widget on the Widgets panel)"), w, "show", false));
+                rows.add(mover(pos, "widget"));
+                rows.add(num("X", w, "x", 0, W - ThemePack.Studio.WIDGET_MIN_W, 2, "px"));
+                rows.add(num("Y", w, "y", 0, H - ThemePack.Studio.WIDGET_MIN_H, 2, "px"));
+                rows.add(num(L.t("Genişlik", "Width"), w, "w", ThemePack.Studio.WIDGET_MIN_W, W, 10, "px"));
+                rows.add(num(L.t("Yükseklik", "Height"), w, "h", ThemePack.Studio.WIDGET_MIN_H, H, 10, "px"));
                 break;
             }
             case "dock": {
@@ -638,9 +651,10 @@ final class StudioEditor extends FrameLayout {
             put(k, "shift", Math.max(-1920, Math.min(1920, k.optInt("shift") + along * step)));
         } else {
             JSONObject o = part(l);
-            boolean tube = l.equals("youtube");   // the window's top-left corner: it stays whole on the screen
-            put(o, "x", Math.max(0, Math.min(tube ? W - HomeTube.W : W, o.optInt("x") + dx * step)));
-            put(o, "y", Math.max(0, Math.min(tube ? H - HomeTube.H : H, o.optInt("y") + dy * step)));
+            boolean tube = l.equals("youtube"), widget = l.equals("widget");   // boxes: their top-left corner, kept whole on the screen
+            int maxX = tube ? W - HomeTube.W : widget ? W - o.optInt("w", 520) : W, maxY = tube ? H - HomeTube.H : widget ? H - o.optInt("h", 240) : H;
+            put(o, "x", Math.max(0, Math.min(maxX, o.optInt("x") + dx * step)));
+            put(o, "y", Math.max(0, Math.min(maxY, o.optInt("y") + dy * step)));
         }
     }
 

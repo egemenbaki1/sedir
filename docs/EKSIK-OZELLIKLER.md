@@ -17,7 +17,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ✅ 23 Ara (Jellyfin, Plex, Emby) |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
-| 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | 🔶 23 Ara: widget paneli ✅, ana ekran raflarında ⬜ |
+| 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ✅ 23 Ara (widget paneli; Stüdyo temalarında ana ekranda) |
 | 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
 
 Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
@@ -198,4 +198,15 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Google TV emülatöründe denenen:** bilgisayardaki sahte bir Emby sunucusuyla, bu oturumda uydurulan deneme hesabıyla giriş yapıldı; 1 öğe görseliyle geldi (ekran görüntüsü).
   - **Emülatörde bulunan ve düzeltilenler:** ilk sürümde klavye açıkken aşağı ok şifre alanına geçmiyordu; şifre ipucu da tek aralıklı yazı tipine düşüyordu.
   - **Denenmeyen:** gerçek Emby sunucusu.
+
+- **#12, ana ekran kısmı (23 Ara): Stüdyo'da "Widget" katmanı.**
+  - **Neden Stüdyo'da:** hazır temaların ortak boş bir bölgesi yok. Widget, yerleşimi kullanıcının belirlediği Stüdyo temalarında yeni bir katman oldu.
+  - **Editör:** Göster (varsayılanı kapalı), taşı, X/Y, genişlik ve yükseklik. Katman Widget'lar panelindeki ilk widget'ı gösteriyor, odak almıyor.
+  - **Widget yokken:** katmanın yerinde "kontrol merkezi › Widget'lar'dan ekleyin" yazan sessiz bir çerçeve duruyor.
+  - **Güncelleme:** widget'lar yalnızca ekran görünürken güncelleniyor (`stopListening` onStop'ta).
+  - **Sedir saat widget'ı küçültüldü:** 44/15 sp. 540×260 kutuda tarih satırı kesiliyordu; emülatörde görüldü.
+  - **Google TV emülatöründe denenenler** (`studio.widget` açık bir Stüdyo teması debug `importtheme` ile yüklendi):
+    - Widget yokken çerçeve göründü.
+    - Panelden Sedir saat eklenince ana ekranda temanın verdiği yerde göründü (ekran görüntüleri).
+  - **Denenmeyen:** editördeki Widget katmanı satırları kumandayla denenmedi; tema dosyasından yüklendi.
 
