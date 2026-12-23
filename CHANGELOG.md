@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Rename an app: "Rename" in an app's long-press menu on any theme's row and in All apps. Every theme and All apps show the new name; leave it empty to bring back the app's own name.
 - Idle sleep: the "Still watching?" prompt can now ask in the daytime too ("Ask in the daytime too"), but never while sound or video plays. At night it still asks during playback. With the Home key helper on, idle time comes from the last remote key the helper saw, without ADB.
 - Timed watching: a parent gives the TV for 15 to 120 minutes with the PIN. When the time is up, the home screen says so and the screen turns off; "15 more minutes" and "End the timer" ask for the PIN. Fixed: when child mode's daily limit or bedtime came while another app was in front, Android blocked Sedir from coming forward unless the Home key helper was running. Now the screen turns off straight away, and Sedir explains why when it next opens.
 - "Navigation sound" in Settings › Look: a quiet click each time the focus moves with the remote. It is off by default.

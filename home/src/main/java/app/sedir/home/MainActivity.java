@@ -1783,10 +1783,11 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { }
             }
         List<String> order = ShelfOrder.merge(pinned, have);
+        java.util.Map<String, String> names = AppNames.parse(prefs.getString(AppNames.PREF, ""));
         List<String[]> out = new ArrayList<>();
         for (String p : order) {
             if (out.size() >= max) break;
-            for (String[] t : tiles) if (t[0].equals(p)) { out.add(t); break; }
+            for (String[] t : tiles) if (t[0].equals(p)) { out.add(new String[]{t[0], AppNames.label(names, t[0], t[1])}); break; }
         }
         return out;
     }
@@ -1816,6 +1817,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, L.t("Tüm uygulamalar'dan geri ekleyebilirsiniz", "You can add it back from All apps"), Toast.LENGTH_SHORT).show();
             recreate();
         });
+        items.add(L.t("Yeniden adlandır", "Rename")); acts.add(() -> renameApp(pkg, label));
         items.add(L.t("Uygulama bilgisi", "App info")); acts.add(() -> appInfo(pkg));
         if (canUninstall(pkg)) { items.add(L.t("Kaldır", "Uninstall")); acts.add(() -> uninstall(pkg)); }
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -7115,8 +7117,40 @@ public class MainActivity extends Activity {
     }
 
     private String appLabel(String pkg) {
+        return AppNames.label(AppNames.parse(prefs.getString(AppNames.PREF, "")), pkg, ownLabel(pkg));
+    }
+
+    /** The app's own label, whatever the user renamed it to. */
+    private String ownLabel(String pkg) {
         try { return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)).toString(); }
         catch (Exception e) { return pkg; }
+    }
+
+    /** "Rename": the name every theme's row and All apps show; empty brings back the app's own name. */
+    private void renameApp(String pkg, String shown) {
+        final String own = ownLabel(pkg);
+        final android.widget.EditText in = new android.widget.EditText(this);
+        in.setSingleLine(true);
+        in.setText(shown);
+        in.setSelectAllOnFocus(true);
+        in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(AppNames.MAX)});
+        in.setHint(own);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
+        box.addView(in);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Yeniden adlandır", "Rename"))
+                .setMessage(L.t("Boş bırakılırsa uygulamanın kendi adı döner: ", "Leave it empty for the app's own name: ") + own)
+                .setView(box)
+                .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
+                    String name = AppNames.clean(in.getText().toString(), own);
+                    prefs.edit().putString(AppNames.PREF, AppNames.put(prefs.getString(AppNames.PREF, ""), pkg, name)).putString("focus_pkg", pkg).apply();
+                    android.util.Log.i("SedirHome", "rename " + pkg + ": " + (name == null ? "(own name)" : name));
+                    if (drawer != null && drawer.getVisibility() == View.VISIBLE) { skAppsStale = true; loadApps(); rebuildShelf(true); rebuildGrid(); } else recreate();
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
+        in.requestFocus();
     }
 
     @Override
@@ -9099,9 +9133,10 @@ public class MainActivity extends Activity {
             }
         }
         List<AppItem> out = new ArrayList<>();
+        java.util.Map<String, String> names = AppNames.parse(prefs.getString(AppNames.PREF, ""));
         for (ResolveInfo ri : found.values()) {
             String p = ri.activityInfo.packageName;
-            CharSequence label = ri.loadLabel(pm);
+            CharSequence label = names.containsKey(p) ? names.get(p) : ri.loadLabel(pm);
             Drawable icon;
             try { icon = pm.getApplicationIcon(p); } catch (Exception e) { icon = ri.loadIcon(pm); }
             AppItem item = new AppItem(p, label == null ? p : label.toString(), icon);
@@ -9284,8 +9319,8 @@ public class MainActivity extends Activity {
         final boolean isHidden = hidden().contains(a.pkg);
         String toggle = isHidden ? L.t("Rafa ekle", "Add to shelf") : L.t("Raftan kaldır", "Remove from shelf");
         boolean del = canUninstall(a.pkg);
-        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Kaldır", "Uninstall")}
-                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row")};
+        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), L.t("Kaldır", "Uninstall")}
+                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename")};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
@@ -9311,7 +9346,8 @@ public class MainActivity extends Activity {
                         rebuildShelf(true);
                         if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
                         Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
-                    } else uninstall(a.pkg);
+                    } else if (which == 4) renameApp(a.pkg, a.label);
+                    else uninstall(a.pkg);
                 })
                 .show();
     }

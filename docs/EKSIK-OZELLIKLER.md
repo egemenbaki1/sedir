@@ -12,7 +12,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ✅ 23 Ara |
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
-| 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ⬜ |
+| 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | 🔶 Ad ✅ 23 Ara, simge ⬜ |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
@@ -65,4 +65,15 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Denenemeyenler:**
     - Ses çalarken atlama yalnızca birim testiyle doğrulandı; emülatör sessiz (-no-audio) çalışıyor.
     - `adb shell input keyevent` ile gönderilen tuşlar yardımcıya ulaşmıyor, yalnızca gerçek giriş aygıtı tuşları ulaşıyor. Testte bu yüzden uinput kullanıldı.
+
+- **#7, ad kısmı (23 Ara): uygulamayı yeniden adlandırma.**
+  - **Nerede:** temaların uygulama rafındaki uzun basma menüsünde ve Tüm uygulamalar menüsünde "Yeniden adlandır".
+  - **Nasıl çalışıyor:** ad en çok 40 karakter, tek satır. Boş bırakılırsa ya da uygulamanın kendi adı yazılırsa özel ad silinir. Bütün temaların rafı (`skAppList`) ve Tüm uygulamalar (`scanApps`) aynı adı gösteriyor. Mantık `AppNames` içinde, 4 birim testi var.
+  - **Google TV emülatöründe denenenler (Depo teması):**
+    - Zapla TV'ye uzun basıldı, "Yeniden adlandır" ile "Dizilerim" yazıldı.
+    - Raf "DIZILERIM" gösterdi (ekran görüntüsü); Tüm uygulamalar da "Dizilerim" gösterdi.
+    - Tüm uygulamalar'dan boş ad kaydedildi; "Zapla TV" geri geldi (log: `rename com.zapla.tv: (own name)`).
+  - **Açık kalanlar:**
+    - Uygulamaya özel simge seçme henüz yapılmadı.
+    - Raftan adlandırma sonrası odak Devam kartına gitti, yeniden adlandırılan kutuya dönmedi.
 
