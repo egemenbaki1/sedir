@@ -38,4 +38,12 @@ public class LockTest {
         org.junit.Assert.assertTrue(Lock.sessionOver(10_000, 10_000));
         org.junit.Assert.assertTrue(Lock.sessionOver(10_000, 99_000));   // over until the parent ends or extends it
     }
+
+    @Test public void guestSeesOnlyPickedApps() {
+        java.util.List<String> picked = java.util.Arrays.asList("com.netflix.ninja");
+        org.junit.Assert.assertTrue(Lock.shows(true, picked, "com.netflix.ninja", "app.sedir.home"));
+        org.junit.Assert.assertFalse(Lock.shows(true, picked, "com.android.vending", "app.sedir.home"));
+        org.junit.Assert.assertTrue(Lock.shows(true, picked, "app.sedir.home", "app.sedir.home"));   // Sedir itself stays
+        org.junit.Assert.assertTrue(Lock.shows(false, picked, "com.android.vending", "app.sedir.home"));   // owner sees all
+    }
 }

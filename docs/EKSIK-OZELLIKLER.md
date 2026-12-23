@@ -16,7 +16,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | 🔶 Tüm uygulamalar'da ✅ 23 Ara, tema raflarında ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
-| 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ⬜ |
+| 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
 | 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
 
@@ -92,4 +92,17 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Klasör dağıtıldı ve bütün uygulamalar ızgaraya döndü.
     - Ekran görüntülerinde odaklı kutudaki "‹" oku ve mini simge zemini ilk sürümde görünmüyordu; düzeltildi ve yeniden bakıldı.
   - **Açık kalanlar:** klasörler henüz tema raflarında görünmüyor, yalnızca Tüm uygulamalar'da var.
+
+- **#11 (23 Ara): misafir modu.**
+  - **Açma:** kontrol merkezinde "Misafir modu". Ev sahibi PIN'i giriyor ve misafirin kullanacağı uygulamaları seçiyor.
+  - **Misafirin gördüğü:** bütün temaların rafında ve Tüm uygulamalar'da yalnızca seçilen uygulamalar var. Ana ekrandaki "Devam et" kartı da yalnızca seçili bir uygulamadansa gösteriliyor.
+  - **Kilitli olanlar:** Ayarlar ve diğer uygulamalar PIN istiyor. Çıkış da PIN'le.
+  - **Güvenlik ayrıntısı:** başlatırken girilen PIN 10 dakikalık kilit açma süresi bırakmıyor (`Lock.relock`). Çocuk ya da işletme modu açıksa misafir yalnızca o listede de olan uygulamaları açabiliyor.
+  - Ev sahibinin hiçbir ayarı ve uygulaması silinmiyor ya da değişmiyor. Kural `Lock.shows` içinde, birim testli.
+  - **Google TV emülatöründe yalnızca kumanda tuşlarıyla denenenler:**
+    - Zapla TV seçilince raf ve Tüm uygulamalar yalnızca Zapla TV'yi gösterdi.
+    - Ayarlar "Ayarlar kilitli" diye PIN istedi.
+    - PIN'le çıkışta bütün uygulamalar geri geldi.
+    - Yalnızca Play Games seçilince Zapla'dan gelen "Devam et" kartı gizlendi (ekran görüntüsü).
+  - **Açık kalan:** kontrol merkezindeki "Devam et" paneli öbür uygulamaların kayıtlarını hâlâ listeliyor. Açmak PIN istiyor, ama başlıklar görünüyor.
 

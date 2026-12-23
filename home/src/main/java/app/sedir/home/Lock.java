@@ -34,9 +34,22 @@ final class Lock {
 
     static boolean kids(Context c) { return p(c).getBoolean(KIDS, false) && hasPin(c); }
     static boolean biz(Context c) { return p(c).getBoolean(BIZ, false) && hasPin(c); }
+    static final String GUEST = "guest_on", GUEST_APPS = "guest_apps";
+
+    /** Guest mode: only the apps the owner picked are on the home screen; settings and leaving it need the PIN. */
+    static boolean guest(Context c) { return p(c).getBoolean(GUEST, false) && hasPin(c); }
+    static List<String> guestApps(Context c) { return Features.parseIds(p(c).getString(GUEST_APPS, "")); }
+
+    /** Whether the home screen shows an app: in guest mode only the picked ones (and Sedir itself). */
+    static boolean shows(boolean guest, List<String> picked, String pkg, String own) {
+        return !guest || pkg == null || pkg.equals(own) || picked.contains(pkg);
+    }
+
+    static boolean shows(Context c, String pkg) { return shows(guest(c), guestApps(c), pkg, c.getPackageName()); }
+
     static boolean hasPin(Context c) { return p(c).getString(PIN, "").matches("\\d{4,8}"); }
     /** Something is guarded and the PIN has not been given in the last ten minutes. */
-    static boolean locked(Context c) { return (kids(c) || biz(c)) && System.currentTimeMillis() > unlockedUntil; }
+    static boolean locked(Context c) { return (kids(c) || biz(c) || guest(c)) && System.currentTimeMillis() > unlockedUntil; }
     static boolean check(Context c, String pin) {
         boolean ok = hasPin(c) && p(c).getString(PIN, "").equals(pin == null ? "" : pin.trim());
         if (ok) unlockedUntil = System.currentTimeMillis() + UNLOCK_MS;
@@ -46,7 +59,10 @@ final class Lock {
 
     static List<String> apps(Context c) { return Features.parseIds(p(c).getString(APPS, "com.google.android.youtube.tv,com.google.android.youtube.tvkids")); }
     static void setApps(Context c, List<String> pkgs) { p(c).edit().putString(APPS, String.join(",", pkgs)).apply(); }
-    static boolean allowed(Context c, String pkg) { return !locked(c) || pkg == null || apps(c).contains(pkg) || pkg.equals(c.getPackageName()); }
+    static boolean allowed(Context c, String pkg) {
+        if (!locked(c) || pkg == null || pkg.equals(c.getPackageName())) return true;
+        return guest(c) ? guestApps(c).contains(pkg) && (!kids(c) && !biz(c) || apps(c).contains(pkg)) : apps(c).contains(pkg);
+    }
 
     // ------------------------------------------------------------------ child mode: screen time
     static String today() { Calendar k = Calendar.getInstance(); return String.format(Locale.ROOT, "%04d%02d%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH)); }

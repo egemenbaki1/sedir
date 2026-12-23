@@ -875,6 +875,7 @@ public class MainActivity extends Activity {
             intent.removeExtra("pattern");
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("guest")) { intent.removeExtra("guest"); openGuest(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("timedwatch")) { intent.removeExtra("timedwatch"); openTimedWatching(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("timedsec")) {   // adb: timed watching that ends in N seconds
             getSharedPreferences("home", MODE_PRIVATE).edit().putLong(Lock.SESSION, System.currentTimeMillis() + intent.getIntExtra("timedsec", 60) * 1000L).apply();
@@ -1721,6 +1722,7 @@ public class MainActivity extends Activity {
     }
 
     private void applyHomeContinue(WatchNext.Item it) {
+        if (it != null && !Lock.shows(this, it.pkg)) it = null;   // guest mode: nothing from an app the guest can't use
         if (WatchNext.same(homeContinue, it)) return;
         homeContinue = it;
         LinearLayout row = actionRow;
@@ -1792,6 +1794,7 @@ public class MainActivity extends Activity {
         List<String[]> out = new ArrayList<>();
         for (String p : order) {
             if (out.size() >= max) break;
+            if (!Lock.shows(this, p)) continue;   // guest mode: only the picked apps
             for (String[] t : tiles) if (t[0].equals(p)) { out.add(new String[]{t[0], AppNames.label(names, t[0], t[1])}); break; }
         }
         return out;
@@ -1882,6 +1885,58 @@ public class MainActivity extends Activity {
                         android.util.Log.i("SedirHome", "timed watching: " + mins[which] + " min, until " + end);
                         Toast.makeText(this, mins[which] + L.t(" dakika; ekran ", " minutes; the screen turns off at ") + end + L.t("'de kapanır", ""), Toast.LENGTH_LONG).show();
                     })
+                    .show();
+        }, null);
+    }
+
+    /**
+     * Guest mode: the owner picks the apps a guest may use; the home screen shows only those, settings and every
+     * other app ask for the PIN, and leaving guest mode asks for it too. Nothing is removed or changed for the owner.
+     */
+    private void openGuest() {
+        if (!Lock.hasPin(this)) {
+            Toast.makeText(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG).show();
+            openSettings();
+            return;
+        }
+        if (Lock.guest(this)) {
+            Lock.ask(this, L.t("Misafir modundan çıkılsın mı?", "Leave guest mode?"), () -> {
+                prefs.edit().putBoolean(Lock.GUEST, false).apply();
+                Lock.relock();
+                android.util.Log.i("SedirHome", "guest mode: off");
+                Toast.makeText(this, L.t("Misafir modu kapandı", "Guest mode is off"), Toast.LENGTH_SHORT).show();
+                recreate();
+            }, null);
+            return;
+        }
+        Lock.ask(this, L.t("Misafir modu", "Guest mode"), () -> {
+            PackageManager pm = getPackageManager();
+            java.util.TreeMap<String, String> found = new java.util.TreeMap<>(java.text.Collator.getInstance(L.locale()));
+            for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                    String p = ri.activityInfo.packageName;
+                    if (p.equals(getPackageName()) || found.containsValue(p) || "com.android.tv.settings".equals(p) || "com.android.settings".equals(p)) continue;
+                    found.put(appLabel(p) + "\u0000" + p, p);
+                }
+            final List<String> pkgs = new ArrayList<>(found.values());
+            String[] names = new String[pkgs.size()];
+            final boolean[] on = new boolean[pkgs.size()];
+            List<String> was = Lock.guestApps(this);
+            for (int i = 0; i < names.length; i++) { names[i] = appLabel(pkgs.get(i)); on[i] = was.contains(pkgs.get(i)); }
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Misafir hangi uygulamaları kullansın?", "Which apps may a guest use?"))
+                    .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
+                    .setPositiveButton(L.t("Başlat", "Start"), (d, w) -> {
+                        List<String> pick = new ArrayList<>();
+                        for (int i = 0; i < on.length; i++) if (on[i]) pick.add(pkgs.get(i));
+                        if (pick.isEmpty()) { Toast.makeText(this, L.t("En az bir uygulama seçin", "Pick at least one app"), Toast.LENGTH_SHORT).show(); return; }
+                        prefs.edit().putString(Lock.GUEST_APPS, String.join(",", pick)).putBoolean(Lock.GUEST, true).apply();
+                        Lock.relock();   // the PIN just typed must not leave settings open for the guest
+                        android.util.Log.i("SedirHome", "guest mode: on, " + String.join(",", pick));
+                        Toast.makeText(this, L.t("Misafir modu açık. Çıkmak için: Misafir modu › PIN", "Guest mode is on. To leave: Guest mode › PIN"), Toast.LENGTH_LONG).show();
+                        recreate();
+                    })
+                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
                     .show();
         }, null);
     }
@@ -5339,6 +5394,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
+        f.add(new Features.F("guest", Heykel.HOUSE, "Misafir modu", "Guest mode", () -> true, this::openGuest));
         f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
@@ -9133,7 +9189,7 @@ public class MainActivity extends Activity {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
             for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
                 String p = ri.activityInfo.packageName;
-                if (p.equals(getPackageName()) || found.containsKey(p)) continue;
+                if (p.equals(getPackageName()) || found.containsKey(p) || !Lock.shows(this, p)) continue;
                 found.put(p, ri);
             }
         }
