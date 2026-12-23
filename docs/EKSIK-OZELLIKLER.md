@@ -13,7 +13,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | 🔶 Ad ✅ 23 Ara, simge ⬜ |
-| 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ⬜ |
+| 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | 🔶 Tüm uygulamalar'da ✅ 23 Ara, tema raflarında ⬜ |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ⬜ |
@@ -76,3 +76,20 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Açık kalanlar:**
     - Uygulamaya özel simge seçme henüz yapılmadı.
   - **Odak notu:** ilk denemede odak Devam kartında kalmıştı. Sebep testti: kaydetmeye `input tap` ile dokunulunca Android dokunma moduna geçiyor ve kutu odak alamıyor (`requestFocus` false; kutu görünür ve odaklanabilir). Aynı adımlar yalnızca kumanda tuşlarıyla yapılınca odak ilk denemede yeniden adlandırılan kutuya döndü (log `focus back on com.zapla.tv (try 1)`, ekran görüntüsü). Kodda değişiklik gerekmedi.
+
+- **#8 (23 Ara): Tüm uygulamalar'da klasörler.**
+  - **Klasör oluşturma:** bir uygulamaya basılı tutunca "Klasöre koy…" çıkıyor. Var olan bir klasör ya da "Yeni klasör…" (ad sorulur) seçiliyor.
+  - **Görünüm:** klasörler ızgaranın başında duruyor. Kutuda en çok 4 uygulamanın simgesi ve "N uygulama" yazıyor. Klasördeki uygulamalar ızgarada tek başına görünmüyor.
+  - **Klasörün içi:** Tamam klasörü açıyor. Başlık "Klasör <ad>" oluyor ve ilk kutu "‹ Geri". Geri tuşu da klasörden çıkıyor ve odak klasör kutusuna dönüyor.
+  - **Düzenleme:** içerideki uygulamaya basılı tutunca "Klasörden çıkar". Klasöre basılı tutunca "Yeniden adlandır" ve "Klasörü dağıt" var; dağıtınca uygulamalar kalıyor. Hiçbir işlem uygulamaya ya da veriye dokunmuyor.
+  - **Kod:** mantık `Folders` içinde (7 birim testi). Bir uygulama yalnızca tek klasörde olabiliyor, boşalan klasör kendiliğinden siliniyor, aynı ada yeniden adlandırılan iki klasör birleşiyor.
+  - **Google TV emülatöründe yalnızca kumanda tuşlarıyla denenenler:**
+    - Play Games "Yeni klasör" ile "Google" klasörüne kondu.
+    - İkinci bir uygulama var olan klasöre eklendi ("2 apps").
+    - Klasör açıldı ve Geri ile çıkıldı; odak klasör kutusuna döndü.
+    - Bir uygulama klasörden çıkarıldı.
+    - Klasör "Oyunlar" olarak yeniden adlandırıldı.
+    - Klasör dağıtıldı ve bütün uygulamalar ızgaraya döndü.
+    - Ekran görüntülerinde odaklı kutudaki "‹" oku ve mini simge zemini ilk sürümde görünmüyordu; düzeltildi ve yeniden bakıldı.
+  - **Açık kalanlar:** klasörler henüz tema raflarında görünmüyor, yalnızca Tüm uygulamalar'da var.
+

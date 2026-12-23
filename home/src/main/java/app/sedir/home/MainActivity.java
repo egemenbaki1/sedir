@@ -943,6 +943,7 @@ public class MainActivity extends Activity {
         }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
+        if (intent != null && debugBuild() && intent.hasExtra("allapps")) { intent.removeExtra("allapps"); ui.postDelayed(this::openDrawer, 600); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("asleepcheck")) { intent.removeExtra("asleepcheck"); Asleep.checkNow(this); return; }   // adb
         if (intent != null && intent.hasExtra("brieftest")) { runBg(() -> { String t = Brief.text(); android.util.Log.i("SedirHome", "brifing: " + t); if ("speak".equals(intent.getStringExtra("brieftest"))) postUi(() -> Brief.speak(this, t, () -> { })); }); return; }
         if (intent != null && intent.hasExtra("musicplay")) {   // adb ile çalma denemesi: "" → otomatik, metin → arama, "toggle/next/prev"
@@ -1059,6 +1060,7 @@ public class MainActivity extends Activity {
         if (dimPanel != null) { closeDimPanel(); return; }
         if (lightPanel != null) { closeLightPanel(); return; }
         if (picker != null) { cancelPicker(savedThemeIndex()); return; }
+        if (drawer.getVisibility() == View.VISIBLE && openFolder != null) { closeFolder(); return; }
         if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
         // ana ekranda geri tuşu hiçbir şey yapmaz
     }
@@ -1122,6 +1124,9 @@ public class MainActivity extends Activity {
     private LinearLayout actionRow;
     /** What the first tile of the apps row offers to continue (Watch Next), or null for no such tile. */
     private WatchNext.Item homeContinue;
+    /** All apps: the folder open in it, or null. */
+    private String openFolder;
+    private TextView drawerT1, drawerT2, drawerSub;
     /** The home screen is in front: Android lets the lock watch bring it forward. */
     static volatile boolean shown;
     private static final String[] SHORT_DAYS = {L.t("PZR", "SUN"), L.t("PZT", "MON"), L.t("SAL", "TUE"), L.t("ÇAR", "WED"), L.t("PER", "THU"), L.t("CUM", "FRI"), L.t("CMT", "SAT")};
@@ -9319,8 +9324,10 @@ public class MainActivity extends Activity {
         final boolean isHidden = hidden().contains(a.pkg);
         String toggle = isHidden ? L.t("Rafa ekle", "Add to shelf") : L.t("Raftan kaldır", "Remove from shelf");
         boolean del = canUninstall(a.pkg);
-        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), L.t("Kaldır", "Uninstall")}
-                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename")};
+        String folderItem = Folders.folderOf(Folders.parse(prefs.getString(Folders.PREF, "")), a.pkg) != null
+                ? L.t("Klasörden çıkar", "Take out of the folder") : L.t("Klasöre koy…", "Put in a folder…");
+        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Kaldır", "Uninstall")}
+                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
@@ -9347,6 +9354,7 @@ public class MainActivity extends Activity {
                         if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
                         Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
                     } else if (which == 4) renameApp(a.pkg, a.label);
+                    else if (which == 5) folderMenu(a);
                     else uninstall(a.pkg);
                 })
                 .show();
@@ -9379,11 +9387,14 @@ public class MainActivity extends Activity {
         t1.setText(L.t("Tüm ", "All "));
         TextView t2 = Ui.text(this, Ui.serifItalic, 68, Ui.ACCENT);
         t2.setText(L.t("uygulamalar", "apps"));
+        drawerT1 = t1;
+        drawerT2 = t2;
         title.addView(t1);
         title.addView(t2);
         col.addView(title);
         TextView sub = Ui.text(this, Ui.sans500, 19, Ui.INK_DIM);
         sub.setText(L.t("Basılı tutarak rafa ekleyebilir ya da raftan kaldırabilirsiniz   ·   Geri: kapat", "Press and hold to add to or remove from the shelf   ·   Back: close"));
+        drawerSub = sub;
         sub.setPadding(0, Ui.px(14), 0, Ui.px(44));
         col.addView(sub);
         grid = new GridLayout(this);
@@ -9404,6 +9415,36 @@ public class MainActivity extends Activity {
         List<AppItem> sorted = new ArrayList<>(apps);
         final Collator col = Collator.getInstance(L.locale());
         sorted.sort((a, b) -> col.compare(a.label, b.label));
+        // folders: in All apps, a folder's apps sit behind its tile; inside a folder only its apps show
+        final Map<String, List<String>> folders = Folders.parse(prefs.getString(Folders.PREF, ""));
+        if (openFolder != null && !folders.containsKey(openFolder)) openFolder = null;
+        int at = 0;
+        if (openFolder != null) {
+            drawerT1.setText(L.t("Klasör ", "Folder "));
+            drawerT2.setText(openFolder);
+            drawerSub.setText(L.t("Basılı tutunca: klasörden çıkar   ·   Geri: Tüm uygulamalar", "Press and hold: take out of the folder   ·   Back: All apps"));
+            List<String> in = folders.get(openFolder);
+            List<AppItem> keep = new ArrayList<>();
+            for (AppItem a : sorted) if (in.contains(a.pkg)) keep.add(a);
+            sorted = keep;
+            grid.addView(folderTile(L.t("Geri", "Back"), L.t("Tüm uygulamalar", "All apps"), null, this::closeFolder, null), gridLp(at++, tileW, gap));
+        } else {
+            drawerT1.setText(L.t("Tüm ", "All "));
+            drawerT2.setText(L.t("uygulamalar", "apps"));
+            drawerSub.setText(L.t("Basılı tutarak rafa ekleyebilir, klasöre koyabilirsiniz   ·   Geri: kapat", "Press and hold to add to the shelf or put in a folder   ·   Back: close"));
+            List<String> names = new ArrayList<>(folders.keySet());
+            names.sort(col::compare);
+            for (final String name : names) {
+                List<AppItem> in = new ArrayList<>();
+                for (AppItem a : sorted) if (folders.get(name).contains(a.pkg)) in.add(a);
+                if (in.isEmpty()) continue;   // its apps were uninstalled
+                grid.addView(folderTile(name, in.size() + L.t(" uygulama", in.size() == 1 ? " app" : " apps"), in,
+                        () -> openFolder(name), () -> folderHold(name)), gridLp(at++, tileW, gap));
+            }
+            List<AppItem> loose = new ArrayList<>();
+            for (AppItem a : sorted) if (Folders.folderOf(folders, a.pkg) == null) loose.add(a);
+            sorted = loose;
+        }
         for (int i = 0; i < sorted.size(); i++) {
             final AppItem a = sorted.get(i);
             LinearLayout tile = new LinearLayout(this);
@@ -9428,6 +9469,7 @@ public class MainActivity extends Activity {
             badge.setText(hid.contains(a.pkg) ? L.t("Rafta değil", "Not on shelf") : L.t("Rafta", "On shelf"));
             badge.setPadding(0, Ui.px(6), 0, 0);
             tile.addView(badge);
+            tile.setTag(R.id.sedir_pkg, a.pkg);
             tile.setOnClickListener(v -> launch(a));
             tile.setOnLongClickListener(v -> { appMenu(a, false); return true; });
             tile.setOnFocusChangeListener((v, has) -> {
@@ -9436,11 +9478,173 @@ public class MainActivity extends Activity {
                 badge.setTextColor(has ? 0x9914121A : Ui.INK_DIM);
                 v.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).setDuration(180).start();
             });
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = tileW;
-            lp.setMargins(0, 0, (i % 6 == 5) ? 0 : gap, gap);
-            grid.addView(tile, lp);
+            grid.addView(tile, gridLp(at++, tileW, gap));
         }
+    }
+
+    private static GridLayout.LayoutParams gridLp(int i, int tileW, int gap) {
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = tileW;
+        lp.setMargins(0, 0, (i % 6 == 5) ? 0 : gap, gap);
+        return lp;
+    }
+
+    /** A folder tile (up to four of its apps' icons) or, with no apps, the "Back" tile inside a folder. */
+    private View folderTile(String name, String badgeText, List<AppItem> in, Runnable click, Runnable hold) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setPadding(Ui.px(28), Ui.px(28), Ui.px(28), Ui.px(28));
+        final android.graphics.drawable.GradientDrawable tbg = Ui.rounded(22, 0x1AFFFFFF, Ui.LINE);
+        tile.setBackground(tbg);
+        View icon;
+        if (in != null) {
+            GridLayout mini = new GridLayout(this);
+            mini.setColumnCount(2);
+            mini.setPadding(Ui.px(4), Ui.px(4), Ui.px(4), Ui.px(4));
+            mini.setBackground(Ui.rounded(18, 0x26FFFFFF, 0));
+            for (int k = 0; k < Math.min(4, in.size()); k++) {
+                ImageView iv = new ImageView(this);
+                iv.setImageDrawable(in.get(k).icon);
+                GridLayout.LayoutParams ml = new GridLayout.LayoutParams();
+                ml.width = Ui.px(26);
+                ml.height = Ui.px(26);
+                ml.setMargins(Ui.px(1), Ui.px(1), Ui.px(1), Ui.px(1));
+                mini.addView(iv, ml);
+            }
+            icon = mini;
+        } else {
+            TextView arrow = Ui.text(this, Ui.sans600, 40, Ui.INK);
+            arrow.setText("‹");
+            arrow.setGravity(Gravity.CENTER);
+            arrow.setBackground(Ui.rounded(18, 0x26FFFFFF, 0));
+            icon = arrow;
+        }
+        tile.addView(icon, new LinearLayout.LayoutParams(Ui.px(64), Ui.px(64)));
+        TextView tv = Ui.text(this, Ui.sans600, 21, Ui.INK);
+        tv.setText(name);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setPadding(0, Ui.px(20), 0, 0);
+        tile.addView(tv);
+        final TextView badge = Ui.text(this, Ui.sans500, 15, Ui.INK_DIM);
+        badge.setText(badgeText);
+        badge.setPadding(0, Ui.px(6), 0, 0);
+        tile.addView(badge);
+        tile.setContentDescription(in != null ? L.t("Klasör: ", "Folder: ") + name : name);
+        tile.setTag(R.id.sedir_pkg, in != null ? "folder:" + name : "folder-back");
+        tile.setOnClickListener(v -> click.run());
+        if (hold != null) tile.setOnLongClickListener(v -> { hold.run(); return true; });
+        final View iconView = icon;
+        tile.setOnFocusChangeListener((v, has) -> {
+            tbg.setColor(has ? Ui.INK : 0x1AFFFFFF);
+            tv.setTextColor(has ? Ui.DARK : Ui.INK);
+            iconView.setBackground(Ui.rounded(18, has ? 0x1F14121A : 0x26FFFFFF, 0));   // stays visible on the light focused tile
+            if (iconView instanceof TextView) ((TextView) iconView).setTextColor(has ? Ui.DARK : Ui.INK);
+            badge.setTextColor(has ? 0x9914121A : Ui.INK_DIM);
+            v.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).setDuration(180).start();
+        });
+        return tile;
+    }
+
+    private void openFolder(String name) {
+        openFolder = name;
+        android.util.Log.i("SedirHome", "folder open: " + name);
+        rebuildGrid();
+        focusFirstTile();
+    }
+
+    private void closeFolder() {
+        String was = openFolder;
+        openFolder = null;
+        rebuildGrid();
+        focusGridTag("folder:" + was);
+    }
+
+    private void focusGridTag(String tag) {
+        for (int i = 0; i < grid.getChildCount(); i++)
+            if (tag.equals(grid.getChildAt(i).getTag(R.id.sedir_pkg))) { grid.getChildAt(i).requestFocus(); return; }
+        focusFirstTile();
+    }
+
+    private void saveFolders(String stored) {
+        prefs.edit().putString(Folders.PREF, stored).apply();
+        android.util.Log.i("SedirHome", "folders: " + stored.replace("\n", " | "));
+    }
+
+    /** "Put in a folder" / "Take out of the folder" from an app's menu in All apps. */
+    private void folderMenu(AppItem a) {
+        final String stored = prefs.getString(Folders.PREF, "");
+        final Map<String, List<String>> folders = Folders.parse(stored);
+        String now = Folders.folderOf(folders, a.pkg);
+        if (now != null) {
+            saveFolders(Folders.put(stored, a.pkg, null));
+            rebuildGrid();
+            if (openFolder != null) focusFirstTile(); else focusGridTag(a.pkg);
+            Toast.makeText(this, L.t("Klasörden çıkarıldı", "Taken out of the folder"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final List<String> names = new ArrayList<>(folders.keySet());
+        names.sort(Collator.getInstance(L.locale())::compare);
+        List<String> items = new ArrayList<>(names);
+        items.add(L.t("Yeni klasör…", "New folder…"));
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Klasöre koy: ", "Put in a folder: ") + a.label)
+                .setItems(items.toArray(new String[0]), (d, which) -> {
+                    if (which < names.size()) putInFolder(a, names.get(which));
+                    else askFolderName(L.t("Yeni klasör", "New folder"), "", name -> putInFolder(a, name));
+                })
+                .show();
+    }
+
+    private void putInFolder(AppItem a, String folder) {
+        saveFolders(Folders.put(prefs.getString(Folders.PREF, ""), a.pkg, folder));
+        rebuildGrid();
+        focusGridTag("folder:" + folder);
+        Toast.makeText(this, folder + L.t(" klasöründe", ": in the folder"), Toast.LENGTH_SHORT).show();
+    }
+
+    /** Long press on a folder: rename it or break it up (its apps go back to All apps). */
+    private void folderHold(String name) {
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(name)
+                .setItems(new String[]{L.t("Aç", "Open"), L.t("Yeniden adlandır", "Rename"), L.t("Klasörü dağıt (uygulamalar kalır)", "Break up the folder (the apps stay)")}, (d, which) -> {
+                    if (which == 0) openFolder(name);
+                    else if (which == 1) askFolderName(L.t("Klasörü yeniden adlandır", "Rename the folder"), name, to -> {
+                        saveFolders(Folders.rename(prefs.getString(Folders.PREF, ""), name, to));
+                        rebuildGrid();
+                        focusGridTag("folder:" + to);
+                    });
+                    else {
+                        saveFolders(Folders.dissolve(prefs.getString(Folders.PREF, ""), name));
+                        rebuildGrid();
+                        focusFirstTile();
+                    }
+                })
+                .show();
+    }
+
+    private void askFolderName(String title, String now, java.util.function.Consumer<String> then) {
+        final android.widget.EditText in = new android.widget.EditText(this);
+        in.setSingleLine(true);
+        in.setText(now);
+        in.setSelectAllOnFocus(true);
+        in.setHint(L.t("Örneğin Oyunlar", "For example Games"));
+        in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Folders.MAX_NAME)});
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
+        box.addView(in);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(title)
+                .setView(box)
+                .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
+                    String name = Folders.cleanName(in.getText().toString());
+                    if (name != null) then.accept(name);
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
+        in.requestFocus();
     }
 
     private void openDrawer() {
@@ -9459,6 +9663,7 @@ public class MainActivity extends Activity {
     private boolean skAppsStale;
 
     private void closeDrawer() {
+        if (openFolder != null) { openFolder = null; gridDirty = true; }
         drawer.animate().alpha(0f).setDuration(250).withEndAction(() -> {
             drawer.setVisibility(View.GONE);
             flushDeferredShelf();
