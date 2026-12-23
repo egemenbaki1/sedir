@@ -1,0 +1,31 @@
+# Sedir'de olmayan rakip özellikleri
+
+Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları (LTvLauncher), ATV Launcher Pro, Wolf, Google TV ve tvOS. Karşılaştırma Sedir'in koduna bakılarak yapıldı (23 Ara 2026). Sıra: kaç rakipte olduğu ve kullanıcıya etkisi.
+
+**Durum:** ✅ eklendi · 🔶 kısmen var · ⬜ yok
+
+| # | Özellik | Kimde var | Sedir'de | Durum |
+|---|---|---|---|---|
+| 1 | **Raftaki uygulamaların sırasını kullanıcı belirler**, yerleri değişmez (kas hafızası) | Projectivy, ATV, FLauncher, Google TV | Sıra otomatikti (bilinen uygulamalar önde); yalnızca gizlenebiliyordu. 19 temanın uygulama kutularında basılı tutma menüsü yoktu. | ✅ 23 Ara |
+| 2 | Uygulama menüsünden **kaldırma** | Projectivy, FLauncher, ATV, Google TV | Yalnızca "Uygulama bilgisi" vardı | ✅ 23 Ara |
+| 3 | **TV girişleri (HDMI) kısayolu**; açılışta bir girişi ya da uygulamayı başlatma | Projectivy, ATV, LTvLauncher | Yok | ⬜ |
+| 4 | **Görüntü test desenleri** (siyah seviyesi, beyaz, renk çubukları, gradyan, keskinlik) | Projectivy, LeTa | Yok | ⬜ |
+| 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ⬜ |
+| 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ⬜ |
+| 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ⬜ |
+| 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ⬜ |
+| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
+| 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ⬜ |
+| 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ⬜ |
+| 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ⬜ |
+| 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ⬜ |
+
+Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
+
+## Yapılanlar
+
+- **#1 ve #2 (23 Ara):** 19 temanın hepsinde uygulama kutusunu basılı tutunca bir menü açılıyor. Menüde şunlar var: Aç, Sola taşı, En başa taşı, Sağa taşı, Raftan kaldır, Uygulama bilgisi ve Kaldır. Kaldır yalnızca kullanıcının yüklediği uygulamalarda görünüyor; onayı Android soruyor. Taşıyınca satırın tamamı o sırayla kaydediliyor (`ShelfOrder`, 6 birim testi), sonradan yüklenen uygulamalar arkaya ekleniyor. Odak taşınan uygulamada kalıyor. Tüm uygulamalar menüsünde "Rafın başına al" var: telefon uygulamaları da rafa böyle alınabiliyor. Google TV emülatöründe denendi:
+  - basılı tutma menüsü 19 temanın hepsine bağlı;
+  - Depo'da gerçek uzun basışla "Sağa taşı" Live TV'yi bir sağa aldı, odak onda kaldı.
+
+  Yan bulgu: Depo'da "Devam et" kartı sonradan gelince ışık konisi bir yanlış kutuyu aydınlatıyordu. Düzeltildi.

@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- You decide the order of the apps on the home row, and they stay where you put them. Press and hold an app in any of the 19 themes for: Open, Move left, Move to the start, Move right, Remove from the row, App info and Uninstall. Uninstall shows only for apps you installed, and Android asks you to confirm. All apps also has "Put first on the row", so phone apps can be added to the row. The "On" item in that menu now reads "Open". In the Warehouse theme, the spotlight no longer lights the wrong app after the Continue card appears.
 - In the Warehouse, Laser, Turntable, Art HUD and Reactor themes, "Tomorrow" in the weather forecast is no longer cut to the width of the temperature below it. A new check, `scripts/buyuk-yazi.sh`, counts the home-screen texts that do not fit their box. Before the fix it found 3 cut texts on the Google TV emulator; after it, 0 across all 19 themes. The same check shows that the system font size does not change Sedir's home screen yet.
 - A way out when Sedir keeps crashing. With the Home key helper on, every Home press opened Sedir; a Sedir that crashed at start would have left the TV's own home screen out of reach. Each crash is now written down before the process dies. After three crashes within two minutes, the helper lets Home through to the TV's own home screen for ten minutes, and it opens Sedir again once Sedir has stayed up for 20 seconds. Tried on the Google TV emulator with the real Home key (virtual remote):
   - Home opened Sedir.

@@ -2,4 +2,5 @@
 <resources>
     <!-- a view's own alpha, kept while the setup card hides it -->
     <item name="sedir_under_setup" type="id" />
+    <item name="sedir_pkg" type="id" />
 </resources>

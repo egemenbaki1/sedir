@@ -155,6 +155,7 @@ public class MainActivity extends Activity {
 
         buildUi();
         setContentView(root);
+        ui.postDelayed(this::focusMovedApp, 500);   // after "Move left / right": the focus stays on the app that moved
         if (Dim.level(this) < 100) Dim.apply(this, Dim.level(this));
         NightReceiver.rearm(this);   // gece modu alarmları (cihaz yeniden başlayınca da)
         Alarms.rearm(this);          // YouTube alarmları
@@ -851,6 +852,22 @@ public class MainActivity extends Activity {
         }
         if (intent != null && debugBuild() && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
         if (intent != null && debugBuild() && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
+        if (intent != null && debugBuild() && intent.getBooleanExtra("holdcheck", false)) {   // adb: every app on the row has a long-press menu
+            intent.removeExtra("holdcheck");
+            int apps = 0, hold = 0;
+            StringBuilder order = new StringBuilder();
+            for (View v : skStops) {
+                String p = v instanceof Heykel.Tile ? ((Heykel.Tile) v).pkg : (String) v.getTag(R.id.sedir_pkg);
+                if (p == null) continue;
+                apps++;
+                if (v.isLongClickable()) hold++;
+                order.append(p.substring(p.lastIndexOf('.') + 1)).append(',');
+            }
+            View fo = getCurrentFocus();
+            String fp = fo == null ? null : fo instanceof Heykel.Tile ? ((Heykel.Tile) fo).pkg : (String) fo.getTag(R.id.sedir_pkg);
+            android.util.Log.i("SedirHold", "apps " + apps + " hold " + hold + " order " + order + " focus " + fp);
+            return;
+        }
         if (intent != null && debugBuild() && intent.getBooleanExtra("textfit", false)) { intent.removeExtra("textfit"); ui.postDelayed(this::textFit, 600); return; }   // adb: scripts/buyuk-yazi.sh
         if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
         // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
@@ -1567,7 +1584,7 @@ public class MainActivity extends Activity {
                 }
             }
             if (t.pkg == null) t.setOnClickListener(v -> openDrawer());
-            else t.setOnClickListener(v -> launchPkg(t.pkg, t.label));
+            else { t.setOnClickListener(v -> launchPkg(t.pkg, t.label)); appHold(t, t.pkg, t.label); }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(tw), Ui.px(th));
             if (j > 0) lp.leftMargin = Ui.px(25);
             actionRow.addView(t, lp);
@@ -1719,8 +1736,93 @@ public class MainActivity extends Activity {
             if (skip.add(pk)) more.add(new String[]{pk, String.valueOf(ri.loadLabel(pm))});
         }
         java.util.Collections.sort(more, (a, b) -> appRank(a[0]) - appRank(b[0]));
-        for (String[] m : more) { if (tiles.size() >= max) break; tiles.add(m); }
-        return tiles;
+        tiles.addAll(more);
+        // the user's order first: apps moved with "Move left / right" stay where they were put
+        List<String> pinned = ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, ""));
+        java.util.Set<String> hid = hidden();
+        List<String> have = new ArrayList<>();
+        for (String[] t : tiles) have.add(t[0]);
+        for (String p : pinned)   // a pinned app without a TV launcher entry (a phone app): it was added on purpose
+            if (!have.contains(p) && !hid.contains(p) && !p.equals(getPackageName()) && pm.getLaunchIntentForPackage(p) != null) {
+                try { tiles.add(new String[]{p, String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0)))}); have.add(p); }
+                catch (Exception ignored) { }
+            }
+        List<String> order = ShelfOrder.merge(pinned, have);
+        List<String[]> out = new ArrayList<>();
+        for (String p : order) {
+            if (out.size() >= max) break;
+            for (String[] t : tiles) if (t[0].equals(p)) { out.add(t); break; }
+        }
+        return out;
+    }
+
+    /** Long press on an app of a theme's row: open, move, take off the row, app info, uninstall. */
+    private void appHold(View v, String pkg, String label) {
+        if (v == null || pkg == null) return;
+        v.setOnLongClickListener(x -> { rowMenu(pkg, label); return true; });
+    }
+
+    private void rowMenu(String pkg, String label) {
+        List<String> row = new ArrayList<>();
+        for (String[] t : skAppList(99)) row.add(t[0]);
+        boolean[] room = ShelfOrder.room(row, pkg);
+        List<String> items = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        items.add(L.t("Aç", "Open")); acts.add(() -> launchPkg(pkg, label));
+        if (room[0]) {
+            items.add(L.t("Sola taşı", "Move left")); acts.add(() -> moveOnRow(row, pkg, ShelfOrder.LEFT));
+            items.add(L.t("En başa taşı", "Move to the start")); acts.add(() -> moveOnRow(row, pkg, ShelfOrder.FIRST));
+        }
+        if (room[1]) { items.add(L.t("Sağa taşı", "Move right")); acts.add(() -> moveOnRow(row, pkg, ShelfOrder.RIGHT)); }
+        items.add(L.t("Raftan kaldır", "Remove from the row")); acts.add(() -> {
+            Set<String> h = hidden();
+            h.add(pkg);
+            prefs.edit().putStringSet("hidden", h).apply();
+            Toast.makeText(this, L.t("Tüm uygulamalar'dan geri ekleyebilirsiniz", "You can add it back from All apps"), Toast.LENGTH_SHORT).show();
+            recreate();
+        });
+        items.add(L.t("Uygulama bilgisi", "App info")); acts.add(() -> appInfo(pkg));
+        if (canUninstall(pkg)) { items.add(L.t("Kaldır", "Uninstall")); acts.add(() -> uninstall(pkg)); }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(label)
+                .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                .show();
+    }
+
+    /** Writes the whole row down in its new order, then rebuilds the home with the focus on the moved app. */
+    private void moveOnRow(List<String> row, String pkg, int how) {
+        List<String> next = ShelfOrder.move(row, pkg, how);
+        prefs.edit().putString(ShelfOrder.PREF, String.join(",", next)).putString("focus_pkg", pkg).apply();
+        android.util.Log.i("SedirHome", "row order: " + String.join(",", next.subList(0, Math.min(8, next.size()))));
+        recreate();
+    }
+
+    /** After a move, the focus goes back to the app that moved. */
+    private void focusMovedApp() {
+        String pkg = prefs.getString("focus_pkg", null);
+        if (pkg == null) return;
+        prefs.edit().remove("focus_pkg").apply();
+        for (View v : skStops) if (v instanceof Heykel.Tile && pkg.equals(((Heykel.Tile) v).pkg) || pkg.equals(v.getTag(R.id.sedir_pkg))) { v.requestFocus(); return; }
+    }
+
+    private void appInfo(String pkg) {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) { openSettings(Settings.ACTION_SETTINGS); }
+    }
+
+    /** Only apps the user installed: system apps can't be removed, only turned off in their settings. */
+    private boolean canUninstall(String pkg) {
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            return (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Android asks the user to confirm; Sedir removes nothing itself. */
+    private void uninstall(String pkg) {
+        try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { appInfo(pkg); }
     }
 
     /** Extra app order: the player first, Play Store last. */
@@ -2364,6 +2466,8 @@ public class MainActivity extends Activity {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             View item = buildBespokeAppItem(style, pkg, label);
             item.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(item, pkg, label);
+            item.setTag(R.id.sedir_pkg, pkg);
             LinearLayout.LayoutParams lp = vertical
                     ? new LinearLayout.LayoutParams(Ui.px(428), Ui.px(64))
                     : new LinearLayout.LayoutParams(-2, -2);
@@ -2719,6 +2823,8 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final Pikap.Sleeve s = new Pikap.Sleeve(this, idx, pkg, label, icon);
             s.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(s, pkg, label);
+            s.setTag(R.id.sedir_pkg, pkg);
             s.setOnFocusChangeListener((v, has) -> {
                 if (has) {
                     pkLastSleeve = s;
@@ -2885,6 +2991,8 @@ public class MainActivity extends Activity {
             final Kaset.Case k = new Kaset.Case(this, idx, pkg, label, icon);
             k.edge = j == 0 ? -1 : j == list.size() - 1 ? 1 : 0;
             k.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(k, pkg, label);
+            k.setTag(R.id.sedir_pkg, pkg);
             k.setOnFocusChangeListener((v, has) -> {
                 if (!has) return;
                 ksLastCase = k;
@@ -3147,6 +3255,8 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final Ufuk.Buoy b = new Ufuk.Buoy(this, pkg, label, icon);
             b.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(b, pkg, label);
+            b.setTag(R.id.sedir_pkg, pkg);
             b.onFocused = () -> { ufLastBuoy = b; ufSunTo(b); };
             b.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ufLastKey != null && ufLastKey.isAttachedToWindow()) {
@@ -3267,6 +3377,8 @@ public class MainActivity extends Activity {
             final float cx = Huzme.appX(j, n);
             final Lazer.Node node = new Lazer.Node(this, pkg, label, icon);
             node.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(node, pkg, label);
+            node.setTag(R.id.sedir_pkg, pkg);
             node.onFocused = () -> { lzLastNode = node; lzScene.focusApp(cx); };
             node.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && lzLastKey != null && lzLastKey.isAttachedToWindow()) {
@@ -3406,6 +3518,8 @@ public class MainActivity extends Activity {
             final ModulerScene.AppSlot slot = new ModulerScene.AppSlot(this, j, pkg, label, icon);
             slot.setFinish(modFinish);
             slot.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(slot, pkg, label);
+            slot.setTag(R.id.sedir_pkg, pkg);
             slot.onFocused = () -> {
                 modLastApp = slot;
                 if (modCable != null) modCable.aim(ModulerScene.MASTER_JACK_X, ModulerScene.MASTER_JACK_Y,
@@ -3650,7 +3764,10 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final Depo.AppPlate plate = new Depo.AppPlate(this, pkg, label, icon);
             plate.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            plate.onFocused = () -> { dpLastApp = plate; if (dpScene != null) dpScene.setApp(idx); };
+            appHold(plate, pkg, label);
+            plate.setTag(R.id.sedir_pkg, pkg);
+            // the plate's place now: the Continue card can arrive later at the front and shift the row
+            plate.onFocused = () -> { dpLastApp = plate; if (dpScene != null) { dpPlaceSpots(); dpScene.setApp(dpApps.indexOfChild(plate)); } };
             plate.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dpLastKey != null && dpLastKey.isAttachedToWindow()) {
                     dpLastKey.requestFocus();
@@ -3673,17 +3790,21 @@ public class MainActivity extends Activity {
         skRows.add(bar);
         main.post(() -> {
             Skeletons.link(skRows);
-            if (dpScene != null && dpApps != null && dpApps.getChildCount() > 0) {
-                float[] xs = new float[dpApps.getChildCount()];
-                for (int i = 0; i < xs.length; i++) {
-                    View ch = dpApps.getChildAt(i);
-                    xs[i] = (dpApps.getLeft() + ch.getLeft() + ch.getWidth() / 2f) / Ui.s;
-                }
-                dpScene.setAppXs(xs);
-            }
+            dpPlaceSpots();
             View f = getCurrentFocus();
             if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
+    }
+
+    /** The spotlights hang over the plates where they are now. */
+    private void dpPlaceSpots() {
+        if (dpScene == null || dpApps == null || dpApps.getChildCount() == 0) return;
+        float[] xs = new float[dpApps.getChildCount()];
+        for (int i = 0; i < xs.length; i++) {
+            View ch = dpApps.getChildAt(i);
+            xs[i] = (dpApps.getLeft() + ch.getLeft() + ch.getWidth() / 2f) / Ui.s;
+        }
+        dpScene.setAppXs(xs);
     }
 
     private List<View> dpDock() {
@@ -3825,6 +3946,8 @@ public class MainActivity extends Activity {
             m.edgeL = j == 0;
             m.edgeR = j == list.size() - 1;
             m.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(m, pkg, label);
+            m.setTag(R.id.sedir_pkg, pkg);
             m.onFocused = () -> { adLastApp = m; adGlow(node); };
             m.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && adLastKey != null && adLastKey.isAttachedToWindow()) {
@@ -3998,6 +4121,8 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final Disko.App a = new Disko.App(this, pkg, label, icon);
             a.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(a, pkg, label);
+            a.setTag(R.id.sedir_pkg, pkg);
             a.onFocused = () -> { dkLastApp = a; if (dkScene != null) dkScene.focusApp(idx); };
             a.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dkLastKey != null && dkLastKey.isAttachedToWindow()) {
@@ -4179,6 +4304,8 @@ public class MainActivity extends Activity {
             bell.first = j == 0;
             bell.last = j == list.size() - 1;
             bell.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(bell, pkg, label);
+            bell.setTag(R.id.sedir_pkg, pkg);
             bell.onFocused = () -> czLastApp = bell;
             bell.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastKey != null && czLastKey.isAttachedToWindow()) {
@@ -4350,6 +4477,8 @@ public class MainActivity extends Activity {
             final FlyerScene.RoomCol col = new FlyerScene.RoomCol(this, j, pkg, label, icon);
             col.setContentDescription(label);   // drawn text: TalkBack and voice control need the name
             col.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(col, pkg, label);
+            col.setTag(R.id.sedir_pkg, pkg);
             col.onFocused = () -> {
                 flLastRoom = col;
                 if (flPoster != null) flPoster.setFocusedRoom(idx);
@@ -4576,6 +4705,8 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final Reaktor.AppCard card = new Reaktor.AppCard(this, pkg, label, icon);
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(card, pkg, label);
+            card.setTag(R.id.sedir_pkg, pkg);
             card.onFocused = () -> rkLastApp = card;
             card.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && rkLastKey != null && rkLastKey.isAttachedToWindow()) {
@@ -4715,6 +4846,8 @@ public class MainActivity extends Activity {
             if (pkg != null) try { icon = getPackageManager().getApplicationIcon(pkg); } catch (Exception ignored) { }
             final ArtHud.AppCard card = new ArtHud.AppCard(this, st, pkg, label, icon);
             card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
+            appHold(card, pkg, label);
+            card.setTag(R.id.sedir_pkg, pkg);
             card.onFocused = () -> artLastApp = card;
             card.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && artLastKey != null && artLastKey.isAttachedToWindow()) {
@@ -8814,7 +8947,10 @@ public class MainActivity extends Activity {
     /** Most used first, then watching apps before tools, then by name. */
     private void resortApps() {
         final Collator col = Collator.getInstance(L.locale());
+        final List<String> pinned = ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, ""));
         apps.sort((a, b) -> {
+            int pa = pinned.indexOf(a.pkg), pb = pinned.indexOf(b.pkg);   // the user's order first
+            if (pa >= 0 || pb >= 0) return pa < 0 ? 1 : pb < 0 ? -1 : Integer.compare(pa, pb);
             int d = Integer.compare(count(b.pkg), count(a.pkg));
             if (d != 0) return d;
             d = Integer.compare(priority(a.pkg), priority(b.pkg));
@@ -9019,7 +9155,9 @@ public class MainActivity extends Activity {
     private void appMenu(AppItem a, boolean fromShelf) {
         final boolean isHidden = hidden().contains(a.pkg);
         String toggle = isHidden ? L.t("Rafa ekle", "Add to shelf") : L.t("Raftan kaldır", "Remove from shelf");
-        String[] items = {L.t("Aç", "On"), toggle, L.t("Uygulama bilgisi", "App info")};
+        boolean del = canUninstall(a.pkg);
+        String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Kaldır", "Uninstall")}
+                : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row")};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
@@ -9033,12 +9171,19 @@ public class MainActivity extends Activity {
                         if (!fromShelf) focusFirstTile();
                         // a theme's app row is built with the home screen: rebuild it once All apps closes
                         if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
-                    } else {
-                        try {
-                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                        } catch (Exception e) { openSettings(Settings.ACTION_SETTINGS); }
-                    }
+                    } else if (which == 2) appInfo(a.pkg);
+                    else if (which == 3) {
+                        Set<String> h = hidden();
+                        if (h.remove(a.pkg)) prefs.edit().putStringSet("hidden", h).apply();
+                        List<String> row = new ArrayList<>();
+                        for (String[] t : skAppList(99)) row.add(t[0]);
+                        if (!row.contains(a.pkg)) row.add(a.pkg);
+                        prefs.edit().putString(ShelfOrder.PREF, String.join(",", ShelfOrder.move(row, a.pkg, ShelfOrder.FIRST))).apply();
+                        resortApps();
+                        rebuildShelf(true);
+                        if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
+                        Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
+                    } else uninstall(a.pkg);
                 })
                 .show();
     }
