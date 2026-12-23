@@ -955,6 +955,11 @@ public class MainActivity extends Activity {
         }   // adb ile seçiciyi açmak için
         if (intent != null && intent.hasExtra("dimpanel")) { if (intent.getBooleanExtra("dimpanel", false)) openDimPanel(); else closeDimPanel(); return; }
         if (intent != null && intent.getBooleanExtra("asleeptest", false)) { Asleep.show(this, true); return; }
+        if (intent != null && debugBuild() && intent.hasExtra("shelf")) {   // adb: the YouTube window's music shelf
+            intent.removeExtra("shelf");
+            if (tubeShown() && tube.isAttachedToWindow()) TubeShelf.open(this, tube);
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("ytmock")) {   // adb: the YouTube page against a stand-in Google server
             String m = intent.getStringExtra("ytmock");
             intent.removeExtra("ytmock");

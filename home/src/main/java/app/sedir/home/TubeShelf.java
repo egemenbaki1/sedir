@@ -34,6 +34,10 @@ final class TubeShelf extends FrameLayout {
     private final ScrollView scroll;
     private final List<VideoLibrary.Group> shelves;
     private final List<TextView> tabViews = new ArrayList<>();
+    private final HorizontalScrollView tabScroll;
+    /** The account's own YouTube lists, filled when their tab is first shown: shelf → playlist id. */
+    private final java.util.Map<VideoLibrary.Group, String> own = new java.util.HashMap<>();
+    private final java.util.Set<VideoLibrary.Group> failed = new java.util.HashSet<>();
     private int shown = -1;
     private boolean closing;
 
@@ -81,7 +85,7 @@ final class TubeShelf extends FrameLayout {
         nl.topMargin = Ui.px(12);
         sheet.addView(note, nl);
 
-        HorizontalScrollView tabScroll = new HorizontalScrollView(a);
+        tabScroll = new HorizontalScrollView(a);
         tabScroll.setHorizontalScrollBarEnabled(false);
         tabScroll.setClipToPadding(false);
         tabs = new LinearLayout(a);
@@ -115,6 +119,7 @@ final class TubeShelf extends FrameLayout {
         int now = 0;
         for (int i = 0; i < shelves.size(); i++) if (shelves.get(i).name.equals(tube.list().name)) now = i;
         showShelf(now);
+        if (YouTubeAccount.available() && YouTubeAccount.signedIn(a)) addOwnLists();
         sheet.setAlpha(0f);
         sheet.setTranslationX(Ui.px(right ? 48 : -48));
     }
@@ -174,9 +179,62 @@ final class TubeShelf extends FrameLayout {
         rows.removeAllViews();
         VideoLibrary.Group g = shelves.get(i);
         boolean same = g.name.equals(tube.list().name);
+        if (own.containsKey(g) && g.items.isEmpty()) {
+            if (failed.contains(g)) rows.addView(waitRow(L.t("Bu liste açılamadı ya da boş", "This list could not be opened, or it is empty")));
+            else { rows.addView(waitRow(L.t("Şarkılar yükleniyor…", "Loading songs…"))); loadOwn(i, g); }
+        }
         for (int n = 0; n < g.items.size(); n++) rows.addView(row(g, n, same && n == tube.index()));
         scroll.scrollTo(0, 0);
         paintTabs();
+    }
+
+    /** Signed in: the account's YouTube and YouTube Music lists join the tabs after Sedir's own. */
+    private void addOwnLists() {
+        new Thread(() -> {
+            List<YouTubeLists.Entry> l;
+            try { l = YouTubeLists.playlists(act, L.t("Beğendiklerim", "Liked videos")); }
+            catch (Exception e) { return; }   // offline or signed out elsewhere: the shelf stays as it was
+            act.runOnUiThread(() -> {
+                if (closing) return;
+                for (YouTubeLists.Entry e : l) {
+                    if (e.count == 0) continue;
+                    boolean listed = false;
+                    for (VideoLibrary.Group g : shelves) listed |= g.name.equals(e.title);   // the list playing now is already here
+                    if (listed) continue;
+                    VideoLibrary.Group g = new VideoLibrary.Group(e.title);
+                    own.put(g, e.id);
+                    shelves.add(g);
+                    tabs.addView(tab(shelves.size() - 1));
+                }
+                tabScroll.setVisibility(shelves.size() < 2 ? GONE : VISIBLE);
+                paintTabs();
+            });
+        }, "shelf-yt").start();
+    }
+
+    private void loadOwn(int i, VideoLibrary.Group g) {
+        String id = own.get(g);
+        new Thread(() -> {
+            List<YouTubeLists.Entry> l = null;
+            try { l = YouTubeLists.videos(act, id); } catch (Exception ignored) { }
+            final List<YouTubeLists.Entry> got = l;
+            act.runOnUiThread(() -> {
+                if (got == null) failed.add(g);
+                else for (YouTubeLists.Entry e : got) { try { g.add(new VideoLibrary.Video(e.id, e.title, false)); } catch (IllegalArgumentException ignored) { } }
+                if (got != null && g.items.isEmpty()) failed.add(g);
+                if (shown == i && !closing) { boolean back = rows.hasFocus(); shown = -1; showShelf(i); if (back && rows.getChildCount() > 0) rows.getChildAt(0).requestFocus(); }
+            });
+        }, "shelf-yt-list").start();
+    }
+
+    private View waitRow(String text) {
+        TextView w = Ui.text(act, Ui.sans500, 22, INK_DIM);
+        w.setShadowLayer(0, 0, 0, 0);
+        w.setText(text);
+        w.setPadding(Ui.px(12), Ui.px(20), Ui.px(12), Ui.px(20));
+        w.setFocusable(true);
+        w.setOnFocusChangeListener((v, f) -> { w.setBackground(f ? Ui.rounded(14, Ui.FOCUS, 0) : null); w.setTextColor(f ? Ui.DARK : INK_DIM); });
+        return w;
     }
 
     private View row(VideoLibrary.Group g, int n, boolean now) {
