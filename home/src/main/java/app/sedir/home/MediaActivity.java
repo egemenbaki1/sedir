@@ -220,7 +220,7 @@ public final class MediaActivity extends Activity {
             runOnUiThread(()->{
                 rows.removeAllViews();
                 for (YouTubeLists.Entry e : l)
-                    button(rows,e.title+(e.count>=0?"   ·   "+e.count:""),()->ownVideos(e));
+                    artButton(rows,e.title+(e.count>=0?"   ·   "+e.count:""),e.art,()->ownVideos(e));
                 if (l.size()==1) note.setText(t("Hesabında henüz liste yok; Beğendiklerim burada.","No playlists on the account yet; your liked videos are here."));
                 else note.setText(t("YouTube ve YouTube Music listelerin. OK ile aç.","Your YouTube and YouTube Music playlists. OK opens one."));
                 scroll.scrollTo(0,0);
@@ -237,13 +237,14 @@ public final class MediaActivity extends Activity {
             try { l = YouTubeLists.videos(this,list.id); }
             catch (Exception e) { runOnUiThread(()->failed(()->ownVideos(list))); return; }
             Group g = new Group(list.title);
-            for (YouTubeLists.Entry e : l) g.add(new Video(e.id,e.title,false));
+            java.util.Map<String,String> art = new java.util.HashMap<>();
+            for (YouTubeLists.Entry e : l) { try { if (g.add(new Video(e.id,e.title,false))) art.put(e.id,e.art); } catch (IllegalArgumentException ignored) { } }
             runOnUiThread(()->{
                 if (!g.items.isEmpty() && placeholder.getVisibility()==View.VISIBLE) { queue=g; current=g.items.get(0); title.setText(current.title); }   // nothing loaded yet
                 rows.removeAllViews();
                 button(rows,t("‹  Listelerim","‹  My playlists"),this::ownLists);
                 int i = 0;
-                for (Video v : g.items) button(rows,(++i<10?"0":"")+i+"    "+v.title,()->start(g,v));
+                for (Video v : g.items) artButton(rows,(++i<10?"0":"")+i+"    "+v.title,art.get(v.id),()->start(g,v));
                 if (!g.items.isEmpty()) {
                     boolean home = HomeVideo.isChosen(this,g);
                     button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
@@ -302,6 +303,34 @@ public final class MediaActivity extends Activity {
         lp.setMargins(0,px(5),vertical?0:px(12),px(5));
         parent.addView(v,lp);
         return v;
+    }
+    /** A row with the list's or video's cover on the left; the rest as {@link #button}. */
+    private View artButton(LinearLayout parent,String name,String artUrl,Runnable action) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setFocusable(true);
+        r.setPadding(px(8),0,px(21),0);
+        r.setBackground(Ui.rounded(13,0xff262a30,0));
+        ImageView pic = new ImageView(this);
+        pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        pic.setBackground(Ui.rounded(8,0xff1a1d22,0));
+        pic.setClipToOutline(true);
+        if (artUrl==null || artUrl.isEmpty()) { pic.setScaleType(ImageView.ScaleType.CENTER); pic.setImageResource(R.drawable.t_music); pic.setColorFilter(0x99ffffff); }
+        else { pic.setTag(artUrl); HomeTube.picture(artUrl,b->{ if (artUrl.equals(pic.getTag())) pic.setImageBitmap(b); }); }
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(px(94),px(53));
+        il.rightMargin = px(16);
+        r.addView(pic,il);
+        TextView v = label(name,27,WHITE);
+        r.addView(v,new LinearLayout.LayoutParams(0,-1,1));
+        r.setOnFocusChangeListener((view,f)->{
+            r.setBackground(Ui.rounded(13,f?LIME:0xff262a30,0));
+            v.setTextColor(f?DARK:WHITE);
+        });
+        r.setOnClickListener(view->action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,px(68));
+        lp.setMargins(0,px(5),0,px(5));
+        parent.addView(r,lp);
+        return r;
     }
     private void browse(Group g) {
         page = g;

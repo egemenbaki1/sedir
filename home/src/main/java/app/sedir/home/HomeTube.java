@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.graphics.BitmapFactory;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
@@ -651,6 +652,25 @@ final class HomeTube extends FrameLayout {
             Stills.CACHE.put(key, got);
             Stills.MAIN.post(() -> to.accept(got));
         });
+    }
+
+    /** A cover from YouTube's own image hosts (list and video art the Data API names), cached with the stills. */
+    static void picture(String url, java.util.function.Consumer<Bitmap> to) {
+        if (!ytImage(url)) return;
+        Bitmap cached = Stills.CACHE.get(url);
+        if (cached != null) { to.accept(cached); return; }
+        Stills.FETCH.execute(() -> {
+            Bitmap b = fetch(url);
+            if (b == null) return;
+            Stills.CACHE.put(url, b);
+            Stills.MAIN.post(() -> to.accept(b));
+        });
+    }
+
+    static boolean ytImage(String url) {
+        if (url == null || !url.startsWith("https://")) return false;
+        String host = Uri.parse(url).getHost();
+        return host != null && (host.equals("i.ytimg.com") || host.endsWith(".ytimg.com") || host.endsWith(".ggpht.com") || host.endsWith(".googleusercontent.com"));
     }
 
     private static Bitmap fetch(String url) {
