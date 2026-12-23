@@ -40,7 +40,7 @@ final class Fragman {
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
-                0xFFECEFF2, 0xFF909BA6,
+                0xFFECEFF2, 0xFFA3ADB7,   // muted a step lighter: the date measured 4.4:1 on the lit rock
                 0xC413181F, 0xF0202832, 0x2AECEFF2,
                 0xAA11161C, 0xEC202832, 0x24ECEFF2,
                 6f, 6f, true, false,

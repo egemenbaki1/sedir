@@ -46,34 +46,44 @@ def front():
 
 if PKG not in adb("shell", "dumpsys", "package", PKG) or "DEBUGGABLE" not in adb("shell", "dumpsys package " + PKG + " | grep flags="):
     sys.exit("needs a debug build of Sedir")
-if not front(): sys.exit("Sedir is not in front; start from its home screen")
+for _ in range(10):   # right after "am start" the stock home can still be reported in front for a moment
+    if front(): break
+    time.sleep(1)
+else: sys.exit("Sedir is not in front; start from its home screen")
 orig = (re.findall(r"theme: ([a-z0-9-]+)", adb("logcat", "-d", "-s", "SedirHome:I")) or [None])[-1]
 os.makedirs(OUT, exist_ok=True)
 rows, worst = [], {}
 for t in THEMES:
+    adb("logcat", "-c")
     adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", t)
-    time.sleep(6)
+    for _ in range(30):   # wait until Sedir says it drew this theme: a screenshot of the previous one would be measured against this one's text
+        if re.search(r"theme: " + re.escape(t) + r"\b", adb("logcat", "-d", "-s", "SedirHome:I")): break
+        time.sleep(1)
+    else:
+        print("skip", t, "(theme did not load)"); continue
+    time.sleep(2)   # entrance animations
     for _ in range(2): adb("shell", "input", "keyevent", "BACK"); time.sleep(0.6)   # an open panel would cover the home
     time.sleep(1.5)
     if not front(): print("stopped: something else came to the front"); break
-    img = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))
-    root = None
-    for _ in range(5):   # a moving wallpaper or video keeps the window busy: "could not get idle state", try again
-        adb("shell", "rm", "-f", "/data/local/tmp/sedir-ui.xml")   # our own scratch file from the last theme
-        adb("shell", "uiautomator", "dump", "/data/local/tmp/sedir-ui.xml")
-        try: root = ET.fromstring(adb("shell", "cat", "/data/local/tmp/sedir-ui.xml")); break
-        except ET.ParseError: time.sleep(1)
-    if root is None: print("skip", t, "(no window dump)"); continue
+    def texts():
+        adb("logcat", "-c")
+        adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--ez", "dumptext", "true")
+        for _ in range(20):   # Sedir logs what the viewer sees (tag SedirText), ending with "end"
+            log = adb("logcat", "-d", "-s", "SedirText:I")
+            if re.search(r"SedirText: end", log): break
+            time.sleep(0.5)
+        else: return None
+        out = []
+        for m in re.finditer(r"SedirText: (-?\d+),(-?\d+),(-?\d+),(-?\d+)\|(.*)", log):
+            out.append((tuple(int(m.group(i)) for i in range(1, 5)), m.group(5).strip()))
+        return out
+    found = texts()
+    if found is None: print("skip", t, "(no text list)"); continue
+    img = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))   # right after the list: the same frame
     scale = 1080.0 / img.height
     n = bad = 0
-    webs = [tuple(int(v) for v in re.findall(r"\d+", w.get("bounds", ""))) for w in root.iter("node") if "WebView" in (w.get("class") or "")]
-    for node in root.iter("node"):
-        text = (node.get("text") or "").strip()
-        if not text or node.get("package") != PKG: continue
-        m = re.findall(r"\d+", node.get("bounds", ""))
-        if len(m) != 4: continue
-        box = tuple(int(v) for v in m)
-        if any(w[0] <= box[0] and w[1] <= box[1] and box[2] <= w[2] and box[3] <= w[3] for w in webs): continue   # the YouTube window's own deck (hidden until focus)
+    for box, text in found:
+        box = (max(0, box[0]), max(0, box[1]), min(img.width, box[2]), min(img.height, box[3]))
         c = contrast(img, box)
         if c is None or c < 1.15: continue   # nothing drawn there: a hidden view (alpha 0), not a faint one
         large = (box[3] - box[1]) * scale >= 40

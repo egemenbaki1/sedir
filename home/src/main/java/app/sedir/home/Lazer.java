@@ -877,7 +877,7 @@ final class Lazer {
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(VERTICAL);
                 col.setGravity(Gravity.END);
-                day[i] = text(c, "jetbrainsmono", 300, 16, LABEL, .12f);
+                day[i] = text(c, "jetbrainsmono", 400, 16, SUB, .12f);   // LABEL at weight 300 measured 4.4:1 in the haze
                 day[i].setText("--");
                 col.addView(day[i]);
                 val[i] = text(c, "spacegrotesk", 400, 26, TEXT, 0);

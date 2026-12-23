@@ -836,6 +836,7 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (intent != null && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
         if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
         // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
         if (intent != null && intent.getBooleanExtra("listthemes", false)) {
@@ -1120,7 +1121,7 @@ public class MainActivity extends Activity {
             dockTip.setPadding(Ui.px(16), Ui.px(6), Ui.px(16), Ui.px(7));
             dockTip.setElevation(Ui.px(6));
         }
-        wallName = Ui.text(this, Ui.sans500, 15, 0x80FFFFFF);
+        wallName = Ui.text(this, Ui.sans500, 15, 0x9EFFFFFF);   // 50% white measured 4.1:1 on Kokpit's sky; 62% clears 4.5
         wallName.setSingleLine(true);
         wallName.setLetterSpacing(.04f);
         switch (Ui.pack.skeleton) {
@@ -3093,9 +3094,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
         fl.topMargin = Ui.px(18);
         wx.addView(ufFore, fl);
-        wx.setPadding(Ui.px(60), Ui.px(30), Ui.px(60), Ui.px(30));   // room for the veil to fade out
+        wx.setPadding(Ui.px(90), Ui.px(30), Ui.px(90), Ui.px(30));   // room for the veil to fade out (60 left the last forecast at its edge)
         ufVeil.add(new Object[]{wx, 250f, 6.0});
-        main.addView(wx, at(TR, 0, 150 - 12 - 30, 110 - 60, 0));
+        main.addView(wx, at(TR, 0, 150 - 12 - 30, 110 - 90, 0));
         ufForeAt = 0;
         if (!weatherText.isEmpty()) ufWeatherFill();
         // music, two quiet lines under the weather
@@ -8001,6 +8002,43 @@ public class MainActivity extends Activity {
         ed.putString("theme_id", id).putInt("wall", prefs.getInt(WALL_OF + id, -1)).apply();
     }
 
+    /**
+     * Logs every text the viewer can see now (tag SedirText: "left,top,right,bottom|text", screen pixels), then
+     * "end". Faster and steadier than a uiautomator dump, which waits for an idle window that a moving scene never gives.
+     */
+    private void dumpText() {
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<>();
+        q.add(getWindow().getDecorView());
+        int[] at = new int[2];
+        android.graphics.Rect vis = new android.graphics.Rect();
+        while (!q.isEmpty()) {
+            View v = q.poll();
+            if (!v.isShown() || v.getAlpha() <= 0.02f) continue;
+            if (v instanceof android.webkit.WebView) continue;   // the YouTube window draws its own
+            if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) q.add(((ViewGroup) v).getChildAt(i));
+            if (!(v instanceof TextView) || v instanceof android.widget.EditText) continue;
+            CharSequence t = ((TextView) v).getText();
+            if (t == null || t.toString().trim().isEmpty() || !v.getGlobalVisibleRect(vis)) continue;
+            android.text.Layout l = ((TextView) v).getLayout();
+            v.getLocationOnScreen(at);
+            int left = at[0] + v.getPaddingLeft(), top = at[1] + v.getPaddingTop();
+            int right = left + (l != null ? (int) Math.ceil(maxLine(l)) : v.getWidth() - v.getPaddingLeft() - v.getPaddingRight());
+            int bottom = top + (l != null ? l.getHeight() : v.getHeight() - v.getPaddingTop() - v.getPaddingBottom());
+            if (((TextView) v).getGravity() != 0 && l != null) {   // centred or right-aligned text: measure the drawn line, not the box
+                int lineLeft = (int) l.getLineLeft(0);
+                left += lineLeft; right += lineLeft;
+            }
+            android.util.Log.i("SedirText", left + "," + top + "," + right + "," + bottom + "|" + t.toString().replace('\n', ' '));
+        }
+        android.util.Log.i("SedirText", "end");
+    }
+
+    private static float maxLine(android.text.Layout l) {
+        float w = 0;
+        for (int i = 0; i < l.getLineCount(); i++) w = Math.max(w, l.getLineWidth(i));
+        return w;
+    }
+
     private void commitTheme(int i) {
         ThemePack p = ThemePacks.all(this).get(Math.max(0, Math.min(ThemePacks.all(this).size() - 1, i)));
         if (i != savedThemeIndex()) saveThemeChoice(p.id);
@@ -8009,6 +8047,7 @@ public class MainActivity extends Activity {
         if (i != shownTheme) { Ui.applyPack(this, p); rebuildAll(); }
         else showWallpaper(true);
         focusBack();
+        root.post(() -> android.util.Log.i("SedirHome", "theme: " + p.id + " shown"));   // after the next layout: scripts/kontrast.py waits for it
     }
 
     private void cancelPicker(int saved) {
