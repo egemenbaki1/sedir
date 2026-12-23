@@ -88,6 +88,7 @@ final class Settings {
                     b("light_full", false, "Tam ekranda ışığı kıs", "Dim the light at full screen", "Mini oynatıcı tam ekrana geçince sinema ışığı; dönünce temanın rengi", "Cinema light when the mini player goes full screen; the theme's colour when it comes back")),
             new Group("media_server", "Medya sunucusu", "Media server",
                     new Item(Jellyfin.URL_PREF, "text", "", "Jellyfin sunucusu", "Jellyfin server", "Ör. 192.168.1.20:8096. Sonra Devam et panelinde \"Jellyfin'e bağlan\": şifre yok, Hızlı Bağlan kodu", "E.g. 192.168.1.20:8096. Then \"Connect to Jellyfin\" on the Continue panel: no password, a Quick Connect code"),
+                    new Item(Emby.URL_PREF, "text", "", "Emby sunucusu", "Emby server", "Ör. 192.168.1.20:8096. Sonra Devam et panelinde \"Emby'ye bağlan\"", "E.g. 192.168.1.20:8096. Then \"Connect to Emby\" on the Continue panel"),
                     b(Plex.ON, false, "Plex", "Plex", "Devam et panelinde Plex'te yarım kalanlar; bağlanmak için plex.tv/link kodu, şifre yok", "What's half-watched on Plex on the Continue panel; connect with a plex.tv/link code, no password")),
     };
 

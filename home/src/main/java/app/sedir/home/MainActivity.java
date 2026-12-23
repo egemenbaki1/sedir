@@ -7232,6 +7232,16 @@ public class MainActivity extends Activity {
                 catch (Exception e) { pxErr = L.t("Plex sunucusuna ulaşılamadı", "Couldn't reach the Plex server"); }
                 android.util.Log.i("SedirHome", "plex on deck: " + px.size() + (pxErr != null ? " (" + pxErr + ")" : ""));
             }
+            List<Jellyfin.Item> em = new ArrayList<>();
+            String emErr = null;
+            if (Emby.signedIn(this)) {
+                try { em = Emby.resume(this, 12); }
+                catch (SecurityException e) { emErr = L.t("Emby oturumu bitti; yeniden bağlanın", "Emby signed you out; connect again"); }
+                catch (Exception e) { emErr = L.t("Emby sunucusuna ulaşılamadı", "Couldn't reach the Emby server"); }
+                android.util.Log.i("SedirHome", "emby resume: " + em.size() + (emErr != null ? " (" + emErr + ")" : ""));
+            }
+            final List<Jellyfin.Item> emItems = em;
+            final String emNote = emErr;
             final List<Plex.Item> pxItems = px;
             final String pxNote = pxErr;
             postUi(() -> {
@@ -7247,6 +7257,18 @@ public class MainActivity extends Activity {
                     row.addView(shelfCard(x.title, x.episode, Plex.APP, x.art, null, p, p > 0 ? Jellyfin.left(x.pos, x.dur) : "Plex", v -> openMediaApp(Plex.APP, "Plex")));
                 }
                 if (pxNote != null) row.addView(shelfNote(pxNote, null));
+                for (Jellyfin.Item j : emItems) {
+                    float p = j.progress();
+                    row.addView(shelfCard(j.title, j.episode, Emby.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Emby", v -> openMediaApp(Emby.APP, "Emby")));
+                }
+                if (emNote != null) row.addView(shelfNote(emNote, null));
+                if (Emby.server(this) != null && !Emby.signedIn(this))
+                    row.addView(shelfNote(L.t("Emby'ye bağlan: Emby kullanıcı adınla bir kez giriş", "Connect to Emby: sign in once with your Emby user name"), v -> embyConnect()));
+                if (Emby.signedIn(this) && foot.findViewWithTag("em_out") == null) {
+                    View out = zaplaChip(L.t("Emby bağlantısını kes", "Disconnect Emby"), v -> { Emby.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
+                    out.setTag("em_out");
+                    foot.addView(out);
+                }
                 if (Plex.on(this) && !Plex.signedIn(this))
                     row.addView(shelfNote(L.t("Plex'e bağlan: şifre yok, plex.tv/link'e TV'deki kodu girersin", "Connect to Plex: no password, you enter the TV's code at plex.tv/link"), v -> plexConnect()));
                 if (Plex.signedIn(this) && Plex.on(this) && foot.findViewWithTag("px_out") == null) {
@@ -7491,6 +7513,56 @@ public class MainActivity extends Activity {
         }
         closeZaplaPanel();
         launchPkg(pkg, name);
+    }
+
+    /** Emby: user name and password once; the password goes to the server only and is not kept. */
+    private void embyConnect() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
+        final android.widget.EditText user = new android.widget.EditText(this);
+        user.setSingleLine(true);
+        user.setHint(L.t("Kullanıcı adı", "User name"));
+        box.addView(user);
+        final android.widget.EditText pass = new android.widget.EditText(this);
+        pass.setSingleLine(true);
+        pass.setHint(L.t("Şifre (boş olabilir)", "Password (may be empty)"));
+        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pass.setTypeface(user.getTypeface());   // the password type would switch the hint to a monospace face
+        user.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        pass.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        box.addView(pass);
+        final AlertDialog[] dlg = new AlertDialog[1];
+        pass.setOnEditorActionListener((v, action, e) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE || dlg[0] == null) return false;
+            dlg[0].getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            return true;
+        });
+        dlg[0] = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Emby'ye bağlan", "Connect to Emby"))
+                .setMessage(L.t("Şifre yalnızca Emby sunucunuza gider, Sedir saklamaz.", "The password goes only to your Emby server; Sedir doesn't keep it."))
+                .setView(box)
+                .setPositiveButton(L.t("Bağlan", "Connect"), (d, w) -> {
+                    final String u = user.getText().toString().trim(), p = pass.getText().toString();
+                    if (u.isEmpty()) return;
+                    runBg(() -> {
+                        String err = null;
+                        try { Emby.signIn(this, u, p); }
+                        catch (SecurityException e) { err = L.t("Kullanıcı adı ya da şifre yanlış", "Wrong user name or password"); }
+                        catch (Exception e) { err = L.t("Emby sunucusuna ulaşılamadı", "Couldn't reach the Emby server"); }
+                        final String fail = err;
+                        android.util.Log.i("SedirHome", "emby sign-in: " + (fail == null ? "ok" : "failed"));
+                        postUi(() -> {
+                            if (fail != null) { say(null, fail); return; }
+                            say(null, L.t("Emby bağlandı", "Emby connected"));
+                            closeZaplaPanel();
+                            openZaplaPanel();
+                        });
+                    });
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                .show();
+        user.requestFocus();
     }
 
     /** plex.tv/link: the TV shows a short code, the user enters it where they are signed in to Plex. */

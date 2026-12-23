@@ -14,7 +14,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ✅ 23 Ara (ad ve simge) |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ✅ 23 Ara (Tüm uygulamalar ve tema rafları) |
-| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | 🔶 Jellyfin ve Plex ✅ 23 Ara, Emby ⬜ |
+| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ✅ 23 Ara (Jellyfin, Plex, Emby) |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | 🔶 23 Ara: widget paneli ✅, ana ekran raflarında ⬜ |
@@ -189,4 +189,13 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Yerel adres seçildi; 2 öğe görselleriyle geldi (ekran görüntüsü). Sahte sunucunun kaydına göre hesap belirteci yalnızca plex.tv yollarına, sunucu belirteci yalnızca sunucuya başlıkta gitti; adreste belirteç yoktu.
     - Bağlantıyı kesmek belirteçleri sildi.
   - **Denenmeyen:** gerçek plex.tv ve gerçek bir Plex sunucusu.
+
+- **#9, Emby kısmı (23 Ara): Emby'den izlemeye devam.**
+  - **Kurulum:** Ayarlar › Medya sunucusu › "Emby sunucusu".
+  - **Giriş:** Emby'de Hızlı Bağlan olmadığı için "Emby'ye bağlan" bir kez kullanıcı adı ve şifre soruyor. Şifre yalnızca o sunucuya gidiyor ve saklanmıyor; yalnızca dönen belirteç saklanıyor.
+  - **Klavye:** "İleri" şifreye geçiyor, "Bitti" bağlanıyor; şifre ipucu da aynı yazı tipinde.
+  - **Raf:** Jellyfin ile aynı görünüm (`Emby.resume`, `X-Emby-Authorization`; birim testli). Tamam Emby uygulamasını açıyor, "Emby bağlantısını kes" var.
+  - **Google TV emülatöründe denenen:** bilgisayardaki sahte bir Emby sunucusuyla, bu oturumda uydurulan deneme hesabıyla giriş yapıldı; 1 öğe görseliyle geldi (ekran görüntüsü).
+  - **Emülatörde bulunan ve düzeltilenler:** ilk sürümde klavye açıkken aşağı ok şifre alanına geçmiyordu; şifre ipucu da tek aralıklı yazı tipine düşüyordu.
+  - **Denenmeyen:** gerçek Emby sunucusu.
 
