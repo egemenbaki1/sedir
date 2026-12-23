@@ -13,7 +13,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 5 | **Gezinme sesi** (isteğe bağlı) | FLauncher (osrosal) | Yok | ✅ 23 Ara |
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ✅ 23 Ara (ad ve simge) |
-| 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | 🔶 Tüm uygulamalar'da ✅ 23 Ara, tema raflarında ⬜ |
+| 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ✅ 23 Ara (Tüm uygulamalar ve tema rafları) |
 | 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
@@ -132,4 +132,15 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Mavi harf rozeti verildi; raf ve Tüm uygulamalar mavi "Z" gösterdi (ekran görüntüleri).
     - "Kendi simgesi" ile geri dönüldü.
   - **Denenmeyen:** simge paketli (Heykel karolu) bir temada ekranda bakılmadı.
+
+- **#8, tema rafları kısmı (23 Ara): klasörü rafa koyma.**
+  - **Nasıl:** Tüm uygulamalar'da klasöre uzun basınca "Rafa koy" (rafın başına) ya da "Raftan kaldır".
+  - **Rafta:** klasör tek kutu olarak duruyor, simgesi en çok dört uygulamasının simgesinden oluşuyor. İçindeki uygulamalar raftan çekiliyor; Tamam klasörü Tüm uygulamalar içinde açıyor. Uzun basınca taşıma ve "Raftan kaldır (klasör kalır)" var.
+  - **Yeniden adlandırma ve dağıtma:** klasör yeniden adlandırılınca raftaki yerini koruyor; dağıtılınca raftan çıkıyor (`Folders.renameOnRow`). Klasör adındaki virgül boşluğa çevriliyor, çünkü raf sırası virgülle saklanıyor. Birim testi var.
+  - **Google TV emülatöründe yalnızca kumanda tuşlarıyla denenenler (Depo):**
+    - Play Games ve Play Store'lu "Google" klasörü rafa kondu; raf klasör kutusunu gösterdi (ekran görüntüsü).
+    - Tamam, Tüm uygulamalar'ı klasörün içinde açtı (odak "Geri" kutusunda).
+    - "Raftan kaldır" ile Play Games ve Zapla TV rafa geri geldi.
+  - **Not:** Devam et kartı geldiğinde raftaki son uygulama zaten yer açıyor. Emülatörde az uygulama olduğu için klasör rafta iken Zapla TV görünmedi; bu eski davranış.
+  - **Denenmeyen:** klasörü yeniden adlandırıp raftaki yerine bakmak (yalnızca birim testi).
 

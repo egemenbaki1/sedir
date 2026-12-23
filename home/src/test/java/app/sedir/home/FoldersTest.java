@@ -58,4 +58,11 @@ public class FoldersTest {
         assertEquals(Arrays.asList("a.b", "c.d"), m.get("X"));
         assertFalse(m.containsKey("Y"));   // a.b is already in X
     }
+
+    @Test public void folderKeepsItsPlaceOnTheRow() {
+        List<String> row = Arrays.asList("a.b", "folder:Oyun", "c.d");
+        assertEquals(Arrays.asList("a.b", "folder:Oyunlar", "c.d"), Folders.renameOnRow(row, "Oyun", "Oyunlar"));
+        assertEquals(Arrays.asList("a.b", "c.d"), Folders.renameOnRow(row, "Oyun", null));
+        assertEquals("a b", Folders.cleanName("a,b"));   // the row order is comma separated
+    }
 }

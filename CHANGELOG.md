@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Folders on the home row: "Put on the row" in a folder's menu in All apps. The folder becomes one tile showing up to four of its apps' icons, and its apps leave the row. OK opens the folder; renaming keeps its place.
 - Change an app's icon: its banner, a letter badge in one of seven colours, or another installed app's icon. Available from the long-press menu and All apps; the pick shows in every theme, and wins over theme icon packs.
 - Notifications on the home screen (opt-in, off by default): other apps' current notifications in the control centre, newest first. Statuses and running services are left out, and OK opens the notification. Uses the existing notification access; nothing is stored or sent off the TV. The privacy policy is updated.
 - Guest mode: the owner picks the apps a guest may use with the PIN. The home screen and All apps show only those. Settings, other apps and leaving guest mode ask for the PIN. Nothing of the owner's is changed.

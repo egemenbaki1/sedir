@@ -1790,6 +1790,14 @@ public class MainActivity extends Activity {
                 try { tiles.add(new String[]{p, String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0)))}); have.add(p); }
                 catch (Exception ignored) { }
             }
+        Map<String, List<String>> folders = Folders.parse(prefs.getString(Folders.PREF, ""));
+        for (String p : pinned)   // a folder put on the row: one tile, and its apps leave the row
+            if (Folders.isRow(p) && folders.containsKey(p.substring(Folders.ROW.length())) && !have.contains(p)) {
+                String fname = p.substring(Folders.ROW.length());
+                tiles.add(new String[]{p, fname});
+                have.add(p);
+                have.removeAll(folders.get(fname));
+            }
         List<String> order = ShelfOrder.merge(pinned, have);
         java.util.Map<String, String> names = AppNames.parse(prefs.getString(AppNames.PREF, ""));
         List<String[]> out = new ArrayList<>();
@@ -1819,6 +1827,17 @@ public class MainActivity extends Activity {
             items.add(L.t("En başa taşı", "Move to the start")); acts.add(() -> moveOnRow(row, pkg, ShelfOrder.FIRST));
         }
         if (room[1]) { items.add(L.t("Sağa taşı", "Move right")); acts.add(() -> moveOnRow(row, pkg, ShelfOrder.RIGHT)); }
+        if (Folders.isRow(pkg)) {   // a folder: its apps come back to the row when it leaves
+            items.add(L.t("Raftan kaldır (klasör kalır)", "Take off the row (the folder stays)")); acts.add(() -> {
+                folderOffRow(label);
+                recreate();
+            });
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Klasör: ", "Folder: ") + label)
+                    .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                    .show();
+            return;
+        }
         items.add(L.t("Raftan kaldır", "Remove from the row")); acts.add(() -> {
             Set<String> h = hidden();
             h.add(pkg);
@@ -9437,6 +9456,11 @@ public class MainActivity extends Activity {
     }
 
     private void launchPkg(String pkg, String label) {
+        if (Folders.isRow(pkg)) {   // a folder on a theme's row: All apps, inside that folder
+            openDrawer();
+            openFolder(pkg.substring(Folders.ROW.length()));
+            return;
+        }
         if (!Lock.allowed(this, pkg)) { Lock.ask(this, label + L.t(" kilitli.", " is locked."), () -> launchPkg(pkg, label), null); return; }
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
@@ -9765,20 +9789,44 @@ public class MainActivity extends Activity {
     private void folderHold(String name) {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(name)
-                .setItems(new String[]{L.t("Aç", "Open"), L.t("Yeniden adlandır", "Rename"), L.t("Klasörü dağıt (uygulamalar kalır)", "Break up the folder (the apps stay)")}, (d, which) -> {
+                .setItems(new String[]{L.t("Aç", "Open"), L.t("Yeniden adlandır", "Rename"), L.t("Klasörü dağıt (uygulamalar kalır)", "Break up the folder (the apps stay)"),
+                        folderOnRow(name) ? L.t("Raftan kaldır", "Take off the row") : L.t("Rafa koy", "Put on the row")}, (d, which) -> {
                     if (which == 0) openFolder(name);
                     else if (which == 1) askFolderName(L.t("Klasörü yeniden adlandır", "Rename the folder"), name, to -> {
                         saveFolders(Folders.rename(prefs.getString(Folders.PREF, ""), name, to));
+                        setRow(Folders.renameOnRow(ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, "")), name, to));
                         rebuildGrid();
                         focusGridTag("folder:" + to);
                     });
-                    else {
+                    else if (which == 2) {
                         saveFolders(Folders.dissolve(prefs.getString(Folders.PREF, ""), name));
+                        setRow(Folders.renameOnRow(ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, "")), name, null));
                         rebuildGrid();
                         focusFirstTile();
+                    } else {
+                        if (folderOnRow(name)) folderOffRow(name);
+                        else {
+                            List<String> row = new ArrayList<>();
+                            for (String[] t : skAppList(99)) row.add(t[0]);
+                            row.add(0, Folders.ROW + name);
+                            setRow(row);
+                            Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
+                        }
+                        skAppsStale = true;   // the theme's row is rebuilt when All apps closes
                     }
                 })
                 .show();
+    }
+
+    private boolean folderOnRow(String name) { return ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, "")).contains(Folders.ROW + name); }
+
+    private void folderOffRow(String name) {
+        setRow(Folders.renameOnRow(ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, "")), name, null));
+    }
+
+    private void setRow(List<String> row) {
+        prefs.edit().putString(ShelfOrder.PREF, String.join(",", row)).apply();
+        android.util.Log.i("SedirHome", "row order: " + String.join(",", row.subList(0, Math.min(8, row.size()))));
     }
 
     private void askFolderName(String title, String now, java.util.function.Consumer<String> then) {

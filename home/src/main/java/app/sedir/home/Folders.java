@@ -15,6 +15,20 @@ final class Folders {
 
     static final String PREF = "folders";
     static final int MAX_NAME = 24;
+    /** A folder put on a theme's app row is kept in the row order as "folder:Name". */
+    static final String ROW = "folder:";
+
+    static boolean isRow(String pkg) { return pkg != null && pkg.startsWith(ROW); }
+
+    /** The row order after a folder is renamed (it keeps its place) or broken up / taken off (null: it leaves). */
+    static java.util.List<String> renameOnRow(java.util.List<String> row, String from, String to) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String p : row) {
+            if (p.equals(ROW + from)) { if (to != null && !out.contains(ROW + to)) out.add(ROW + to); }
+            else if (!out.contains(p)) out.add(p);
+        }
+        return out;
+    }
 
     static Map<String, List<String>> parse(String s) {
         Map<String, List<String>> out = new LinkedHashMap<>();
@@ -51,7 +65,7 @@ final class Folders {
     /** A usable folder name: one line, no '=', at most MAX_NAME characters; null when nothing is left. */
     static String cleanName(String typed) {
         if (typed == null) return null;
-        String t = typed.replace('\n', ' ').replace('\r', ' ').replace('=', '-').trim();
+        String t = typed.replace('\n', ' ').replace('\r', ' ').replace('=', '-').replace(',', ' ').trim();
         if (t.length() > MAX_NAME) t = t.substring(0, MAX_NAME).trim();
         return t.isEmpty() ? null : t;
     }
