@@ -353,7 +353,7 @@ final class ArtHud {
                 col.setOrientation(HORIZONTAL);
                 day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, st.muted);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, st.labelFont, 500), 16, st.ink);
                 val[i].setText(" --°");
                 col.addView(val[i]);

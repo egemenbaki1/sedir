@@ -851,6 +851,7 @@ public class MainActivity extends Activity {
         }
         if (intent != null && debugBuild() && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
         if (intent != null && debugBuild() && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
+        if (intent != null && debugBuild() && intent.getBooleanExtra("textfit", false)) { intent.removeExtra("textfit"); ui.postDelayed(this::textFit, 600); return; }   // adb: scripts/buyuk-yazi.sh
         if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
         // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
         if (intent != null && intent.getBooleanExtra("listthemes", false)) {
@@ -8111,6 +8112,54 @@ public class MainActivity extends Activity {
             ui.postDelayed(step[0], 420);
         };
         ui.post(step[0]);
+    }
+
+    /**
+     * Logs (tag SedirFit) every shown text on the home that does not fit its box: cut at the bottom (its lines are
+     * taller than the box), cut at the side (a line wider than the box, not ellipsized), or shortened with "…".
+     * "fit <kind> <px> <text>" per text, then "done <checked> cut <n> short <n> scale <fontScale>". For big-text checks.
+     */
+    private void textFit() {
+        java.util.ArrayList<View> stack = new java.util.ArrayList<>();
+        stack.add(getWindow().getDecorView());
+        int checked = 0, cut = 0, shortened = 0;
+        while (!stack.isEmpty()) {
+            View v = stack.remove(stack.size() - 1);
+            if (!v.isShown()) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int k = 0; k < g.getChildCount(); k++) stack.add(g.getChildAt(k));
+                continue;
+            }
+            if (!(v instanceof TextView)) continue;
+            TextView tv = (TextView) v;
+            android.text.Layout l = tv.getLayout();
+            CharSequence txt = tv.getText();
+            if (l == null || txt == null || txt.toString().trim().isEmpty() || tv.getWidth() == 0) continue;
+            checked++;
+            String label = txt.toString().replace('\n', ' ');
+            if (label.length() > 40) label = label.substring(0, 40);
+            int availH = tv.getHeight() - tv.getCompoundPaddingTop() - tv.getCompoundPaddingBottom();
+            int availW = tv.getWidth() - tv.getCompoundPaddingLeft() - tv.getCompoundPaddingRight();
+            int lines = Math.min(l.getLineCount(), tv.getMaxLines());
+            int needH = l.getLineBottom(Math.max(0, lines - 1)) - l.getLineTop(0);
+            boolean ell = false;
+            for (int k = 0; k < l.getLineCount(); k++) if (l.getEllipsisCount(k) > 0) ell = true;
+            float needW = maxLine(l);
+            if (needH - availH > 2) { cut++; android.util.Log.i("SedirFit", "fit bottom " + (needH - availH) + " " + label); }
+            else if (!ell && needW - availW > 2 && tv.getEllipsize() == null && !tv.isHorizontalFadingEdgeEnabled()) { cut++; android.util.Log.i("SedirFit", "fit side " + Math.round(needW - availW) + " " + label + " (" + where(tv) + ")"); }
+            else if (ell) { shortened++; android.util.Log.i("SedirFit", "fit short 0 " + label); }
+        }
+        android.util.Log.i("SedirFit", "done " + checked + " cut " + cut + " short " + shortened + " scale " + getResources().getConfiguration().fontScale);
+    }
+
+    /** Where a view is, for the checks' logs: its size and its parents' classes and sizes. */
+    private static String where(View v) {
+        StringBuilder b = new StringBuilder(v.getWidth() + "x" + v.getHeight());
+        android.view.ViewParent p = v.getParent();
+        for (int k = 0; k < 3 && p instanceof View; k++, p = p.getParent())
+            b.append(" < ").append(p.getClass().getSimpleName()).append(' ').append(((View) p).getWidth()).append('x').append(((View) p).getHeight());
+        return b.toString();
     }
 
     private static float maxLine(android.text.Layout l) {

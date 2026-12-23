@@ -454,7 +454,7 @@ final class Reaktor {
                 col.setOrientation(HORIZONTAL);
                 day[i] = Ui.text(c, font(c, "jetbrainsmono", 400), 14, MUTED);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, "spacegrotesk", 500), 16, INK);
                 val[i].setText(" --°");
                 col.addView(val[i]);

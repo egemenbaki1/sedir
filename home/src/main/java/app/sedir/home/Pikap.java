@@ -1015,7 +1015,7 @@ final class Pikap {
                 col.setGravity(Gravity.END);
                 day[i] = text(c, "jetbrainsmono", 400, 13, MUTED, .14f);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = text(c, "jetbrainsmono", 400, 18, BONE, 0);
                 val[i].setText("--°");
                 LayoutParams vl = new LayoutParams(-2, -2);

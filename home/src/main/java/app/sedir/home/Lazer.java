@@ -879,7 +879,7 @@ final class Lazer {
                 col.setGravity(Gravity.END);
                 day[i] = text(c, "jetbrainsmono", 400, 16, SUB, .12f);   // LABEL at weight 300 measured 4.4:1 in the haze
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = text(c, "spacegrotesk", 400, 26, TEXT, 0);
                 val[i].setText("--°");
                 LayoutParams vl = new LayoutParams(-2, -2);
