@@ -958,7 +958,9 @@ public class MainActivity extends Activity {
         if (intent != null && debugBuild() && intent.hasExtra("ytmock")) {   // adb: the YouTube page against a stand-in Google server
             String m = intent.getStringExtra("ytmock");
             intent.removeExtra("ytmock");
-            startActivity(new Intent(this, MediaActivity.class).putExtra("ytmock", m));
+            Intent page = new Intent(this, MediaActivity.class);
+            if (!"real".equals(m)) page.putExtra("ytmock", m);   // "real": the page as shipped, against Google
+            startActivity(page);
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("allapps")) { intent.removeExtra("allapps"); ui.postDelayed(this::openDrawer, 600); return; }   // adb

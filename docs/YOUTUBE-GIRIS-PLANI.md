@@ -79,7 +79,9 @@ Google Cloud projesini **Sedir açar**, kullanıcı değil. Bütün kullanıcıl
   - Uygulama yeniden başlayınca giriş kaldı ve jeton yenilendi.
   - Çıkışta iptal isteği gitti, yerel kayıt boşaldı.
   - Jetonlar `home` ayarlarında ve logda yok. `yt` dosyasında şifreli; düz metin yok.
-- **Denenmeyen:** gerçek Google (istemci kimliği yok).
+- **Google Cloud kuruldu (23 Ara):** "Sedir" projesi, YouTube Data API v3 açık, izin ekranı (Harici, Test durumunda; kullanıcı test kullanıcısı), "TVs and Limited Input devices" istemcisi. Kimlik ve sır yalnızca `local.properties`'te (gitignore'da), depoda yok.
+- **Gerçek Google ilk adım:** emülatörde gerçek kod alındı (QR ve kod göründü). Telefonda/Chrome'da onay ve listelerin gelmesi henüz denenmedi.
+- Debug: `--es ytmock real` YouTube sayfasını sahte sunucu olmadan açar.
 - **Sırada:**
   - Google Cloud kurulumu: kullanıcının Chrome'unda yapılacak; kullanıcı yalnızca giriş ve onay adımlarında devreye girecek.
 
