@@ -80,7 +80,8 @@ Google Cloud projesini **Sedir açar**, kullanıcı değil. Bütün kullanıcıl
   - Çıkışta iptal isteği gitti, yerel kayıt boşaldı.
   - Jetonlar `home` ayarlarında ve logda yok. `yt` dosyasında şifreli; düz metin yok.
 - **Google Cloud kuruldu (23 Ara):** "Sedir" projesi, YouTube Data API v3 açık, izin ekranı (Harici, Test durumunda; kullanıcı test kullanıcısı), "TVs and Limited Input devices" istemcisi. Kimlik ve sır yalnızca `local.properties`'te (gitignore'da), depoda yok.
-- **Gerçek Google ilk adım:** emülatörde gerçek kod alındı (QR ve kod göründü). Telefonda/Chrome'da onay ve listelerin gelmesi henüz denenmedi.
+- **Gerçek Google'la denendi (23 Ara, emülatör):** kod google.com/device'ta onaylandı; ana hesap (marka hesabı değil) seçildi. Sedir kendiliğinden listelere geçti: Beğendiklerim, Health · 13, Pop Global · 13, Chosic playlist · 126 ve diğerleri. Pop Global açıldı, ikinci video mini pencerede oynadı. Logcat'te jeton yok.
+- **Not:** Google onayda hesabın YouTube kanallarını (marka hesapları) da sunuyor; listeler o kanaldaysa çıkış yapıp o kanalla giriş yapmak gerekiyor.
 - Debug: `--es ytmock real` YouTube sayfasını sahte sunucu olmadan açar.
 - **Sırada:**
   - Google Cloud kurulumu: kullanıcının Chrome'unda yapılacak; kullanıcı yalnızca giriş ve onay adımlarında devreye girecek.
