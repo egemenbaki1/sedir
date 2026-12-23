@@ -875,6 +875,8 @@ public class MainActivity extends Activity {
             intent.removeExtra("pattern");
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("plextv")) { Plex.tv = intent.getStringExtra("plextv"); intent.removeExtra("plextv"); }   // adb: a stand-in plex.tv
+        if (intent != null && debugBuild() && intent.hasExtra("continue")) { intent.removeExtra("continue"); openZaplaPanel(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("widgets")) { intent.removeExtra("widgets"); openWidgets(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("notifs")) { intent.removeExtra("notifs"); openNotifs(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("guest")) { intent.removeExtra("guest"); openGuest(); return; }   // adb
@@ -7222,14 +7224,36 @@ public class MainActivity extends Activity {
             }
             final List<Jellyfin.Item> jfItems = jf;
             final String jfNote = jfErr;
+            List<Plex.Item> px = new ArrayList<>();
+            String pxErr = null;
+            if (Plex.on(this) && Plex.signedIn(this)) {
+                try { px = Plex.onDeck(this, 12); }
+                catch (SecurityException e) { pxErr = L.t("Plex oturumu bitti; yeniden bağlanın", "Plex signed you out; connect again"); }
+                catch (Exception e) { pxErr = L.t("Plex sunucusuna ulaşılamadı", "Couldn't reach the Plex server"); }
+                android.util.Log.i("SedirHome", "plex on deck: " + px.size() + (pxErr != null ? " (" + pxErr + ")" : ""));
+            }
+            final List<Plex.Item> pxItems = px;
+            final String pxNote = pxErr;
             postUi(() -> {
                 if (zaplaPanel == null) return;
                 row.removeAllViews();
                 for (Jellyfin.Item j : jfItems) {
                     float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> openJellyfin()));
+                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> openMediaApp(Jellyfin.APP, "Jellyfin")));
                 }
                 if (jfNote != null) row.addView(shelfNote(jfNote, null));
+                for (Plex.Item x : pxItems) {
+                    float p = x.progress();
+                    row.addView(shelfCard(x.title, x.episode, Plex.APP, x.art, null, p, p > 0 ? Jellyfin.left(x.pos, x.dur) : "Plex", v -> openMediaApp(Plex.APP, "Plex")));
+                }
+                if (pxNote != null) row.addView(shelfNote(pxNote, null));
+                if (Plex.on(this) && !Plex.signedIn(this))
+                    row.addView(shelfNote(L.t("Plex'e bağlan: şifre yok, plex.tv/link'e TV'deki kodu girersin", "Connect to Plex: no password, you enter the TV's code at plex.tv/link"), v -> plexConnect()));
+                if (Plex.signedIn(this) && Plex.on(this) && foot.findViewWithTag("px_out") == null) {
+                    View out = zaplaChip(L.t("Plex bağlantısını kes", "Disconnect Plex"), v -> { Plex.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
+                    out.setTag("px_out");
+                    foot.addView(out);
+                }
                 if (Jellyfin.server(this) != null && !Jellyfin.signedIn(this))
                     row.addView(shelfNote(L.t("Jellyfin'e bağlan: şifre yok, TV'de çıkan kodu onaylarsın", "Connect to Jellyfin: no password, you approve a code shown on the TV"), v -> jellyfinConnect()));
                 if (Jellyfin.signedIn(this) && foot.findViewWithTag("jf_out") == null) {
@@ -7458,15 +7482,75 @@ public class MainActivity extends Activity {
         if (request == REQ_WIDGET_BIND) configureWidget(id); else widgetDone(id);
     }
 
-    private void openJellyfin() {
-        if (!Lock.allowed(this, Jellyfin.APP)) { Lock.ask(this, "Jellyfin" + L.t(" kilitli.", " is locked."), this::openJellyfin, null); return; }
+    private void openMediaApp(String pkg, String name) {
+        if (!Lock.allowed(this, pkg)) { Lock.ask(this, name + L.t(" kilitli.", " is locked."), () -> openMediaApp(pkg, name), null); return; }
         PackageManager pm = getPackageManager();
-        if (pm.getLeanbackLaunchIntentForPackage(Jellyfin.APP) == null && pm.getLaunchIntentForPackage(Jellyfin.APP) == null) {
-            say(null, L.t("Oynatmak için Play Store'dan Jellyfin uygulamasını kurun", "Install the Jellyfin app from the Play Store to play it"));
+        if (pm.getLeanbackLaunchIntentForPackage(pkg) == null && pm.getLaunchIntentForPackage(pkg) == null) {
+            say(null, L.t("Oynatmak için Play Store'dan " + name + " uygulamasını kurun", "Install the " + name + " app from the Play Store to play it"));
             return;
         }
         closeZaplaPanel();
-        launchPkg(Jellyfin.APP, "Jellyfin");
+        launchPkg(pkg, name);
+    }
+
+    /** plex.tv/link: the TV shows a short code, the user enters it where they are signed in to Plex. */
+    private void plexConnect() {
+        say(null, L.t("Plex'e bağlanılıyor…", "Connecting to Plex…"));
+        runBg(() -> {
+            Plex.Pin pin;
+            try { pin = Plex.start(this); }
+            catch (Exception e) {
+                android.util.Log.i("SedirHome", "plex pin: " + e);
+                postUi(() -> say(null, L.t("plex.tv'ye ulaşılamadı", "Couldn't reach plex.tv")));
+                return;
+            }
+            final boolean[] open = {true};
+            postUi(() -> {
+                AlertDialog d = codeDialog(L.t("Plex'e bağlan", "Connect to Plex"),
+                        L.t("Telefonda ya da bilgisayarda plex.tv/link adresini açın ve bu kodu girin", "Open plex.tv/link on a phone or computer and enter this code"),
+                        pin.code, L.t("Onayı bekliyor… Kod yaklaşık 15 dakika geçerli.", "Waiting… The code lasts about 15 minutes."));
+                d.setOnDismissListener(x -> open[0] = false);
+                d.show();
+                runBg(() -> {
+                    String why = null;
+                    for (int i = 0; i < 300 && open[0]; i++) {
+                        try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
+                        try {
+                            if (Plex.finish(this, pin)) {
+                                android.util.Log.i("SedirHome", "plex connected");
+                                postUi(() -> { d.dismiss(); say(null, L.t("Plex bağlandı", "Plex connected")); closeZaplaPanel(); openZaplaPanel(); });
+                                return;
+                            }
+                        } catch (IllegalStateException e) { why = L.t("Bu Plex hesabında bir sunucu bulunamadı", "No server found on this Plex account"); break; }
+                        catch (Exception ignored) { }
+                    }
+                    final String w = why;
+                    postUi(() -> { if (open[0]) { d.dismiss(); say(null, w != null ? w : L.t("Kodun süresi doldu", "The code ran out")); } });
+                });
+            });
+        });
+    }
+
+    /** A sign-in code on the TV: one line of how, the code large, one line of what happens now. */
+    private AlertDialog codeDialog(String title, String how, String code, String waiting) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.px(48), Ui.px(8), Ui.px(48), 0);
+        TextView h = Ui.text(this, Ui.sans500, 20, 0xDDFFFFFF);
+        h.setText(how);
+        box.addView(h);
+        TextView big = Ui.text(this, Ui.head, 64, 0xFFFFFFFF);
+        big.setText(code.length() == 6 ? code.substring(0, 3) + " " + code.substring(3) : code);
+        big.setLetterSpacing(0.12f);
+        big.setContentDescription(code);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
+        bl.topMargin = Ui.px(18);
+        box.addView(big, bl);
+        TextView w = Ui.text(this, Ui.sans500, 17, 0x99FFFFFF);
+        w.setText(waiting);
+        box.addView(w);
+        return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(title).setView(box).setNegativeButton(L.t("Vazgeç", "Cancel"), null).create();
     }
 
     /** Quick Connect: show the server's code; the user approves it where they are signed in; no password on the TV. */
@@ -7486,28 +7570,10 @@ public class MainActivity extends Activity {
             }
             final boolean[] open = {true};
             postUi(() -> {
-                LinearLayout box = new LinearLayout(this);
-                box.setOrientation(LinearLayout.VERTICAL);
-                box.setPadding(Ui.px(48), Ui.px(8), Ui.px(48), 0);
-                TextView how = Ui.text(this, Ui.sans500, 20, 0xDDFFFFFF);
-                how.setText(L.t("Jellyfin'de oturumu açık bir telefon ya da bilgisayarda: Kullanıcı menüsü › Hızlı Bağlan › bu kodu girin",
-                        "On a phone or computer signed in to Jellyfin: user menu › Quick Connect › enter this code"));
-                box.addView(how);
-                TextView big = Ui.text(this, Ui.head, 64, 0xFFFFFFFF);
-                big.setText(code.code.length() == 6 ? code.code.substring(0, 3) + " " + code.code.substring(3) : code.code);
-                big.setLetterSpacing(0.12f);
-                big.setContentDescription(code.code);
-                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
-                bl.topMargin = Ui.px(18);
-                box.addView(big, bl);
-                TextView wait = Ui.text(this, Ui.sans500, 17, 0x99FFFFFF);
-                wait.setText(L.t("Onayı bekliyor… Kod yaklaşık 5 dakika geçerli.", "Waiting for approval… The code lasts about 5 minutes."));
-                box.addView(wait);
-                AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(L.t("Jellyfin'e bağlan", "Connect to Jellyfin"))
-                        .setView(box)
-                        .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                        .create();
+                AlertDialog d = codeDialog(L.t("Jellyfin'e bağlan", "Connect to Jellyfin"),
+                        L.t("Jellyfin'de oturumu açık bir telefon ya da bilgisayarda: Kullanıcı menüsü › Hızlı Bağlan › bu kodu girin",
+                                "On a phone or computer signed in to Jellyfin: user menu › Quick Connect › enter this code"),
+                        code.code, L.t("Onayı bekliyor… Kod yaklaşık 5 dakika geçerli.", "Waiting for approval… The code lasts about 5 minutes."));
                 d.setOnDismissListener(x -> open[0] = false);
                 d.show();
                 runBg(() -> {

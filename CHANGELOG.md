@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Plex on the Continue panel (Settings › Media server › Plex): connect with a plex.tv/link code, so no password is typed on the TV. The server's On Deck list leads the panel. Tokens are sent only as headers, the account token to plex.tv and the server token to that server.
 - Widgets panel in the control centre: up to four widgets from installed apps. Where the TV has no widget permission screen (Google TV), Sedir offers the one-time grant over network debugging or shows the one command to run. Sedir now also offers its own clock widget.
 - Jellyfin on the Continue panel: enter the server in Settings › Media server, then connect with a Quick Connect code shown on the TV, so no password is typed on the TV. Half-watched items from the server lead the panel; OK opens the Jellyfin app.
 - Folders on the home row: "Put on the row" in a folder's menu in All apps. The folder becomes one tile showing up to four of its apps' icons, and its apps leave the row. OK opens the folder; renaming keeps its place.

@@ -14,7 +14,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 6 | **Çocuğa şimdi N dakika ver** (süre bitince kilit, PIN uzatır) | LeTa | 🔶 Günlük süre sınırı ve yatma saati var | ✅ 23 Ara |
 | 7 | **Uygulama adı ve simgesi değiştirme** | ATV | 🔶 Tema simge paketleri var, tek uygulama için yok | ✅ 23 Ara (ad ve simge) |
 | 8 | **Klasörler** | ATV (Projectivy'de en çok istenenlerden) | Yok | ✅ 23 Ara (Tüm uygulamalar ve tema rafları) |
-| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | 🔶 Jellyfin ✅ 23 Ara, Plex/Emby ⬜ |
+| 9 | **Medya sunucusu rafları** (Jellyfin, Plex, Emby) | LeTa | 🔶 Watch Next paneli var | 🔶 Jellyfin ve Plex ✅ 23 Ara, Emby ⬜ |
 | 10 | **Bildirimleri ana ekranda gösterme** | LTvLauncher | Yok | ✅ 23 Ara |
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | 🔶 23 Ara: widget paneli ✅, ana ekran raflarında ⬜ |
@@ -177,4 +177,16 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - widget'ın kendi ayar ekranı;
     - "İzni ver" ile yerel ADB yolu.
   - **Açık:** widget'ları ana ekranın kendisinde (tema raflarında) göstermek.
+
+- **#9, Plex kısmı (23 Ara): Plex'ten izlemeye devam.**
+  - **Açma:** Ayarlar › Medya sunucusu › "Plex". Devam et panelinde "Plex'e bağlan" plex.tv/link kodunu büyük gösteriyor; kullanıcı kodu oturumu açık olduğu yerde giriyor, TV'ye şifre yazılmıyor.
+  - **Sunucu seçimi:** hesabın kendi sunucusu önce, yerel adresi önce; aracı (relay) bağlantı kullanılmıyor.
+  - **Raf:** Devam et panelinde sunucunun "On Deck" listesi (dizi, "S2 · E4 · bölüm", kalan süre, görsel). Tamam Plex uygulamasını açıyor; "Plex bağlantısını kes" belirteçleri siliyor. Sunucu belirteci reddederse oturum kapanıyor.
+  - **Belirteçler:** başlıkta gidiyor, bağlantıda ve kayıtta hiç yer almıyor. Hesap belirteci yalnızca plex.tv'ye, sunucu belirteci yalnızca o sunucuya (görseller de; `MediaTokens`, birim testli: başka sunucuya ya da benzer görünen adrese gitmiyor).
+  - **Ortak kod ekranı:** Jellyfin ve Plex aynı `codeDialog` penceresini kullanıyor.
+  - **Google TV emülatöründe, bilgisayardaki sahte plex.tv ve sunucuyla denenenler** (debug'da `plextv` ile adres değiştirilebiliyor):
+    - Kod göründü; ikinci yoklamada bağlandı.
+    - Yerel adres seçildi; 2 öğe görselleriyle geldi (ekran görüntüsü). Sahte sunucunun kaydına göre hesap belirteci yalnızca plex.tv yollarına, sunucu belirteci yalnızca sunucuya başlıkta gitti; adreste belirteç yoktu.
+    - Bağlantıyı kesmek belirteçleri sildi.
+  - **Denenmeyen:** gerçek plex.tv ve gerçek bir Plex sunucusu.
 

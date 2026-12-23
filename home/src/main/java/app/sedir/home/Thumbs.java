@@ -106,6 +106,8 @@ final class Thumbs {
             c.setConnectTimeout(8000);
             c.setReadTimeout(10000);
             c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) SedirHome");
+            String tok = MediaTokens.forUrl(url);
+            if (tok != null) c.setRequestProperty("X-Plex-Token", tok);
             if (c.getResponseCode() != 200) return null;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
