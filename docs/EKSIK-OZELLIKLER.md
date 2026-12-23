@@ -208,5 +208,7 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Google TV emülatöründe denenenler** (`studio.widget` açık bir Stüdyo teması debug `importtheme` ile yüklendi):
     - Widget yokken çerçeve göründü.
     - Panelden Sedir saat eklenince ana ekranda temanın verdiği yerde göründü (ekran görüntüleri).
-  - **Denenmeyen:** editördeki Widget katmanı satırları kumandayla denenmedi; tema dosyasından yüklendi.
+  - **Kumanda denemesi (23 Ara, sonra):** Ayarlar › Sedir Stüdyo › Düzenlenen: Widget › Göster: Açık › Taşı › Kaydet, hepsi kumandayla yapıldı; uygulama yeniden başlayınca widget yerinde.
+    - **Bulunan hata:** varsayılan yer (sağ üst) YouTube penceresinin altında kalıyordu.
+    - **Düzeltme:** widget ilk açılırken pencereyle çakışmayan ilk boş yere konuyor (`widgetSpot`, birim testi). Pencere kendi köşesini seçerken de widget'ın kutusunu dolu sayıyor.
 

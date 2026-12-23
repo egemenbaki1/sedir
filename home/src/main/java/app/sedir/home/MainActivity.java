@@ -520,6 +520,11 @@ public class MainActivity extends Activity {
         } else {
             if (corner == HomeTube.AUTO) {   // the emptiest corner; on a crowded screen a little smaller, so it covers nothing
                 List<int[]> busy = busyBoxes(t);
+                View hw = main.findViewWithTag("home_widget");   // a Studio widget is a box of its own: the window keeps clear of it
+                if (hw != null && hw.getVisibility() == View.VISIBLE) {
+                    FrameLayout.LayoutParams wl = (FrameLayout.LayoutParams) hw.getLayoutParams();
+                    busy.add(new int[]{wl.leftMargin, wl.topMargin, wl.leftMargin + wl.width, wl.topMargin + wl.height});
+                }
                 int[] fit = HomeTube.fit(sw, sh, w, h, mx, my, busy);
                 corner = fit[0];
                 w = fit[1];

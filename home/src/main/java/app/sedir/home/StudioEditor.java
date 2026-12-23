@@ -445,7 +445,11 @@ final class StudioEditor extends FrameLayout {
             }
             case "widget": {
                 JSONObject w = part("widget");
-                if (!w.has("x")) { put(w, "x", 1340); put(w, "y", 140); put(w, "w", 520); put(w, "h", 240); }
+                if (!w.optBoolean("show", false)) {   // not placed yet: start clear of the YouTube window
+                    int[] spot = widgetSpot(host.tubeAt(), w.optInt("w", 520), w.optInt("h", 240), w.optInt("x", 1340), w.optInt("y", 140));
+                    put(w, "x", spot[0]);
+                    put(w, "y", spot[1]);
+                }
                 rows.add(bool(L.t("Göster (Widget'lar panelindeki ilk widget)", "Show (the first widget on the Widgets panel)"), w, "show", false));
                 rows.add(mover(pos, "widget"));
                 rows.add(num("X", w, "x", 0, W - ThemePack.Studio.WIDGET_MIN_W, 2, "px"));
@@ -656,6 +660,17 @@ final class StudioEditor extends FrameLayout {
             put(o, "x", Math.max(0, Math.min(maxX, o.optInt("x") + dx * step)));
             put(o, "y", Math.max(0, Math.min(maxY, o.optInt("y") + dy * step)));
         }
+    }
+
+    /** Where a new widget goes: where it is, unless that covers the YouTube window; then the first free spot. */
+    static int[] widgetSpot(int[] tube, int ww, int wh, int x, int y) {
+        if (tube == null) return new int[]{x, y};
+        int[][] spots = {{x, y}, {1340, 140}, {60, 140}, {1340, 600}, {60, 600}, {700, 140}};
+        for (int[] p : spots) {
+            boolean clear = p[0] + ww <= tube[0] || tube[0] + HomeTube.W <= p[0] || p[1] + wh <= tube[1] || tube[1] + HomeTube.H <= p[1];
+            if (clear && p[0] + ww <= W && p[1] + wh <= H) return p;
+        }
+        return new int[]{x, y};
     }
 
     // ------------------------------------------------------------------ keys

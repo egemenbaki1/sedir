@@ -94,4 +94,20 @@ public class StudioTvEditTest {
         assertTrue(new File(themes, "studio-tv-9/theme.json").isFile());
         assertNotNull(fresh.studio);
     }
+
+    @Test public void newWidgetStaysClearOfTheYouTubeWindow() {
+        assertArrayEquals(new int[]{1340, 140}, StudioEditor.widgetSpot(null, 520, 240, 1340, 140));   // no window: where it is
+        assertArrayEquals(new int[]{60, 140}, StudioEditor.widgetSpot(new int[]{1304, 52}, 520, 240, 1340, 140));   // window top right
+        assertArrayEquals(new int[]{1340, 140}, StudioEditor.widgetSpot(new int[]{56, 52}, 520, 240, 1340, 140));   // window top left
+    }
+
+    @Test public void widgetLayerReadsAndKeepsOnScreen() throws Exception {
+        JSONObject st = new JSONObject().put("widget", new JSONObject().put("show", true).put("x", 1800).put("y", 1000).put("w", 600).put("h", 50));
+        ThemePack.Studio s = new ThemePack.Studio(st, n -> false);
+        assertTrue(s.widgetShow);
+        assertEquals(600, s.widgetW);
+        assertEquals(ThemePack.Studio.WIDGET_MIN_H, s.widgetH);
+        assertTrue(s.widgetX + s.widgetW <= 1920 && s.widgetY + s.widgetH <= 1080);
+        assertFalse(new ThemePack.Studio(new JSONObject(), n -> false).widgetShow);   // off unless turned on
+    }
 }
