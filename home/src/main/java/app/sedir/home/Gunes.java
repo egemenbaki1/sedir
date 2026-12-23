@@ -82,6 +82,31 @@ final class Gunes {
         return out;
     }
 
+    /** Ink for words written on a bright daytime sky, where the night's cream would vanish. */
+    static final int INK = 0xFF1A2030, CREAM = 0xFFF7F1E8;
+
+    /** The sky's colour at canvas height {@code y}, from the colours of {@link #colours} (stops 0, .62 and 1 of the horizon). */
+    static int skyAt(int[] cols, float y) {
+        float t = Math.max(0, Math.min(1, y / HORIZON));
+        return t < .62f ? mix(cols[0], cols[1], t / .62f) : mix(cols[1], cols[2], (t - .62f) / .38f);
+    }
+
+    /** WCAG contrast ratio of two opaque colours. */
+    static double contrast(int a, int b) {
+        double la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + .05) / (Math.min(la, lb) + .05);
+    }
+
+    private static double luminance(int c) {
+        double r = lin((c >> 16 & 255) / 255.0), g = lin((c >> 8 & 255) / 255.0), b = lin((c & 255) / 255.0);
+        return .2126 * r + .7152 * g + .0722 * b;
+    }
+
+    private static double lin(double v) { return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+
+    /** Cream by night, ink by day: whichever stands out more from the sky behind. */
+    static boolean inkOn(int sky) { return contrast(INK, sky) > contrast(CREAM, sky); }
+
     static int mix(int a, int b, float t) {
         int r = Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
         int g = Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);

@@ -1074,7 +1074,7 @@ public class MainActivity extends Activity {
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
-        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null;
+        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null; ufInk.clear();
         dpScene = null; dpWeather = null; dpMusic = null; dpApps = null; dpLastApp = dpLastKey = null; dpForeAt = 0;
         adScene = null; adTeller = null; adIsik = null; adSaat = null; adHava = null; adKapak = null; adMusic = null; adLastApp = adLastKey = null; adViews.clear();
         pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
@@ -2970,6 +2970,32 @@ public class MainActivity extends Activity {
     private Ufuk.Sky ufSky;
     private Ufuk.DayArc ufArc;
     private TextView ufTemp, ufDesc;
+    /** Words written straight on Şafak's sky, with the canvas height they sit at: they turn to ink on a bright day. */
+    private final List<Object[]> ufInk = new ArrayList<>();
+
+    private TextView ufInkAdd(TextView t, float y) {
+        ufInk.add(new Object[]{t, y, t.getCurrentTextColor(), t.getShadowRadius(), t.getShadowDx(), t.getShadowDy(), t.getShadowColor()});
+        return t;
+    }
+
+    /** Cream (with its glow) on a dark sky, ink (with a faint light halo) on a bright one; the alpha stays the theme's. */
+    private void ufInkApply(int[] cols) {
+        for (Object[] o : ufInk) {
+            TextView t = (TextView) o[0];
+            int base = (Integer) o[2];
+            int sky = Gunes.skyAt(cols, (Float) o[1]);
+            if (Gunes.inkOn(sky)) {
+                t.setTextColor(Math.max(0xD9, base >>> 24) << 24 | (Gunes.INK & 0xFFFFFF));
+                t.setShadowLayer(Ui.px(10), 0, 0, 0x40FFFFFF);
+            } else if (Gunes.contrast(Gunes.CREAM, sky) < 7) {   // any daylight blue (clouds and haze lighten it further): full cream and a soft shade
+                t.setTextColor(0xFF000000 | (base & 0xFFFFFF));
+                t.setShadowLayer(Ui.px(8), 0, Ui.px(1), 0x66101828);
+            } else {
+                t.setTextColor(base);
+                t.setShadowLayer((Float) o[3], (Float) o[4], (Float) o[5], (Integer) o[6]);
+            }
+        }
+    }
     private LinearLayout ufFore;
     private volatile long ufForeAt;
     private MusicCard ufMusic;
@@ -3002,7 +3028,7 @@ public class MainActivity extends Activity {
             b.setText(name.toUpperCase(L.locale()));
             b.setLetterSpacing(.5f);
             b.setPadding(Ui.px(10), 0, 0, 0);   // the tracking after the last letter, mirrored: the word stays centred
-            main.addView(b, at(TC, 0, 58, 0, 0));
+            main.addView(ufInkAdd(b, 70), at(TC, 0, 58, 0, 0));
         }
         // the daylight arc
         ufArc = new Ufuk.DayArc(this);
@@ -3013,9 +3039,11 @@ public class MainActivity extends Activity {
         wx.setGravity(Gravity.END);
         ufTemp = skText(64, Ufuk.CREAM, Ui.textWeight(this, 200));
         ufTemp.setText("--°");
+        ufInkAdd(ufTemp, 250);   // the weather block decides as one
         wx.addView(ufTemp, new LinearLayout.LayoutParams(-2, -2));
         ufDesc = skText(20, 0xBFF7F1E8, Ui.sans500);
         ufDesc.setLetterSpacing(.2f);
+        ufInkAdd(ufDesc, 240);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
         dl.topMargin = Ui.px(6);
         wx.addView(ufDesc, dl);
@@ -3027,9 +3055,11 @@ public class MainActivity extends Activity {
             col.setGravity(Gravity.END);
             TextView d = skText(18, 0xCCF7F1E8, Ui.sans500);
             d.setText("--");
+            ufInkAdd(d, 250);
             col.addView(d);
             TextView v = skText(26, 0xCCF7F1E8, Ui.sans300);
             v.setText("--°");
+            ufInkAdd(v, 250);
             LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
             vl.topMargin = Ui.px(4);
             col.addView(v, vl);
@@ -3055,13 +3085,13 @@ public class MainActivity extends Activity {
         clk.setLetterSpacing(.06f);
         clk.setTextColor(Ufuk.CREAM);
         clk.setShadowLayer(Ui.px(40), 0, 0, 0x59FFBE82);
-        main.addView(clk, at(TC, 0, 372, 0, 0));
+        main.addView(ufInkAdd(clk, 500), at(TC, 0, 372, 0, 0));
         TextView dt = makeDate(22, .38f);
         dt.setTypeface(Ui.sans300);
         dt.setTextColor(0xD9FFE2C2);
         dt.setShadowLayer(Ui.px(12), 0, Ui.px(1), 0xCC140A1E);
         dt.setPadding(Ui.px(8), 0, 0, 0);
-        main.addView(dt, at(TC, 0, 610, 0, 0));
+        main.addView(ufInkAdd(dt, 625), at(TC, 0, 610, 0, 0));
         // the apps, floating on the sea
         List<View> apps = new ArrayList<>();
         ufApps = new LinearLayout(this);
@@ -3479,7 +3509,9 @@ public class MainActivity extends Activity {
         float[] rs = ufSunHours();
         float now = hourNow();
         String mode = ufPreviewMode != null ? ufPreviewMode : prefs.getString("sky_mode", "live");
-        ufSky.setHour(Gunes.skyHour(mode, now, rs[0], rs[1]), rs[0], rs[1], glide);
+        float sh = Gunes.skyHour(mode, now, rs[0], rs[1]);
+        ufSky.setHour(sh, rs[0], rs[1], glide);
+        ufInkApply(Gunes.colours(sh, rs[0], rs[1]));
         if (ufArc != null) ufArc.set(rs[0], rs[1], now);
     }
 
@@ -8942,7 +8974,7 @@ public class MainActivity extends Activity {
     private void setClock() {
         android.text.SpannableString sp = new android.text.SpannableString(clockText);
         if (clockText.length() == 5)
-            sp.setSpan(new android.text.style.ForegroundColorSpan(Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.pack != null && Ui.pack.studio != null ? (Ui.pack.studio.ink & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
+            sp.setSpan(new android.text.style.ForegroundColorSpan(ufuk() && hours != null ? (hours.getCurrentTextColor() & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.pack != null && Ui.pack.studio != null ? (Ui.pack.studio.ink & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
         if (hours != null) hours.setText(sp);
         if (kokClock != null) kokClock.set(clockText);
         if (noktaClock != null) noktaClock.set(clockText, colonDim);
