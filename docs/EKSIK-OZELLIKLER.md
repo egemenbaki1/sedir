@@ -104,5 +104,5 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
     - Ayarlar "Ayarlar kilitli" diye PIN istedi.
     - PIN'le çıkışta bütün uygulamalar geri geldi.
     - Yalnızca Play Games seçilince Zapla'dan gelen "Devam et" kartı gizlendi (ekran görüntüsü).
-  - **Açık kalan:** kontrol merkezindeki "Devam et" paneli öbür uygulamaların kayıtlarını hâlâ listeliyor. Açmak PIN istiyor, ama başlıklar görünüyor.
+  - **"Devam et" paneli de süzülüyor:** kontrol merkezindeki panel misafir modunda yalnızca seçili uygulamaların kayıtlarını ve izinliyse "Zapla TV'yi aç" düğmesini gösteriyor. Emülatörde ev sahibi görünümünde 3 "Gece Treni" kaydı vardı; yalnızca Play Games'e izin verilen misafirde 0 kayıt vardı ve düğme yoktu.
 

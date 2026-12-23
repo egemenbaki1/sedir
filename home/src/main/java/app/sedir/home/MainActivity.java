@@ -7130,7 +7130,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         pl.bottomMargin = Ui.px(150);
         presentPanel(zaplaPanel, pl, row);
-        if (CastLink.installed(this)) foot.addView(zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); }));
+        if (CastLink.installed(this) && Lock.shows(this, CastLink.PKG)) foot.addView(zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); }));
         View wait = shelfNote(L.t("Yükleniyor…", "Loading…"), null);
         row.addView(wait);
         wait.requestFocus();
@@ -7152,10 +7152,11 @@ public class MainActivity extends Activity {
                     requestPermissions(new String[]{WatchNext.PERMISSION}, REQ_WATCH_NEXT);
                 }));
                 for (WatchNext.Item it : apps) {
+                    if (!Lock.shows(this, it.pkg)) continue;   // guest mode: not even the titles of other apps
                     if (CastLink.PKG.equals(it.pkg) && !zapla.isEmpty()) continue;   // Zapla's own shelf below says more (exact position)
                     row.addView(shelfCard(it.title, it.episode, it.pkg, it.art, null, it.progress(), WatchNext.meta(it), v -> openWatchNext(it)));
                 }
-                for (int k = 0; k < Math.min(6, zapla.size()); k++) {
+                for (int k = 0; k < Math.min(6, zapla.size()) && Lock.shows(this, CastLink.PKG); k++) {
                     CastLink.Shelf z = zapla.get(k);
                     float p = z.dur > 0 && z.pos > 0 ? Math.min(1f, (float) z.pos / z.dur) : -1f;
                     String meta = z.dur > 0 && z.pos > 0 ? L.t("kalan ", "") + CastLink.time(Math.max(0, z.dur - z.pos)) + L.t("", " left") : L.t("Sıradaki bölüm", "Next episode");
