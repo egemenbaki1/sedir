@@ -40,7 +40,11 @@ final class MiniPlayer {
         time = length = 0;
         int token = generation;
         try {
-            WebView w = new WebView(host);
+            // Chromium keeps the screen on for any playing video by calling setKeepScreenOn(true) on the WebView, even
+            // for the muted preview, so a TV left on the home screen never slept. HomeTube.keepAwake decides instead.
+            WebView w = new WebView(host) {
+                @Override public void setKeepScreenOn(boolean on) { super.setKeepScreenOn(false); }
+            };
             web = w;
             w.setBackgroundColor(0xff060708);
             w.setFocusable(false);

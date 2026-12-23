@@ -340,6 +340,12 @@ final class HomeTube extends FrameLayout {
     private final Runnable reveal = () -> { revealed = true; show(); };
 
     /** Playing, or catching its breath (buffering) after it has played: the picture is still the picture. */
+    /**
+     * The screen stays on only while a video plays (or loads to play) full screen or with sound. Paused, ended or
+     * a muted preview, the TV's screensaver and sleep timer work; before, a paused full-screen video kept it awake.
+     */
+    static boolean keepAwake(boolean playing, boolean full, boolean muted) { return playing && (full || !muted); }
+
     private boolean playing() { return "1".equals(state) || started && "3".equals(state); }
     private boolean failed() { return state.startsWith("error") || "timeout".equals(state); }
 
@@ -579,7 +585,7 @@ final class HomeTube extends FrameLayout {
             b.setColorFilter(on ? Ui.DARK : 0xffffffff);
             b.setContentDescription(name(i));
         }
-        setKeepScreenOn(full || playing && !muted);
+        setKeepScreenOn(keepAwake(playing, full, muted));
         loadPoster(v);
     }
 
