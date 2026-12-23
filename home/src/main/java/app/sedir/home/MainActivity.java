@@ -837,6 +837,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && intent.getBooleanExtra("dumptext", false)) { intent.removeExtra("dumptext"); dumpText(); return; }   // adb: scripts/kontrast.py
+        if (intent != null && intent.getBooleanExtra("clipcheck", false)) { intent.removeExtra("clipcheck"); clipCheck(); return; }   // adb: scripts/kirpma.sh
         if (intent != null && intent.getBooleanExtra("navcheck", false)) { navWait = intent.getIntExtra("navwait", 160); intent.removeExtra("navcheck"); ui.postDelayed(this::navCheck, 1500); return; }   // adb: logs where each arrow key moves the focus (tag NAV)
         // adb maintenance: list every theme (tag SedirThemes), delete an imported one, set or clear the names
         if (intent != null && intent.getBooleanExtra("listthemes", false)) {
@@ -3424,6 +3425,16 @@ public class MainActivity extends Activity {
             List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
             if (f.isEmpty()) continue;
             final Features.F ft = f.get(0);
+            if ("power".equals(ft.id)) {
+                // The rack's own POWER module is the power key: a tenth step key would sit past the right edge
+                ModulerScene.PowerSwitch ps = new ModulerScene.PowerSwitch(this, ft.label());
+                ps.setOnClickListener(v -> ft.open.run());
+                main.addView(ps, box(ModulerScene.PowerSwitch.W, ModulerScene.PowerSwitch.H, TL,
+                        ModulerScene.PowerSwitch.X, ModulerScene.PowerSwitch.Y, 0, 0));
+                bar.add(0, ps);
+                skStops.add(ps);
+                continue;
+            }
             final float x = kx, y = ModulerScene.ROW3_Y + 32;
             ModulerScene.StepKey k = new ModulerScene.StepKey(this, ft.id, ft.label(), x, y);
             k.setFinish(modFinish);
@@ -8031,6 +8042,57 @@ public class MainActivity extends Activity {
             android.util.Log.i("SedirText", left + "," + top + "," + right + "," + bottom + "|" + t.toString().replace('\n', ' '));
         }
         android.util.Log.i("SedirText", "end");
+    }
+
+    /**
+     * Focuses every focusable on the home in turn and logs (tag SedirClip) each one whose focused look would be cut:
+     * its scaled bounds plus a glow margin reaching past an ancestor that clips its children, or past the screen.
+     * "clip <label> by <px> <side> (<ancestor>)" per cut, then "done <checked>". Puts the focus back at the end.
+     */
+    private void clipCheck() {
+        final View back = getCurrentFocus();
+        final java.util.ArrayList<View> all = getWindow().getDecorView().getFocusables(View.FOCUS_FORWARD);
+        final int glow = Ui.px(18);   // the widest focus glow drawn outside a card, in design pixels
+        final int[] i = {0}, cut = {0};
+        final Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (i[0] > 0) {   // measure the previous one, now that its focus animation has run
+                View v = all.get(i[0] - 1);
+                int[] at = new int[2];
+                v.getLocationInWindow(at);   // includes the scale the focus put on it
+                float l0 = at[0] - glow, t0 = at[1] - glow;
+                float r0 = at[0] + v.getWidth() * v.getScaleX() + glow, b0 = at[1] + v.getHeight() * v.getScaleY() + glow;
+                android.view.ViewParent p = v.getParent();
+                while (p instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) p;
+                    if (g.getClipChildren() || p.getParent() == null || !(p.getParent() instanceof ViewGroup)) {
+                        int[] ga = new int[2];
+                        g.getLocationInWindow(ga);
+                        float l = ga[0] - l0, t = ga[1] - t0, rr = r0 - (ga[0] + g.getWidth()), bb = b0 - (ga[1] + g.getHeight());
+                        float worst = Math.max(Math.max(l, t), Math.max(rr, bb));
+                        if (worst > 2 && v.isShown()) {
+                            String side = worst == l ? "left" : worst == t ? "top" : worst == rr ? "right" : "bottom";
+                            CharSequence cd = v.getContentDescription();
+                            if (cd == null && v instanceof TextView) cd = ((TextView) v).getText();
+                            android.util.Log.i("SedirClip", "clip " + (cd != null ? cd : v.getClass().getSimpleName()) + " by " + Math.round(worst) + " " + side
+                                    + " (" + g.getClass().getSimpleName() + " " + g.getWidth() + "x" + g.getHeight() + ")");
+                            cut[0]++;
+                            break;
+                        }
+                    }
+                    p = g.getParent();
+                }
+            }
+            if (i[0] >= all.size()) {
+                android.util.Log.i("SedirClip", "done " + all.size() + " cut " + cut[0]);
+                if (back != null) back.requestFocus();
+                return;
+            }
+            View next = all.get(i[0]++);
+            if (next.isShown()) next.requestFocus();
+            ui.postDelayed(step[0], 420);
+        };
+        ui.post(step[0]);
     }
 
     private static float maxLine(android.text.Layout l) {

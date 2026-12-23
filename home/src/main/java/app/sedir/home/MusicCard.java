@@ -307,6 +307,11 @@ final class MusicCard extends FrameLayout {
             row.addView(btns);
             addView(row, new LayoutParams(-1, -1));
         }
+        // A focused button grows 12 % and glows: no box between it and the card may cut that off
+        for (android.view.ViewParent p = btns; p instanceof ViewGroup && p != this; p = p.getParent()) {
+            ((ViewGroup) p).setClipChildren(false);
+            ((ViewGroup) p).setClipToPadding(false);
+        }
         showIdle();
     }
 

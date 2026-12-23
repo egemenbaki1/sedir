@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -1157,6 +1158,46 @@ final class ModulerScene {
 
             // Small jack below button
             drawJack(c, W / 2f, 132, 11, finish, p);
+            c.restore();
+        }
+    }
+
+    // ================================================================== 4b. Power switch (over the POWER module)
+    /** Focus frame over the POWER module's rocker and name: the module the scene draws is the power key. */
+    static final class PowerSwitch extends View {
+        static final float X = POWER_X + 14, Y = ROW3_Y + 46, W = POWER_W - 28, H = 84;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private float focusT;
+        private ValueAnimator anim;
+
+        PowerSwitch(Context c, String label) {
+            super(c);
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(label);
+            setOnFocusChangeListener((v, has) -> {
+                if (anim != null) anim.cancel();
+                anim = ValueAnimator.ofFloat(focusT, has ? 1f : 0f);
+                anim.setDuration(140);
+                anim.addUpdateListener(a -> { focusT = (float) a.getAnimatedValue(); invalidate(); });
+                anim.start();
+            });
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (focusT <= 0f) return;
+            float s = getWidth() / W;
+            c.save();
+            c.scale(s, s);
+            r.set(3, 3, W - 3, H - 3);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.argb(Math.round(38 * focusT), 0xFF, 0xC4, 0x6B));
+            c.drawRoundRect(r, 10, 10, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(3f);
+            p.setColor((Math.round(255 * focusT) << 24) | (AMBER_EDGE & 0x00FFFFFF));
+            c.drawRoundRect(r, 10, 10, p);
             c.restore();
         }
     }
