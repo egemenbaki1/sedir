@@ -7,5 +7,6 @@ public final class SedirApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
         CrashLoop.install(this);
+        L.init(this);
     }
 }

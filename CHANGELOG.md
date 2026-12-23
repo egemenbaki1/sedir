@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Groundwork for more languages: on a TV in another language, texts come from a translation table when the app ships one (English otherwise). No new language ships yet.
 - Studio themes have a Widget layer: the first widget of the Widgets panel, placed and sized anywhere on the home screen (off by default). The Sedir clock widget fits smaller boxes.
 - Backups no longer contain media server sign-in tokens or ids that only mean something on this TV (widget ids, the Plex client id), and restoring a backup can't plant them either. Server addresses, custom names, icons and folders are still backed up.
 - Emby on the Continue panel (Settings › Media server › Emby server): sign in once with the Emby user name and password. The password goes only to that server and is not kept.
