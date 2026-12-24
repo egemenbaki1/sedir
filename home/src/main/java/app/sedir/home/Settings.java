@@ -50,6 +50,7 @@ final class Settings {
                     new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
                     new Item("wall", "choice", -1, "Arka plan", "Background", "Fotoğrafları ve tema seçeneklerini önizle", "Preview photos and scene options").apply(CUSTOM),
                     b(MotionBudget.PREF_REDUCED, false, "Hafif efektler", "Reduced effects", "Hareketli dekorları yavaşlatır ve parçacıkları azaltır", "Slows animated decor and reduces particles").apply(RELOAD),
+                    b(Soften.PREF, true, "Parlak fotoğrafı yumuşat", "Soften bright photos", "Çok açık bir arka plan fotoğrafını hafifçe karartır, saat ve yazılar okunur kalır", "Darkens a very light background photo a little so the clock and labels stay readable"),
                     b(NAV_SOUND, false, "Gezinme sesi", "Navigation sound", "Kumandayla gezinirken kısa, sessiz bir tık", "A short, quiet click as you move with the remote"),
                     b(NOTIF_HOME, false, "Ana ekranda bildirimler", "Notifications on the home screen", "Kontrol merkezinde diğer uygulamaların bildirimleri; bildirim erişimi ister, içerik TV'den çıkmaz", "Other apps' notifications in the control centre; needs notification access, nothing leaves the TV"),
                     new Item("home_name", "text", "Sedir", "Ev adı", "Home name", "Ana ekranın köşesinde yazar; boş bırakırsan gizlenir", "Shown in the corner of the home screen; leave empty to hide it").apply(RELOAD),
@@ -196,6 +197,7 @@ final class Settings {
             return false;
         }
         if (i.apply == RELOAD) { MainActivity a = MainActivity.live(); if (a != null) a.phoneReload(); }
+        if (Soften.PREF.equals(key)) { MainActivity a = MainActivity.live(); if (a != null) a.wallpaperChanged(); }
         return true;
     }
 }

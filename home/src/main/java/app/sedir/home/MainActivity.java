@@ -3573,6 +3573,7 @@ public class MainActivity extends Activity {
         final int w = screenW + 2 * Ui.px(40), h = screenH + 2 * Ui.px(40);
         runBg(() -> {
             final Bitmap bmp = renderPack(p, m, w, h);
+            if (m != null) softenWall(bmp, p.id);   // a theme's own photo too (Studio themes carry the user's photo)
             final Bitmap blurred = Glass.makeBlur(bmp);
             postUi(() -> {
                 if (!key.equals(shownPackKey)) { bmp.recycle(); return; }
@@ -3599,6 +3600,14 @@ public class MainActivity extends Activity {
                 }).start();
             });
         });
+    }
+
+    /** A very bright photo gets an even dark veil so the white clock and labels stay readable (Settings › Soften). */
+    private void softenWall(Bitmap bmp, String what) {
+        if (!prefs.getBoolean(Soften.PREF, true)) return;
+        float luma = Soften.meanLuma(bmp, Ui.px(40), screenW, screenH), veil = Soften.veil(luma);
+        if (veil > 0) new Canvas(bmp).drawColor(Math.round(veil * 255) << 24);
+        android.util.Log.i("SedirHome", String.format(java.util.Locale.ROOT, "background %s: brightness %.2f, veil %.2f", what, luma, veil));
     }
 
     /** Credit line for a shared wallpaper (media/walls/wNN.jpg); empty for a theme's own media. */
@@ -7979,6 +7988,9 @@ public class MainActivity extends Activity {
     /** A setting that shapes the screen changed: rebuild it in place. */
     void phoneReload() { ui.post(this::rebuildAll); }
 
+    /** A setting that changes how the photo is drawn (Soften): draw it again, without rebuilding the screen. */
+    void wallpaperChanged() { ui.post(() -> { if (isFinishing()) return; shownWall = -1; shownPackKey = ""; showWallpaper(true); }); }
+
     /** Telefondan yeni fotoğraf geldi: açık ana ekranı hemen güncelle. */
     static void refreshWallpaper() {
         MainActivity a = instance == null ? null : instance.get();
@@ -8089,6 +8101,7 @@ public class MainActivity extends Activity {
         final int w = screenW + 2 * Ui.px(40), h = screenH + 2 * Ui.px(40);
         runBg(() -> {
             final Bitmap bmp = idx == CUSTOM_INDEX ? renderCustom(w, h) : Walls.render(idx, w, h);
+            softenWall(bmp, "wall " + idx);   // measured on the photo itself, before the vignette darkens its edges
             Vignette.bake(bmp, Ui.px(40), screenW, screenH);
             final Bitmap blurred = Glass.makeBlur(bmp);
             postUi(() -> {
