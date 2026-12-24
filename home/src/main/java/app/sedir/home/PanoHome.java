@@ -85,7 +85,7 @@ final class PanoHome {
                 tt.addView(v, home.box(460, -2, TL, 76, 78 + i * 66, 0, 0));
             }
             tt.setFocusable(true);
-            tt.setOnClickListener(v -> home.openTodayPanel());
+            tt.setOnClickListener(v -> home.td.open());
             focusRing(tt);
             low.add(tt);
             home.skStops.add(tt);

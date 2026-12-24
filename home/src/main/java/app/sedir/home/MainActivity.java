@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return setup != null || picker != null || lt.panel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
+        return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || zaplaPanel != null || powerPanel != null
                 || mt.panel != null || al.panel != null || wallPanel != null;
     }
 
@@ -501,7 +501,7 @@ public class MainActivity extends Activity {
     }
 
     /** The YouTube mini screen: about a twelfth of the screen, in the emptiest corner unless the user chose one. */
-    private HomeTube tube;
+    HomeTube tube;
 
     /** The mini screen is on and placed by the theme (not in a corner the user chose). */
     boolean tubeOn() {
@@ -861,7 +861,7 @@ public class MainActivity extends Activity {
     }
 
     /** Ekranı kapatır (uyku). Cihazın kendi ADB'si üzerinden; ilk seferde TV'de izin ister. */
-    private void sleepScreen() {
+    void sleepScreen() {
         if (HomeKey.sleep()) return;   // the helper: at once, no prompt
         if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { sleepHelp(); return; }
         // Usually the screen goes off at once; the hint shows only while the first-time prompt is waiting.
@@ -880,8 +880,8 @@ public class MainActivity extends Activity {
                 done[0] = true;
                 if (fail != null) say(sleepLabel, fail);
                 if (noAdb || fail != null) sleepHelp();   // a refusal still leaves a way forward
-                else if (sleepLabel != null) sleepLabel.setText(sleepText());
-                if (fail != null) ui.postDelayed(() -> { if (seq == sleepSeq && sleepLabel != null) sleepLabel.setText(sleepText()); }, 4000);
+                else if (sleepLabel != null) sleepLabel.setText(sp.sleepText());
+                if (fail != null) ui.postDelayed(() -> { if (seq == sleepSeq && sleepLabel != null) sleepLabel.setText(sp.sleepText()); }, 4000);
             });
         });
     }
@@ -1142,8 +1142,8 @@ public class MainActivity extends Activity {
         }
         if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) al.open(); else al.close(); return; }
         if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) mt.open(); else mt.close(); return; }
-        if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) openTodayPanel(); else closeTodayPanel(); return; }
-        if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
+        if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) td.open(); else td.close(); return; }
+        if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) sp.open(); else sp.close(); return; }
         if (intent != null && intent.hasExtra("lightpanel")) {
             if (intent.getBooleanExtra("lightpanel", false)) {
                 if (Bulb.configured(this)) lt.open();
@@ -1189,11 +1189,11 @@ public class MainActivity extends Activity {
         if (wallPanel != null) { closeWallPanel(); return; }
         if (al.panel != null) { al.close(); return; }
         if (mt.panel != null) { mt.close(); return; }
-        if (todayPanel != null) { closeTodayPanel(); return; }
-        if (tubePanel != null) { closeTubePanel(); return; }
+        if (td.panel != null) { td.close(); return; }
+        if (tp.panel != null) { tp.close(); return; }
         if (zaplaPanel != null) { closeZaplaPanel(); return; }
         if (powerPanel != null) { closePowerPanel(); return; }
-        if (sleepPanel != null) { closeSleepPanel(); return; }
+        if (sp.panel != null) { sp.close(); return; }
         if (dimPanel != null) { closeDimPanel(); return; }
         if (lt.panel != null) { lt.close(); return; }
         if (picker != null) { cancelPicker(savedThemeIndex()); return; }
@@ -2528,7 +2528,7 @@ public class MainActivity extends Activity {
     private boolean anadolu() { return Ui.pack != null && "anadolu".equals(Ui.pack.skeleton); }
 
     // ================================================================== Disko: DiskoHome.java
-    private DiskoHome dk;
+    DiskoHome dk;
 
     private boolean disko() { return Ui.pack != null && "disko".equals(Ui.pack.skeleton); }
 
@@ -2844,10 +2844,10 @@ public class MainActivity extends Activity {
         List<Features.F> f = new ArrayList<>();
         f.add(new Features.F("light", Heykel.BULB, "Işık", "Light", () -> Bulb.configured(this), lt::open));
         f.add(new Features.F("dim", Heykel.BRIGHT, "Ekran", "Screen", () -> true, this::openDimPanel));
-        f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, this::openSleepPanel));
+        f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, sp::open));
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, al::open));
-        f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
-        f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
+        f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, td::open));
+        f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, tp::open));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
@@ -3866,9 +3866,7 @@ public class MainActivity extends Activity {
     }
 
 
-    // ================================================================== ekranı kapatma zamanlayıcısı
-    private LinearLayout sleepPanel;
-
+    // ================================================================== alarm satırı (ana ekranda ve Pano'da)
     String alarmText() {
         long at = getSharedPreferences("home", MODE_PRIVATE).getLong("alarm_next_at", 0);
         if (at <= System.currentTimeMillis()) return L.t("Alarm · YouTube'da şarkı ya da canlı yayın", "Alarm · a song or live stream on YouTube");
@@ -3975,7 +3973,7 @@ public class MainActivity extends Activity {
             closePowerPanel();
             ui.postDelayed(() -> Power.screenOff(this), 350);
         });
-        powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); openSleepPanel(); });
+        powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); sp.open(); });
         if (AdbLocal.ON) powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
             if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
             TextView c = (TextView) v;
@@ -4058,7 +4056,7 @@ public class MainActivity extends Activity {
      * Watch Next list, the one Google TV's own home shows) and from Zapla TV, newest first, as picture cards.
      * Reading other apps' list needs one permission; the shelf asks for it in place, with the reason.
      */
-    private void openZaplaPanel() {
+    void openZaplaPanel() {
         if (zaplaPanel != null) return;
         zaplaPanel = new LinearLayout(this);
         zaplaPanel.setOrientation(LinearLayout.VERTICAL);
@@ -4142,40 +4140,40 @@ public class MainActivity extends Activity {
                 row.removeAllViews();
                 for (Jellyfin.Item j : jfItems) {
                     float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> openMediaApp(Jellyfin.APP, "Jellyfin")));
+                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> ml.openApp(Jellyfin.APP, "Jellyfin")));
                 }
                 if (jfNote != null) row.addView(shelfNote(jfNote, null));
                 for (Plex.Item x : pxItems) {
                     float p = x.progress();
-                    row.addView(shelfCard(x.title, x.episode, Plex.APP, x.art, null, p, p > 0 ? Jellyfin.left(x.pos, x.dur) : "Plex", v -> openMediaApp(Plex.APP, "Plex")));
+                    row.addView(shelfCard(x.title, x.episode, Plex.APP, x.art, null, p, p > 0 ? Jellyfin.left(x.pos, x.dur) : "Plex", v -> ml.openApp(Plex.APP, "Plex")));
                 }
                 if (pxNote != null) row.addView(shelfNote(pxNote, null));
                 for (Jellyfin.Item j : emItems) {
                     float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Emby.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Emby", v -> openMediaApp(Emby.APP, "Emby")));
+                    row.addView(shelfCard(j.title, j.episode, Emby.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Emby", v -> ml.openApp(Emby.APP, "Emby")));
                 }
                 if (emNote != null) row.addView(shelfNote(emNote, null));
                 for (Jellyfin.Item j : kdItems) {
                     float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Kodi.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Kodi", v -> kodiPlay(j)));
+                    row.addView(shelfCard(j.title, j.episode, Kodi.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Kodi", v -> ml.kodiPlay(j)));
                 }
                 if (kdNote != null) row.addView(shelfNote(kdNote, null));
                 if (Emby.server(this) != null && !Emby.signedIn(this))
-                    row.addView(shelfNote(L.t("Emby'ye bağlan: Emby kullanıcı adınla bir kez giriş", "Connect to Emby: sign in once with your Emby user name"), v -> embyConnect()));
+                    row.addView(shelfNote(L.t("Emby'ye bağlan: Emby kullanıcı adınla bir kez giriş", "Connect to Emby: sign in once with your Emby user name"), v -> ml.emby()));
                 if (Emby.signedIn(this) && foot.findViewWithTag("em_out") == null) {
                     View out = zaplaChip(L.t("Emby bağlantısını kes", "Disconnect Emby"), v -> { Emby.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
                     out.setTag("em_out");
                     foot.addView(out);
                 }
                 if (Plex.on(this) && !Plex.signedIn(this))
-                    row.addView(shelfNote(L.t("Plex'e bağlan: şifre yok, plex.tv/link'e TV'deki kodu girersin", "Connect to Plex: no password, you enter the TV's code at plex.tv/link"), v -> plexConnect()));
+                    row.addView(shelfNote(L.t("Plex'e bağlan: şifre yok, plex.tv/link'e TV'deki kodu girersin", "Connect to Plex: no password, you enter the TV's code at plex.tv/link"), v -> ml.plex()));
                 if (Plex.signedIn(this) && Plex.on(this) && foot.findViewWithTag("px_out") == null) {
                     View out = zaplaChip(L.t("Plex bağlantısını kes", "Disconnect Plex"), v -> { Plex.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
                     out.setTag("px_out");
                     foot.addView(out);
                 }
                 if (Jellyfin.server(this) != null && !Jellyfin.signedIn(this))
-                    row.addView(shelfNote(L.t("Jellyfin'e bağlan: şifre yok, TV'de çıkan kodu onaylarsın", "Connect to Jellyfin: no password, you approve a code shown on the TV"), v -> jellyfinConnect()));
+                    row.addView(shelfNote(L.t("Jellyfin'e bağlan: şifre yok, TV'de çıkan kodu onaylarsın", "Connect to Jellyfin: no password, you approve a code shown on the TV"), v -> ml.jellyfin()));
                 if (Jellyfin.signedIn(this) && foot.findViewWithTag("jf_out") == null) {
                     View out = zaplaChip(L.t("Jellyfin bağlantısını kes", "Disconnect Jellyfin"), v -> { Jellyfin.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
                     out.setTag("jf_out");
@@ -4214,190 +4212,10 @@ public class MainActivity extends Activity {
     // ================================================================== Widget'lar: WidgetPanel.java
     final WidgetPanel wg = new WidgetPanel(this);
 
-    // ================================================================== medya uygulamaları, sunucu bağlantıları, uygulama adı/simgesi, Devam et rafı
-    private void openMediaApp(String pkg, String name) {
-        if (!Lock.allowed(this, pkg)) { Lock.ask(this, name + L.t(" kilitli.", " is locked."), () -> openMediaApp(pkg, name), null); return; }
-        PackageManager pm = getPackageManager();
-        if (pm.getLeanbackLaunchIntentForPackage(pkg) == null && pm.getLaunchIntentForPackage(pkg) == null) {
-            say(null, L.t("Oynatmak için Play Store'dan " + name + " uygulamasını kurun", "Install the " + name + " app from the Play Store to play it"));
-            return;
-        }
-        closeZaplaPanel();
-        launchPkg(pkg, name);
-    }
+    // ================================================================== Medya sunucusu bağlantıları: MediaLinks.java
+    final MediaLinks ml = new MediaLinks(this);
 
-    /** Kodi: plays the item from where it stopped; a Kodi on this TV comes to the front first, then gets the order. */
-    private void kodiPlay(Jellyfin.Item j) {
-        if (!Lock.allowed(this, Kodi.APP)) { Lock.ask(this, L.t("Kodi kilitli.", "Kodi is locked."), () -> kodiPlay(j), null); return; }
-        final boolean here = Kodi.local(Kodi.server(this));
-        if (here) {
-            if (getPackageManager().getLeanbackLaunchIntentForPackage(Kodi.APP) == null && getPackageManager().getLaunchIntentForPackage(Kodi.APP) == null) {
-                say(null, L.t("Kodi bu TV'de kurulu değil", "Kodi isn't installed on this TV"));
-                return;
-            }
-            closeZaplaPanel();
-            launchPkg(Kodi.APP, "Kodi");
-        }
-        runBg(() -> {
-            for (int i = 0; i < 6; i++) {   // Kodi just brought forward may need a moment before it answers
-                try { Kodi.play(this, j.id); android.util.Log.i("SedirHome", "kodi play " + j.id); return; }
-                catch (Exception e) { android.os.SystemClock.sleep(1500); }
-            }
-            postUi(() -> say(null, L.t("Kodi oynatmayı başlatamadı", "Kodi couldn't start playing")));
-        });
-        if (!here) say(null, L.t("Kodi'de oynatılıyor: ", "Playing on Kodi: ") + j.title);
-    }
-
-    /** Emby: user name and password once; the password goes to the server only and is not kept. */
-    private void embyConnect() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
-        final android.widget.EditText user = new android.widget.EditText(this);
-        user.setSingleLine(true);
-        user.setHint(L.t("Kullanıcı adı", "User name"));
-        box.addView(user);
-        final android.widget.EditText pass = new android.widget.EditText(this);
-        pass.setSingleLine(true);
-        pass.setHint(L.t("Şifre (boş olabilir)", "Password (may be empty)"));
-        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        pass.setTypeface(user.getTypeface());   // the password type would switch the hint to a monospace face
-        user.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
-        pass.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        box.addView(pass);
-        final AlertDialog[] dlg = new AlertDialog[1];
-        pass.setOnEditorActionListener((v, action, e) -> {
-            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE || dlg[0] == null) return false;
-            dlg[0].getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            return true;
-        });
-        dlg[0] = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("Emby'ye bağlan", "Connect to Emby"))
-                .setMessage(L.t("Şifre yalnızca Emby sunucunuza gider, Sedir saklamaz.", "The password goes only to your Emby server; Sedir doesn't keep it."))
-                .setView(box)
-                .setPositiveButton(L.t("Bağlan", "Connect"), (d, w) -> {
-                    final String u = user.getText().toString().trim(), p = pass.getText().toString();
-                    if (u.isEmpty()) return;
-                    runBg(() -> {
-                        String err = null;
-                        try { Emby.signIn(this, u, p); }
-                        catch (SecurityException e) { err = L.t("Kullanıcı adı ya da şifre yanlış", "Wrong user name or password"); }
-                        catch (Exception e) { err = L.t("Emby sunucusuna ulaşılamadı", "Couldn't reach the Emby server"); }
-                        final String fail = err;
-                        android.util.Log.i("SedirHome", "emby sign-in: " + (fail == null ? "ok" : "failed"));
-                        postUi(() -> {
-                            if (fail != null) { say(null, fail); return; }
-                            say(null, L.t("Emby bağlandı", "Emby connected"));
-                            closeZaplaPanel();
-                            openZaplaPanel();
-                        });
-                    });
-                })
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
-        user.requestFocus();
-    }
-
-    /** plex.tv/link: the TV shows a short code, the user enters it where they are signed in to Plex. */
-    private void plexConnect() {
-        say(null, L.t("Plex'e bağlanılıyor…", "Connecting to Plex…"));
-        runBg(() -> {
-            Plex.Pin pin;
-            try { pin = Plex.start(this); }
-            catch (Exception e) {
-                android.util.Log.i("SedirHome", "plex pin: " + e);
-                postUi(() -> say(null, L.t("plex.tv'ye ulaşılamadı", "Couldn't reach plex.tv")));
-                return;
-            }
-            final boolean[] open = {true};
-            postUi(() -> {
-                AlertDialog d = codeDialog(L.t("Plex'e bağlan", "Connect to Plex"),
-                        L.t("Telefonda ya da bilgisayarda plex.tv/link adresini açın ve bu kodu girin", "Open plex.tv/link on a phone or computer and enter this code"),
-                        pin.code, L.t("Onayı bekliyor… Kod yaklaşık 15 dakika geçerli.", "Waiting… The code lasts about 15 minutes."));
-                d.setOnDismissListener(x -> open[0] = false);
-                d.show();
-                runBg(() -> {
-                    String why = null;
-                    for (int i = 0; i < 300 && open[0]; i++) {
-                        try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
-                        try {
-                            if (Plex.finish(this, pin)) {
-                                android.util.Log.i("SedirHome", "plex connected");
-                                postUi(() -> { d.dismiss(); say(null, L.t("Plex bağlandı", "Plex connected")); closeZaplaPanel(); openZaplaPanel(); });
-                                return;
-                            }
-                        } catch (IllegalStateException e) { why = L.t("Bu Plex hesabında bir sunucu bulunamadı", "No server found on this Plex account"); break; }
-                        catch (Exception ignored) { }
-                    }
-                    final String w = why;
-                    postUi(() -> { if (open[0]) { d.dismiss(); say(null, w != null ? w : L.t("Kodun süresi doldu", "The code ran out")); } });
-                });
-            });
-        });
-    }
-
-    /** A sign-in code on the TV: one line of how, the code large, one line of what happens now. */
-    private AlertDialog codeDialog(String title, String how, String code, String waiting) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.px(48), Ui.px(8), Ui.px(48), 0);
-        TextView h = Ui.text(this, Ui.sans500, 20, 0xDDFFFFFF);
-        h.setText(how);
-        box.addView(h);
-        TextView big = Ui.text(this, Ui.head, 64, 0xFFFFFFFF);
-        big.setText(code.length() == 6 ? code.substring(0, 3) + " " + code.substring(3) : code);
-        big.setLetterSpacing(0.12f);
-        big.setContentDescription(code);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
-        bl.topMargin = Ui.px(18);
-        box.addView(big, bl);
-        TextView w = Ui.text(this, Ui.sans500, 17, 0x99FFFFFF);
-        w.setText(waiting);
-        box.addView(w);
-        return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(title).setView(box).setNegativeButton(L.t("Vazgeç", "Cancel"), null).create();
-    }
-
-    /** Quick Connect: show the server's code; the user approves it where they are signed in; no password on the TV. */
-    private void jellyfinConnect() {
-        say(null, L.t("Jellyfin'e bağlanılıyor…", "Connecting to Jellyfin…"));
-        runBg(() -> {
-            Jellyfin.Code code;
-            try { code = Jellyfin.start(this); }
-            catch (Exception e) {
-                android.util.Log.i("SedirHome", "jellyfin quick connect: " + e);
-                postUi(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Jellyfin")
-                        .setMessage(L.t("Sunucuya ulaşılamadı ya da Hızlı Bağlan kapalı. Adresi Ayarlar › Medya sunucusu'ndan kontrol edin; Hızlı Bağlan'ı Jellyfin'in Pano › Genel ayarlarından açabilirsiniz.",
-                                "Couldn't reach the server, or Quick Connect is off. Check the address in Settings › Media server; Quick Connect is turned on in Jellyfin's Dashboard › General."))
-                        .setPositiveButton(L.t("Tamam", "OK"), null).show());
-                return;
-            }
-            final boolean[] open = {true};
-            postUi(() -> {
-                AlertDialog d = codeDialog(L.t("Jellyfin'e bağlan", "Connect to Jellyfin"),
-                        L.t("Jellyfin'de oturumu açık bir telefon ya da bilgisayarda: Kullanıcı menüsü › Hızlı Bağlan › bu kodu girin",
-                                "On a phone or computer signed in to Jellyfin: user menu › Quick Connect › enter this code"),
-                        code.code, L.t("Onayı bekliyor… Kod yaklaşık 5 dakika geçerli.", "Waiting for approval… The code lasts about 5 minutes."));
-                d.setOnDismissListener(x -> open[0] = false);
-                d.show();
-                runBg(() -> {
-                    for (int i = 0; i < 100 && open[0]; i++) {   // the code lives about 5 minutes on the server
-                        try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
-                        try {
-                            if (Jellyfin.finish(this, code)) {
-                                android.util.Log.i("SedirHome", "jellyfin connected");
-                                postUi(() -> { d.dismiss(); say(null, L.t("Jellyfin bağlandı", "Jellyfin connected")); closeZaplaPanel(); openZaplaPanel(); });
-                                return;
-                            }
-                        } catch (Exception ignored) { }
-                    }
-                    postUi(() -> { if (open[0]) { d.dismiss(); say(null, L.t("Kodun süresi doldu", "The code ran out")); } });
-                });
-            });
-        });
-    }
-
+    // ================================================================== uygulama adı/simgesi, Devam et rafı
     private void openWatchNext(WatchNext.Item it) {
         String label = appLabel(it.pkg);
         if (!Lock.allowed(this, it.pkg)) { Lock.ask(this, label + L.t(" kilitli.", " is locked."), () -> openWatchNext(it), null); return; }
@@ -4610,7 +4428,7 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private void closeZaplaPanel() {
+    void closeZaplaPanel() {
         if (zaplaPanel == null) return;
         root.removeView(zaplaPanel);
         zaplaPanel = null;
@@ -4618,262 +4436,12 @@ public class MainActivity extends Activity {
         focusBack();
     }
 
-    // ================================================================== YouTube penceresi paneli (menü)
-    private LinearLayout tubePanel;
-    private TextView tubeState;
-    private final List<Runnable> tubeRefresh = new ArrayList<>();
+    // ================================================================== YouTube penceresi paneli: TubePanel.java
+    final TubePanel tp = new TubePanel(this);
 
-    private boolean tubeShown() { return tube != null && prefs.getBoolean(HomeTube.SHOW, true); }
+    boolean tubeShown() { return tube != null && prefs.getBoolean(HomeTube.SHOW, true); }
 
-    /** The window's remote: on/off, sound, play, previous/next, full screen, lists, the YouTube page and app, a link. */
-    private void openTubePanel() {
-        if (tubePanel != null) return;
-        tubeRefresh.clear();
-        tubePanel = new LinearLayout(this);
-        tubePanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(tubePanel);
-        tubePanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
-        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
-        t.setText(L.t("Mini oynatıcı", "Mini player"));
-        tubePanel.addView(t);
-        tubeState = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        tubeState.setSingleLine(true);
-        tubeState.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tubeState.setMaxWidth(Ui.px(1100));
-        tubePanel.addView(tubeState);
-
-        LinearLayout row1 = tubeRow(Ui.px(24));
-        tubeChip(row1, () -> tubeShown() ? L.t("Pencereyi kapat", "Close the window") : L.t("Pencereyi aç", "Open the window"), false, () -> setTubeShown(!tubeShown(), null));
-        tubeChip(row1, () -> tubeShown() && !tube.isMuted() ? L.t("Sesi kapat", "Mute") : L.t("Sesi aç", "Sound on"), true, () -> tube.act(HomeTube.SOUND));
-        tubeChip(row1, () -> L.t("‹ Önceki", "‹ Previous"), true, () -> tube.act(HomeTube.PREV));
-        tubeChip(row1, () -> tubeShown() && tube.isPlaying() ? L.t("Durdur", "Pause") : L.t("Oynat", "Play"), true, () -> tube.act(HomeTube.PLAY));
-        tubeChip(row1, () -> L.t("Sonraki ›", "Next ›"), true, () -> tube.act(HomeTube.NEXT));
-        tubeChip(row1, () -> L.t("Tam ekran", "Full screen"), true, () -> { closeTubePanel(); tube.act(HomeTube.FULL); });
-        LinearLayout row2 = tubeRow(Ui.px(16));
-        tubeChip(row2, () -> L.t("Listelerim", "My lists"), false, () -> {
-            closeTubePanel();
-            if (tubeShown() && tube.isAttachedToWindow()) TubeShelf.open(this, tube); else openMusicPanel();
-        });
-        tubeChip(row2, () -> L.t("YouTube sayfası", "YouTube page"), false, () -> { closeTubePanel(); openMusicPanel(); });
-        tubeChip(row2, () -> L.t("YouTube uygulaması", "YouTube app"), false, () -> { closeTubePanel(); launchPkg("com.google.android.youtube.tv", "YouTube"); });
-        tubeChip(row2, () -> L.t("Bağlantı aç", "Open a link"), false, this::askTubeLink);
-        if (CastLink.installed(this))   // Zapla TV's half-watched videos and next episodes
-            tubeChip(row2, () -> L.t("Devam et", "Continue"), false, () -> { closeTubePanel(); openZaplaPanel(); });
-        refreshTubePanel();
-        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        tl.bottomMargin = Ui.px(190);   // low, above the dock: the window above stays in view while its keys are pressed
-        presentPanel(tubePanel, tl, row1);
-        row1.getChildAt(tubeShown() ? 3 : 0).requestFocus();
-    }
-
-    private LinearLayout tubeRow(int top) {
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = top;
-        tubePanel.addView(row, rl);
-        return row;
-    }
-
-    /** A chip whose label follows the window; {@code needsWindow} chips are dimmed while it is closed. */
-    private void tubeChip(LinearLayout row, java.util.function.Supplier<String> label, boolean needsWindow, Runnable run) {
-        TextView c = (TextView) todayChip(label.get(), v -> {
-            if (needsWindow && !tubeShown()) { Toast.makeText(this, L.t("Önce pencereyi aç", "Open the window first"), Toast.LENGTH_SHORT).show(); return; }
-            run.run();
-            ui.postDelayed(this::refreshTubePanel, 600);   // the player answers a moment later
-        });
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeTubePanel(); return true; }
-            return false;
-        });
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
-        if (row.getChildCount() > 0) lp.leftMargin = Ui.px(12);
-        row.addView(c, lp);
-        tubeRefresh.add(() -> { c.setText(label.get()); c.setAlpha(needsWindow && !tubeShown() ? .45f : 1f); });
-    }
-
-    private void refreshTubePanel() {
-        if (tubePanel == null) return;
-        for (Runnable r : tubeRefresh) r.run();
-        if (!tubeShown()) { tubeState.setText(L.t("Pencere kapalı. Açınca sessiz başlar.", "The window is closed. It starts muted.")); return; }
-        String title = tube.nowTitle();
-        tubeState.setText((tube.isMuted() ? L.t("Sessiz", "Muted") : L.t("Sesli", "Sound on")) + "   ·   "
-                + (tube.isPlaying() ? L.t("Oynuyor", "Playing") : L.t("Durdu", "Paused")) + (title.isEmpty() ? "" : "   ·   " + title));
-    }
-
-    private void closeTubePanel() {
-        if (tubePanel == null) return;
-        root.removeView(tubePanel);
-        tubePanel = null;
-        tubeState = null;
-        tubeRefresh.clear();
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
-
-    /** Turns the window on or off from the menu (the same switch as Settings › Sections); {@code then} runs once it is placed. */
-    private void setTubeShown(boolean on, Runnable then) {
-        prefs.edit().putBoolean(HomeTube.SHOW, on).apply();
-        rebuildAll();
-        ui.postDelayed(() -> { refreshTubePanel(); if (then != null && tube != null) then.run(); }, 1200);
-    }
-
-    /** A YouTube link (video or list) typed or pasted with the remote's keyboard, played in the window. */
-    private void askTubeLink() {
-        final android.widget.EditText in = new android.widget.EditText(this);
-        in.setSingleLine(true);
-        in.setHint("youtube.com/watch?v=…");
-        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
-        wrap.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
-        wrap.addView(in);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("Bağlantı aç", "Open a link"))
-                .setMessage(L.t("YouTube video ya da liste bağlantısı; pencerede çalar.", "A YouTube video or list link; it plays in the window."))
-                .setView(wrap)
-                .setPositiveButton(L.t("Oynat", "Play"), (d, w) -> {
-                    VideoLibrary.Video v = VideoLibrary.parse(in.getText().toString().trim(), L.t("Bağlantı", "Link"));
-                    if (v == null) { Toast.makeText(this, L.t("Bu bir YouTube bağlantısı değil", "That is not a YouTube link"), Toast.LENGTH_LONG).show(); return; }
-                    VideoLibrary.Group g = new VideoLibrary.Group(L.t("Bağlantı", "Link"));
-                    g.add(v);
-                    if (tubeShown()) { tube.play(g, 0); ui.postDelayed(this::refreshTubePanel, 1500); }
-                    else setTubeShown(true, () -> tube.play(g, 0));
-                })
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
-    }
-
-    private LinearLayout todayPanel, todayCols;
-
-    void openTodayPanel() {
-        if (todayPanel != null) return;
-        todayPanel = new LinearLayout(this);
-        todayPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(todayPanel);
-        todayPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
-        t.setText(L.t("Bugün", "Today"));
-        titles.addView(t);
-        TextView d = Ui.text(this, Ui.sans500, 19, Ui.INK_DIM);
-        d.setText(Today.fmt("d MMMM yyyy, EEEE", System.currentTimeMillis()));
-        titles.addView(d);
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
-        View close = todayChip(L.t("Kapat", "Close"), v -> closeTodayPanel());
-        head.addView(close);
-        todayPanel.addView(head);
-        todayCols = new LinearLayout(this);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-        cl.topMargin = Ui.px(26);
-        todayPanel.addView(todayCols, cl);
-        fillToday();
-        presentPanel(todayPanel, new FrameLayout.LayoutParams(Ui.px(Prayer.on(this) ? 1500 : 1180), -2, Gravity.CENTER), null);
-        close.requestFocus();
-        if (!Today.fresh()) runBg(() -> { Today.load(); postUi(() -> { if (todayPanel != null) fillToday(); }); });
-    }
-
-    private void fillToday() {
-        todayCols.removeAllViews();
-        long now = System.currentTimeMillis();
-        boolean loading = Today.loadedAt == 0;
-
-        // piyasalar
-        LinearLayout c1 = todayCol(L.t("PİYASALAR", "MARKETS"));
-        if (Today.rates.isEmpty()) c1.addView(todayNote(loading ? L.t("Yükleniyor…", "Loading…") : L.t("Piyasa bilgisine ulaşılamadı", "Couldn't reach market data")));
-        for (Today.Rate r : Today.rates) {
-            LinearLayout row = todayRow();
-            TextView n = Ui.text(this, Ui.sans500, 19, Ui.INK_DIM);
-            n.setText(r.name);
-            row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView v = Ui.text(this, Ui.sans700, 23, Ui.INK);
-            v.setText(r.value);
-            row.addView(v);
-            TextView ch = Ui.text(this, Ui.sans600, 16, r.up ? 0xFF2FD06B : 0xFFFF5A52);
-            ch.setText((r.up ? "▲ " : "▼ ") + r.change.replace("-", ""));
-            ch.setGravity(Gravity.END);
-            row.addView(ch, new LinearLayout.LayoutParams(Ui.px(110), -2));
-            c1.addView(row);
-        }
-        todayCols.addView(c1, new LinearLayout.LayoutParams(0, -2, 1f));
-        todayCols.addView(todayGap());
-
-        // takvim
-        LinearLayout c3 = todayCol(L.t("TAKVİM", "CALENDAR"));
-        TextView big = Ui.text(this, Ui.head, 54, Ui.INK);
-        big.setText(Today.fmt("d", now));
-        c3.addView(big);
-        TextView mon = Ui.text(this, Ui.sans600, 21, Ui.INK);
-        mon.setText(Today.fmt("MMMM · EEEE", now));
-        c3.addView(mon);
-        TextView hh = caps(L.t("YAKLAŞAN TATİLLER", "UPCOMING HOLIDAYS"));
-        hh.setPadding(0, Ui.px(22), 0, Ui.px(6));
-        c3.addView(hh);
-        if (Today.holidays.isEmpty()) c3.addView(todayNote(loading ? L.t("Yükleniyor…", "Loading…") : L.t("Takvime ulaşılamadı", "Couldn't reach the calendar")));
-        long day0 = Today.startOfDay(now);
-        for (int i = 0; i < Math.min(5, Today.holidays.size()); i++) {
-            Today.Holiday h = Today.holidays.get(i);
-            long days = Math.round((h.time - day0) / 86_400_000.0);
-            LinearLayout row = todayRow();
-            LinearLayout tc = new LinearLayout(this);
-            tc.setOrientation(LinearLayout.VERTICAL);
-            TextView hn = Ui.text(this, Ui.sans600, 18, Ui.INK);
-            hn.setText(h.name);
-            tc.addView(hn);
-            TextView hd = Ui.text(this, Ui.sans500, 15, Ui.INK_DIM);
-            hd.setText(Today.fmt("d MMMM EEEE", h.time));
-            tc.addView(hd);
-            row.addView(tc, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView left = Ui.text(this, Ui.sans700, 17, days == 0 ? Ui.ACCENT : Ui.INK);
-            left.setText(days == 0 ? L.t("Bugün", "Today") : days == 1 ? L.t("Yarın", "Tomorrow") : days + L.t(" gün", " days"));
-            row.addView(left);
-            c3.addView(row);
-        }
-        todayCols.addView(c3, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        if (Prayer.on(this)) {   // namaz vakitleri: the next one in the accent colour
-            todayCols.addView(todayGap());
-            LinearLayout c4 = todayCol(L.t("NAMAZ VAKİTLERİ", "PRAYER TIMES"));
-            int[] pt = Prayer.today(this);
-            if (pt == null) c4.addView(todayNote(L.t("Konum bekleniyor: Ayarlar › Hava durumu konumu", "Waiting for a place: Settings › Weather location")));
-            else {
-                Calendar cn = Calendar.getInstance();
-                int nx = Prayer.next(pt, cn.get(Calendar.HOUR_OF_DAY) * 60 + cn.get(Calendar.MINUTE));
-                for (int i = 0; i < 6; i++) {
-                    LinearLayout row = todayRow();
-                    TextView n = Ui.text(this, i == nx ? Ui.sans700 : Ui.sans500, 19, i == nx ? Ui.ACCENT : Ui.INK_DIM);
-                    n.setText(Prayer.name(i));
-                    row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                    TextView v = Ui.text(this, Ui.sans700, 23, i == nx ? Ui.ACCENT : Ui.INK);
-                    v.setText(Prayer.hhmm(pt[i]));
-                    row.addView(v);
-                    c4.addView(row);
-                }
-            }
-            todayCols.addView(c4, new LinearLayout.LayoutParams(0, -2, 0.8f));
-        }
-    }
-
-
-    private int prayerNoted = -1;
-
-    /** At a prayer time: a short note, and the YouTube window is muted if it plays with sound. */
-    private void prayerTick(int minute) {
-        if (!Prayer.on(this) || prayerNoted == minute) return;
-        int[] t = Prayer.today(this);
-        if (t == null) return;
-        for (int i = 0; i < 6; i++) {
-            if (t[i] != minute || i == 1) continue;   // sunrise is not a prayer time
-            prayerNoted = minute;
-            boolean hushed = prefs.getBoolean(Prayer.PREF_MUTE, true) && tube != null && tube.quiet();
-            if (resumed) Toast.makeText(this, L.t(Prayer.name(i) + " vakti · " + Prayer.hhmm(t[i]), Prayer.name(i) + " · " + Prayer.hhmm(t[i]))
-                    + (hushed ? L.t("  ·  YouTube sessize alındı", "  ·  YouTube muted") : ""), Toast.LENGTH_LONG).show();
-            android.util.Log.i("SedirHome", "prayer " + i + " " + Prayer.hhmm(t[i]) + (hushed ? " hushed" : ""));
-        }
-    }
-
+    // ================================================================== ortak panel parçaları (Bugün sütunları, düğmeler, panel zemini)
     LinearLayout todayCol(String title) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -4922,38 +4490,18 @@ public class MainActivity extends Activity {
         });
         c.setOnClickListener(click);
         c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeTodayPanel(); return true; }
+            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) td.close(); return true; }
             return false;
         });
         c.setLayoutParams(new LinearLayout.LayoutParams(-2, Ui.px(54)));
         return c;
     }
 
-    private void closeTodayPanel() {
-        if (todayPanel == null) return;
-        root.removeView(todayPanel);
-        todayPanel = null;
-        todayCols = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
-
-    private TextView sleepState;
-
-    private String sleepText() {
-        int m = SleepReceiver.remaining(this);
-        if (m < 0) return L.t("Ekranı kapat", "Turn off the screen");
-        long at = System.currentTimeMillis() + m * 60_000L;
-        String when = new java.text.SimpleDateFormat("HH:mm", L.locale()).format(new java.util.Date(at));
-        return "TV " + when + "'de kapanacak · " + (m >= 60 ? (m / 60) + " sa " + (m % 60) + " dk" : m + " dk") + L.t(" kaldı", " left");
-    }
-
-    /** Şimdi ya da 15 dk – 2 saat sonra kapat; kurulu zamanlayıcıyı iptal et. */
     /** Panel zemini temaya göre: Cam'de koyu buzlu cam, Konsol'da derin mavi kart, diğerlerinde opak panel. */
     void panelBg(View p) {
         int L = Ui.theme.layout;
         if (ksScene != null) {   // Kaset: an opening J-card leaf, the spine coloured by the panel
-            p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == todayPanel ? "today" : "menu")));
+            p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == td.panel ? "today" : "menu")));
             p.setElevation(Ui.px(24));
         } else if (ufuk()) {   // Şafak: a deep night-blue glass with a warm hairline, like the sky above the horizon
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
@@ -5023,77 +4571,11 @@ public class MainActivity extends Activity {
         } else p.setBackground(Ui.rounded(Math.max(18, Ui.RADIUS), (Ui.PANEL & 0x00FFFFFF) | 0xF5000000, Ui.LINE));
     }
 
-    private void openSleepPanel() {
-        if (sleepPanel != null) return;
-        runBg(AdbLocal::probe);   // known by the time a timer is chosen
-        sleepPanel = new LinearLayout(this);
-        sleepPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(sleepPanel);
-        sleepPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
-        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
-        t.setText(L.t("Ekranı kapat", "Turn off the screen"));
-        sleepPanel.addView(t);
-        sleepState = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        sleepState.setText(SleepReceiver.remaining(this) < 0 ? L.t("Seçtiğiniz süre dolunca TV kapanır. Şu an kurulu değil.", "The TV turns off when the time you choose is up. Not set right now.") : sleepText());
-        sleepPanel.addView(sleepState);
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = Ui.px(24);
-        sleepPanel.addView(row, rl);
-        row.addView(sleepChip(L.t("Şimdi", "Now"), 0));
-        int[] mins = {5, 15, 30, 60, 120};
-        String[] names = {L.t("5 dk sonra", "In 5 min"), L.t("15 dk sonra", "In 15 min"), L.t("30 dk sonra", "In 30 min"),
-                L.t("1 saat sonra", "In 1 hour"), L.t("2 saat sonra", "In 2 hours")};
-        for (int k = 0; k < mins.length; k++) row.addView(sleepChip(names[k], mins[k]));
-        row.addView(sleepChip(L.t("İptal", "Cancel"), -1));
-        presentPanel(sleepPanel, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER), row);
-        row.getChildAt(SleepReceiver.remaining(this) < 0 ? 2 : row.getChildCount() - 1).requestFocus();
-    }
+    // ================================================================== Bugün paneli: TodayPanel.java
+    final TodayPanel td = new TodayPanel(this);
 
-    private View sleepChip(String label, int minutes) {
-        TextView c = Ui.text(this, Ui.sans600, 19, Ui.INK);
-        c.setText(label);
-        c.setGravity(Gravity.CENTER);
-        c.setSingleLine(true);
-        c.setFocusable(true);
-        c.setClickable(true);
-        final android.graphics.drawable.GradientDrawable bgd = Ui.rounded(999, Ui.CHIP, Ui.LINE);
-        c.setBackground(bgd);
-        c.setPadding(Ui.px(26), 0, Ui.px(26), 0);
-        c.setOnFocusChangeListener((v, has) -> {
-            bgd.setColor(has ? Ui.FOCUS : Ui.CHIP);
-            c.setTextColor(has ? Ui.DARK : Ui.INK);
-            v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(150).start();
-        });
-        c.setOnClickListener(v -> {
-            if (minutes == 0) { closeSleepPanel(); sleepScreen(); return; }
-            if (minutes > 0 && !Power.canSleep()) { sleepHelp(); return; }   // a timer that cannot fire is worse than none
-            SleepReceiver.schedule(this, minutes);
-            sleepState.setText(minutes < 0 ? L.t("Zamanlayıcı iptal edildi", "Timer cancelled") : sleepText());
-            if (sleepLabel != null) sleepLabel.setText(sleepText());
-            ui.postDelayed(this::closeSleepPanel, 900);
-        });
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeSleepPanel(); return true; }
-            return false;
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Ui.px(56));
-        lp.rightMargin = Ui.px(12);
-        c.setLayoutParams(lp);
-        return c;
-    }
-
-    private void closeSleepPanel() {
-        if (sleepPanel == null) return;
-        root.removeView(sleepPanel);
-        sleepPanel = null;
-        sleepState = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (sleepLabel != null) sleepLabel.setText(sleepText());
-        focusBack();
-    }
+    // ================================================================== Uyku paneli: SleepPanel.java
+    final SleepPanel sp = new SleepPanel(this);
 
     // ================================================================== ekranı kısma (0–100)
     private LinearLayout dimPanel;
@@ -5582,7 +5064,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ bellek
     TextView cleanLabel;
     Meter ramMeter, diskMeter, netMeter;
-    private TextView sleepLabel;
+    TextView sleepLabel;
     String weatherText = "";
     boolean cleaning;
 
@@ -6464,7 +5946,7 @@ public class MainActivity extends Activity {
         if (cz != null) cz.updateTime();
         if (dk != null) dk.updateTime();
         if (ad != null) ad.updateTime();
-        prayerTick(h * 60 + m);
+        td.prayerTick(h * 60 + m);
         ui.removeCallbacks(tickRunnable);
         ui.postDelayed(tickRunnable, 60000 - (c.get(Calendar.SECOND) * 1000L + c.get(Calendar.MILLISECOND)) + 50);
         ui.removeCallbacks(blinkRunnable);
