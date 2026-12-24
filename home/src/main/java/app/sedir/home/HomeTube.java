@@ -89,6 +89,8 @@ final class HomeTube extends FrameLayout {
 
     /** Opens the YouTube page (search, make lists). */
     Runnable onLists;
+    /** The window's video or its state changed (a scene that draws "now playing" shows the window's). */
+    Runnable onNow;
     /** The corner changed: the home screen places it again. */
     Runnable onPlaced;
     /** Closed: the home screen is built again without it. */
@@ -251,6 +253,20 @@ final class HomeTube extends FrameLayout {
         if (!first) restart();
     }
 
+    /**
+     * One player on the home screen: while the window is on, it is the player, and what is picked elsewhere (the
+     * YouTube page, search) plays here. The music card stands in only when the window is off.
+     */
+    static boolean windowOn(Context c) {
+        return c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean(SHOW, true)
+                && !(Ui.pack != null && Ui.pack.studio != null && !Ui.pack.studio.tubeShow);
+    }
+
+    /** A pick made on another page, played with sound when the home screen is back in front. */
+    private static volatile Object[] pending;   // {Group, index}
+
+    static void playWhenHome(VideoLibrary.Group g, int index) { pending = new Object[]{g, index}; }
+
     /** Plays {@code g} from its {@code index}-th video, chosen on the music shelf; the choice is kept for next time. */
     void play(VideoLibrary.Group g, int index) {
         HomeVideo.choose(getContext(), HomeVideo.picks().name.equals(g.name) ? null : g);
@@ -335,6 +351,7 @@ final class HomeTube extends FrameLayout {
             if (++failures < list.items.size()) ui.postDelayed(() -> step(1), 1500);
         }
         show();
+        if (onNow != null) onNow.run();
     }
 
     /** YouTube lays its title card over the first seconds of a video; the still stays until it has gone. */
@@ -378,7 +395,7 @@ final class HomeTube extends FrameLayout {
             case PREV: step(-1); break;
             case PLAY: playPause(); break;
             case NEXT: step(1); break;
-            case MUSIC: TubeShelf.open(act, this); break;
+            case MUSIC: if (onLists != null) onLists.run(); else TubeShelf.open(act, this); break;   // the one music page: sign-in first if needed, then the user's own lists
             case FULL: if (full) shrink(); else grow(); break;
             case CLOSE: close(); break;
             default: break;
@@ -459,7 +476,30 @@ final class HomeTube extends FrameLayout {
     void leaveHome() { front = false; chosen = false; shrink(); stop(); }
 
     /** Back in front: start again, silent. */
-    void backHome() { front = true; reload(); restart(); }
+    void backHome() {
+        front = true;
+        Object[] p = pending;
+        pending = null;
+        if (p != null && !((VideoLibrary.Group) p[0]).items.isEmpty()) {   // picked on the YouTube page or in search: it plays here, with sound
+            VideoLibrary.Group g = (VideoLibrary.Group) p[0];
+            HomeVideo.choose(getContext(), HomeVideo.picks().name.equals(g.name) ? null : g);
+            list = HomeVideo.forHome(getContext());
+            listKey = HomeVideo.encode(list);
+            at = Math.max(0, Math.min(list.items.size() - 1, (Integer) p[1]));
+            prefs.edit().putInt(AT, at).apply();
+            failures = 0;
+            chosen = true;
+            muted = false;
+            android.util.Log.i("SedirTube", "pick from another page: " + video().id + " with sound");
+            ui.removeCallbacks(autoStart);
+            waiting = false;
+            ui.post(this::start);
+            show();
+            return;
+        }
+        reload();
+        restart();
+    }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); restart(); }
 

@@ -98,7 +98,8 @@ public final class MediaActivity extends Activity {
         FrameLayout surface = new FrameLayout(this);
         surface.setBackgroundColor(0xff1b2027);
         right.addView(surface,-1,px(632));
-        placeholder = label(t("♪   Seçtiğin şarkı ana ekrandaki\nmüzik çalarda çalar","♪   What you pick plays on the\nhome screen's music player"),34,WHITE);
+        placeholder = label(HomeTube.windowOn(this)?t("▶   Seçtiğin video ana ekrandaki oynatıcıda çalar","▶   What you pick plays on the home screen's player")
+                :t("♪   Seçtiğin şarkı ana ekrandaki müzik çalarda çalar","♪   What you pick plays on the home screen's music player"),34,WHITE);
         placeholder.setGravity(Gravity.CENTER);
         surface.addView(placeholder,-1,-1);
         title = label(current.title,34,WHITE);
@@ -111,6 +112,7 @@ public final class MediaActivity extends Activity {
         right.addView(note,-1,px(70));
         setContentView(root);
         if (only) { if (yt && !signed) signIn(); else finish(); }
+        else if (yt && !signed && in!=null && in.getBooleanExtra("choose",false)) signIn();   // "Choose music": sign in first; once approved the page comes back with the user's own lists
         if (signed) {   // the user's own YouTube: Sedir's picks and local lists step aside
             tabs.setVisibility(View.GONE);
             more.setVisibility(View.GONE);
@@ -246,12 +248,7 @@ public final class MediaActivity extends Activity {
                 int i = 0;
                 for (Video v : g.items) artButton(rows,(++i<10?"0":"")+i+"    "+v.title,art.get(v.id),()->start(g,v));
                 if (!g.items.isEmpty()) {
-                    boolean home = HomeVideo.isChosen(this,g);
-                    button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
-                        HomeVideo.choose(this,home?null:g);
-                        message(home?t("Ana ekrandan kaldırıldı","Removed from the home screen"):t("Ana ekranda sessiz oynayacak · Oynat ile sesi aç","Plays silently on the home screen · Play turns the sound on"));
-                        ownVideos(list);
-                    });
+                    button(rows,t("▶  Listenin tamamını çal","▶  Play the whole playlist"),()->start(g,g.items.get(0)));   // plays now, in the home screen's window
                 }
                 note.setText(g.items.isEmpty()?t("Bu liste boş.","This playlist is empty."):t("OK ile oynat.","Press OK to play."));
                 scroll.scrollTo(0,0);
@@ -352,12 +349,7 @@ public final class MediaActivity extends Activity {
                     return true;
                 });
             }
-            boolean home = HomeVideo.isChosen(this,g);
-            button(rows,home?t("✓  Ana ekranda oynuyor · kaldır","✓  On the home screen · remove"):t("▶  Ana ekranda oynat","▶  Play on the home screen"),()->{
-                HomeVideo.choose(this,home?null:g);
-                message(home?t("Ana ekrandan kaldırıldı","Removed from the home screen"):t("Ana ekranda sessiz oynayacak · Oynat ile sesi aç","Plays silently on the home screen · Play turns the sound on"));
-                browse(g);
-            });
+            if (!g.items.isEmpty()) button(rows,t("▶  Listenin tamamını çal","▶  Play the whole playlist"),()->start(g,g.items.get(0)));   // plays now, in the home screen's window
             if (g!=picks) {
                 button(rows,t("+  Seçkilere git","+  Browse picks"),()->browse(picks));
                 button(rows,t("Listeyi sil","Delete playlist"),()->confirm(t("Listeyi sil","Delete playlist"),g.name,()->{
@@ -442,10 +434,17 @@ public final class MediaActivity extends Activity {
     }
 
     private void message(String s) { Toast.makeText(this,s,Toast.LENGTH_SHORT).show(); }
-    /** A pick plays on the home screen's music player, not on this page: the page closes and the home screen comes back. */
+    /** A pick plays on the home screen's one player (the mini window when it is on, else the music card), not on this page: the page closes. */
     private void start(Group g,Video v) {
         if (v==null) return;
         if (g==null || !g.items.contains(v)) { g = new Group(v.title); g.add(v); }
+        if (HomeTube.windowOn(this)) {   // one player: the home screen's window plays it
+            HomeTube.playWhenHome(g,Math.max(0,g.items.indexOf(v)));
+            android.util.Log.i("SedirHome","liste sayfası: "+v.id+" ana ekrandaki mini pencereye gönderildi");
+            message(t("Ana ekranda çalıyor","Playing on the home screen"));
+            finish();
+            return;
+        }
         if (v.playlist) MusicService.send(this,MusicService.A_REQUEST,v.url());
         else {
             List<String[]> l = new java.util.ArrayList<>();

@@ -56,8 +56,10 @@ final class KasetHome {
         if (Ui.pack.slot("music").show && home.prefs.getBoolean("show_music", true)) {
             music = new MusicCard(home, MusicCard.PIKAP);   // headless tracker: the boombox draws the music
             music.onState = () -> {
-                if (home.ksScene != null && music != null) home.ksScene.setTrack(music.playing(), music.trackTitle(), music.trackArtist(),
-                        music.trackPositionMs(), music.trackDurationMs());
+                if (home.ksScene == null || music == null) return;
+                Object[] n = home.nowPlaying(music);   // one player: the window's video when it is on
+                boolean card = !home.tubeShown();
+                home.ksScene.setTrack((Boolean) n[0], (String) n[1], (String) n[2], card ? music.trackPositionMs() : 0, card ? music.trackDurationMs() : 0);
             };
             music.onLists = home::openMusicPanel;
             home.main.addView(music, home.box(1, 1, TL, 0, 0, 0, 0));

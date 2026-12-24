@@ -552,6 +552,7 @@ public class MainActivity extends Activity {
         HomeTube t = new HomeTube(this);
         t.onLists = this::openMusicPanel;
         t.onPlaced = this::placeTube;
+        t.onNow = () -> { if (music != null && music.onState != null) music.onState.run(); tp.refresh(); };   // the open player panel shows Pause/Play as it really is   // scenes that draw "now playing" follow the one player
         t.onHidden = this::rebuildAll;
         t.onFull = on -> {   // "dim the light at full screen": cinema light in, the theme's light back out
             if (!prefs.getBoolean("light_full", false) || !Bulb.configured(this)) return;
@@ -586,7 +587,7 @@ public class MainActivity extends Activity {
                 : music != null && music.getWidth() > Ui.px(40) && music.isShown() ? music : null;
         ThemePack.Studio studio = Ui.pack.studio;
         int[] slot = corner != HomeTube.AUTO ? null : studio != null ? (studio.tubeX >= 0 ? new int[]{Math.round(studio.tubeX), Math.round(studio.tubeY), 0} : null)
-                : Skeletons.tubeSlot(Ui.pack.skeleton);
+                : Skeletons.tubeSlot("sinaps".equals(Ui.pack.id) ? "sinaps" : Ui.pack.skeleton);   // Sinaps shares Heykel's skeleton but its music card sits low by the dock
         int[] b;
         String how;
         int[] tile = corner == HomeTube.AUTO && studio == null ? Skeletons.tubeTile(Ui.pack, prefs.getBoolean("show_music", true)) : null;
@@ -632,6 +633,7 @@ public class MainActivity extends Activity {
             b = HomeTube.box(corner, sw, sh, w, h, mx, my);
             how = "corner " + corner + " " + w + "x" + h + (music == null ? "" : " card=" + music.getWidth() + (music.isShown() ? "" : ",hidden"));
         }
+        if (music != null && music.getVisibility() == View.VISIBLE) { stepAside(music); how += ", card aside"; }   // one player on the screen, wherever the window sits
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
         lp.leftMargin = b[0];
         lp.topMargin = b[1];
@@ -3151,7 +3153,7 @@ public class MainActivity extends Activity {
     }
 
     void openMusicPanel() {
-        startActivity(new Intent(this, MediaActivity.class));
+        startActivity(new Intent(this, MediaActivity.class).putExtra("choose", true));   // "Choose music": not signed in, the sign-in card comes first
     }
 
     /** Tema değişince her şeyi yeniden kur (etkinlik yeniden başlamaz). */
@@ -4005,6 +4007,12 @@ public class MainActivity extends Activity {
     final TubePanel tp = new TubePanel(this);
 
     boolean tubeShown() { return tube != null && prefs.getBoolean(HomeTube.SHOW, true); }
+
+    /** What a scene's own "now playing" shows: the window when it is the player, else the music card's session. {playing, title, artist} */
+    Object[] nowPlaying(MusicCard m) {
+        if (tubeShown()) return new Object[]{tube.isPlaying(), tube.nowTitle(), "YouTube"};
+        return new Object[]{m.playing(), m.trackTitle(), m.trackArtist()};
+    }
 
     // ================================================================== ortak panel parçaları (Bugün sütunları, düğmeler, panel zemini)
     LinearLayout todayCol(String title) {

@@ -273,9 +273,10 @@ final class Skeletons {
             case "disko": return new int[]{56, 100, 1};       // the music corner, clear of the mirror ball
             case "kaset": return new int[]{1275, 138, 1};     // over the VU meters, right of the counter
             case "kokpit": return new int[]{1280, 140, 1};    // the right-hand screen, the weather below it
-            case "moduler": return new int[]{1121, 49, 1};    // the oscilloscope module, edge to edge
+            case "moduler": return new int[]{1121, 49, 1};
+            case "sinaps": return new int[]{1306, 392, 1};     // under the weather, its right edge in line: clear of the face, the apps and the dock    // the oscilloscope module, edge to edge
             case "fragman": case "teras": case "moai": case "tekillik": case "reaktor":
-                return new int[]{560, 100, 0};                // beside the clock; the music card stays
+                return new int[]{560, 100, 1};                // beside the clock; the music card steps aside: one player
             default: return null;
         }
     }

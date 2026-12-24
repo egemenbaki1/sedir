@@ -151,7 +151,8 @@ final class SearchPanel {
         for (int i : hit) results.addView(appRow(apps.get(i)));
         hint.setText(hit.isEmpty() ? L.t("Bu adda uygulama yok.", "No app by that name.") : L.t("Uygulamalar", "Apps"));
         if (installed(YOUTUBE)) actions.addView(chip(L.t("YouTube'da ara", "Search YouTube"), () -> youtube(query)));
-        actions.addView(chip(L.t("Müzik çalarda çal", "Play on the music player"), () -> music(query)));
+        boolean window = home.tubeShown() && HomeTube.windowOn(home);
+        actions.addView(chip(window ? L.t("Ana ekranda çal", "Play on the home screen") : L.t("Müzik çalarda çal", "Play on the music player"), () -> music(query)));
     }
 
     private View appRow(AppItem a) {
@@ -225,6 +226,22 @@ final class SearchPanel {
 
     private void music(String q) {
         close();
+        if (home.tubeShown() && HomeTube.windowOn(home)) {   // one player: the home screen's window
+            Toast.makeText(home, L.t("Aranıyor: ", "Finding: ") + q, Toast.LENGTH_SHORT).show();
+            home.runBg(() -> {
+                VideoLibrary.Group g = new VideoLibrary.Group("“" + q + "”");
+                try { for (Yt.Track t : Yt.search(q)) { String id = Yt.idOf(t.url); if (id != null) try { g.add(new VideoLibrary.Video(id, t.title, false)); } catch (IllegalArgumentException ignored) { } } }
+                catch (Exception e) { android.util.Log.w("SedirHome", "ara: YouTube araması", e); }
+                home.ui.post(() -> {
+                    if (g.items.isEmpty()) { Toast.makeText(home, L.t("Bulunamadı: ", "Not found: ") + q, Toast.LENGTH_SHORT).show(); return; }
+                    if (home.tube == null) return;
+                    HomeTube.playWhenHome(g, 0);
+                    home.tube.backHome();
+                    android.util.Log.i("SedirHome", "ara: " + g.items.size() + " video ana ekrandaki pencerede");
+                });
+            });
+            return;
+        }
         MusicService.send(home, MusicService.A_REQUEST, q);
         android.util.Log.i("SedirHome", "ara: müzik çalara gönderildi");
         Toast.makeText(home, L.t("Müzik çalarda aranıyor: ", "Finding on the music player: ") + q, Toast.LENGTH_SHORT).show();

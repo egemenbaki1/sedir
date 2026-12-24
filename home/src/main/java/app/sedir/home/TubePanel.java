@@ -50,11 +50,7 @@ final class TubePanel {
         chip(row1, () -> L.t("Sonraki ›", "Next ›"), true, () -> home.tube.act(HomeTube.NEXT));
         chip(row1, () -> L.t("Tam ekran", "Full screen"), true, () -> { close(); home.tube.act(HomeTube.FULL); });
         LinearLayout row2 = row(Ui.px(16));
-        chip(row2, () -> L.t("Listelerim", "My lists"), false, () -> {
-            close();
-            if (home.tubeShown() && home.tube.isAttachedToWindow()) TubeShelf.open(home, home.tube); else home.openMusicPanel();
-        });
-        chip(row2, () -> L.t("YouTube sayfası", "YouTube page"), false, () -> { close(); home.openMusicPanel(); });
+        chip(row2, () -> L.t("Müzik seç", "Choose music"), false, () -> { close(); home.openMusicPanel(); });   // the same page as the window's own "Choose music": sign-in first, then your lists
         chip(row2, () -> L.t("YouTube uygulaması", "YouTube app"), false, () -> { close(); home.launchPkg("com.google.android.youtube.tv", "YouTube"); });
         chip(row2, () -> L.t("Bağlantı aç", "Open a link"), false, this::askLink);
         if (CastLink.installed(home))   // Zapla TV's half-watched videos and next episodes
