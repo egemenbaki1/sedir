@@ -5,7 +5,7 @@ kullanıcının anlattığı yoldan (kumanda tuşlarıyla, ekranda baştan sona)
 kullanıcının sözlerinden okuyan **ayrı bir denetçi ajan** ekran görüntülerine bakıp "karşılıyor" deyince
 kapanır. Kendi yorumumuzu denemek yetmez. Kapanmamış istek varken başka işe geçilmez.
 
-## İ2 · Tam engelli dostu kontrol üssü (24 Ara gecesi) — EMÜLATÖRDE DOĞRULANDI (denetçi 4. tur "karşılıyor"); gerçek TalkBack, sesin kulakla duyulması ve Mi Box'ta deneme bekleniyor
+## İ2 · Tam engelli dostu kontrol üssü (24 Ara gecesi) — EMÜLATÖRDE DOĞRULANDI (denetçi 4. tur "karşılıyor"; sonraki eklemeler 7. tur "karşılıyor"); gerçek TalkBack, sesin kulakla duyulması ve Mi Box'ta deneme bekleniyor
 
 Kullanıcının sözleri (24 Ara gecesi, aynen):
 > uygulamayı launcherın da ötesine taşımamız gerekiyor. tam bir kontrol üssü. ilk olarak full engelli dostu
