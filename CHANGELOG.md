@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Search from the home screen (Ara, in the control centre): type or speak a name; the apps that fit come first and open with OK (Turkish letters fold, so "sahin" finds "Şahin"), and the same words can be searched in YouTube or played on the home screen's music player. The panel sits at the top so the on-screen keyboard never covers the results. The remote's search key opens it where the TV passes that key to Sedir (Google TV keeps it for its own search).
 - A song picked on the playlists page now plays on the home screen's music player, with the rest of its list after it, and the page closes; before, it played in a second small player inside the page. A whole playlist goes to the music player the same way; the page's own video player is gone.
 - After a minute without a key, the parts of the home screen that hold still are kept as one finished picture, so each frame redraws only the moving scene (Tekillik on the emulator: drawing commands 2.7 → 1.4–1.7 ms a frame, Sedir 8.7/18.8 → 6.9/7.4 % CPU).
 - Board (Pano) layout: the YouTube mini screen now sits in the music tile (444×250, 16:9) instead of falling over the shortcut bar in the bottom-right corner, and the arrow keys reach it like the tile it stands in for.

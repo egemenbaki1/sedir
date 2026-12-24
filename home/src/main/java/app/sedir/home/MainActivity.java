@@ -270,7 +270,7 @@ public class MainActivity extends Activity {
 
     private boolean panelOpen() {
         return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || zaplaPanel != null || powerPanel != null
-                || mt.panel != null || al.panel != null || wallPanel != null;
+                || mt.panel != null || al.panel != null || wallPanel != null || sr.panel != null;
     }
 
     /** Where the focus was when the screen was left (window coordinates & card pkg), so coming back lands on the same card. */
@@ -2878,6 +2878,7 @@ public class MainActivity extends Activity {
     /** Everything besides apps. Unavailable ones (no bulb yet, no Chromecast) stay hidden. */
     List<Features.F> features() {
         List<Features.F> f = new ArrayList<>();
+        f.add(new Features.F("search", Heykel.MIC, "Ara", "Search", () -> true, sr::open));
         f.add(new Features.F("light", Heykel.BULB, "Işık", "Light", () -> Bulb.configured(this), lt::open));
         f.add(new Features.F("dim", Heykel.BRIGHT, "Ekran", "Screen", () -> true, this::openDimPanel));
         f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, sp::open));
@@ -2993,6 +2994,7 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == WidgetPanel.REQ_WIDGET_BIND || request == WidgetPanel.REQ_WIDGET_CONF) { wg.result(request, result); return; }
+        if (request == SearchPanel.REQ_VOICE) { if (result == RESULT_OK) sr.heard(data); return; }
         if (request != SETTINGS_REQUEST || result != RESULT_OK || data == null) return;
         String action = data.getStringExtra("action");
         ui.post(() -> {
@@ -4139,6 +4141,7 @@ public class MainActivity extends Activity {
 
     // ================================================================== Uyku paneli: SleepPanel.java
     final SleepPanel sp = new SleepPanel(this);
+    final SearchPanel sr = new SearchPanel(this);
 
     // ================================================================== ekranı kısma (0–100)
     private LinearLayout dimPanel;
@@ -4938,7 +4941,7 @@ public class MainActivity extends Activity {
     }
 
     /** Every launchable app with its label, icon and banner. Safe off the main thread. */
-    private List<AppItem> scanApps() {
+    List<AppItem> scanApps() {
         PackageManager pm = getPackageManager();
         Map<String, ResolveInfo> found = new HashMap<>();
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
@@ -6020,6 +6023,10 @@ public class MainActivity extends Activity {
             return true;
         }
         if (e.getAction() == KeyEvent.ACTION_DOWN) inputSeen();
+        if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH && setup == null) {   // the remote's search key: Sedir's own search
+            if (e.getAction() == KeyEvent.ACTION_UP && !panelOpen()) sr.open();
+            return true;
+        }
         if (studioEd != null && studioEd.onKey(e)) return true;
         if (tube != null && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();

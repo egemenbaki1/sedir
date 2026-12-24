@@ -22,6 +22,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 14 | **Tanılama bilgisini kullanıcı dışa aktarır** (çökme kaydı cihazda kalır, dosya ya da QR ile verilir) | LeTa | Çökme döngüsü sayılıyordu ama çökmenin kendisi saklanmıyordu | ✅ 24 Ara |
 | 15 | **Çok parlak duvar kâğıdını kendiliğinden yumuşatma** | LeTa | Temaların kendi karartması vardı; kullanıcının parlak fotoğrafında yazılar silikleşiyordu | ✅ 24 Ara |
 | 16 | **Hareketli arka planı boştayken durdurma** | LeTa | Sahneler yalnızca ekran koruyucu ya da başka uygulama açılınca duruyordu | ✅ 24 Ara |
+| 17 | **Ana ekrandan arama** (yazarak ya da sesle; uygulamalar, YouTube, müzik) | Google TV, Projectivy | Sesli arama yalnızca Ayarlar'daki müzik alanındaydı | ✅ 24 Ara |
 
 Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
 
