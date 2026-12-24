@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Voice: "rehber açık mı" answers whether the spoken guide is on; other guides (phone book, channel guide, "acil durum rehberi") no longer switch it; a leading "lütfen" is ignored.
 - Voice commands understand everyday Turkish ("açar mısın", "kapatır mısın", "saat kaç oldu", "hava bugün nasıl"), open the app you named exactly (YouTube rather than YouTube Music), and leave "TV rehberi" to the channel guide. The magnifier enlarges a wide row only as far as it fits, so its value stays visible.
 - Accessibility fixes after review: the Back-hold shortcut can no longer swallow the next Back; large text no longer doubles the TV's own text size; voice commands need whole phrases (song titles like "Sıcak Hava" stay searches) and open an app only on one clear match; the magnifier follows scrolling lists, keeps edge items whole and leaves full-screen video alone.
 - New setting **Screen magnifier** (100–250 %): the whole screen is enlarged around the selected item, so the focus never leaves the screen and its neighbours come into view as it moves. The bold ring grows with it; dialogs keep their size.

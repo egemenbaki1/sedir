@@ -82,6 +82,11 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Büyüteçte geniş satır sığacak kadar büyüyor; sağdaki değer görünüyor.
   - Emülatörde debug voicetest ile "sesli rehberi açar mısın" → açık; "rehberi kapatır mısın" → kapalı; "TV rehberi aç" → OPEN "tv rehber"; "saat kaç oldu" → "Saat 23:28". %200'de ayar satırlarının değerleri görünüyor, ana ekran 2× (zz56.png).
   - Denenmedi: emülatörde YouTube kurulu değil, birebir ad kuralı yalnız birim testiyle; gerçek mikrofon; API 33/34; Mi Box'ta kumandayla deneme.
+- 7. denetçi (25 Ara): **"GENEL: karşılıyor"**. Kalan küçük notlar da kapatıldı:
+  - "rehber açık mı" artık durumu söylüyor (emülatör: "Sesli rehber kapalı").
+  - "acil durum rehberi", "telefon/program rehberi", "rehberi açıklar mısın" ve "on rehber" sesli rehberi açmıyor (birim testli).
+  - Başa ya da sona eklenen "lütfen" atılıyor (emülatör: "lütfen alarm aç" → Alarm).
+  - Geri tutulup hiç bırakılmazsa yakalama yedeği 15 sn'den 60 sn'ye çıkarıldı (9bd8fe0'da yapılmış, burada belgelendi; emülatörde denenmedi).
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

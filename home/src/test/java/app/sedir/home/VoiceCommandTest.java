@@ -31,6 +31,13 @@ public class VoiceCommandTest {
         is("rehberi kapatır mısın", VoiceCommand.GUIDE_OFF, null);
         is("TV rehberi aç", VoiceCommand.OPEN, "tv rehber");   // the channel guide, not the spoken one
         is("netflixi açar mısın", VoiceCommand.OPEN, "netflix");
+        is("lütfen netflix aç", VoiceCommand.OPEN, "netflix");
+        is("rehber açık mı", VoiceCommand.GUIDE_STATE, null);
+        is("acil durum rehberi", VoiceCommand.SEARCH, null);
+        is("telefon rehberini aç", VoiceCommand.OPEN, null);
+        is("program rehberi aç", VoiceCommand.OPEN, null);
+        is("rehberi açıklar mısın", VoiceCommand.SEARCH, null);
+        is("on rehber", VoiceCommand.SEARCH, null);
     }
 
     @Test public void pickApp() {

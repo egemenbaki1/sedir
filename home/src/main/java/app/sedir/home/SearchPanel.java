@@ -171,6 +171,9 @@ final class SearchPanel {
                 answer(on ? L.t("Sesli rehber açık", "Spoken guide on") : L.t("Sesli rehber kapalı", "Spoken guide off"));
                 return true;
             }
+            case VoiceCommand.GUIDE_STATE:
+                answer(Access.on(home, Access.SPEAK) ? L.t("Sesli rehber açık", "The spoken guide is on") : L.t("Sesli rehber kapalı", "The spoken guide is off"));
+                return true;
             case VoiceCommand.OPEN: {
                 List<Features.F> fs = new ArrayList<>();
                 List<String> names = new ArrayList<>();

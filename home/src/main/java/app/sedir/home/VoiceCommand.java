@@ -8,7 +8,7 @@ import java.util.Locale;
  * app). Anything else is an ordinary search. Turkish and English; pure, so it is unit tested.
  */
 final class VoiceCommand {
-    static final int SEARCH = 0, TIME = 1, WEATHER = 2, WHERE = 3, GUIDE_ON = 4, GUIDE_OFF = 5, OPEN = 6;
+    static final int SEARCH = 0, TIME = 1, WEATHER = 2, WHERE = 3, GUIDE_ON = 4, GUIDE_OFF = 5, OPEN = 6, GUIDE_STATE = 7;
 
     final int kind;
     final String arg;   // OPEN: what to open, the case ending taken off ("ayarları" → "ayarlar"); SEARCH: the words
@@ -17,7 +17,8 @@ final class VoiceCommand {
 
     static VoiceCommand parse(String said) {
         if (said == null) return new VoiceCommand(SEARCH, "");
-        String s = said.toLowerCase(new Locale("tr")).replaceAll("[?!.,]", " ").replaceAll("\\s+", " ").trim();
+        String s = said.toLowerCase(new Locale("tr")).replaceAll("[?!.,]", " ").replaceAll("\\s+", " ").trim()
+                .replaceAll("^(lütfen|hey sedir|sedir) ", "").replaceAll(" lütfen$", "");   // politeness and the name, not part of it
         String plain = s.replace('ı', 'i').replace('ç', 'c').replace('ş', 's').replace('ğ', 'g').replace('ö', 'o').replace('ü', 'u');   // recognisers mix i/ı; matched without Turkish letters
         String p = " " + plain + " ";   // whole words only: "hava" in a song title is not the weather
         if (p.matches(".* saat kac(tir|ti)? .*") || p.matches(".* saat kac oldu .*") || p.matches(".* saati soyle\\w* .*")
@@ -27,10 +28,11 @@ final class VoiceCommand {
             return new VoiceCommand(WEATHER, "");
         if (has(p, "neredeyim", "nerdeyim", "where am i"))
             return new VoiceCommand(WHERE, "");
-        boolean tvGuide = p.matches(".* (tv|televizyon|kanal|yayin) rehber\\w* .*");   // the channel guide (EPG), not the spoken one
+        boolean tvGuide = p.matches(".* (tv|televizyon|kanal|yayin|program|telefon|acil) (durum )?rehber\\w* .*");   // another guide: the channel guide, the phone book
         if (!tvGuide && (p.matches(".* rehber\\w* .*") || has(p, "spoken guide", "screen reader"))) {
-            if (p.matches(".* kapa\\w* .*") || has(p, "off")) return new VoiceCommand(GUIDE_OFF, "");
-            if (p.matches(".* ac\\w* .*") || has(p, "on")) return new VoiceCommand(GUIDE_ON, "");   // aç, açar mısın, açabilir misin, açık
+            if (p.matches(".* acik mi(sin)? .*") || has(p, "is it on")) return new VoiceCommand(GUIDE_STATE, "");   // only asking
+            if (p.matches(".* kapa\\w* .*") || has(p, "turn off", "switch off")) return new VoiceCommand(GUIDE_OFF, "");
+            if (p.matches(".* (ac|acar|acabilir|acsana|acin|acar misin|actir)\\b.*") || has(p, "turn on", "switch on")) return new VoiceCommand(GUIDE_ON, "");
         }
         String target = null;
         if (s.startsWith("open ")) target = s.substring(5);
