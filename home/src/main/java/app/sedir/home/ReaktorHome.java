@@ -96,7 +96,7 @@ final class ReaktorHome {
         home.actionRow = appRow;
         home.main.addView(appRow, home.box(-2, Reaktor.AppCard.H, TL, 96, 668, 0, 0));
 
-        // Bottom home.dock (9 keys in 3 groups)
+        // Bottom dock (9 keys in 3 groups)
         List<View> bar = new ArrayList<>();
         LinearLayout dockRow = new LinearLayout(home);
         dockRow.setClipChildren(false);

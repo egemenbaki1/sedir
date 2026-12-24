@@ -28,7 +28,7 @@ final class KasetHome {
 
     /**
      * Kaset: a boombox crowns the screen (radio dial = weather, drum counter = clock, tape door + VU + VFD = music),
-     * a home.shelf of mixtape cases (the selected one turns its front to you), piano-type deck keys. All drawing lives in
+     * a shelf of mixtape cases (the selected one turns its front to you), piano-type deck keys. All drawing lives in
      * Kaset.java; this only wires real data, focus and the features.
      */
     void build() {

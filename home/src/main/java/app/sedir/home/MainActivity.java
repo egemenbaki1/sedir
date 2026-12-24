@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
     private int shownWall = -1;
     private ValueAnimator drift;
 
-    private TextView hours, date, wallName;
+    TextView hours, date, wallName;
     private HorizontalScrollView shelfScroll;
     LinearLayout shelf, dock;
     private Card lastCard;
@@ -1208,7 +1208,7 @@ public class MainActivity extends Activity {
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
-        ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null; ufInk.clear(); ufVeil.clear();
+        ufSky = null; uf = null;
         dp = null;
         ad = null;
         pk = null;
@@ -1261,7 +1261,7 @@ public class MainActivity extends Activity {
             case "pano": skPano(); break;
             case "sakin": skSakin(); break;
             case "kokpit": skKokpit(); break;
-            case "ufuk": skUfuk(); break;
+            case "ufuk": uf = new UfukHome(this); uf.build(); break;
             case "depo": dp = new DepoHome(this); dp.build(); break;
             case "caz": cz = new CazHome(this); cz.build(); break;
             case "pikap": pk = new PikapHome(this); pk.build(); break;
@@ -1316,7 +1316,7 @@ public class MainActivity extends Activity {
             };
         }
         showWallpaper(false);
-        if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
+        if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : uf != null ? uf.appRow : null, skDockRow != null ? skDockRow : dock);
         if (skRows != null) {
             final List<List<View>> rows = skRows;
             main.post(() -> { if (skRows == rows) { placeTube(); connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); if (Ui.textScale > 1f) main.post(() -> { if (skRows == rows) clearOfTube(null, null); }); } });
@@ -1383,9 +1383,14 @@ public class MainActivity extends Activity {
 
     void skStop(List<View> row, View v) { row.add(v); skStops.add(v); }
 
+    /** Both focus listeners, a first (if any), then b. */
+    static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
+        return (v, has) -> { if (a != null) a.onFocusChange(v, has); b.onFocusChange(v, has); };
+    }
+
     private View skLine(int color) { View v = new View(this); v.setBackgroundColor(color); return v; }
 
-    private TextView skText(float size, int color, android.graphics.Typeface tf) {
+    TextView skText(float size, int color, android.graphics.Typeface tf) {
         TextView t = Ui.text(this, tf, size, color);
         t.setSingleLine(true);
         return t;
@@ -1531,7 +1536,7 @@ public class MainActivity extends Activity {
 
     /** Fills the weather card from the hub's text; every 30 minutes also the 3-day forecast. */
     private void skWeatherFill() {
-        if (ufTemp != null) { ufWeatherFill(); return; }
+        if (uf != null && uf.tempText != null) { uf.weatherFill(); return; }
         if (dp != null) { dp.weatherFill(); return; }
         if (cz != null) { cz.weatherFill(); return; }
         if (ad != null) { ad.weatherFill(); return; }
@@ -3068,250 +3073,16 @@ public class MainActivity extends Activity {
     Kaset.Scene ksScene;
     boolean ksNight() { return Plak.night(prefs.getString("kaset_night", "auto"), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); }
 
-    // ================================================================== Ufuk (Şafak): a sky over a sea
-    private Ufuk.Sky ufSky;
-    private Ufuk.DayArc ufArc;
-    private TextView ufTemp, ufDesc;
-    /** Words written straight on Şafak's sky, with the canvas height they sit at: they turn to ink on a bright day. */
-    private final List<Object[]> ufInk = new ArrayList<>();
-    /** Blocks of small words on the sky ({view, canvas y}): a soft, edgeless veil behind them where the sky is mid-tone. */
-    private final List<Object[]> ufVeil = new ArrayList<>();
+    // ================================================================== Ufuk: UfukHome.java
+    private UfukHome uf;
 
-    /** The words inside a frame that carries their veil, with room around them for it to fade out. */
-    private View ufVeilAround(View words, float y, int padX, int padY, double target) {
-        FrameLayout f = new FrameLayout(this);
-        f.setPadding(Ui.px(padX), Ui.px(padY), Ui.px(padX), Ui.px(padY));
-        f.addView(words, new FrameLayout.LayoutParams(-2, -2));
-        ufVeil.add(new Object[]{f, y, target});
-        return f;
-    }
-
-    private TextView ufInkAdd(TextView t, float y) {
-        ufInk.add(new Object[]{t, y, t.getCurrentTextColor(), t.getShadowRadius(), t.getShadowDx(), t.getShadowDy(), t.getShadowColor()});
-        return t;
-    }
-
-    /** Cream (with its glow) on a dark sky, ink (with a faint light halo) on a bright one; the alpha stays the theme's. */
-    private void ufInkApply(int[] cols) {
-        for (Object[] o : ufVeil) {
-            View v = (View) o[0];
-            int sky = Gunes.skyAt(cols, (Float) o[1]);
-            boolean ink = Gunes.inkOn(sky);
-            // aimed at 6:1 on the drawn sky (haze and clouds make the real one lighter), and the centre carries 1.4×
-            // so the words near the edge of the glow still get enough
-            float a = Math.min(.75f, Gunes.veil(sky, ink, (Double) o[2]) * 1.4f);
-            if (a <= 0) { v.setBackground(null); continue; }
-            int c = (Math.round(a * 255) << 24) | ((ink ? Gunes.VEIL_LIGHT : Gunes.VEIL_SHADE) & 0xFFFFFF);
-            if (v.getBackground() instanceof Ufuk.Veil && ((Ufuk.Veil) v.getBackground()).color() == c) continue;   // every minute: only when it changes
-            v.setBackground(new Ufuk.Veil(c));
-        }
-        for (Object[] o : ufInk) {
-            TextView t = (TextView) o[0];
-            int base = (Integer) o[2];
-            int sky = Gunes.skyAt(cols, (Float) o[1]);
-            if (Gunes.inkOn(sky)) {
-                t.setTextColor(Math.max(0xD9, base >>> 24) << 24 | (Gunes.INK & 0xFFFFFF));
-                t.setShadowLayer(Ui.px(10), 0, 0, 0x40FFFFFF);
-            } else if (Gunes.contrast(Gunes.CREAM, sky) < 7) {   // any daylight blue (clouds and haze lighten it further): full cream and a soft shade
-                t.setTextColor(0xFF000000 | (base & 0xFFFFFF));
-                t.setShadowLayer(Ui.px(8), 0, Ui.px(1), 0x66101828);
-            } else {
-                t.setTextColor(base);
-                t.setShadowLayer((Float) o[3], (Float) o[4], (Float) o[5], (Integer) o[6]);
-            }
-        }
-    }
-    private LinearLayout ufFore;
-    private volatile long ufForeAt;
-    private MusicCard ufMusic;
-    private LinearLayout ufApps;
-    private View ufLastBuoy, ufLastKey;
-    private String ufPreviewMode;
-
+    Ufuk.Sky ufSky;
+    String ufPreviewMode;
     private boolean ufuk() { return Ui.pack != null && "ufuk".equals(Ui.pack.skeleton); }
+    /** Şafak: paints the sky for the chosen mode and moves the arc's sun to the real hour (nothing on other themes). */
+    void ufUpdateSky(boolean glide) { if (uf != null) uf.updateSky(glide); }
 
-    /**
-     * Ufuk: the horizon on the golden ratio (y 667). Above it the sky of the real hour, the brand, the daylight arc,
-     * the weather and the music written on the sky without cards, the thin clock resting on the horizon. Below it
-     * the sea: apps float as lights, the sun comes over the selected one, and the dock lies on the water.
-     */
-    private void skUfuk() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
-        ufLastBuoy = ufLastKey = null;
-        if (!"video".equals(Ui.pack.bg.type)) { // built-in Safak is "color"; only a video pack draws media behind the sea
-            ufSky = new Ufuk.Sky(this);
-            ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app")));
-            ufSky.setActive(resumed);
-            main.addView(ufSky, new FrameLayout.LayoutParams(-1, -1));
-        }
-        // brand and ☰
-        List<View> nav = skRow();
-        String name = homeName();
-        if (Ui.pack.slot("brand").show && !name.isEmpty()) {
-            TextView b = skText(20, 0xBFF7F1E8, Ui.sans300);
-            b.setText(name.toUpperCase(L.locale()));
-            b.setLetterSpacing(.5f);
-            b.setPadding(Ui.px(10), 0, 0, 0);   // the tracking after the last letter, mirrored: the word stays centred
-            main.addView(ufVeilAround(ufInkAdd(b, 70), 70, 70, 12, 4.5), at(TC, 0, 58 - 12, 0, 0));
-        }
-        // the daylight arc
-        ufArc = new Ufuk.DayArc(this);
-        main.addView(ufArc, box(300, 150, TL, 110, 130, 0, 0));
-        // the weather, no card
-        LinearLayout wx = new LinearLayout(this);
-        wx.setOrientation(LinearLayout.VERTICAL);
-        wx.setGravity(Gravity.END);
-        ufTemp = skText(64, Ufuk.CREAM, Ui.textWeight(this, 200));
-        ufTemp.setText("--°");
-        ufInkAdd(ufTemp, 250);   // the weather block decides as one
-        wx.addView(ufTemp, new LinearLayout.LayoutParams(-2, -2));
-        ufDesc = skText(20, 0xBFF7F1E8, Ui.sans500);
-        ufDesc.setLetterSpacing(.2f);
-        ufInkAdd(ufDesc, 240);
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
-        dl.topMargin = Ui.px(6);
-        wx.addView(ufDesc, dl);
-        ufFore = new LinearLayout(this);
-        ufFore.setGravity(Gravity.END);
-        for (int i = 0; i < 3; i++) {
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.END);
-            TextView d = skText(18, 0xCCF7F1E8, Ui.sans500);
-            d.setText("--");
-            ufInkAdd(d, 250);
-            col.addView(d, new LinearLayout.LayoutParams(-2, -2));   // its own width: "Tomorrow" was cut to the width of "16°"
-            TextView v = skText(26, 0xCCF7F1E8, Ui.sans300);
-            v.setText("--°");
-            ufInkAdd(v, 250);
-            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
-            vl.topMargin = Ui.px(4);
-            col.addView(v, vl);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-            if (i > 0) cl.leftMargin = Ui.px(34);
-            ufFore.addView(col, cl);
-        }
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
-        fl.topMargin = Ui.px(18);
-        wx.addView(ufFore, fl);
-        wx.setPadding(Ui.px(90), Ui.px(30), Ui.px(90), Ui.px(30));   // room for the veil to fade out (60 left the last forecast at its edge)
-        ufVeil.add(new Object[]{wx, 250f, 6.0});
-        main.addView(wx, at(TR, 0, 150 - 12 - 30, 110 - 90, 0));
-        ufForeAt = 0;
-        if (!weatherText.isEmpty()) ufWeatherFill();
-        // music, two quiet lines under the weather
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            ufMusic = new MusicCard(this, MusicCard.UFUK);
-            main.addView(ufMusic, box(560, -2, TL, 1920 - 110 - 560, 392, 0, 0));
-            final MusicCard mc = ufMusic;
-            if (ufSky != null) ufSky.playing = mc::playing;
-        }
-        // the clock rests on the horizon
-        TextView clk = makeClock(210, Ui.clockBold);
-        clk.setLetterSpacing(.06f);
-        clk.setTextColor(Ufuk.CREAM);
-        clk.setShadowLayer(Ui.px(40), 0, 0, 0x59FFBE82);
-        main.addView(ufInkAdd(clk, 500), at(TC, 0, 372, 0, 0));
-        TextView dt = makeDate(22, .38f);
-        dt.setTypeface(Ui.sans500);   // 300 was too thin on the bright horizon of a morning sky
-        dt.setTextColor(0xD9FFE2C2);
-        dt.setShadowLayer(Ui.px(12), 0, Ui.px(1), 0xCC140A1E);
-        dt.setPadding(Ui.px(8), 0, 0, 0);
-        main.addView(ufVeilAround(ufInkAdd(dt, 625), 625, 80, 14, 6.0), at(TC, 0, 610 - 14, 0, 0));
-        // the apps, floating on the sea
-        List<View> apps = new ArrayList<>();
-        ufApps = new LinearLayout(this);
-        ufApps.setClipChildren(false);
-        ufApps.setClipToPadding(false);
-        int max = Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 5;
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        for (int j = 0; j < list.size(); j++) {
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final Ufuk.Buoy b = new Ufuk.Buoy(this, pkg, label, icon);
-            b.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(b, pkg, label);
-            b.setTag(R.id.sedir_pkg, pkg);
-            b.onFocused = () -> { ufLastBuoy = b; ufSunTo(b); };
-            b.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ufLastKey != null && ufLastKey.isAttachedToWindow()) {
-                    ufLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Ufuk.Buoy.W), Ui.px(Ufuk.Buoy.H));
-            if (j > 0) lp.leftMargin = Ui.px(58);
-            ufApps.addView(b, lp);
-            apps.add(b);
-            skStops.add(b);
-        }
-        actionRow = ufApps;   // focusFirstCard starts here
-        main.addView(ufApps, box(-2, Ufuk.Buoy.H, TC, 0, 738, 0, 0));
-        // the dock on the water
-        List<View> bar = ufDock();
-        skRows.add(apps);
-        skRows.add(bar);
-        ufUpdateSky(false);
-        main.post(() -> {
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if (f instanceof Ufuk.Buoy) ufSunTo(f);
-            else if (!apps.isEmpty()) ufSunTo(apps.get(0));
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
-        });
-    }
-
-    /** The sun comes over this app: its centre from the layout (not the animation), on the 1920 canvas. */
-    private void ufSunTo(View b) {
-        if (ufSky == null || ufApps == null || b.getWidth() == 0) return;
-        ufSky.setApp((ufApps.getLeft() + b.getLeft() + b.getWidth() / 2f) / Ui.s);
-    }
-
-    /** The dock: thin-line keys with their names, no boxes; a faint light line above, dividers between groups. */
-    private List<View> ufDock() {
-        List<View> bar = new ArrayList<>();
-        main.addView(Ufuk.dockLine(this), box(-1, 1, Gravity.TOP | Gravity.START, 200, 944, 200, 0));
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        List<Features.F> all = features();
-        boolean gap = false;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Ufuk.Key.W), Ui.px(Ufuk.Key.H));
-            if (gap) {
-                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, Ui.px(1)), Ui.px(44));
-                sl.leftMargin = sl.rightMargin = Ui.px(14);
-                sl.topMargin = Ui.px(18);
-                row.addView(Ufuk.divider(this), sl);
-                gap = false;
-            } else if (row.getChildCount() > 0) kl.leftMargin = Ui.px(6);
-            Ufuk.Key k = new Ufuk.Key(this, ft.id, ft.icon, ft.label());
-            k.setOnClickListener(v -> ft.open.run());
-            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) ufLastKey = v; }));
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && ufLastBuoy != null && ufLastBuoy.isAttachedToWindow()) {
-                    ufLastBuoy.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            row.addView(k, kl);
-            skStop(bar, k);
-        }
-        dock = row;   // the adb hook "focus dock:N" counts its keys
-        main.addView(row, box(-2, Ufuk.Key.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 952, 0, 0));
-        return bar;
-    }
-
-    // ------------------------------------------------------------------ Lazer (skeleton "lazer")
+    // ================================================================== Lazer: laser sculpture (skeleton "lazer")
     private Lazer.Scene lzScene;
     private Lazer.Weather lzWx;
     private View lzLastNode, lzLastKey;
@@ -3443,62 +3214,6 @@ public class MainActivity extends Activity {
             String[][] f = Heykel.forecast();
             if (f == null) { lzForeAt = 0; return; }
             postUi(() -> { if (lzWx == wx) wx.setDays(f); });
-        });
-    }
-
-    static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
-        return (v, has) -> { if (a != null) a.onFocusChange(v, has); b.onFocusChange(v, has); };
-    }
-
-    /** Today's sunrise and sunset {rise, set} in local hours, for where the TV is (or a fallback place). */
-    private float[] ufSunHours() {
-        double lat = Weather.lat, lon = Weather.lon;
-        if (!Double.isNaN(lat)) prefs.edit().putFloat("sun_lat", (float) lat).putFloat("sun_lon", (float) lon).apply();
-        else if (prefs.contains("sun_lat")) { lat = prefs.getFloat("sun_lat", 0); lon = prefs.getFloat("sun_lon", 0); }
-        Calendar c = Calendar.getInstance();
-        double tz = java.util.TimeZone.getDefault().getOffset(c.getTimeInMillis()) / 3_600_000.0;
-        if (Double.isNaN(lat)) { double[] p = Gunes.fallbackPlace(tz); lat = p[0]; lon = p[1]; }
-        double[] rs = Gunes.riseSet(c.get(Calendar.DAY_OF_YEAR), lat, lon, tz);
-        return new float[]{(float) rs[0], (float) rs[1]};
-    }
-
-    private static float hourNow() {
-        Calendar c = Calendar.getInstance();
-        return c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f + c.get(Calendar.SECOND) / 3600f;
-    }
-
-    /** Paints the sky for the chosen mode (live = the real hour) and moves the arc's sun to the real hour. */
-    private void ufUpdateSky(boolean glide) {
-        if (ufSky == null) return;
-        float[] rs = ufSunHours();
-        float now = hourNow();
-        String mode = ufPreviewMode != null ? ufPreviewMode : prefs.getString("sky_mode", "live");
-        float sh = Gunes.skyHour(mode, now, rs[0], rs[1]);
-        ufSky.setHour(sh, rs[0], rs[1], glide);
-        ufInkApply(Gunes.colours(sh, rs[0], rs[1]));
-        if (ufArc != null) ufArc.set(rs[0], rs[1], now);
-    }
-
-    /** Weather written on the sky: the temperature, the state and the city, the next three days. */
-    private void ufWeatherFill() {
-        if (ufTemp == null || weatherText.isEmpty()) return;
-        ufTemp.setText(wxTemp());
-        ufDesc.setText(wxDesc().replace("  ", " ").toUpperCase(L.locale()));
-        if (ufFore == null || System.currentTimeMillis() - ufForeAt < 1_800_000L) return;
-        ufForeAt = System.currentTimeMillis();
-        ufUpdateSky(true);   // the place may be known now: sunrise and sunset for it
-        final LinearLayout fore = ufFore;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { ufForeAt = 0; return; }
-            postUi(() -> {
-                if (ufFore != fore) return;
-                for (int i = 0; i < 3 && i < fore.getChildCount() && i + 1 < f.length; i++) {
-                    LinearLayout col = (LinearLayout) fore.getChildAt(i);
-                    ((TextView) col.getChildAt(0)).setText(f[i + 1][0]);
-                    ((TextView) col.getChildAt(1)).setText(f[i + 1][1]);
-                }
-            });
         });
     }
 

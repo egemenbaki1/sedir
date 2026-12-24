@@ -83,7 +83,7 @@ final class FlyerHome {
         home.actionRow = appRow;
         home.main.addView(appRow, home.box(-2, FlyerScene.RoomCol.H, TL, 72, 694, 0, 0));
 
-        // 9 home.dock keys on the bottom info band
+        // 9 dock keys on the bottom info band
         List<View> bar = new ArrayList<>();
         LinearLayout dockRow = new LinearLayout(home);
         dockRow.setClipChildren(false);
