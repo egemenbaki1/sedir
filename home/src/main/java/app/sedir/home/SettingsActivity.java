@@ -188,10 +188,10 @@ public class SettingsActivity extends Activity {
                 items.add(L.t("TV'nin kendi ana ekranını aç", "Open the TV's own home screen"));
                 acts.add(() -> HomeRole.openStockHome(this));
             }
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Home tuşu", "Home key"))
                     .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
-                    .show();
+                    .show());
         });
         return r;
     }
@@ -250,7 +250,7 @@ public class SettingsActivity extends Activity {
             final java.text.Collator col = java.text.Collator.getInstance(L.locale());
             apps.sort((a, b) -> col.compare(a[0], b[0]));
             for (String[] a : apps) { names.add(a[0]); vals.add("app:" + a[1]); }
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Açılışta aç", "Open at start-up"))
                     .setItems(names.toArray(new String[0]), (d, which) -> {
                         int boot = android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0);
@@ -258,7 +258,7 @@ public class SettingsActivity extends Activity {
                         p.edit().putString(Startup.PREF, vals.get(which)).putInt(Startup.DONE, boot).apply();
                         build("startup");
                     })
-                    .show();
+                    .show());
         });
         return r;
     }
@@ -308,7 +308,7 @@ public class SettingsActivity extends Activity {
             final boolean[] picked = new boolean[pkgs.length];
             int k = 0;
             for (String key : apps.keySet()) { names[k] = key.substring(0, key.indexOf('\u0000')); picked[k] = Lock.apps(this).contains(pkgs[k]); k++; }
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("İzinli uygulamalar", "Allowed apps"))
                     .setMultiChoiceItems(names, picked, (d, which, is) -> picked[which] = is)
                     .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
@@ -318,7 +318,7 @@ public class SettingsActivity extends Activity {
                         valueOf(r).setText(out.size() + L.t(" uygulama", " apps"));
                     })
                     .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                    .show();
+                    .show());
         });
         return r;
     }
@@ -562,14 +562,14 @@ public class SettingsActivity extends Activity {
     private void actions(Alarms.Alarm a) {
         String[] items = {a.enabled ? L.t("Alarmı kapat", "Turn off") : L.t("Alarmı aç", "Turn on"),
                 L.t("Düzenle", "Edit"), L.t("Klonla", "Clone"), L.t("Sil", "Delete")};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.time() + "   ·   " + a.daysText())
                 .setItems(items, (d, w) -> {
                     if (w == 0) { Alarms.toggle(this, a.id, !a.enabled); build("alarm:" + a.id); }
                     else if (w == 1) editor(a.copy(), false);
                     else if (w == 2) cloneAsk(a);
                     else confirm(L.t("Bu alarm silinsin mi?", "Delete this alarm?"), () -> { Alarms.remove(this, a.id); build("alarm:new"); });
-                }).show();
+                }).show());
     }
 
     // ------------------------------------------------------------------ clone
@@ -594,7 +594,7 @@ public class SettingsActivity extends Activity {
             int n = Alarms.clonePreview(this, a, end, steps[i]);
             names[i] = L.t(steps[i] + " dakikada bir   ·   " + n + " kopya", "Every " + steps[i] + " min   ·   " + n + (n == 1 ? " copy" : " copies"));
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t(a.time() + " – " + hm(end) + " arası, aynı ayarlarla", a.time() + " – " + hm(end) + ", same settings"))
                 .setItems(names, (d, w) -> {
                     int n = Alarms.cloneRange(this, a.id, end, steps[w]);
@@ -605,7 +605,7 @@ public class SettingsActivity extends Activity {
                             : L.t(n + " kopya eklendi", n + (n == 1 ? " copy added" : " copies added")));
                     build("alarm:" + a.id);
                 })
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
     // ------------------------------------------------------------------ alarm editor
@@ -665,7 +665,7 @@ public class SettingsActivity extends Activity {
                     L.t("Cuma", "Friday"), L.t("Cumartesi", "Saturday"), L.t("Pazar", "Sunday")};
             boolean[] picked = new boolean[7];
             for (int i = 0; i < 7; i++) picked[i] = (x.days & (1 << i)) != 0;
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Hangi günler?", "Which days?"))
                     .setMultiChoiceItems(names, picked, (d, w, on) -> picked[w] = on)
                     .setPositiveButton(L.t("Tamam", "OK"), (d, w) -> {
@@ -673,7 +673,7 @@ public class SettingsActivity extends Activity {
                         for (int i = 0; i < 7; i++) if (picked[i]) x.days |= 1 << i;
                         showEditor("edit:days");
                     })
-                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
         });
         list.addView(days);
 
@@ -689,13 +689,13 @@ public class SettingsActivity extends Activity {
         src.setOnClickListener(v -> {
             int n = lists.isEmpty() ? 2 : 3;
             String[] names = java.util.Arrays.copyOf(srcNames, n);
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Ne ile uyanmak istersiniz?", "Wake up to?"))
                     .setSingleChoiceItems(names, Math.min(editSrc, n - 1), (d, w) -> {
                         d.dismiss();
                         setSource(w, lists);
                         showEditor(w == 2 ? "edit:list" : "edit:search");
-                    }).show();
+                    }).show());
         });
         list.addView(src);
 
@@ -709,14 +709,14 @@ public class SettingsActivity extends Activity {
             pick.setOnClickListener(v -> {
                 String[] names = new String[lists.size()];
                 for (int i = 0; i < names.length; i++) names[i] = lists.get(i).title;
-                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(L.t("Hangi liste?", "Which list?"))
                         .setSingleChoiceItems(names, fcur, (d, w) -> {
                             d.dismiss();
                             x.url = lists.get(w).url;
                             x.title = lists.get(w).title;
                             showEditor("edit:list");
-                        }).show();
+                        }).show());
             });
             list.addView(pick);
         } else {
@@ -933,7 +933,7 @@ public class SettingsActivity extends Activity {
             searchSongs(input.getText().toString());
             return true;
         });
-        dialog.show();
+        dialog.show(); Access.dialog(dialog);
         input.requestFocus();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
     }
@@ -1115,8 +1115,8 @@ public class SettingsActivity extends Activity {
             scroll.addView(body);
             scroll.setFocusable(true);
             page.addView(scroll, new LinearLayout.LayoutParams(0, Ui.px(560), 1f));
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle(L.t("Tanılama bilgisi", "Diagnostics")).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show();
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Tanılama bilgisi", "Diagnostics")).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show());
             scroll.requestFocus();
         });
         return r;
@@ -1137,8 +1137,8 @@ public class SettingsActivity extends Activity {
                 android.widget.ScrollView page = new android.widget.ScrollView(this);
                 page.addView(body);
                 page.setFocusable(true);
-                AlertDialog dlg = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(title).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show();
+                AlertDialog dlg = Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(title).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show());
                 page.requestFocus();
             } catch (java.io.IOException ex) {
                 android.util.Log.e("SedirHome", "Missing document " + file, ex);
@@ -1162,13 +1162,13 @@ public class SettingsActivity extends Activity {
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> got.text(in.getText().toString().trim()))
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null);
         if (hint != null && !hint.isEmpty()) b.setMessage(hint);
-        b.show();
+        Access.dialog(b.show());
     }
 
     private void confirm(String q, Runnable yes) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(q)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(q)
                 .setPositiveButton(L.t("Sil", "Delete"), (d, w) -> yes.run())
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }

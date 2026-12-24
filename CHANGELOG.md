@@ -2,6 +2,10 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Accessibility now reaches Sedir's questions and choices (53 dialogs): the spoken guide reads the rows, the bold ring sits on the selected row, scanning walks row by row and the slowdown filters keys there too.
+- Scanning: a **Back** key at the top left is part of the walk, and a long press on OK is Back, so one switch can always go back. An item that refuses the focus is skipped instead of trapping the scan.
+- New setting **Large text** (100–200 %): every word in settings, pages and dialogs grows; back to its own size at 100 %. Kolay's bottom bar now has large white words and always shows the bold ring.
+- Key slowdown no longer blocks long presses on OK. The visual alarm flashes amber and black once a second (no red, gentler for photosensitive viewers). The information key reads the weather too; Back on the home screen also names the selected item.
 - New theme **Kolay (Easy)** for low vision and older eyes: pure black, the largest type in Sedir (170 px clock, 46 px date, 42 px app names), six big tiles in two rows, focus as a solid yellow tile with black words. Contrast check: 8 texts, none below the threshold.
 - Light panel: the colour dots have names for a screen reader and the spoken guide ("Turuncu", "Mavi"…).
 - **Accessibility (new settings group, offered on the first screen):**

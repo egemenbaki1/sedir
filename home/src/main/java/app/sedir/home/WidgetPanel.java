@@ -113,14 +113,14 @@ final class WidgetPanel {
                 home.launchPkg(pkg, home.appLabel(pkg));
             });
             frame.setOnLongClickListener(v -> {
-                new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                Access.dialog(new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(name)
                         .setItems(new String[]{L.t("Widget'ı kaldır", "Take the widget off")}, (d, which) -> {
                             host.deleteAppWidgetId(id);
                             home.prefs.edit().putString(WidgetIds.PREF, WidgetIds.remove(home.prefs.getString(WidgetIds.PREF, ""), id)).apply();
                             android.util.Log.i("SedirHome", "widget off: " + id);
                             open();
-                        }).show();
+                        }).show());
                 return true;
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(w), Ui.px(h));
@@ -170,10 +170,10 @@ final class WidgetPanel {
             String app = home.appLabel(all.get(i).provider.getPackageName()), w = String.valueOf(all.get(i).loadLabel(home.getPackageManager()));
             names[i] = w.equals(app) ? app : app + " · " + w;
         }
-        new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Hangi widget?", "Which widget?"))
                 .setItems(names, (d, which) -> addWidget(all.get(which)))
-                .show();
+                .show());
     }
 
     void addWidget(android.appwidget.AppWidgetProviderInfo info) {
@@ -220,7 +220,7 @@ final class WidgetPanel {
                                     "This TV doesn't ask for the widget permission itself. Run this once from a computer on the same network (Developer options › Network debugging on the TV):\n\nadb shell ") + cmd)
                             .setPositiveButton(L.t("Tamam", "OK"), null);
                 }
-                b.show();
+                Access.dialog(b.show());
             });
         });
     }

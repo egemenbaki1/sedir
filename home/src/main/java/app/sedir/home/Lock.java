@@ -203,7 +203,7 @@ final class Lock {
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), (x, w) -> { done[0] = true; if (cancel != null) cancel.run(); })
                 .setOnDismissListener(x -> { if (!done[0] && cancel != null) cancel.run(); })
                 .create();
-        d.show();
+        d.show(); Access.dialog(d);
         in.requestFocus();
     }
 

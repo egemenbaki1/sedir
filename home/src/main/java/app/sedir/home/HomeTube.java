@@ -760,7 +760,7 @@ final class HomeTube extends FrameLayout {
     private void options() {
         String[] items = {L.t("Müzik seç", "Choose music"), L.t("YouTube sayfası (ara, liste yap)", "YouTube page (search, make lists)"),
                 L.t("Yeri  ·  ", "Place  ·  ") + cornerName(prefs.getInt(CORNER, AUTO)), L.t("Pencereyi kapat", "Close the window")};
-        new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("YouTube penceresi", "YouTube window"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) TubeShelf.open(act, this);
@@ -768,21 +768,21 @@ final class HomeTube extends FrameLayout {
                     else if (w == 2) choosePlace();
                     else close();
                 })
-                .show();
+                .show());
     }
 
     private void choosePlace() {
         int now = prefs.getInt(CORNER, AUTO);
         String[] names = new String[5];
         for (int i = 0; i < 5; i++) names[i] = cornerName(i - 1);
-        new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Pencerenin yeri", "Where the window sits"))
                 .setSingleChoiceItems(names, now + 1, (d, w) -> {
                     prefs.edit().putInt(CORNER, w - 1).apply();
                     d.dismiss();
                     if (onPlaced != null) onPlaced.run();
                 })
-                .show();
+                .show());
     }
 
     static String cornerName(int c) {

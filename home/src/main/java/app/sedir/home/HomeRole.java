@@ -102,7 +102,7 @@ final class HomeRole {
      * helper does, and only that.
      */
     static void disclose(android.app.Activity a) {
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Home tuşu yardımcısı", "Home key helper"))
                 .setMessage(L.t("Yardımcı, Android'in erişilebilirlik özelliğini kullanarak iki iş yapar:\n\n"
                                 + "• Bazı TV'ler (Google TV) Home tuşunu her zaman kendi ana ekranına gönderir. Yardımcı yalnızca Home tuşunu tanır ve Sedir'i açar.\n"
@@ -116,7 +116,7 @@ final class HomeRole {
                                 + "On the next screen, choose \"Sedir Home key\" under Services and press Enable. Android then shows a general warning listing everything such services could do; Sedir's helper uses only these two. To turn it off, come back to the same place."))
                 .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> openAccessibilitySettings(a))
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
     }
 
     /**
@@ -133,10 +133,10 @@ final class HomeRole {
             acts.add(() -> { if (!openHomeSettings(a)) disclose(a); });
         }
         if (acts.size() == 1) { acts.get(0).run(); return; }   // one way: no menu in front of it
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Home tuşu", "Home key"))
                 .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
-                .show();
+                .show());
     }
 
     static boolean openAccessibilitySettings(Context c) {

@@ -707,26 +707,26 @@ public class GalleryActivity extends Activity {
         for (Item t : items) listed.add(t.id);
         for (ThemePack p : ThemePacks.all(this)) if (!p.builtIn && !listed.contains(p.id) && p.root != null) own.add(p);
         if (own.isEmpty()) {
-            new AlertDialog.Builder(this).setTitle(L.t("Gönderilecek tema yok", "No theme to send"))
+            Access.dialog(new AlertDialog.Builder(this).setTitle(L.t("Gönderilecek tema yok", "No theme to send"))
                     .setMessage(L.t("Önce Ayarlar › Sedir Stüdyo ile kendi temanı tasarla ya da telefondan bir tema yükle.",
                             "First design your own theme in Settings › Sedir Studio, or import one from a phone."))
-                    .setPositiveButton(L.t("Tamam", "OK"), null).show();
+                    .setPositiveButton(L.t("Tamam", "OK"), null).show());
             return;
         }
         String[] names = new String[own.size()];
         for (int i = 0; i < names.length; i++) names[i] = own.get(i).name();
-        new AlertDialog.Builder(this).setTitle(L.t("Galeriye hangi tema gitsin?", "Which theme goes to the gallery?"))
-                .setItems(names, (d, i) -> confirmSend(own.get(i))).show();
+        Access.dialog(new AlertDialog.Builder(this).setTitle(L.t("Galeriye hangi tema gitsin?", "Which theme goes to the gallery?"))
+                .setItems(names, (d, i) -> confirmSend(own.get(i))).show());
     }
 
     private void confirmSend(ThemePack p) {
-        new AlertDialog.Builder(this).setTitle(p.name())
+        Access.dialog(new AlertDialog.Builder(this).setTitle(p.name())
                 .setMessage(L.t("Temanın dosyaları (theme.json, fotoğraflar, videolar) incelenmek üzere sedir.brand35.com’a gönderilir. "
                                 + "Güvenlik denetiminden geçerse galeride herkese açık yayınlanır.\n\nBu temayı ben yaptım ya da içindeki her dosyayı paylaşma hakkım var.",
                         "The theme's files (theme.json, photos, videos) are sent to sedir.brand35.com for review. "
                                 + "If it passes the security check, it is published in the gallery for everyone.\n\nI made this theme or may share every file in it."))
                 .setPositiveButton(L.t("Onaylıyorum, gönder", "I agree, send it"), (d, i) -> upload(p))
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
     private void upload(ThemePack p) {
@@ -756,7 +756,7 @@ public class GalleryActivity extends Activity {
             final String m = msg;
             ui.post(() -> {
                 count.setText(countText());
-                new AlertDialog.Builder(this).setTitle(L.t("Tema Galerisi", "Theme Gallery")).setMessage(m).setPositiveButton(L.t("Tamam", "OK"), null).show();
+                Access.dialog(new AlertDialog.Builder(this).setTitle(L.t("Tema Galerisi", "Theme Gallery")).setMessage(m).setPositiveButton(L.t("Tamam", "OK"), null).show());
             });
         });
     }

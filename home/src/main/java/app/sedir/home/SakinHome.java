@@ -475,11 +475,24 @@ final class SakinHome {
         home.skRows.add(top);
         if (!bottom.isEmpty()) home.skRows.add(bottom);
         home.skRows.add(home.skDock());
+        home.main.post(() -> {   // the bottom bar's words large and white too
+            if (home.skDockRow != null) kolayWords(home.skDockRow);
+        });
         home.main.post(() -> {
             Skeletons.link(home.skRows);
             View f = home.getCurrentFocus();
             if ((f == null || !home.skStops.contains(f)) && !top.isEmpty()) top.get(0).requestFocus();
         });
+    }
+
+    private static void kolayWords(View v) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Math.max(t.getTextSize(), Ui.px(24)));
+            t.setTextColor(0xFFFFFFFF);
+            t.setTypeface(Ui.sans700);
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) kolayWords(((ViewGroup) v).getChildAt(i));
     }
 
     private View kolayTile(String pkg, String label) {

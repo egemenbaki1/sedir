@@ -71,7 +71,7 @@ final class MediaLinks {
             dlg[0].getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             return true;
         });
-        dlg[0] = new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        dlg[0] = Access.dialog(new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Emby'ye bağlan", "Connect to Emby"))
                 .setMessage(L.t("Şifre yalnızca Emby sunucunuza gider, Sedir saklamaz.", "The password goes only to your Emby server; Sedir doesn't keep it."))
                 .setView(box)
@@ -94,7 +94,7 @@ final class MediaLinks {
                     });
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
         user.requestFocus();
     }
 
@@ -115,7 +115,7 @@ final class MediaLinks {
                         L.t("Telefonda ya da bilgisayarda plex.tv/link adresini açın ve bu kodu girin", "Open plex.tv/link on a phone or computer and enter this code"),
                         pin.code, L.t("Onayı bekliyor… Kod yaklaşık 15 dakika geçerli.", "Waiting… The code lasts about 15 minutes."));
                 d.setOnDismissListener(x -> open[0] = false);
-                d.show();
+                d.show(); Access.dialog(d);
                 home.runBg(() -> {
                     String why = null;
                     for (int i = 0; i < 300 && open[0]; i++) {
@@ -180,7 +180,7 @@ final class MediaLinks {
                                 "On a phone or computer signed in to Jellyfin: user menu › Quick Connect › enter this code"),
                         code.code, L.t("Onayı bekliyor… Kod yaklaşık 5 dakika geçerli.", "Waiting for approval… The code lasts about 5 minutes."));
                 d.setOnDismissListener(x -> open[0] = false);
-                d.show();
+                d.show(); Access.dialog(d);
                 home.runBg(() -> {
                     for (int i = 0; i < 100 && open[0]; i++) {   // the code lives about 5 minutes on the server
                         try { Thread.sleep(3000); } catch (InterruptedException e) { return; }

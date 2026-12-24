@@ -807,14 +807,14 @@ public class MainActivity extends Activity {
     private void customize() {
         String[] items = {L.t("Tema seç (canlı önizleme)  ·  şu an: ", "Choose a theme (live preview)  ·  now: ") + Ui.pack.name(), L.t("Bölümleri göster / gizle", "Show / hide sections"),
                 L.t("Ev adı  ·  şu an: ", "Home name  ·  now: ") + (homeName().isEmpty() ? L.t("gizli", "hidden") : homeName())};
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Ana ekranı düzenle", "Customise the home screen"))
                 .setItems(items, (d, which) -> {
                     if (which == 0) openPicker();
                     else if (which == 1) customizeSections();
                     else editHomeName();
                 })
-                .show();
+                .show());
     }
 
     /** The name in the corner of the home screen: whatever the user likes, empty hides it. */
@@ -827,7 +827,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
         wrap.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
         wrap.addView(in);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Ev adı", "Home name"))
                 .setMessage(L.t("Ana ekranda görünür. Boş bırakırsan gizlenir.", "Shown on the home screen. Leave it empty to hide it."))
                 .setView(wrap)
@@ -836,7 +836,7 @@ public class MainActivity extends Activity {
                     rebuildAll();
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
     }
 
     private void customizeSections() {
@@ -844,7 +844,7 @@ public class MainActivity extends Activity {
         final String[] names = {L.t("YouTube ve müzik", "YouTube and music"), L.t("YouTube mini ekranı", "YouTube mini screen"), L.t("Gece \"Uyuyakaldınız mı?\" sorusu", "\"Still watching?\" at night"), L.t("Karşılama yazısı (Welcome to)", "Welcome text"), L.t("RAM · Disk · Wi‑Fi göstergeleri", "RAM · Disk · Wi‑Fi meters"), L.t("Fotoğraf bilgisi (altta)", "Photo credit (bottom)")};
         final boolean[] on = new boolean[keys.length];
         for (int i = 0; i < keys.length; i++) on[i] = prefs.getBoolean(keys[i], !"asleep_on".equals(keys[i]));
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Bölümleri göster / gizle", "Show / hide sections"))
                 .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
@@ -854,7 +854,7 @@ public class MainActivity extends Activity {
                     recreate();
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
     }
 
     private void updateDate() {
@@ -1246,7 +1246,9 @@ public class MainActivity extends Activity {
         if (drawer.getVisibility() == View.VISIBLE && openFolder != null) { closeFolder(); return; }
         if (drawer.getVisibility() == View.VISIBLE) { closeDrawer(); return; }
         // ana ekranda geri tuşu başka bir şey yapmaz; sesli rehber açıksa nerede olduğunu söyler
-        Access.announce(this, Access.whereAmI(this, weatherText));
+        View sel = getCurrentFocus();
+        String on = Access.label(sel);
+        Access.announce(this, Access.whereAmI(this, weatherText) + (on.isEmpty() ? "" : " " + L.t("Seçili: ", "Selected: ") + on + "."));
     }
 
     // ------------------------------------------------------------------ arayüz
@@ -1348,7 +1350,7 @@ public class MainActivity extends Activity {
         shelfSignature = "";
         int L = t.layout;
         hub = new Hub(this, L == Theme.SIDE || L == Theme.MAGAZINE || L == Theme.CAM || L == Theme.KOKPIT ? 2 : 4);
-        hub.listener = w -> { weatherText = w.replace("  ", " "); updateDate(); updateWeatherTile(); updateBoard(); skWeatherFill(); if (fl != null) fl.weatherFill(); };
+        hub.listener = w -> { weatherText = w.replace("  ", " "); Access.weather = weatherText; updateDate(); updateWeatherTile(); updateBoard(); skWeatherFill(); if (fl != null) fl.weatherFill(); };
         hub.onExit = () -> { if (lastCard != null && lastCard.getParent() != null) lastCard.requestFocus(); else focusFirstCard(); };
         hub.onNews = this::onNews;
         hub.onRates = this::onRates;
@@ -2021,10 +2023,10 @@ public class MainActivity extends Activity {
                 folderOffRow(label);
                 recreate();
             });
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Klasör: ", "Folder: ") + label)
                     .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
-                    .show();
+                    .show());
             return;
         }
         items.add(L.t("Raftan kaldır", "Remove from the row")); acts.add(() -> {
@@ -2038,10 +2040,10 @@ public class MainActivity extends Activity {
         items.add(L.t("Simgeyi değiştir", "Change icon")); acts.add(() -> changeIcon(pkg, label));
         items.add(L.t("Uygulama bilgisi", "App info")); acts.add(() -> appInfo(pkg));
         if (canUninstall(pkg)) { items.add(L.t("Kaldır", "Uninstall")); acts.add(() -> uninstall(pkg)); }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(label)
                 .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
-                .show();
+                .show());
     }
 
     /** Writes the whole row down in its new order, then rebuilds the home with the focus on the moved app. */
@@ -2064,13 +2066,13 @@ public class MainActivity extends Activity {
     private void openTimedWatching() {
         if (!HomeRole.helperOn(this) && !getIntent().getBooleanExtra("helperwarned", false)) {
             // without the helper, Android does not let Sedir come forward over another app when the time is up
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Süreli izleme", "Timed watching"))
                     .setMessage(L.t("Süre dolunca başka bir uygulamanın üstüne çıkıp ekranı kapatabilmek için Home tuşu yardımcısı gerekir.",
                             "To come up over another app and turn the screen off when the time is up, Sedir needs the Home key helper."))
                     .setPositiveButton(L.t("Yardımcıyı aç", "Turn on the helper"), (d, w) -> HomeRole.disclose(this))
                     .setNegativeButton(L.t("Yine de başlat", "Start anyway"), (d, w) -> { getIntent().putExtra("helperwarned", true); openTimedWatching(); })
-                    .show();
+                    .show());
             return;
         }
         if (!Lock.hasPin(this)) {
@@ -2086,7 +2088,7 @@ public class MainActivity extends Activity {
             if (on) items.add(L.t("Süreyi bitir", "End the timer"));
             String title = on ? L.t("Süre ", "Ends at ") + new java.text.SimpleDateFormat("HH:mm", L.locale()).format(new java.util.Date(Lock.sessionUntil(this))) + L.t("'de bitiyor", "")
                     : L.t("Ne kadar izlesin?", "How long?");
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(title)
                     .setItems(items.toArray(new String[0]), (d, which) -> {
                         if (which >= mins.length) { Lock.endSession(this); Toast.makeText(this, L.t("Süre bitirildi", "Timer ended"), Toast.LENGTH_SHORT).show(); return; }
@@ -2095,7 +2097,7 @@ public class MainActivity extends Activity {
                         android.util.Log.i("SedirHome", "timed watching: " + mins[which] + " min, until " + end);
                         Toast.makeText(this, mins[which] + L.t(" dakika; ekran ", " minutes; the screen turns off at ") + end + L.t("'de kapanır", ""), Toast.LENGTH_LONG).show();
                     })
-                    .show();
+                    .show());
         }, null);
     }
 
@@ -2133,7 +2135,7 @@ public class MainActivity extends Activity {
             final boolean[] on = new boolean[pkgs.size()];
             List<String> was = Lock.guestApps(this);
             for (int i = 0; i < names.length; i++) { names[i] = appLabel(pkgs.get(i)); on[i] = was.contains(pkgs.get(i)); }
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Misafir hangi uygulamaları kullansın?", "Which apps may a guest use?"))
                     .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
                     .setPositiveButton(L.t("Başlat", "Start"), (d, w) -> {
@@ -2147,7 +2149,7 @@ public class MainActivity extends Activity {
                         recreate();
                     })
                     .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                    .show();
+                    .show());
         }, null);
     }
 
@@ -2157,7 +2159,7 @@ public class MainActivity extends Activity {
      */
     private void openNotifs() {
         if (!MediaListener.connected()) {
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Bildirimler", "Notifications"))
                     .setMessage(L.t("Bildirimleri burada görmek için Sedir'e bildirim erişimi verin: Ayarlar › Uygulamalar › Özel uygulama erişimi › Bildirim erişimi › Sedir. Bildirimler yalnızca bu ekranda gösterilir; saklanmaz ve TV'den dışarı gönderilmez.",
                             "To see notifications here, give Sedir notification access: Settings › Apps › Special app access › Notification access › Sedir. They are only shown on this screen; nothing is stored or sent off the TV."))
@@ -2166,7 +2168,7 @@ public class MainActivity extends Activity {
                         catch (Exception e) { Toast.makeText(this, L.t("Bu TV'de o ekran yok: Ayarlar › Uygulamalar'a bakın", "This TV has no such screen: look in Settings › Apps"), Toast.LENGTH_LONG).show(); }
                     })
                     .setNegativeButton(L.t("Kapat", "Close"), null)
-                    .show();
+                    .show());
             return;
         }
         final List<MediaListener.Notif> list = new ArrayList<>();
@@ -2187,7 +2189,7 @@ public class MainActivity extends Activity {
             }
             b.setItems(items, (d, which) -> openNotif(list.get(which)));
         }
-        b.show();
+        Access.dialog(b.show());
     }
 
     private void openNotif(MediaListener.Notif n) {
@@ -2212,7 +2214,7 @@ public class MainActivity extends Activity {
         if (ins.isEmpty()) { Toast.makeText(this, L.t("Bu cihazda TV girişi yok", "This device has no TV inputs"), Toast.LENGTH_SHORT).show(); return; }
         String[] names = new String[ins.size()];
         for (int i = 0; i < names.length; i++) names[i] = ins.get(i).label;
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Girişler", "Inputs"))
                 .setItems(names, (d, which) -> {
                     TvInputs.In in = ins.get(which);
@@ -2220,7 +2222,7 @@ public class MainActivity extends Activity {
                     if (!Lock.allowed(this, "input:" + in.id)) { Lock.ask(this, in.label + L.t(" kilitli.", " is locked."), () -> TvInputs.open(this, in.id), null); return; }
                     if (!TvInputs.open(this, in.id)) Toast.makeText(this, L.t("Giriş açılamadı: ", "Couldn't open the input: ") + in.label, Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .show());
     }
 
     /** "Open at start-up": once per start of the device, the chosen app or input opens over the home screen. */
@@ -2502,7 +2504,7 @@ public class MainActivity extends Activity {
         return bar;
     }
 
-    private LinearLayout skDockRow;
+    LinearLayout skDockRow;
 
     /** The Studio dock: flush to its edge at margin 0, placed at the start, centre or end of that edge, then shifted. */
     private FrameLayout.LayoutParams studioDock(ThemePack.Studio s, LinearLayout row) {
@@ -3526,7 +3528,7 @@ public class MainActivity extends Activity {
      * the TV's settings), so it comes first; network debugging is for those who already use it.
      */
     void sleepHelp() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Ekranı kapatmak için", "To turn the screen off"))
                 .setMessage(android.os.Build.VERSION.SDK_INT >= 28
                         ? L.t("Sedir'in TV'yi uyutabilmesi için Home tuşu yardımcısını bir kez açın. Ekranı kapat, uyku zamanlayıcı ve çocuk kilidinin yatma saati bundan sonra hiçbir şey sormadan çalışır.",
@@ -3537,19 +3539,19 @@ public class MainActivity extends Activity {
                     if (android.os.Build.VERSION.SDK_INT >= 28) HomeRole.disclose(this);
                 })
                 .setNeutralButton(AdbLocal.ON ? L.t("Ağ hata ayıklama", "Network debugging") : null, AdbLocal.ON ? (d, w) -> adbHelp() : null)
-                .show();
+                .show());
     }
 
     /** Advanced features only: ordinary use never needs this. */
     void adbHelp() {
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("İleri özellik", "Advanced feature"))
                 .setMessage(L.t("Bu düğme kutunun ağ hata ayıklamasını kullanır. Sedir'in geri kalanı onsuz çalışır; açmanız gerekmez.\n\n"
                                 + "Yine de açmak isterseniz: Ayarlar › Cihaz Tercihleri › Hakkında › Derleme'ye 7 kez basın. Sonra Geliştirici seçenekleri › USB hata ayıklama'yı açın. İlk kullanımda TV bir kez izin sorar; \"Her zaman izin ver\"i seçin.",
                         "This button uses the box's network debugging. The rest of Sedir works without it; you do not need to turn it on.\n\n"
                                 + "If you still want it: Settings › Device Preferences › About › press Build 7 times. Then turn on Developer options › USB debugging. The first time, the TV asks once; choose \"Always allow\"."))
                 .setPositiveButton(L.t("Tamam", "OK"), null)
-                .show();
+                .show());
     }
 
     // ================================================================== Zapla: kaldığın yerden devam et
@@ -3750,14 +3752,14 @@ public class MainActivity extends Activity {
         for (int i = 0; i < colours.length; i++) { items.add(L.t("Harf rozeti \"", "Letter badge \"") + letter + "\" · " + colours[i]); picks.add(AppIcons.LETTER + i); }
         items.add(L.t("Başka bir uygulamanın simgesi…", "Another app's icon…")); picks.add("pick");
         String now = AppIcons.choice(this, pkg);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Simge: ", "Icon: ") + shown)
                 .setSingleChoiceItems(items.toArray(new String[0]), Math.max(0, picks.indexOf(now)), (d, which) -> {
                     d.dismiss();
                     String p = picks.get(which);
                     if ("pick".equals(p)) pickIconApp(pkg, shown); else saveIcon(pkg, p);
                 })
-                .show();
+                .show());
     }
 
     private void pickIconApp(String pkg, String shown) {
@@ -3772,10 +3774,10 @@ public class MainActivity extends Activity {
         final List<String> pkgs = new ArrayList<>(found.values());
         String[] names = new String[pkgs.size()];
         for (int i = 0; i < names.length; i++) names[i] = ownLabel(pkgs.get(i));
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Hangi uygulamanın simgesi?", "Which app's icon?"))
                 .setItems(names, (d, which) -> saveIcon(pkg, AppIcons.APP + pkgs.get(which)))
-                .show();
+                .show());
     }
 
     private void saveIcon(String pkg, String choice) {
@@ -3796,7 +3798,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
         box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
         box.addView(in);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Yeniden adlandır", "Rename"))
                 .setMessage(L.t("Boş bırakılırsa uygulamanın kendi adı döner: ", "Leave it empty for the app's own name: ") + own)
                 .setView(box)
@@ -3807,7 +3809,7 @@ public class MainActivity extends Activity {
                     if (drawer != null && drawer.getVisibility() == View.VISIBLE) { skAppsStale = true; loadApps(); rebuildShelf(true); rebuildGrid(); } else recreate();
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
         in.requestFocus();
     }
 
@@ -5357,13 +5359,13 @@ public class MainActivity extends Activity {
         names.sort(Collator.getInstance(L.locale())::compare);
         List<String> items = new ArrayList<>(names);
         items.add(L.t("Yeni klasör…", "New folder…"));
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Klasöre koy: ", "Put in a folder: ") + a.label)
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which < names.size()) putInFolder(a, names.get(which));
                     else askFolderName(L.t("Yeni klasör", "New folder"), "", name -> putInFolder(a, name));
                 })
-                .show();
+                .show());
     }
 
     private void putInFolder(AppItem a, String folder) {
@@ -5427,7 +5429,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
         box.setPadding(Ui.px(48), Ui.px(12), Ui.px(48), 0);
         box.addView(in);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
@@ -5435,7 +5437,7 @@ public class MainActivity extends Activity {
                     if (name != null) then.accept(name);
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
         in.requestFocus();
     }
 

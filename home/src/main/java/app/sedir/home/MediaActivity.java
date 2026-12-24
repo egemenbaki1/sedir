@@ -154,7 +154,7 @@ public final class MediaActivity extends Activity {
             .setNegativeButton(t("Şimdi değil","Not now"),null).create();
         final boolean[] open = {true};
         d.setOnDismissListener(x->{ open[0]=false; if (only) finish(); });
-        d.show();
+        d.show(); Access.dialog(d);
         new Thread(()->{
             while (open[0]) {
                 YouTubeAccount.Code c;
@@ -390,9 +390,9 @@ public final class MediaActivity extends Activity {
         HomeVideo.choose(this,now);
     }
     private void confirm(String heading,String name,Runnable action) {
-        new AlertDialog.Builder(this).setTitle(heading).setMessage(name)
+        Access.dialog(new AlertDialog.Builder(this).setTitle(heading).setMessage(name)
             .setPositiveButton(t("Onayla","Confirm"),(d,i)->action.run())
-            .setNegativeButton(t("İptal","Cancel"),null).show();
+            .setNegativeButton(t("İptal","Cancel"),null).show());
     }
     private void input(String heading,String preset,int max,Consumer<String> action) {
         EditText e = new EditText(this);
@@ -410,7 +410,7 @@ public final class MediaActivity extends Activity {
             d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             return true;
         });
-        d.show();
+        d.show(); Access.dialog(d);
         if (!preset.isEmpty()) d.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
         else e.requestFocus();
     }
@@ -430,7 +430,7 @@ public final class MediaActivity extends Activity {
         List<String> names = new ArrayList<>();
         for (Group g : library.groups) names.add(g.name);
         names.add(t("+ Yeni liste","+ New playlist"));
-        new AlertDialog.Builder(this).setTitle(t("Listeye ekle","Save to playlist"))
+        Access.dialog(new AlertDialog.Builder(this).setTitle(t("Listeye ekle","Save to playlist"))
             .setItems(names.toArray(new String[0]),(d,i)->{
                 if (i==library.groups.size()) { create(v); return; }
                 Group g = library.groups.get(i);
@@ -438,7 +438,7 @@ public final class MediaActivity extends Activity {
                 persist();
                 if (page==null || page==g) browse(page);
                 message(t("Eklendi · ","Saved · ")+g.name);
-            }).show();
+            }).show());
     }
     private void enterLink() {
         input(t("YouTube bağlantısı veya kodu","YouTube URL or ID"),"",512,s->{

@@ -123,7 +123,7 @@ final class TubePanel {
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(home);
         wrap.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
         wrap.addView(in);
-        new android.app.AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new android.app.AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Bağlantı aç", "Open a link"))
                 .setMessage(L.t("YouTube video ya da liste bağlantısı; pencerede çalar.", "A YouTube video or list link; it plays in the window."))
                 .setView(wrap)
@@ -136,6 +136,6 @@ final class TubePanel {
                     else setShown(true, () -> home.tube.play(g, 0));
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
-                .show();
+                .show());
     }
 }

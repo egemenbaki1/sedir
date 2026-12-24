@@ -47,7 +47,7 @@ final class Access {
     private Access() { }
 
     static final String SPEAK = "a11y_speak", LENS = "a11y_lens", RING = "a11y_ring", SCAN = "a11y_scan",
-            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate";
+            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate", TEXT = "a11y_text";
     static final String TAG = "SedirAccess";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
@@ -87,7 +87,11 @@ final class Access {
     /** TalkBack (or another spoken-feedback service) is running: it reads the screen, so our guide keeps quiet. */
     static boolean talkBack(Context c) {
         AccessibilityManager am = (AccessibilityManager) c.getSystemService(Context.ACCESSIBILITY_SERVICE);
-        return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
+        if (am == null || !am.isEnabled()) return false;
+        if (am.isTouchExplorationEnabled()) return true;
+        java.util.List<android.accessibilityservice.AccessibilityServiceInfo> l =
+                am.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_SPOKEN);
+        return l != null && !l.isEmpty();
     }
 
     // ------------------------------------------------------------------ speech
@@ -99,8 +103,14 @@ final class Access {
     /** Speaks {@code text} when the spoken guide is on (and TalkBack is not); {@code flush} cuts off what was being read. */
     static void say(Context c, String text, boolean flush) {
         if (!on(c, SPEAK) || talkBack(c) || TextUtils.isEmpty(text)) return;
-        // a focus name never cuts off an announcement that is still being read ("Spoken guide on…", the time)
-        talk(c, text, flush && SystemClock.uptimeMillis() >= announceUntil);
+        // a focus name never cuts off an announcement still being read ("Spoken guide on…", the time); only the
+        // latest one waits for it, so a fast run of key presses doesn't pile up old names
+        long left = announceUntil - SystemClock.uptimeMillis();
+        final Context app = c.getApplicationContext();
+        if (wait == null) wait = new Handler(Looper.getMainLooper());
+        wait.removeCallbacksAndMessages(null);
+        if (left > 0) { wait.postDelayed(() -> talk(app, text, false), left); return; }
+        talk(c, text, flush);
     }
 
     /** An announcement for guide users: read to the end, the focus names that follow wait for it. */
@@ -110,6 +120,10 @@ final class Access {
     }
 
     private static long announceUntil;
+    private static Handler wait;   // made on first use: unit tests have no main looper
+
+    /** The last weather line the home screen had, for the information key. */
+    static String weather = "";
 
     /** An announcement whatever the guide setting says (the "say the time" button, the first-run welcome). */
     static void speak(Context c, String text, boolean flush) {
@@ -164,6 +178,10 @@ final class Access {
     /** The words a screen reader would say for a view: its description, else the texts inside it, in reading order. */
     static String label(View v) {
         if (v == null) return "";
+        if (v instanceof android.widget.AbsListView) {   // a list (a dialog's choices): the row it has selected
+            View row = ((android.widget.AbsListView) v).getSelectedView();
+            if (row != null) return label(row);
+        }
         CharSequence d = v.getContentDescription();
         if (!TextUtils.isEmpty(d)) return d.toString().trim();
         StringBuilder sb = new StringBuilder();
@@ -191,22 +209,52 @@ final class Access {
 
     // ------------------------------------------------------------------ per screen
     private static final class State {
-        final Activity a;
+        final Context a;
         final ViewGroup decor;
+        final Runnable back;   // what the scan's Back key does: the activity's Back, or closing the dialog
         final Handler h = new Handler(Looper.getMainLooper());
         Ring ring;
         TextView lens;
         View focus;
         long lastAt;
         int lastCode = -1, eatUp = -1;
-        long scanPauseUntil;
+        long scanPauseUntil, okDownAt;
+        boolean okLong;
         final Runnable speakNow = this::speakFocus;
         final Runnable tick = this::tick;
-        State(Activity a) { this.a = a; this.decor = (ViewGroup) a.getWindow().getDecorView(); }
+        State(Context a, android.view.Window w, Runnable back) { this.a = a; this.decor = (ViewGroup) w.getDecorView(); this.back = back; }
+        TextView backKey;
+        boolean scales;   // large text applies here (settings, pages, dialogs); the home screen has the Kolay theme
+        boolean scaled;
+
+        /** Large text: every word on this screen at the chosen size (125–200 %), and back to its own size at 100 %. */
+        void scaleText() {
+            if (!scales) return;
+            int pct = Math.max(100, Math.min(200, prefs(a).getInt(TEXT, 100)));
+            if (pct == 100 && !scaled) return;
+            scaled = pct != 100;
+            scale(decor, pct / 100f);
+        }
+
+        private void scale(View v, float k) {
+            if (v == lens || v == backKey) return;
+            if (v instanceof TextView) {
+                TextView t = (TextView) v;
+                Object o = t.getTag(R_SIZE);
+                float base = o instanceof Float ? (Float) o : t.getTextSize();
+                if (!(o instanceof Float)) t.setTag(R_SIZE, base);
+                float want = base * k;
+                if (Math.abs(t.getTextSize() - want) > .5f) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, want);
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) scale(g.getChildAt(i), k);
+            }
+        }
 
         void focusMoved(View now) {
             focus = now;
-            boolean ringOn = on(a, RING), lensOn = on(a, LENS);
+            boolean ringOn = on(a, RING) || (Ui.pack != null && "kolay".equals(Ui.pack.id)), lensOn = on(a, LENS);   // Kolay always shows the bold ring
             if (ringOn && ring == null) { ring = new Ring(a); decor.addView(ring, new FrameLayout.LayoutParams(-1, -1)); }
             if (ring != null) { ring.setVisibility(ringOn ? View.VISIBLE : View.GONE); ring.invalidate(); }
             if (lensOn) showLens(now); else if (lens != null) lens.setVisibility(View.GONE);
@@ -276,18 +324,56 @@ final class Access {
             if (!decor.isAttachedToWindow()) return;
             boolean scan = on(a, SCAN);
             long wait = scan ? Math.max(1, Math.min(8, prefs(a).getInt(SCAN_SEC, 2))) * 1000L : 2000L;
+            backKey(scan);
             if (scan && decor.hasWindowFocus() && SystemClock.uptimeMillis() >= scanPauseUntil) step();
             h.postDelayed(tick, wait);
+        }
+
+        /** While scanning, a "Back" key at the top left is part of the walk: one switch can always go back. */
+        void backKey(boolean scan) {
+            if (!scan) { if (backKey != null) { decor.removeView(backKey); backKey = null; } return; }
+            if (backKey != null) return;
+            backKey = new TextView(a);
+            backKey.setText("◀  " + L.t("Geri", "Back"));
+            backKey.setTextColor(0xFFFFFFFF);
+            backKey.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            backKey.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(34));
+            backKey.setPadding(Ui.px(30), Ui.px(14), Ui.px(34), Ui.px(16));
+            backKey.setFocusable(true);
+            backKey.setContentDescription(L.t("Geri", "Back"));
+            backKey.setOnFocusChangeListener((v, has) -> {
+                backKey.setBackground(Ui.rounded(18, has ? 0xFFFFE14D : 0xE6000000, has ? 0 : 0xFFFFFFFF));
+                backKey.setTextColor(has ? 0xFF000000 : 0xFFFFFFFF);
+            });
+            backKey.setBackground(Ui.rounded(18, 0xE6000000, 0xFFFFFFFF));
+            backKey.setOnClickListener(v -> back.run());
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+            lp.leftMargin = lp.topMargin = Ui.px(28);
+            decor.addView(backKey, lp);
         }
 
         void step() {
             List<View> all = targets(decor);
             if (all.isEmpty()) return;
             View cur = decor.findFocus();
+            if (cur instanceof android.widget.AbsListView) {   // a list's rows are walked one by one before moving on
+                android.widget.AbsListView lv = (android.widget.AbsListView) cur;
+                int p = lv.getSelectedItemPosition();
+                if (p < lv.getCount() - 1) {
+                    lv.setSelection(p + 1);
+                    h.postDelayed(() -> { Log.d(TAG, "scan: " + label(lv)); afterOk(); }, 60);
+                    return;
+                }
+            }
             int i = all.indexOf(cur);
-            View next = all.get((i + 1) % all.size());
-            next.requestFocus();
-            Log.d(TAG, "scan: " + label(next));
+            for (int k = 1; k <= all.size(); k++) {   // an item that refuses the focus is passed over, never stuck on
+                View next = all.get((i + k) % all.size());
+                if (next != cur && next.requestFocus()) {
+                    if (next instanceof android.widget.AbsListView) ((android.widget.AbsListView) next).setSelection(0);   // a list starts at its top
+                    Log.d(TAG, "scan: " + label(next));
+                    return;
+                }
+            }
         }
     }
 
@@ -301,7 +387,8 @@ final class Access {
             if (!v.isShown() || v.getWidth() == 0 || v.getHeight() == 0) continue;
             int[] p = new int[2];
             v.getLocationInWindow(p);
-            // items scrolled out of sight stay in: requestFocus scrolls them in, and a long list is walked to its end and back to its top
+            // items scrolled out of sight stay in, so requestFocus scrolls them into view. A RecyclerView lays out only
+            // the rows near the screen: focusing the last one scrolls it on, and the next step finds the new rows
             at.put(v, new int[]{p[0] + v.getWidth() / 2, p[1] + v.getHeight() / 2});
             out.add(v);
         }
@@ -316,15 +403,35 @@ final class Access {
 
     /** Hooks the screen of {@code a} up: focus speech, lens, ring and scanning. Call once, after setContentView. */
     static void attach(Activity a) {
-        final State s = new State(a);
+        final State s = new State(a, a.getWindow(), a::onBackPressed);
+        s.scales = !(a instanceof MainActivity);
+        hook(s);
+    }
+
+    /**
+     * The same help in a dialog (Sedir's questions and choices): the guide reads its buttons, the lens and ring follow,
+     * scanning walks through them with its own Back key, and the slowdown filters its keys. Returns the dialog.
+     */
+    static <D extends android.app.Dialog> D dialog(D d) {
+        if (d == null || d.getWindow() == null) return d;
+        final State s = new State(d.getContext(), d.getWindow(), d::cancel);
+        s.scales = true;
+        hook(s);
+        d.setOnKeyListener((di, code, e) -> keyIn(s, e));
+        s.h.post(() -> s.focusMoved(s.decor.findFocus()));
+        return d;
+    }
+
+    private static void hook(State s) {
         s.decor.setTag(R_TAG, s);
         ViewTreeObserver vto = s.decor.getViewTreeObserver();
         vto.addOnGlobalFocusChangeListener((was, now) -> { if (was != now) s.focusMoved(now); });
+        vto.addOnGlobalLayoutListener(s::scaleText);   // new rows (a rebuilt settings list) get the large text too
         vto.addOnPreDrawListener(() -> { if (s.ring != null && s.ring.getVisibility() == View.VISIBLE) s.ring.track(s.focus); return true; });
         s.h.postDelayed(s.tick, 1500);
     }
 
-    private static final int R_TAG = 0x5ED1A11;
+    private static final int R_TAG = 0x5ED1A11, R_SIZE = 0x5ED1A12;
 
     private static State state(Activity a) {
         Object o = a.getWindow().getDecorView().getTag(R_TAG);
@@ -347,18 +454,32 @@ final class Access {
      */
     static boolean key(Activity a, KeyEvent e) {
         State s = state(a);
-        if (s == null) return false;
+        return s != null && keyIn(s, e);
+    }
+
+    private static boolean keyIn(State s, KeyEvent e) {
+        Context a = s.a;
         int code = e.getKeyCode();
         if (code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_POWER || code == KeyEvent.KEYCODE_VOLUME_UP
                 || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
         if (code == KeyEvent.KEYCODE_INFO || code == KeyEvent.KEYCODE_GUIDE || code == KeyEvent.KEYCODE_CAPTIONS) {
-            if (e.getAction() == KeyEvent.ACTION_UP) speak(a, whereAmI(a, null) + " " + label(s.decor.findFocus()), true);
+            if (e.getAction() == KeyEvent.ACTION_UP) speak(a, whereAmI(a, weather) + " " + label(s.decor.findFocus()), true);
             return true;   // the information key: where am I, for everyone
+        }
+        boolean okKey = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+        if (okKey && on(a, SCAN)) {   // scanning: a long press on OK is Back, so a long list never traps a one-switch user
+            long t = SystemClock.uptimeMillis();
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { s.okDownAt = t; s.okLong = false; }
+            else if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (!s.okLong && (e.isLongPress() || t - s.okDownAt >= 1000)) { s.okLong = true; Log.i(TAG, "scan: OK held, Back"); say(a, L.t("Geri", "Back"), true); s.back.run(); }
+                return true;
+            } else if (e.getAction() == KeyEvent.ACTION_UP && s.okLong) { s.okLong = false; s.scanPauseUntil = t + 2500; return true; }
         }
         int slow = prefs(a).getInt(SLOW, 0);
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             long now = SystemClock.uptimeMillis();
-            if (slow > 0 && (e.getRepeatCount() > 0 || (code == s.lastCode && now - s.lastAt < slow))) {
+            boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+            if (slow > 0 && ((e.getRepeatCount() > 0 && !ok) || (e.getRepeatCount() == 0 && code == s.lastCode && now - s.lastAt < slow))) {
                 s.eatUp = code;
                 Log.d(TAG, "slow: ignored " + KeyEvent.keyCodeToString(code) + (e.getRepeatCount() > 0 ? " (held)" : " after " + (now - s.lastAt) + " ms"));
                 return true;
@@ -370,7 +491,8 @@ final class Access {
             s.eatUp = -1;
             return true;
         } else if (e.getAction() == KeyEvent.ACTION_UP && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
-                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN)) {   // a list row or a value that changed in place
             s.h.removeCallbacks(s.afterOk);
             s.h.postDelayed(s.afterOk, 450);   // Left / Right change values in the settings
         }
@@ -398,6 +520,10 @@ final class Access {
         }
 
         void track(View v) {
+            if (v instanceof android.widget.AbsListView) {   // a list: the ring goes round its selected row
+                View row = ((android.widget.AbsListView) v).getSelectedView();
+                if (row != null) v = row;
+            }
             boolean had = has;
             RectF old = new RectF(r);
             has = v != null && v.isAttachedToWindow() && v.isShown();
@@ -421,7 +547,7 @@ final class Access {
     }
 
     // ------------------------------------------------------------------ visual alarm
-    /** A full screen that flashes white, red and black with a large message until any key is pressed (or 10 minutes). */
+    /** A full screen that slowly flashes amber and black with a large message until any key is pressed (or 10 minutes). */
     public static final class FlashScreen extends Activity {
         private final Handler h = new Handler(Looper.getMainLooper());
         private int n;
@@ -429,12 +555,12 @@ final class Access {
         private TextView msg;
         private final Runnable blink = new Runnable() {
             @Override public void run() {
-                int[] bg = {0xFFFFFFFF, 0xFFE0201B, 0xFF000000};
-                int[] fg = {0xFF000000, 0xFFFFFFFF, 0xFFFFE14D};
-                int k = n++ % 3;
-                box.setBackgroundColor(bg[k]);
-                msg.setTextColor(fg[k]);
-                if (n < 1200) h.postDelayed(this, 500);
+                // amber and black, one change a second: well under the 3-flashes-a-second limit for photosensitive
+                // viewers, no saturated red, and the words readable in both
+                boolean lit = n++ % 2 == 0;
+                box.setBackgroundColor(lit ? 0xFFFFC24D : 0xFF000000);
+                msg.setTextColor(lit ? 0xFF000000 : 0xFFFFC24D);
+                if (n < 600) h.postDelayed(this, 1000);
                 else finish();
             }
         };
@@ -447,7 +573,7 @@ final class Access {
             box = new FrameLayout(this);
             msg = new TextView(this);
             String title = getIntent().getStringExtra("title");
-            msg.setText((title == null || title.isEmpty() ? L.t("ALARM", "ALARM") : title) + "\n" + L.t("Durdurmak için bir tuşa basın", "Press any key to stop"));
+            msg.setText((title == null || title.isEmpty() ? L.t("ALARM", "ALARM") : title) + "\n" + L.t("Uyarıyı kapatmak için bir tuşa basın", "Press any key to close this warning"));
             msg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(96));
             msg.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             msg.setGravity(Gravity.CENTER);

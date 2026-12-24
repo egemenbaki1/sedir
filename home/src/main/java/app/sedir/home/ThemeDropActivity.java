@@ -178,11 +178,11 @@ public final class ThemeDropActivity extends Activity {
                 + L.t("Yalnızca kendi gönderdiğin temayı kur.", "Only install a theme you sent.")
                 + String.format(L.locale(), " · %.2f MB", file.length() / 1000000.0));
         box.addView(note);
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog d = Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setView(box)
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), (dialog, w) -> finish())
                 .setOnCancelListener(dialog -> finish())
-                .setPositiveButton(replaces ? L.t("Güncelle", "Update") : L.t("Kur", "Install"), (dialog, w) -> install(file)).show();
+                .setPositiveButton(replaces ? L.t("Güncelle", "Update") : L.t("Kur", "Install"), (dialog, w) -> install(file)).show());
         d.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 

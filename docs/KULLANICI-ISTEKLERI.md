@@ -33,7 +33,20 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
 - A6 tek yer: Ayarlar › Erişilebilirlik (en üstte); ilk açılışta karşılama sesli söylüyor, Sol tuşu rehberi açıyor, "Erişilebilirlik" düğmesi üç anahtar sunuyor. ✓
 - Ek (az görme): yeni **Kolay** teması: siyah zemin, Sedir'in en büyük yazıları, iki sırada altı büyük karo, odak sarı karo üstünde siyah yazı. Kontrast: 8 yazı, eşiğin altında 0.
 - A2 ek tarama: 9 panel ve müzik sayfası; Işık panelindeki 14 renk noktasına ad verildi; YouTube penceresinin WebView'ı tıklanamaz ve gizli.
-- A7 denetçi: bekliyor.
+- A7 denetçi (1. tur): **"GENEL: kısmen"**. A5 ve A6 karşılıyor; A1–A4 kısmen. Bulduğu hatalar ve yapılanlar:
+  - Diyalogda tarama ve rehber duruyordu → 53 diyalog `Access.dialog` ile bağlandı: rehber satırları okuyor, çerçeve seçili satırda, tarama satır satır geziyor, tuş yavaşlatma diyalogda da çalışıyor. ✓ (YouTube penceresi seçeneklerinde ekran görüntüsü ve log)
+  - Taramada geri dönülemiyordu → sol üstte taramanın parçası olan bir **Geri** düğmesi; ayrıca taramada OK'a uzun basmak Geri. ✓ (müzik sayfasından uzun OK ile ana ekrana dönüldü; diyalog uzun OK ile kapandı)
+  - Odak alamayan öğede tarama takılabiliyordu → o öğe atlanıyor.
+  - Uzun listenin sonu: RecyclerView'de 45+ satırlık çalma listesi taraması sona kadar ilerledi (log). Koddaki yanlış yorum düzeltildi.
+  - Tuş yavaşlatma uzun basmayı kırıyordu → OK'un uzun basışı geçiyor. ✓ (750 ms'de uzun OK seçenek menüsünü açtı)
+  - Konuşma kuyruğu birikebiliyordu → duyuru sürerken yalnız son odak adı bekletiliyor.
+  - TalkBack algılaması dokunmatik keşfe bağlıydı → herhangi bir sesli geri bildirim hizmeti de sayılıyor.
+  - Bilgi tuşu havayı okumuyordu → ana ekranın son hava satırını okuyor. Geri tuşu artık seçili öğeyi de söylüyor.
+  - Flaş fotosensitif kullanıcı için sertti → kehribar/siyah, saniyede bir değişim, kırmızı yok. ✓ (6 karede FFC24D/siyah sırası)
+  - Büyük yazı kipi yoktu → **Büyük yazı %100–200**: ayarlar, sayfalar ve diyaloglardaki tüm yazılar; %100'e dönünce eski boyut. ✓ (%150 ayarlar ve diyalog ekran görüntüsü, %100'de diyalog normal)
+  - Kolay temasında dock yazıları küçüktü → 24 px kalın beyaz; Kolay'da kalın çerçeve hep açık. ✓
+  - Hâlâ denenmedi: gerçek TalkBack, sesin kulakla duyulması, Mi Box (YouTube oynadığı için kurulum ertelendi).
+- A7 denetçi (2. tur): bekliyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

@@ -26,12 +26,12 @@ final class HomeReminder {
         boolean works = HomeRole.state(a) != HomeRole.State.NONE;
         if (!due(works, prefs.getLong(AT, 0), now, prefs.getInt(COUNT, 0), prefs.getLong(LAST, 0))) return;
         prefs.edit().putInt(COUNT, prefs.getInt(COUNT, 0) + 1).putLong(LAST, now).apply();
-        new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Home tuşu Sedir'i açmıyor", "Home does not open Sedir"))
                 .setMessage(L.t("Kumandadaki Home tuşu hâlâ TV'nin kendi ana ekranına gidiyor. Bir kez düzeltirsen Home her zaman Sedir'i açar. Bu durumu Ayarlar › Home tuşu satırında da görebilirsin.",
                         "The Home key on your remote still goes to the TV's own home screen. Fix it once and Home always opens Sedir. Settings › Home key shows this too."))
                 .setPositiveButton(L.t("Düzelt", "Fix it"), (d, w) -> HomeRole.fix(a))
                 .setNegativeButton(L.t("Sonra", "Later"), null)
-                .show();
+                .show());
     }
 }
