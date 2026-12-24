@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Scanning, fixed on Android 13+: the scan's Back runs the screen's own Back (a dialog first offers it to its rows, then closes). The walk holds still while OK is down; a long press is one full second by the clock; a release whose press closed the previous screen chooses nothing. The scan's Back key moved to the bottom left, clear of titles.
 - Scanning: OK no longer reaches the screen at once; a short press is sent on as one OK when it ends and a long press is only Back, so an item's own long-press menu never opens together with Back. Back from the scan is a real Back key, so the search panel closes too.
 - Spoken guide: an empty field reads its hint; turning the guide off says "Spoken guide off"; announcements last as long as the chosen speech rate needs.
 - Smaller download: the release APK went from 64.2 MB to 42.7 MB. 11 wallpapers are stored as WebP (quality 90; names kept, so saved choices still work), the 4K cinema loop was re-encoded (HEVC Main10, same 360 frames; 11.7 MB → 0.6 MB, SSIM 0.9996) and its 1080p loop too (2.9 → 1.9 MB, SSIM 0.998).

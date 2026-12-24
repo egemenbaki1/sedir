@@ -223,17 +223,39 @@ final class Access {
         long lastAt;
         int lastCode = -1, eatUp = -1;
         long scanPauseUntil, okDownAt;
-        boolean okLong;
+        boolean okLong, okDown;
         final Runnable speakNow = this::speakFocus;
         final Runnable tick = this::tick;
         final android.view.Window win;
-        boolean replay;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
+        boolean replay;
+        boolean viewsFirst = true;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
         long lastOkAt;
+        final Runnable held = this::onHeld;
+
+        void onHeld() {
+            okLong = true;
+            Log.i(TAG, "scan: OK held, Back");
+            say(a, L.t("Geri", "Back"), true);
+            back.run();
+        }
 
         State(Context a, android.view.Window w, Runnable back) {
             this.a = a; this.win = w; this.decor = (ViewGroup) w.getDecorView();
-            // Back is a real Back key sent through the window: a panel that only listens for Back (search) closes too
-            this.back = back != null ? back : () -> send(KeyEvent.KEYCODE_BACK);
+            // In a dialog, Back goes first to its views as a Back key (a row that listens for it);
+            // if none takes it, the dialog is cancelled. A screen runs its own Back. Sending Back through the window would be lost
+            // on Android 13+, where Back is a system callback and not a key
+            final Runnable own = back;
+            this.back = () -> { if ((!viewsFirst || !sendToViews(KeyEvent.KEYCODE_BACK)) && own != null) own.run(); };
+        }
+
+        boolean sendToViews(int code) {
+            long t = SystemClock.uptimeMillis();
+            replay = true;
+            try {
+                boolean down = win.superDispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
+                boolean up = win.superDispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
+                return down || up;
+            } finally { replay = false; }
         }
 
         void send(int code) {
@@ -242,8 +264,9 @@ final class Access {
             long t = SystemClock.uptimeMillis();
             replay = true;
             try {
-                cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
-                cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
+                boolean d = cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
+                boolean u = cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
+                Log.d(TAG, "replay " + code + " down=" + d + " up=" + u + " on " + decor.findFocus());
             } finally { replay = false; }
         }
         TextView backKey;
@@ -358,7 +381,7 @@ final class Access {
             h.postDelayed(tick, wait);
         }
 
-        /** While scanning, a "Back" key at the top left is part of the walk: one switch can always go back. */
+        /** While scanning, a "Back" key at the bottom left is part of the walk: one switch can always go back. */
         void backKey(boolean scan) {
             if (!scan) { if (backKey != null) { decor.removeView(backKey); backKey = null; } return; }
             if (backKey != null) return;
@@ -376,8 +399,9 @@ final class Access {
             });
             backKey.setBackground(Ui.rounded(18, 0xE6000000, 0xFFFFFFFF));
             backKey.setOnClickListener(v -> back.run());
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-            lp.leftMargin = lp.topMargin = Ui.px(28);
+            // bottom left: the corner where screens, panels and dialogs keep the least (titles are at the top)
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+            lp.leftMargin = lp.bottomMargin = Ui.px(28);
             decor.addView(backKey, lp);
         }
 
@@ -398,8 +422,10 @@ final class Access {
             for (int k = 1; k <= all.size(); k++) {   // an item that refuses the focus is passed over, never stuck on
                 View next = all.get((i + k) % all.size());
                 if (next != cur && next.requestFocus()) {
-                    if (next instanceof android.widget.AbsListView) ((android.widget.AbsListView) next).setSelection(0);   // a list starts at its top
-                    Log.d(TAG, "scan: " + label(next));
+                    if (next instanceof android.widget.AbsListView) {   // a list starts at its top
+                        ((android.widget.AbsListView) next).setSelection(0);
+                        h.postDelayed(() -> Log.d(TAG, "scan: " + label(next)), 60);
+                    } else Log.d(TAG, "scan: " + label(next));
                     return;
                 }
             }
@@ -432,7 +458,8 @@ final class Access {
 
     /** Hooks the screen of {@code a} up: focus speech, lens, ring and scanning. Call once, after setContentView. */
     static void attach(Activity a) {
-        final State s = new State(a, a.getWindow(), null);
+        final State s = new State(a, a.getWindow(), a::onBackPressed);
+        s.viewsFirst = false;   // a screen's own Back knows its panels (search included); a key could be taken by a tile
         s.scales = !(a instanceof MainActivity);
         hook(s);
     }
@@ -443,7 +470,7 @@ final class Access {
      */
     static <D extends android.app.Dialog> D dialog(D d) {
         if (d == null || d.getWindow() == null) return d;
-        final State s = new State(d.getContext(), d.getWindow(), null);
+        final State s = new State(d.getContext(), d.getWindow(), d::cancel);
         s.scales = true;
         hook(s);
         d.setOnKeyListener((di, code, e) -> keyIn(s, e));
@@ -502,14 +529,22 @@ final class Access {
             // the press is held back from the screen: a short one is sent on as one OK when it ends, a long one is
             // only Back. So an item's own long-press menu never opens at the same moment as Back
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                if (e.getRepeatCount() == 0) { s.okDownAt = t; s.okLong = false; }
-                else if (!s.okLong && (e.isLongPress() || t - s.okDownAt >= 1000)) {
-                    s.okLong = true; Log.i(TAG, "scan: OK held, Back"); say(a, L.t("Geri", "Back"), true); s.back.run();
+                // the walk holds still while OK is down, so a slow press chooses the item it began on
+                // a full second held is Back, by the clock, whether or not the remote sends repeats; a slow or shaky
+                // half-second press is still OK
+                if (e.getRepeatCount() == 0) {
+                    s.okDownAt = t; s.okLong = false; s.okDown = true; s.scanPauseUntil = t + 60_000;
+                    s.h.removeCallbacks(s.held);
+                    s.h.postDelayed(s.held, 1000);
                 }
                 return true;
             }
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 s.scanPauseUntil = t + 2500;
+                s.h.removeCallbacks(s.held);
+                // a release whose press was on another screen (the one a held OK just closed) chooses nothing here
+                if (!s.okDown) return true;
+                s.okDown = false;
                 if (s.okLong) { s.okLong = false; return true; }
                 int slowMs = prefs(a).getInt(SLOW, 0);
                 if (slowMs > 0 && t - s.lastOkAt < slowMs) { Log.d(TAG, "slow: OK ignored"); return true; }

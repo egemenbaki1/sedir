@@ -56,7 +56,13 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Diyalogda çerçeve ilk açılışta tüm listeyi sarıyordu: o ekran görüntüsü (dl150s) düzeltmeden önceydi; düzeltmeden sonra ilk açılışta çerçeve seçili satırda (dl3s.png). ✓
   - Ayarlar adsız öğe taraması: 7 sayfa, adsız 0 (ekran kenarında 5–15 px kalan 3 yarım satır dışında; yazıları ekran dışında).
   - Kalan: ekran klavyesi penceresinde tarama çalışmıyor (sistem penceresi); sesli zamanlayıcı yok (uyku zamanlayıcısı TV'yi kapatıyor); gerçek TalkBack, ses, Mi Box denenmedi; 43 temadan 6'sı tarandı.
-- A7 denetçi (3. tur): bekliyor.
+- A7 denetçi (3. tur): **"GENEL: kısmen"**. A1, A2, A3, A5, A6 karşılıyor; A4 kısmen. Bulduğu üç gerileme ve yapılanlar:
+  - **Android 13+'ta kodla gönderilen Geri tuşu sayfaya/diyaloğa ulaşmıyordu** (Geri sistem geri çağrısı) → sayfada taramanın Geri'si doğrudan sayfanın onBackPressed'ini çağırıyor; diyalogda önce görünümlere Geri tuşu, alan olmazsa cancel(). ✓ Emülatörde (API 36): Ayarlar uzun OK ile kapandı (SettingsActivity → MainActivity); ana ekranda uzun OK "Ana ekran. Saat…" duyurdu; arama paneli kapandı; diyalog uzun OK ile ve taramanın Geri düğmesine OK ile kapandı (bk.png).
+  - **OK basılıyken tarama ilerliyordu** → basışta tarama duruyor, bırakınca 2,5 sn bekliyor. ✓ (1,5 sn basışta "scan:" adımı 0)
+  - **Uzun basış eşiği fiilen ~0,5 sn'ydi** → saatle 1 sn; kumanda tekrar gönderse de göndermese de. ✓ (600 ms basış OK sayıldı ve "Müzik seç"i açtı; 1500 ms Geri)
+  - Ek bulgu (bu turda): uzun OK bir sayfayı kapatınca bırakış alttaki ekranda OK olarak işleniyordu (Play Store açılmıştı) → basışı görmemiş ekran bırakışı yutuyor. ✓
+  - Taramanın Geri düğmesi panel ve diyalog başlıklarını örtüyordu → sol alta taşındı (bk.png).
+- A7 denetçi (4. tur): bekliyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 
