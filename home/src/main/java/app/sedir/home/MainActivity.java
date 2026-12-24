@@ -238,7 +238,7 @@ public class MainActivity extends Activity {
         if (dk != null) dk.scene.setActive(true);
         if (modRack != null) modRack.setActive(true);
         if (modCable != null) modCable.setActive(true);
-        if (flPoster != null) { flPoster.setActive(true); flRefreshPair(); flRefreshMusic(); }
+        if (fl != null) { fl.scene.setActive(true); fl.refreshPair(); fl.refreshMusic(); }
         if (rk != null) rk.scene.setActive(true);
         if (artScene != null) artScene.setActive(true);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
         if (dk != null) dk.scene.setActive(false);
         if (modRack != null) modRack.setActive(false);
         if (modCable != null) modCable.setActive(false);
-        if (flPoster != null) flPoster.setActive(false);
+        if (fl != null) fl.scene.setActive(false);
         if (rk != null) rk.scene.setActive(false);
         if (artScene != null) artScene.setActive(false);
     }
@@ -393,7 +393,7 @@ public class MainActivity extends Activity {
         if (lzScene != null) lzScene.setActive(on);
         if (modRack != null) modRack.setActive(on);
         if (modCable != null) modCable.setActive(on);
-        if (flPoster != null) flPoster.setActive(on);
+        if (fl != null) fl.scene.setActive(on);
         if (rk != null) rk.scene.setActive(on);
         if (artScene != null) artScene.setActive(on);
     }
@@ -1219,7 +1219,7 @@ public class MainActivity extends Activity {
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
         dk = null;
         modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
-        flPoster = null; flMenu = null; flRooms.clear(); flKeys.clear(); flLastRoom = flLastKey = null;
+        fl = null;
         rk = null;
         artScene = null; artWx = null; artLastApp = artLastKey = null; artForeAt = 0;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
@@ -1227,7 +1227,7 @@ public class MainActivity extends Activity {
         shelfSignature = "";
         int L = t.layout;
         hub = new Hub(this, L == Theme.SIDE || L == Theme.MAGAZINE || L == Theme.CAM || L == Theme.KOKPIT ? 2 : 4);
-        hub.listener = w -> { weatherText = w.replace("  ", " "); updateDate(); updateWeatherTile(); updateBoard(); skWeatherFill(); flWeatherFill(); };
+        hub.listener = w -> { weatherText = w.replace("  ", " "); updateDate(); updateWeatherTile(); updateBoard(); skWeatherFill(); if (fl != null) fl.weatherFill(); };
         hub.onExit = () -> { if (lastCard != null && lastCard.getParent() != null) lastCard.requestFocus(); else focusFirstCard(); };
         hub.onNews = this::onNews;
         hub.onRates = this::onRates;
@@ -1272,7 +1272,7 @@ public class MainActivity extends Activity {
             case "lazer": skLazer(); break;
             case "disko": dk = new DiskoHome(this); dk.build(); break;
             case "moduler": skModuler(); break;
-            case "flyer": skFlyer(); break;
+            case "flyer": fl = new FlyerHome(this); fl.build(); break;
             case "anadolu": ad = new AnadoluHome(this); ad.build(); break;
             case "reaktor": rk = new ReaktorHome(this); rk.build(); break;
             case "fragman": { Fragman.Scene s = new Fragman.Scene(this); skArt("fragman", s, Fragman.style(s)); break; }
@@ -3706,214 +3706,10 @@ public class MainActivity extends Activity {
 
     private boolean caz() { return Ui.pack != null && "caz".equals(Ui.pack.skeleton); }
 
-    // ================================================================== Flyer: photocopied 90s night flyer
-    private FlyerScene.Poster flPoster;
-    private FlyerScene.MenuStamp flMenu;
-    private final List<FlyerScene.RoomCol> flRooms = new ArrayList<>();
-    private final List<FlyerScene.BandKey> flKeys = new ArrayList<>();
-    private View flLastRoom, flLastKey;
-    private volatile long flForeAt;
+    // ================================================================== Flyer: FlyerHome.java
+    private FlyerHome fl;
 
     private boolean flyer() { return Ui.pack != null && "flyer".equals(Ui.pack.skeleton); }
-
-    private void skFlyer() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        flLastRoom = flLastKey = null;
-        flForeAt = 0;
-
-        flPoster = new FlyerScene.Poster(this);
-        flPoster.setActive(resumed);
-        main.addView(flPoster, new FrameLayout.LayoutParams(-1, -1));
-
-        // ☰ MENÜ stamp (top-right, tilted -4°)
-        List<View> nav = skRow();
-
-        // 5 room columns (ODA 1..4 + ARKA ODA)
-        List<View> apps = new ArrayList<>();
-        LinearLayout appRow = new LinearLayout(this);
-        appRow.setClipChildren(false);
-        appRow.setClipToPadding(false);
-        int max = Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4;
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        final float[] centers = new float[list.size()];
-        for (int j = 0; j < list.size(); j++) {
-            final int idx = j;
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final FlyerScene.RoomCol col = new FlyerScene.RoomCol(this, j, pkg, label, icon);
-            col.setContentDescription(label);   // drawn text: TalkBack and voice control need the name
-            col.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(col, pkg, label);
-            col.setTag(R.id.sedir_pkg, pkg);
-            col.onFocused = () -> {
-                flLastRoom = col;
-                if (flPoster != null) flPoster.setFocusedRoom(idx);
-            };
-            col.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && flLastKey != null && flLastKey.isAttachedToWindow()) {
-                    flLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(FlyerScene.RoomCol.W), Ui.px(FlyerScene.RoomCol.H));
-            if (j > 0) lp.leftMargin = Ui.px(12);
-            appRow.addView(col, lp);
-            flRooms.add(col);
-            apps.add(col);
-            skStops.add(col);
-            centers[j] = 72 + j * (FlyerScene.RoomCol.W + 12) + FlyerScene.RoomCol.W * 0.5f;
-        }
-        flPoster.setRoomCenters(centers);
-        actionRow = appRow;
-        main.addView(appRow, box(-2, FlyerScene.RoomCol.H, TL, 72, 694, 0, 0));
-
-        // 9 dock keys on the bottom info band
-        List<View> bar = new ArrayList<>();
-        LinearLayout dockRow = new LinearLayout(this);
-        dockRow.setClipChildren(false);
-        dockRow.setClipToPadding(false);
-        List<Features.F> all = features();
-        final List<Integer> dividerAfter = new ArrayList<>();
-        boolean gap = false;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            if (gap) {
-                dividerAfter.add(dockRow.getChildCount() - 1);
-                gap = false;
-            }
-            final FlyerScene.BandKey k = new FlyerScene.BandKey(this, ft.id, ft.label());
-            k.setContentDescription(ft.label());
-            if ("wall".equals(ft.id)) sceneOption = () -> {
-                    int next = (prefs.getInt("flyer_pair", 0) + 1) % Flyer.PAIRS.length;
-                    prefs.edit().putInt("flyer_pair", next).apply();
-                    flRefreshPair();
-                };
-            k.setOnClickListener(v -> ft.open.run());
-            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) flLastKey = v; }));
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && flLastRoom != null && flLastRoom.isAttachedToWindow()) {
-                    flLastRoom.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(k.desiredWidth()), Ui.px(FlyerScene.BandKey.H));
-            if (dockRow.getChildCount() > 0) {
-                kl.leftMargin = Ui.px(dividerAfter.contains(dockRow.getChildCount() - 1) ? 44 : 10);
-            }
-            dockRow.addView(k, kl);
-            flKeys.add(k);
-            skStop(bar, k);
-        }
-        dock = dockRow;
-        main.addView(dockRow, box(-2, FlyerScene.BandKey.H, TC, 0, 968, 0, 0));
-
-        skRows.add(apps);
-        skRows.add(bar);
-
-        flRefreshPair();
-        flUpdateTime();
-        if (!weatherText.isEmpty()) flWeatherFill();
-        flRefreshMusic();
-
-        main.post(() -> {
-            Skeletons.link(skRows);
-            if (flPoster != null && !dividerAfter.isEmpty()) {
-                float[] xs = new float[dividerAfter.size()];
-                for (int i = 0; i < dividerAfter.size(); i++) {
-                    int idx = dividerAfter.get(i);
-                    if (idx >= 0 && idx + 1 < dockRow.getChildCount()) {
-                        View left = dockRow.getChildAt(idx);
-                        View right = dockRow.getChildAt(idx + 1);
-                        xs[i] = dockRow.getLeft() + (left.getRight() + right.getLeft()) * 0.5f;
-                    }
-                }
-                flPoster.setBandDividers(xs);
-            }
-            View f = getCurrentFocus();
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
-        });
-    }
-
-    private void flRefreshPair() {
-        if (flPoster == null) return;
-        Calendar c = Calendar.getInstance();
-        int minuteOfDay = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
-        boolean autoNight = prefs.getBoolean("flyer_auto_night", true);
-        boolean nightMode = prefs.getBoolean("night_on", false);
-        int chosen = prefs.getInt("flyer_pair", 0);
-        int p = Flyer.shownPair(chosen, autoNight, nightMode, minuteOfDay);
-        flPoster.setPair(p);
-        if (flMenu != null) flMenu.setPair(p);
-        for (FlyerScene.RoomCol r : flRooms) r.setPair(p);
-        for (FlyerScene.BandKey k : flKeys) k.setPair(p);
-    }
-
-    private void flUpdateTime() {
-        if (flPoster == null) return;
-        Calendar c = Calendar.getInstance();
-        int h = c.get(Calendar.HOUR_OF_DAY);
-        int dow = c.get(Calendar.DAY_OF_WEEK) - 1, day = c.get(Calendar.DAY_OF_MONTH), mon = c.get(Calendar.MONTH);
-        String dt = (DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale());
-        long now = System.currentTimeMillis();
-        long at = prefs.getLong("alarm_next_at", 0);
-        String alarmHm = Flyer.alarmSoon(at, now)
-                ? new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date(at))
-                : null;
-        flPoster.setTime(clockText, dt, h, c.get(Calendar.DAY_OF_YEAR), alarmHm);
-        flRefreshPair();
-        flRefreshMusic();
-    }
-
-    private void flWeatherFill() {
-        if (flPoster == null || weatherText.isEmpty()) return;
-        flPoster.setWeather(wxTemp(), wxDesc().replace("  ", " "), null);
-        if (System.currentTimeMillis() - flForeAt < 1_800_000L) return;
-        flForeAt = System.currentTimeMillis();
-        final FlyerScene.Poster poster = flPoster;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { flForeAt = 0; return; }
-            postUi(() -> {
-                if (flPoster == poster) poster.setWeather(wxTemp(), wxDesc().replace("  ", " "), f);
-            });
-        });
-    }
-
-    private void flRefreshMusic() {
-        if (flPoster == null) return;
-        boolean playing = false;
-        String title = "", artist = "";
-        try {
-            android.media.session.MediaSessionManager msm = getSystemService(android.media.session.MediaSessionManager.class);
-            if (msm != null) {
-                java.util.List<android.media.session.MediaController> list = msm.getActiveSessions(new android.content.ComponentName(this, MediaListener.class));
-                for (android.media.session.MediaController ctl : list) {
-                    android.media.session.PlaybackState s = ctl.getPlaybackState();
-                    if (s != null && s.getState() == android.media.session.PlaybackState.STATE_PLAYING) {
-                        android.media.MediaMetadata md = ctl.getMetadata();
-                        playing = true;
-                        if (md != null) {
-                            String t = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
-                            String a = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
-                            if (t != null) title = t;
-                            if (a != null) artist = a;
-                        }
-                        break;
-                    }
-                }
-            }
-        } catch (SecurityException ignored) {
-        } catch (Exception ignored) { }
-        flPoster.setMusic(playing, title, artist);
-    }
 
     // ================================================================== Reaktör: ReaktorHome.java
     private ReaktorHome rk;
@@ -9266,7 +9062,7 @@ public class MainActivity extends Activity {
         if (prefs.getInt("wall", -1) < 0) showWallpaper(false); // otomatik modda saate göre değişir
         ufUpdateSky(true);   // Şafak: the light of the new minute
         if (lzScene != null) lzScene.setClock(h, m, dateText.toUpperCase(L.locale()));
-        flUpdateTime();
+        if (fl != null) fl.updateTime();
         if (cz != null) cz.updateTime();
         if (dk != null) dk.updateTime();
         if (ad != null) ad.updateTime();
@@ -9548,7 +9344,7 @@ public class MainActivity extends Activity {
         if (pk != null) pk.scene.setPhotoBackground(!original);
         if (ksScene != null) ksScene.setPhotoBackground(!original);
         if (modRack != null) modRack.setPhotoBackground(!original);
-        if (flPoster != null) flPoster.setPhotoBackground(!original);
+        if (fl != null) fl.scene.setPhotoBackground(!original);
         if (lzScene != null) lzScene.setPhotoBackground(!original);
         for (View layer : new View[]{ufSky, dp == null ? null : dp.scene, cz == null ? null : cz.scene, cz == null ? null : cz.dim, ad == null ? null : ad.scene, dk == null ? null : dk.scene,
                 rk == null ? null : rk.scene, artScene == null ? null : artScene.view()}) {
