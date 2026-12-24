@@ -64,7 +64,7 @@ final class PanoHome {
             st.addView(g1, home.box(214, 214, TL, 50, 18, 0, 0));
             st.addView(g2, home.box(214, 214, TL, 296, 18, 0, 0));
             st.setFocusable(true);
-            st.setOnClickListener(v -> home.openMaintPanel());
+            st.setOnClickListener(v -> home.mt.open());
             focusRing(st);
             low.add(st);
             home.skStops.add(st);

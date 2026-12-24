@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
 
     private boolean panelOpen() {
         return setup != null || picker != null || lt.panel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
-                || maintPanel != null || alarmPanel != null || wallPanel != null;
+                || mt.panel != null || alarmPanel != null || wallPanel != null;
     }
 
     /** Where the focus was when the screen was left (window coordinates & card pkg), so coming back lands on the same card. */
@@ -1141,7 +1141,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) openAlarmPanel(); else closeAlarmPanel(); return; }
-        if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) openMaintPanel(); else closeMaintPanel(); return; }
+        if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) mt.open(); else mt.close(); return; }
         if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) openTodayPanel(); else closeTodayPanel(); return; }
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
         if (intent != null && intent.hasExtra("lightpanel")) {
@@ -1188,7 +1188,7 @@ public class MainActivity extends Activity {
 
         if (wallPanel != null) { closeWallPanel(); return; }
         if (alarmPanel != null) { closeAlarmPanel(); return; }
-        if (maintPanel != null) { closeMaintPanel(); return; }
+        if (mt.panel != null) { mt.close(); return; }
         if (todayPanel != null) { closeTodayPanel(); return; }
         if (tubePanel != null) { closeTubePanel(); return; }
         if (zaplaPanel != null) { closeZaplaPanel(); return; }
@@ -2856,7 +2856,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("patterns", Heykel.EQ, "Görüntü testi", "Picture test", () -> true, this::openPatterns));
         f.add(new Features.F("inputs", Heykel.FULL, "Girişler", "Inputs", () -> TvInputs.any(this), this::openInputs));
         f.add(new Features.F("cast", Heykel.CAST, "Chromecast", "Chromecast", this::castInstalled, this::toggleCast));
-        f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, this::openMaintPanel));
+        f.add(new Features.F("clean", Heykel.CLEAN, "Bakım", "Upkeep", () -> true, mt::open));
         f.add(new Features.F("wall", Heykel.WALL, "Arka plan", "Background", () -> true, this::openWallPanel));
         f.add(new Features.F("apps", Heykel.GRID, "Uygulamalar", "Apps", () -> true, this::openDrawer));
         f.add(new Features.F("settings", Heykel.GEAR, "Ayarlar", "Settings", () -> true, this::openSettings));
@@ -3967,191 +3967,9 @@ public class MainActivity extends Activity {
         focusBack();
     }
 
-    // ---------------------------------------------------------------- bakım paneli
-    private LinearLayout maintPanel, maintApps;
-    private TextView maintSpeed, maintWifi, maintRam, maintDisk;
-    private View maintRamBar, maintDiskBar;
+    // ================================================================== Bakım paneli: MaintPanel.java
+    final MaintPanel mt = new MaintPanel(this);
 
-    void openMaintPanel() {
-        if (maintPanel != null) return;
-        maintPanel = new LinearLayout(this);
-        maintPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(maintPanel);
-        maintPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
-        TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
-        t.setText(L.t("Bakım", "Maintenance"));
-        maintPanel.addView(t);
-        TextView sub = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
-        sub.setText(android.os.Build.MODEL + "   ·   Android " + android.os.Build.VERSION.RELEASE);
-        maintPanel.addView(sub);
-
-        LinearLayout cols = new LinearLayout(this);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-        cl.topMargin = Ui.px(24);
-        maintPanel.addView(cols, cl);
-
-        LinearLayout left = todayCol(L.t("İNTERNET", "INTERNET"));
-        maintSpeed = Ui.text(this, Ui.head, 40, Ui.INK);
-        maintSpeed.setText("—");
-        left.addView(maintSpeed);
-        TextView sh = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
-        sh.setText(L.t("indirme hızı · \"Hız testi\" ile ölçülür", "download speed · measured with \"Speed test\""));
-        left.addView(sh);
-        TextView wh = caps("WI‑FI");
-        wh.setPadding(0, Ui.px(22), 0, Ui.px(6));
-        left.addView(wh);
-        maintWifi = Ui.text(this, Ui.sans600, 18, Ui.INK);
-        maintWifi.setText(Maint.wifiText(this));
-        left.addView(maintWifi);
-        TextView rh = caps(L.t("BELLEK", "MEMORY"));
-        rh.setPadding(0, Ui.px(22), 0, Ui.px(6));
-        left.addView(rh);
-        maintRam = Ui.text(this, Ui.sans600, 18, Ui.INK);
-        left.addView(maintRam);
-        maintRamBar = maintBar(left);
-        TextView dh = caps(L.t("DEPOLAMA", "STORAGE"));
-        dh.setPadding(0, Ui.px(22), 0, Ui.px(6));
-        left.addView(dh);
-        maintDisk = Ui.text(this, Ui.sans600, 18, Ui.INK);
-        left.addView(maintDisk);
-        maintDiskBar = maintBar(left);
-        cols.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
-        maintApps = null;
-        if (AdbLocal.ON) {   // app sizes come from "dumpsys diskstats" over self-ADB, which the Play build leaves out
-            cols.addView(todayGap());
-            LinearLayout right = todayCol(L.t("EN ÇOK YER KAPLAYANLAR", "LARGEST APPS"));
-            maintApps = new LinearLayout(this);
-            maintApps.setOrientation(LinearLayout.VERTICAL);
-            maintApps.addView(todayNote(L.t("Hesaplanıyor…", "Calculating…")));
-            right.addView(maintApps);
-            cols.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
-        }
-
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = Ui.px(28);
-        maintPanel.addView(row, rl);
-        View speed = maintChip(L.t("Hız testi", "Speed test"), v -> runSpeedTest());
-        row.addView(speed);
-        if (AdbLocal.ON) {   // both run shell commands through self-ADB, which the Play build leaves out
-            row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
-            View ram = maintChip(cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> cleanRam());
-            cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
-            row.addView(ram);
-        }
-        row.addView(maintChip(L.t("Kapat", "Close"), v -> closeMaintPanel()));
-
-        presentPanel(maintPanel, new FrameLayout.LayoutParams(Ui.px(AdbLocal.ON ? 1500 : 820), -2, Gravity.CENTER), null);
-        speed.requestFocus();
-        fillMaint();
-    }
-
-    private View maintBar(LinearLayout parent) {
-        LinearLayout track = new LinearLayout(this);
-        track.setBackground(Ui.rounded(4, 0x26FFFFFF, 0));
-        View fill = new View(this);
-        fill.setBackground(Ui.rounded(4, Ui.ACCENT, 0));
-        track.addView(fill, new LinearLayout.LayoutParams(0, -1, 0f));
-        track.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 1f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.px(8));
-        lp.topMargin = Ui.px(10);
-        lp.rightMargin = Ui.px(20);
-        parent.addView(track, lp);
-        return fill;
-    }
-
-    private static void setBar(View fill, float frac) {
-        LinearLayout track = (LinearLayout) fill.getParent();
-        ((LinearLayout.LayoutParams) fill.getLayoutParams()).weight = frac;
-        ((LinearLayout.LayoutParams) track.getChildAt(1).getLayoutParams()).weight = 1f - frac;
-        track.requestLayout();
-    }
-
-    private void fillMaint() {
-        if (maintPanel == null) return;
-        long[] r = Maint.ram(this), d = Maint.storage();
-        maintRam.setText(Maint.size(r[0]) + " / " + Maint.size(r[1]) + L.t(" kullanılıyor   ·   ", " used   ·   ") + Maint.size(r[1] - r[0]) + L.t(" boş", " free"));
-        setBar(maintRamBar, r[0] / (float) r[1]);
-        maintDisk.setText(Maint.size(d[0]) + " / " + Maint.size(d[1]) + L.t(" dolu   ·   ", " used   ·   ") + Maint.size(d[1] - d[0]) + L.t(" boş", " free"));
-        setBar(maintDiskBar, d[0] / (float) d[1]);
-        maintWifi.setText(Maint.wifiText(this));
-        if (maintApps != null) runBg(() -> {
-            List<Maint.AppSize> list = Maint.apps(this, 7);
-            postUi(() -> {
-                if (maintPanel == null || maintApps == null) return;
-                maintApps.removeAllViews();
-                if (list.isEmpty()) maintApps.addView(todayNote(L.t("Uygulama boyutları okunamadı", "Couldn't read app sizes")));
-                for (Maint.AppSize a : list) {
-                    LinearLayout row = todayRow();
-                    TextView n = Ui.text(this, Ui.sans600, 18, Ui.INK);
-                    n.setText(a.label);
-                    n.setSingleLine(true);
-                    n.setEllipsize(TextUtils.TruncateAt.END);
-                    row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                    TextView c = Ui.text(this, Ui.sans500, 15, Ui.INK_DIM);
-                    c.setText(a.cache > (5L << 20) ? L.t("önbellek ", "cache ") + Maint.size(a.cache) + "   " : "");
-                    row.addView(c);
-                    TextView s = Ui.text(this, Ui.sans700, 18, Ui.INK);
-                    s.setText(Maint.size(a.total));
-                    s.setGravity(Gravity.END);
-                    row.addView(s, new LinearLayout.LayoutParams(Ui.px(110), -2));
-                    maintApps.addView(row);
-                }
-            });
-        });
-    }
-
-    private void runSpeedTest() {
-        if (maintSpeed == null) return;
-        maintSpeed.setText(L.t("Ölçülüyor…", "Measuring…"));
-        runBg(() -> {
-            double[] r = Maint.speedTest();
-            postUi(() -> {
-                if (maintSpeed == null) return;
-                maintSpeed.setText(r == null ? L.t("Ölçülemedi", "Couldn't measure") : String.format(L.locale(), "%.0f Mbps  ·  %.0f ms", r[0], r[1]));
-            });
-        });
-    }
-
-    private void trimCaches() {
-        Toast.makeText(this, L.t("Önbellekler temizleniyor…", "Clearing caches…"), Toast.LENGTH_SHORT).show();
-        runBg(() -> {
-            long freed = Maint.trimCaches(this);
-            postUi(() -> {
-                Toast.makeText(this, freed < 0 ? L.t("Temizlenemedi (TV'de hata ayıklama izni gerekebilir)", "Couldn't clear (the TV may need to allow debugging)") : Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG).show();
-                fillMaint();
-            });
-        });
-    }
-
-    private View maintChip(String label, View.OnClickListener click) {
-        View c = todayChip(label, click);
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeMaintPanel(); return true; }
-            return false;
-        });
-        ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = Ui.px(12);
-        c.setOnFocusChangeListener((v, has) -> {
-            ((android.graphics.drawable.GradientDrawable) v.getBackground()).setColor(has ? Ui.FOCUS : Ui.CHIP);
-            ((TextView) v).setTextColor(has ? Ui.DARK : Ui.INK);
-            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(150).start();
-        });
-        return c;
-    }
-
-    private void closeMaintPanel() {
-        if (maintPanel == null) return;
-        root.removeView(maintPanel);
-        maintPanel = null;
-        maintSpeed = maintWifi = maintRam = maintDisk = null;
-        cleanLabel = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
-
-    // ---------------------------------------------------------------- "Bugün" paneli: piyasalar, Süper Lig, takvim
     // ================================================================== çocuk modu: süre doldu / yatma saati
     private View lockStopView;
 
@@ -5369,7 +5187,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout todayCol(String title) {
+    LinearLayout todayCol(String title) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         TextView t = caps(title);
@@ -5378,14 +5196,14 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private LinearLayout todayRow() {
+    LinearLayout todayRow() {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, Ui.px(8), 0, Ui.px(8));
         return r;
     }
 
-    private View todayGap() {
+    View todayGap() {
         View g = new View(this);
         g.setBackgroundColor(0x1AFFFFFF);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.px(1)), -1);
@@ -5394,14 +5212,14 @@ public class MainActivity extends Activity {
         return g;
     }
 
-    private TextView todayNote(String text) {
+    TextView todayNote(String text) {
         TextView t = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
         t.setText(text);
         t.setPadding(0, Ui.px(8), 0, 0);
         return t;
     }
 
-    private View todayChip(String label, View.OnClickListener click) {
+    View todayChip(String label, View.OnClickListener click) {
         TextView c = Ui.text(this, Ui.sans600, 19, Ui.INK);
         c.setText(label);
         c.setGravity(Gravity.CENTER);
@@ -6075,11 +5893,11 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ bellek
-    private TextView cleanLabel;
+    TextView cleanLabel;
     Meter ramMeter, diskMeter, netMeter;
     private TextView sleepLabel;
     String weatherText = "";
-    private boolean cleaning;
+    boolean cleaning;
 
     /** Gösterge: üstte "ETİKET   değer", altında ince çubuk. */
     final class Meter {
@@ -6222,7 +6040,7 @@ public class MainActivity extends Activity {
     };
 
     /** Arka planda bekleyen uygulamaları kapatır; ekrandaki uygulamaya ve temel servislere dokunmaz. */
-    private void cleanRam() {
+    void cleanRam() {
         if (cleaning) return;
         cleaning = true;
         final int seq = ++cleanSeq;
@@ -6249,7 +6067,7 @@ public class MainActivity extends Activity {
                 if (isDestroyed() || seq != cleanSeq) return;
                 cleaning = false;
                 updateMeters();
-                fillMaint();
+                mt.fill();
                 say(cleanLabel, fail != null ? fail : freed >= 1048576 ? (freed / 1048576) + L.t(" MB boşaldı", " MB freed") : L.t("Zaten boş", "Already free"));
                 ui.postDelayed(() -> { if (seq == cleanSeq && !cleaning && cleanLabel != null) cleanLabel.setText(L.t("RAM boşalt", "Free up RAM")); }, 4000);
             });
