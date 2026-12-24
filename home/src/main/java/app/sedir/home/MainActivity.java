@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
         if (ad != null) { ad.scene.setActive(true); ad.updateTime(); }
         if (pk != null) pk.scene.setActive(true);
         if (ksScene != null) { ksScene.setActive(true); ksScene.setNight(ksNight()); }
-        if (lzScene != null) lzScene.setActive(true);
+        if (lz != null) lz.scene.setActive(true);
         if (dk != null) dk.scene.setActive(true);
         if (md != null) { md.scene.setActive(true); md.cable.setActive(true); }
         if (fl != null) { fl.scene.setActive(true); fl.refreshPair(); fl.refreshMusic(); }
@@ -372,7 +372,7 @@ public class MainActivity extends Activity {
         if (ad != null) ad.scene.setActive(false);
         if (pk != null) pk.scene.setActive(false);
         if (ksScene != null) ksScene.setActive(false);
-        if (lzScene != null) lzScene.setActive(false);
+        if (lz != null) lz.scene.setActive(false);
         if (dk != null) dk.scene.setActive(false);
         if (md != null) { md.scene.setActive(false); md.cable.setActive(false); }
         if (fl != null) fl.scene.setActive(false);
@@ -388,7 +388,7 @@ public class MainActivity extends Activity {
         boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive();
         if (dp != null) dp.scene.setActive(on);
         if (pk != null) pk.scene.setActive(on);
-        if (lzScene != null) lzScene.setActive(on);
+        if (lz != null) lz.scene.setActive(on);
         if (md != null) { md.scene.setActive(on); md.cable.setActive(on); }
         if (fl != null) fl.scene.setActive(on);
         if (rk != null) rk.scene.setActive(on);
@@ -1213,7 +1213,7 @@ public class MainActivity extends Activity {
         ad = null;
         pk = null;
         ksScene = null; ks = null;
-        lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
+        lz = null;
         dk = null;
         md = null;
         fl = null;
@@ -1266,7 +1266,7 @@ public class MainActivity extends Activity {
             case "caz": cz = new CazHome(this); cz.build(); break;
             case "pikap": pk = new PikapHome(this); pk.build(); break;
             case "kaset": ks = new KasetHome(this); ks.build(); break;
-            case "lazer": skLazer(); break;
+            case "lazer": lz = new LazerHome(this); lz.build(); break;
             case "disko": dk = new DiskoHome(this); dk.build(); break;
             case "moduler": md = new ModulerHome(this); md.build(); break;
             case "flyer": fl = new FlyerHome(this); fl.build(); break;
@@ -1542,7 +1542,7 @@ public class MainActivity extends Activity {
         if (ad != null) { ad.weatherFill(); return; }
         if (pk != null) { pk.weatherFill(); return; }
         if (ks != null) { ks.weatherFill(); return; }
-        if (lzWx != null) { lzWeatherFill(); return; }
+        if (lz != null) { lz.weatherFill(); return; }
         if (dk != null) { dk.weatherFill(); return; }
         if (md != null) { md.weatherFill(); return; }
         if (rk != null) { rk.weatherFill(); return; }
@@ -3082,140 +3082,8 @@ public class MainActivity extends Activity {
     /** Şafak: paints the sky for the chosen mode and moves the arc's sun to the real hour (nothing on other themes). */
     void ufUpdateSky(boolean glide) { if (uf != null) uf.updateSky(glide); }
 
-    // ================================================================== Lazer: laser sculpture (skeleton "lazer")
-    private Lazer.Scene lzScene;
-    private Lazer.Weather lzWx;
-    private View lzLastNode, lzLastKey;
-    private long lzForeAt;
-
-    private void skLazer() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
-        lzScene = new Lazer.Scene(this);
-        lzScene.setVariant(prefs.getInt("lazer_variant", 0));
-        lzScene.setActive(resumed);
-        Calendar cal = Calendar.getInstance();
-        String dtLine = (DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1] + ", " + cal.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[cal.get(Calendar.MONTH)]).toUpperCase(L.locale());
-        lzScene.setClock(cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), dtLine);
-        main.addView(lzScene, new FrameLayout.LayoutParams(-1, -1));
-
-        List<View> nav = skRow();
-
-        lzWx = new Lazer.Weather(this);
-        main.addView(lzWx, at(TR, 0, 118, 112, 0));
-        if (!weatherText.isEmpty()) lzWeatherFill();
-
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            MusicCard mc = new MusicCard(this, MusicCard.LAZER);
-            main.addView(mc, box(440, -2, TL, 112, 236, 0, 0));
-            lzScene.playing = mc::playing;
-        }
-
-        List<View> apps = new ArrayList<>();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        int max = Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 5;
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        int n = list.size();
-        for (int j = 0; j < n; j++) {
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final float cx = Huzme.appX(j, n);
-            final Lazer.Node node = new Lazer.Node(this, pkg, label, icon);
-            node.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(node, pkg, label);
-            node.setTag(R.id.sedir_pkg, pkg);
-            node.onFocused = () -> { lzLastNode = node; lzScene.focusApp(cx); };
-            node.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && lzLastKey != null && lzLastKey.isAttachedToWindow()) {
-                    lzLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Lazer.Node.W), Ui.px(Lazer.Node.H));
-            if (j > 0) lp.leftMargin = Ui.px(Huzme.APP_GAP - Lazer.Node.W);
-            row.addView(node, lp);
-            lzScene.lit.add(node);
-            apps.add(node);
-            skStops.add(node);
-        }
-        actionRow = row;
-        main.addView(row, box(-2, Lazer.Node.H, TC, 0, 648, 0, 0));
-
-        List<View> bar = new ArrayList<>();
-        LinearLayout dockRow = new LinearLayout(this);
-        dockRow.setClipChildren(false);
-        dockRow.setClipToPadding(false);
-        List<Features.F> all = features();
-        boolean gap = false;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Lazer.Key.W), Ui.px(Lazer.Key.H));
-            if (gap) {
-                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, Ui.px(1)), Ui.px(44));
-                sl.leftMargin = sl.rightMargin = Ui.px(14);
-                sl.topMargin = Ui.px(18);
-                dockRow.addView(Lazer.divider(this), sl);
-                gap = false;
-            } else if (dockRow.getChildCount() > 0) kl.leftMargin = Ui.px(6);
-            final Lazer.Key k = new Lazer.Key(this, ft.id, ft.icon, ft.label());
-            if ("wall".equals(ft.id)) sceneOption = () -> {
-                    int next = (prefs.getInt("lazer_variant", 0) + 1) % Huzme.VARIANTS.length;
-                    prefs.edit().putInt("lazer_variant", next).apply();
-                    lzScene.setVariant(next);
-                };
-            k.setOnClickListener(v -> ft.open.run());
-            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> {
-                if (has) {
-                    lzLastKey = v;
-                    lzScene.focusKey((dockRow.getLeft() + k.getLeft() + k.getWidth() / 2f) / Ui.s);
-                }
-            }));
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && lzLastNode != null && lzLastNode.isAttachedToWindow()) {
-                    lzLastNode.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            dockRow.addView(k, kl);
-            lzScene.lit.add(k);
-            skStop(bar, k);
-        }
-        dock = dockRow;
-        main.addView(dockRow, box(-2, Lazer.Key.H, TC, 0, 906, 0, 0));
-
-        skRows.add(apps);
-        skRows.add(bar);
-        main.post(() -> {
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if (!apps.isEmpty()) {
-                if (lzScene != null) lzScene.jumpTo(Huzme.appX(0, n));
-                if (f == null || !skStops.contains(f)) apps.get(0).requestFocus();
-            }
-        });
-    }
-
-    private void lzWeatherFill() {
-        if (lzWx == null || weatherText.isEmpty()) return;
-        lzWx.setNow(wxTemp(), wxDesc().replace("  ", " "));
-        if (System.currentTimeMillis() - lzForeAt < 1_800_000L) return;
-        lzForeAt = System.currentTimeMillis();
-        final Lazer.Weather wx = lzWx;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { lzForeAt = 0; return; }
-            postUi(() -> { if (lzWx == wx) wx.setDays(f); });
-        });
-    }
+    // ================================================================== Lazer: LazerHome.java
+    private LazerHome lz;
 
     // ================================================================== Modüler: ModulerHome.java
     private ModulerHome md;
@@ -8599,7 +8467,7 @@ public class MainActivity extends Activity {
         refreshDevices();
         if (prefs.getInt("wall", -1) < 0) showWallpaper(false); // otomatik modda saate göre değişir
         ufUpdateSky(true);   // Şafak: the light of the new minute
-        if (lzScene != null) lzScene.setClock(h, m, dateText.toUpperCase(L.locale()));
+        if (lz != null) lz.scene.setClock(h, m, dateText.toUpperCase(L.locale()));
         if (fl != null) fl.updateTime();
         if (cz != null) cz.updateTime();
         if (dk != null) dk.updateTime();
@@ -8883,7 +8751,7 @@ public class MainActivity extends Activity {
         if (ksScene != null) ksScene.setPhotoBackground(!original);
         if (md != null) md.scene.setPhotoBackground(!original);
         if (fl != null) fl.scene.setPhotoBackground(!original);
-        if (lzScene != null) lzScene.setPhotoBackground(!original);
+        if (lz != null) lz.scene.setPhotoBackground(!original);
         for (View layer : new View[]{ufSky, dp == null ? null : dp.scene, cz == null ? null : cz.scene, cz == null ? null : cz.dim, ad == null ? null : ad.scene, dk == null ? null : dk.scene,
                 rk == null ? null : rk.scene, artScene == null ? null : artScene.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
