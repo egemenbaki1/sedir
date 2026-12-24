@@ -272,7 +272,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || zaplaPanel != null || powerPanel != null
+        return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || zaplaPanel != null || pw.panel != null
                 || mt.panel != null || al.panel != null || wallPanel != null || sr.panel != null;
     }
 
@@ -1235,7 +1235,7 @@ public class MainActivity extends Activity {
         if (td.panel != null) { td.close(); return; }
         if (tp.panel != null) { tp.close(); return; }
         if (zaplaPanel != null) { closeZaplaPanel(); return; }
-        if (powerPanel != null) { closePowerPanel(); return; }
+        if (pw.panel != null) { pw.close(); return; }
         if (sp.panel != null) { sp.close(); return; }
         if (dimPanel != null) { closeDimPanel(); return; }
         if (lt.panel != null) { lt.close(); return; }
@@ -2891,7 +2891,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, al::open));
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, td::open));
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, tp::open));
-        f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
+        f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, pw::open));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
         f.add(new Features.F("guest", Heykel.HOUSE, "Misafir modu", "Guest mode", () -> true, this::openGuest));
@@ -3511,60 +3511,8 @@ public class MainActivity extends Activity {
         focusBack();
     }
 
-    // ================================================================== Güç menüsü
-    private LinearLayout powerPanel;
-    private boolean powerRestartArmed;
-
-    /** The power menu: screen off, sleep timer, restart, and whether the box stays reachable while the TV is off. */
-    private void openPowerPanel() {
-        if (powerPanel != null) return;
-        powerRestartArmed = false;
-        powerPanel = new LinearLayout(this);
-        powerPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(powerPanel);
-        powerPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
-        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
-        t.setText(L.t("Güç", "Power"));
-        powerPanel.addView(t);
-        TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        powerPanel.addView(sub);
-        Runnable say = () -> sub.setText(Power.reachable(this)
-                ? L.t("TV'yi kendi kumandasıyla kapatın: kutu uyanık ve ağda kalır. \"Ekranı kapat\" ikisini de uyutur.", "Switch the TV off with its own remote: the box stays awake and on the network. \"Screen off\" puts both to sleep.")
-                : L.t("TV kapanınca kutu da uyur ve ağdan çıkar. Uzaktan erişim için aşağıdan açın.", "When the TV goes off the box sleeps too and leaves the network. Turn on remote access below."));
-        say.run();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = Ui.px(24);
-        powerPanel.addView(row, rl);
-        runBg(AdbLocal::probe);   // known by the time a chip is pressed
-        View off = powerChip(row, L.t("Ekranı kapat", "Screen off"), v -> {
-            if (!Power.canSleep()) { sleepHelp(); return; }
-            closePowerPanel();
-            ui.postDelayed(() -> Power.screenOff(this), 350);
-        });
-        powerChip(row, L.t("Uyku zamanlayıcı", "Sleep timer"), v -> { closePowerPanel(); sp.open(); });
-        if (AdbLocal.ON) powerChip(row, L.t("Yeniden başlat", "Restart"), v -> {
-            if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
-            TextView c = (TextView) v;
-            if (!powerRestartArmed) { powerRestartArmed = true; c.setText(L.t("Emin misin? Yeniden bas", "Sure? Press again")); c.setTextColor(0xFFFF8A80); return; }
-            c.setText(L.t("Yeniden başlıyor…", "Restarting…"));
-            Power.restart(this);
-        });
-        if (AdbLocal.ON) powerChip(row, (Power.reachable(this) ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"), v -> {
-            if (Boolean.FALSE.equals(AdbLocal.lastProbe())) { adbHelp(); return; }
-            boolean on = !Power.reachable(this);
-            prefs.edit().putBoolean(Power.PREF, on).apply();
-            Power.apply(this);
-            ((TextView) v).setText((on ? "✓  " : "") + L.t("Kapalıyken uzaktan erişim", "Remote access while off"));
-            say.run();
-        });
-        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        pl.bottomMargin = Ui.px(190);
-        presentPanel(powerPanel, pl, row);
-        off.requestFocus();
-    }
+    // ================================================================== Güç menüsü: PowerPanel.java
+    final PowerPanel pw = new PowerPanel(this);
 
     /**
      * Screen off and the sleep timer need one of two things. The Home key helper is the plain one (two presses in
@@ -3595,26 +3543,6 @@ public class MainActivity extends Activity {
                                 + "If you still want it: Settings › Device Preferences › About › press Build 7 times. Then turn on Developer options › USB debugging. The first time, the TV asks once; choose \"Always allow\"."))
                 .setPositiveButton(L.t("Tamam", "OK"), null)
                 .show();
-    }
-
-    private View powerChip(LinearLayout row, String label, View.OnClickListener click) {
-        TextView c = (TextView) todayChip(label, click);
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closePowerPanel(); return true; }
-            return false;
-        });
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
-        if (row.getChildCount() > 0) lp.leftMargin = Ui.px(12);
-        row.addView(c, lp);
-        return c;
-    }
-
-    private void closePowerPanel() {
-        if (powerPanel == null) return;
-        root.removeView(powerPanel);
-        powerPanel = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
     }
 
     // ================================================================== Zapla: kaldığın yerden devam et
