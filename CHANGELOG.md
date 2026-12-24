@@ -2,6 +2,8 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- A song picked on the playlists page now plays on the home screen's music player, with the rest of its list after it, and the page closes; before, it played in a second small player inside the page. A whole playlist goes to the music player the same way; the page's own video player is gone.
+- After a minute without a key, the parts of the home screen that hold still are kept as one finished picture, so each frame redraws only the moving scene (Tekillik on the emulator: drawing commands 2.7 → 1.4–1.7 ms a frame, Sedir 8.7/18.8 → 6.9/7.4 % CPU).
 - Board (Pano) layout: the YouTube mini screen now sits in the music tile (444×250, 16:9) instead of falling over the shortcut bar in the bottom-right corner, and the arrow keys reach it like the tile it stands in for.
 - A music card that steps aside for the mini screen no longer leaves an invisible row of keys behind for the arrows to land on.
 - Kodi on the Continue panel: half-watched films and episodes from Kodi (on this TV or another box at home), newest first, with their pictures and time left; a card brings Kodi forward and plays from where you stopped. Set it under Settings › Media server; Kodi's web password stays on this TV and is never written to a backup.

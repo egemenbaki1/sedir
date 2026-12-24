@@ -40,7 +40,7 @@ import java.util.concurrent.Executors;
  * Kuyruk bitmeye yakınken son şarkının radyosuyla uzar.
  */
 public class MusicService extends Service {
-    static final String A_QUERY = "q", A_REQUEST = "req", A_AUTO = "auto", A_TOGGLE = "toggle", A_NEXT = "next", A_PREV = "prev", A_FWD = "fwd", A_BACK = "back";
+    static final String A_QUERY = "q", A_REQUEST = "req", A_AUTO = "auto", A_TOGGLE = "toggle", A_NEXT = "next", A_PREV = "prev", A_FWD = "fwd", A_BACK = "back", A_QUEUE = "queue";
 
     static void send(Context c, String action, String arg) {
         Intent i = new Intent(c, MusicService.class).setAction(action);
@@ -130,6 +130,7 @@ public class MusicService extends Service {
         String arg = intent == null ? null : intent.getStringExtra("arg");
         if (A_QUERY.equals(a)) load(() -> Yt.search(arg), "“" + arg + "”");
         else if (A_REQUEST.equals(a)) request(arg);
+        else if (A_QUEUE.equals(a)) queue(arg);
         else if (A_AUTO.equals(a)) { if (index >= 0 && !exo.isPlaying()) exo.play(); else if (index < 0) auto(); }
         else if (A_TOGGLE.equals(a)) { if (index < 0) auto(); else if (exo.isPlaying()) exo.pause(); else exo.play(); }
         else if (A_NEXT.equals(a)) skip(1);
@@ -158,6 +159,43 @@ public class MusicService extends Service {
             return one;
         }, L.t("Gönderdiğin şarkı", "The song you sent"));
         else load(() -> Yt.search(s), "“" + s + "”");
+    }
+
+    /**
+     * Songs picked on the list page: first line the list's name, then one "id<TAB>title" per song, the picked one first.
+     * They play here, on the home screen's music player, in that order.
+     */
+    static String queueArg(String name, List<String[]> idTitle) {
+        StringBuilder b = new StringBuilder(name.replace('\n', ' '));
+        for (String[] it : idTitle) b.append('\n').append(it[0]).append('\t').append(it[1].replace('\n', ' ').replace('\t', ' '));
+        return b.toString();
+    }
+
+    static List<Yt.Track> parseQueue(String arg) {
+        List<Yt.Track> l = new ArrayList<>();
+        if (arg == null) return l;
+        String[] lines = arg.split("\n");
+        for (int i = 1; i < lines.length; i++) {
+            int tab = lines[i].indexOf('\t');
+            String id = tab < 0 ? lines[i] : lines[i].substring(0, tab);
+            if (!id.matches("[A-Za-z0-9_-]{11}")) continue;
+            Yt.Track t = new Yt.Track();
+            t.url = "https://www.youtube.com/watch?v=" + id;
+            t.title = tab < 0 ? "" : lines[i].substring(tab + 1);
+            t.artist = lines[0];
+            t.thumb = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+            l.add(t);
+        }
+        return l;
+    }
+
+    private void queue(String arg) {
+        fullList = null;
+        List<Yt.Track> l = parseQueue(arg);
+        if (l.isEmpty()) return;
+        getSharedPreferences("home", MODE_PRIVATE).edit().putString("music_last", l.get(0).url).apply();
+        android.util.Log.i("SedirHome", "müzik kuyruğu: " + l.size() + " şarkı, ilk " + l.get(0).url);
+        load(() -> l, l.get(0).artist);
     }
 
     /** Oynat'a basıldı, kuyruk yok: son dinlenen şarkının radyosu; hiç yoksa Türkçe popüler. */
