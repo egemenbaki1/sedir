@@ -266,7 +266,7 @@ final class Access {
                 cb[0] = () -> { d.unregisterOnBackInvokedCallback(cb[0]); Log.d(TAG, "guide shortcut: its Back caught"); };
                 d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb[0]);
                 dropCatch = () -> { try { d.unregisterOnBackInvokedCallback(cb[0]); } catch (Exception ignored) { } };
-                h.postDelayed(dropCatch, 15_000);   // never released
+                h.postDelayed(dropCatch, 60_000);   // never released
             }
             speak(a, on ? L.t("Sesli rehber açık", "Spoken guide on") : L.t("Sesli rehber kapalı", "Spoken guide off"), true);
         }
@@ -402,6 +402,12 @@ final class Access {
             }
             android.graphics.Rect r = new android.graphics.Rect(0, 0, now.getWidth(), now.getHeight());
             try { ((ViewGroup) content).offsetDescendantRectToMyCoords(now, r); } catch (IllegalArgumentException e) { return; }
+            // a wide row is enlarged only as far as it still fits whole, so its value at the right end stays in view
+            k = Math.max(1f, Math.min(k, Math.min(cw / (float) Math.max(1, r.width()), ch / (float) Math.max(1, r.height()))));
+            if (k <= 1.02f) {
+                if (content.getScaleX() != 1f) { content.setScaleX(1f); content.setScaleY(1f); }
+                return;
+            }
             float px = pivotFor(r.left, r.right, cw, k), py = pivotFor(r.top, r.bottom, ch, k);
             if (content.getPivotX() != px) content.setPivotX(px);
             if (content.getPivotY() != py) content.setPivotY(py);

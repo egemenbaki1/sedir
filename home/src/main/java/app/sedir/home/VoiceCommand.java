@@ -20,25 +20,46 @@ final class VoiceCommand {
         String s = said.toLowerCase(new Locale("tr")).replaceAll("[?!.,]", " ").replaceAll("\\s+", " ").trim();
         String plain = s.replace('ı', 'i').replace('ç', 'c').replace('ş', 's').replace('ğ', 'g').replace('ö', 'o').replace('ü', 'u');   // recognisers mix i/ı; matched without Turkish letters
         String p = " " + plain + " ";   // whole words only: "hava" in a song title is not the weather
-        if (has(p, "saat kac", "saati soyle", "saat su an kac", "what time is it", "tell me the time"))
+        if (p.matches(".* saat kac(tir|ti)? .*") || p.matches(".* saat kac oldu .*") || p.matches(".* saati soyle\\w* .*")
+                || has(p, "saat su an kac", "what time is it", "tell me the time"))
             return new VoiceCommand(TIME, "");
-        if (has(p, "hava nasil", "hava durumu", "hava kac derece", "bugun hava", "how is the weather", "what is the weather", "weather today"))
+        if (has(p, "hava nasil", "hava durumu", "hava kac derece", "bugun hava", "hava bugun", "disarida hava", "how is the weather", "what is the weather", "weather today"))
             return new VoiceCommand(WEATHER, "");
         if (has(p, "neredeyim", "nerdeyim", "where am i"))
             return new VoiceCommand(WHERE, "");
-        if (has(p, "rehber", "rehberi", "spoken guide", "screen reader")) {
-            if (has(p, "kapat", "kapa", "off")) return new VoiceCommand(GUIDE_OFF, "");
-            if (has(p, "ac", "acik", "on")) return new VoiceCommand(GUIDE_ON, "");
+        boolean tvGuide = p.matches(".* (tv|televizyon|kanal|yayin) rehber\\w* .*");   // the channel guide (EPG), not the spoken one
+        if (!tvGuide && (p.matches(".* rehber\\w* .*") || has(p, "spoken guide", "screen reader"))) {
+            if (p.matches(".* kapa\\w* .*") || has(p, "off")) return new VoiceCommand(GUIDE_OFF, "");
+            if (p.matches(".* ac\\w* .*") || has(p, "on")) return new VoiceCommand(GUIDE_ON, "");   // aç, açar mısın, açabilir misin, açık
         }
         String target = null;
         if (s.startsWith("open ")) target = s.substring(5);
         else {
-            for (String tail : new String[]{" açar mısın", " açabilir misin", " aç", " başlat"}) {
-                if (s.endsWith(tail)) { target = s.substring(0, s.length() - tail.length()); break; }
+            for (String tail : new String[]{" acar misin", " acabilir misin", " acar misiniz", " acsana", " acin", " ac", " baslat"}) {
+                if (plain.endsWith(tail)) { target = s.substring(0, s.length() - tail.length()); break; }   // same length: letters swapped one for one
             }
         }
         if (target != null && !target.trim().isEmpty()) return new VoiceCommand(OPEN, stem(target.trim()).trim());   // "zapla tv yi": the ending said apart
         return new VoiceCommand(SEARCH, said.trim());
+    }
+
+    /**
+     * Which app "… aç" means, or -1 to show the results instead: the one named exactly ("youtube" → YouTube, not
+     * YouTube Music), else the single best match that starts a word of its name.
+     */
+    static int pickApp(java.util.List<String> labels, String arg) {
+        String a = SearchMatch.fold(arg);
+        int exact = -1;
+        for (int i = 0; i < labels.size(); i++) {
+            if (SearchMatch.fold(labels.get(i)).equals(a)) { if (exact >= 0) return -1; exact = i; }
+        }
+        if (exact >= 0) return exact;
+        int best = -1, bestScore = 0; boolean tie = false;
+        for (int i = 0; i < labels.size(); i++) {
+            int sc = SearchMatch.score(labels.get(i), arg);
+            if (sc > bestScore) { best = i; bestScore = sc; tie = false; } else if (sc == bestScore && sc > 0) tie = true;
+        }
+        return bestScore >= 2 && !tie ? best : -1;
     }
 
     /** Any of the phrases, as whole words, in " text " (spaces around). */

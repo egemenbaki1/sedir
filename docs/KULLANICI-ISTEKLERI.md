@@ -75,6 +75,13 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Büyüteç pivotu her karede yeniden hesaplanıyor (kaydırma sonrası). Pencere ekran içinde tutuluyor: kenardaki karo bütün; genişse başından hizalanıyor. Tam ekran görünümde büyütme yok.
   - Emülatör kanıtı (%200): Play Games ve Güç bütün (zz.png); ayarlarda 14 satır aşağıda odaklı satır ve yazısı tam (zz4s.png). Birim testi pivotFor.
   - Denenmedi: API 33/34 cihazda Geri DOWN'ın gelip gelmediği (denetçinin B notu); tam ekran oynatıcıda büyüteç.
+- 6. denetçi ("kısmen") bulguları düzeltildi:
+  - Uygulama seçimi: birebir ad önce ("YouTube'u aç" → YouTube, YouTube Music değil), sonra tek ve güçlü eşleşme. VoiceCommand.pickApp, birim testli.
+  - Doğal Türkçe kipler: "saat kaç oldu", "saat kaçtır", "saati söyler misin", "hava bugün nasıl", "sesli rehberi açar mısın", "rehberi açabilir misin", "rehberi kapatır mısın" ve "netflixi açar mısın" (birim testli).
+  - "TV rehberi aç" sesli rehberi açmıyor; uygulama/özellik araması oluyor.
+  - Büyüteçte geniş satır sığacak kadar büyüyor; sağdaki değer görünüyor.
+  - Emülatörde debug voicetest ile "sesli rehberi açar mısın" → açık; "rehberi kapatır mısın" → kapalı; "TV rehberi aç" → OPEN "tv rehber"; "saat kaç oldu" → "Saat 23:28". %200'de ayar satırlarının değerleri görünüyor, ana ekran 2× (zz56.png).
+  - Denenmedi: emülatörde YouTube kurulu değil, birebir ad kuralı yalnız birim testiyle; gerçek mikrofon; API 33/34; Mi Box'ta kumandayla deneme.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

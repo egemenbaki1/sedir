@@ -21,6 +21,27 @@ public class VoiceCommandTest {
         is("neredeyim", VoiceCommand.WHERE, null);
     }
 
+    @Test public void naturalTurkish() {
+        is("saat kaç oldu", VoiceCommand.TIME, null);
+        is("saat kaçtır", VoiceCommand.TIME, null);
+        is("saati söyler misin", VoiceCommand.TIME, null);
+        is("hava bugün nasıl", VoiceCommand.WEATHER, null);
+        is("sesli rehberi açar mısın", VoiceCommand.GUIDE_ON, null);
+        is("rehberi açabilir misin", VoiceCommand.GUIDE_ON, null);
+        is("rehberi kapatır mısın", VoiceCommand.GUIDE_OFF, null);
+        is("TV rehberi aç", VoiceCommand.OPEN, "tv rehber");   // the channel guide, not the spoken one
+        is("netflixi açar mısın", VoiceCommand.OPEN, "netflix");
+    }
+
+    @Test public void pickApp() {
+        java.util.List<String> l = java.util.Arrays.asList("YouTube Music", "YouTube", "Play Games", "Play Store");
+        assertEquals(1, VoiceCommand.pickApp(l, "youtube"));
+        assertEquals(0, VoiceCommand.pickApp(l, "youtube music"));
+        assertEquals(-1, VoiceCommand.pickApp(l, "play"));      // two equally good: show them
+        assertEquals(-1, VoiceCommand.pickApp(l, "tv"));        // loose
+        assertEquals(3, VoiceCommand.pickApp(l, "play store"));
+    }
+
     @Test public void guide() {
         is("Sesli rehberi aç", VoiceCommand.GUIDE_ON, null);
         is("rehberi kapat", VoiceCommand.GUIDE_OFF, null);

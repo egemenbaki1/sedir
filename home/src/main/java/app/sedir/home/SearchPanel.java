@@ -185,11 +185,9 @@ final class SearchPanel {
                 }
                 List<String> labels = new ArrayList<>();
                 for (AppItem a : apps) labels.add(a.label);
-                List<Integer> app = SearchMatch.rank(labels, c.arg, 2);
-                boolean sure = !app.isEmpty() && SearchMatch.score(labels.get(app.get(0)), c.arg) >= 2
-                        && (app.size() < 2 || SearchMatch.score(labels.get(app.get(1)), c.arg) < SearchMatch.score(labels.get(app.get(0)), c.arg));
-                if (sure) {   // one clear match opens; several or a loose one are shown as results to choose from
-                    AppItem a = apps.get(app.get(0));
+                int pick = VoiceCommand.pickApp(labels, c.arg);
+                if (pick >= 0) {   // one clear match opens; several or a loose one are shown as results to choose from
+                    AppItem a = apps.get(pick);
                     close();
                     Access.speak(home, L.t(a.label + " açılıyor", "Opening " + a.label), true);
                     home.launchPkg(a.pkg, a.label);
