@@ -1236,7 +1236,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (lockStopView != null) return;
+        if (kidStop.view != null) return;
         if (setup != null) { setup.back(); return; }
         if (tube != null && tube.isFull()) { tube.act(HomeTube.FULL); return; }   // full screen always leaves on Back
 
@@ -3468,66 +3468,9 @@ public class MainActivity extends Activity {
     // ================================================================== Bakım paneli: MaintPanel.java
     final MaintPanel mt = new MaintPanel(this);
 
-    // ================================================================== çocuk modu: süre doldu / yatma saati
-    private View lockStopView;
-
-    /** Says why the screen is going off, gives the parent a PIN key for thirty more minutes, then turns the screen off. */
-    private void lockStop(String why) {
-        if (Lock.stopReason(this) == null) return;
-        if (lockStopView != null) { ui.removeCallbacks(lockSleep); ui.postDelayed(lockSleep, 20_000); return; }   // woken again: off again
-        if (tube != null) tube.leaveHome();
-        LinearLayout v = new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setGravity(Gravity.CENTER);
-        v.setBackgroundColor(0xF2070708);
-        v.setClickable(true);
-        TextView t = Ui.text(this, Ui.head, 64, Ui.INK);
-        t.setGravity(Gravity.CENTER);
-        final boolean session = Lock.STOP_SESSION.equals(why);
-        t.setText(session ? L.t("Süre doldu", "Time's up") : Lock.STOP_BED.equals(why) ? L.t("Uyku vakti", "Time for bed") : L.t("Bugünlük bu kadar", "That's all for today"));
-        v.addView(t);
-        TextView s = Ui.text(this, Ui.sans500, 26, Ui.INK_DIM);
-        s.setGravity(Gravity.CENTER);
-        s.setText(session ? L.t("Verilen izleme süresi bitti. Ekran birazdan kapanacak.", "The watching time you were given is over. The screen will turn off in a moment.")
-                : Lock.STOP_BED.equals(why) ? L.t("Ekran birazdan kapanacak. İyi geceler!", "The screen will turn off in a moment. Good night!")
-                : L.t("Bugünkü ekran süresi doldu. Ekran birazdan kapanacak.", "Today's screen time is up. The screen will turn off in a moment."));
-        s.setPadding(0, Ui.px(18), 0, Ui.px(48));
-        v.addView(s);
-        View more = todayChip(session ? L.t("Ebeveyn: 15 dakika daha (PIN)", "Parent: 15 more minutes (PIN)") : L.t("Ebeveyn: 30 dakika daha (PIN)", "Parent: 30 more minutes (PIN)"),
-                x -> Lock.ask(this, session ? L.t("15 dakika daha", "15 more minutes") : L.t("30 dakika daha", "30 more minutes"), () -> {
-            if (session) Lock.extendSession(this, 15);
-            else if (Lock.STOP_BED.equals(why)) Lock.passBedtime(this, 30); else Lock.addExtra(this, 30);
-            closeLockStop();
-        }, null));
-        more.setOnKeyListener((x, code, e) -> code == KeyEvent.KEYCODE_BACK);   // Back does not dismiss it
-        v.addView(more);
-        if (session) {   // the parent takes the TV back: no more time limit
-            View end = todayChip(L.t("Ebeveyn: süreyi bitir (PIN)", "Parent: end the timer (PIN)"), x -> Lock.ask(this, L.t("Süreyi bitir", "End the timer"), () -> {
-                Lock.endSession(this);
-                closeLockStop();
-            }, null));
-            end.setOnKeyListener((x, code, e) -> code == KeyEvent.KEYCODE_BACK);
-            LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-2, -2);
-            el.topMargin = Ui.px(16);
-            v.addView(end, el);
-        }
-        lockStopView = v;
-        root.addView(v, new FrameLayout.LayoutParams(-1, -1));
-        main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);   // nothing behind it can be reached
-        more.requestFocus();
-        ui.postDelayed(lockSleep, 20_000);
-    }
-
-    private final Runnable lockSleep = () -> { if (lockStopView != null && Lock.stopReason(this) != null) Lock.sleep(this); };
-
-    private void closeLockStop() {
-        ui.removeCallbacks(lockSleep);
-        if (lockStopView != null) root.removeView(lockStopView);
-        lockStopView = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (tube != null) tube.backHome();
-        focusBack();
-    }
+    // ================================================================== çocuk modu: süre doldu / yatma saati → KidsStop.java
+    final KidsStop kidStop = new KidsStop(this);
+    private void lockStop(String why) { kidStop.show(why); }
 
     // ================================================================== Güç menüsü: PowerPanel.java
     final PowerPanel pw = new PowerPanel(this);
