@@ -5,7 +5,7 @@ kullanıcının anlattığı yoldan (kumanda tuşlarıyla, ekranda baştan sona)
 kullanıcının sözlerinden okuyan **ayrı bir denetçi ajan** ekran görüntülerine bakıp "karşılıyor" deyince
 kapanır. Kendi yorumumuzu denemek yetmez. Kapanmamış istek varken başka işe geçilmez.
 
-## İ2 · Tam engelli dostu kontrol üssü (24 Ara gecesi) — AÇIK
+## İ2 · Tam engelli dostu kontrol üssü (24 Ara gecesi) — EMÜLATÖRDE DOĞRULANDI (denetçi 4. tur "karşılıyor"); gerçek TalkBack, sesin kulakla duyulması ve Mi Box'ta deneme bekleniyor
 
 Kullanıcının sözleri (24 Ara gecesi, aynen):
 > uygulamayı launcherın da ötesine taşımamız gerekiyor. tam bir kontrol üssü. ilk olarak full engelli dostu
@@ -62,7 +62,10 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - **Uzun basış eşiği fiilen ~0,5 sn'ydi** → saatle 1 sn; kumanda tekrar gönderse de göndermese de. ✓ (600 ms basış OK sayıldı ve "Müzik seç"i açtı; 1500 ms Geri)
   - Ek bulgu (bu turda): uzun OK bir sayfayı kapatınca bırakış alttaki ekranda OK olarak işleniyordu (Play Store açılmıştı) → basışı görmemiş ekran bırakışı yutuyor. ✓
   - Taramanın Geri düğmesi panel ve diyalog başlıklarını örtüyordu → sol alta taşındı (bk.png).
-- A7 denetçi (4. tur): bekliyor.
+- A7 denetçi (4. tur, commit e396b74): **"GENEL: karşılıyor"**. A1–A6 hepsi karşılıyor; 3. turun üç gerilemesi kodda ve emülatör kanıtında giderilmiş. Küçük notları da kapatıldı:
+  - Pencere odağı basış ortasında giderse (iptal edilmiş bırakış) OK gönderilmiyor.
+  - Taramanın Geri düğmesi müzik çekmecesinin sol alttaki düğmesini örtebiliyordu → sağ alta alındı.
+- Ek (rakip karşılaştırmasından, docs/RAKIPLER.md "Accessibility"): Fire TV'nin kumandadan ekran okuyucu açma kısayoluna karşılık **her ekranda Geri'ye 3 sn basılı tutmak sesli rehberi açıp kapatıyor** (ilk açılış karşılaması bunu söylüyor). Büyük yazı, hiç ayarlanmadıysa TV'nin sistem yazı boyunu izliyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

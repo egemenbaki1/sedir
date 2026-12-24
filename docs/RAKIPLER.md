@@ -345,3 +345,25 @@ Run each test on the Mi Box S (2 GB) and one Google TV device, against Stock, Pr
 - Google TV changes: https://www.androidauthority.com/android-tv-home-button-navigation-change-3731451/ , https://www.aftvnews.com/?p=45366
 - Google TV vs Apple TV: https://www.androidauthority.com/ditching-google-tv-for-apple-tv-best-decision-why-3673444/ , https://www.tomsguide.com/tvs/google-tv-streamer-vs-apple-tv-4k-which-streaming-device-wins , https://www.androidcentral.com/streaming-tv/google-tv-new-storage-and-performance-updates
 - tvOS HIG: https://developer.apple.com/design/human-interface-guidelines/top-shelf
+
+## Accessibility (25 Dec 2026)
+
+What the platforms do, from their own documentation:
+- **Fire TV:** VoiceView screen reader, which you turn on by holding Back + Menu for 2 s. Screen Magnifier: hold Menu, then Up/Down to zoom; most video can't be zoomed. Text Banner: a high-contrast box with the focused item's text; it doesn't work in every app. Sources: [Amazon help](https://digprjsurvey.amazon.com/csad/help/node/202105050), [Amazon developer guide](https://developer.amazon.com/apps-and-games/blogs/2025/11/guide-to-accessibility-on-amazon-fire-devices), [AFTVnews](https://www.aftvnews.com/new-vision-accessibility-feature-adds-large-text-banner-to-fire-tv-interface/).
+- **Apple TV:** VoiceOver with Braille displays; Zoom up to 15×; Switch Control with an adjustable scanning speed; audio descriptions and captions. Source: [Apple support](https://support.apple.com/guide/tv/atvbaeff85db/tvos).
+- **Google TV / Android TV:** TalkBack, plus system text scaling on Android 12 and later. Apps are expected to support both. Source: [Android developers](https://developer.android.com/training/tv/accessibility).
+- **Third-party launchers (Projectivy, FLauncher, LeTa):** no accessibility features were found in their pages. The search turned up nothing specific, so this is "not found", not "proven absent".
+
+Sedir, working without system services, entirely inside the launcher:
+- Its own Turkish spoken guide, with no TalkBack. Like Fire TV's quick toggle, **holding Back for 3 s turns it on or off on any screen**. Back on the home screen and the information key read the time, date and weather.
+- Focus lens: the focused item's name in very large yellow-on-black text. This is close to Fire TV's Text Banner.
+- Bold focus ring, large text at 100–200 % (settings, pages, dialogs), and the Kolay theme (black, largest type, six big tiles).
+- One-switch scanning, close to Apple's Switch Control: OK chooses, a 1 s hold means Back, and there is a Back key in the walk. It also works in Sedir's dialogs.
+- Key slowdown (filters tremor and repeats) and a gentle visual alarm (amber/black, once a second).
+- All of it in one place (Settings › Accessibility), and offered by voice at first start with Vision, Motor and Hearing presets.
+
+Gaps against the platforms:
+- No full-screen zoom (Apple: 15×, Fire TV: magnifier).
+- No Braille display support.
+- (Fixed 25 Dec: large text follows the system text size until it is set.)
+- The scan works only inside Sedir; Apple's Switch Control works everywhere.

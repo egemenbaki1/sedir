@@ -122,6 +122,13 @@ final class Access {
     private static long announceUntil;
     private static Handler wait;   // made on first use: unit tests have no main looper
 
+    /** Large text in percent: the setting, or while it was never set, the TV's own text size (Android 12+ lets users scale it). */
+    static int textPct(Context c) {
+        if (prefs(c).contains(TEXT)) return prefs(c).getInt(TEXT, 100);
+        float sys = c.getResources().getConfiguration().fontScale;
+        return Math.round(sys * 4) * 25;   // to the setting's 25 % steps
+    }
+
     /** The last weather line the home screen had, for the information key. */
     static String weather = "";
 
@@ -227,10 +234,30 @@ final class Access {
         final Runnable speakNow = this::speakFocus;
         final Runnable tick = this::tick;
         final android.view.Window win;
-        boolean replay;
-        boolean viewsFirst = true;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
+        boolean replay;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
+        boolean viewsFirst = true;   // dialogs: Back is offered to the rows before the dialog closes   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
         long lastOkAt;
         final Runnable held = this::onHeld;
+        boolean backToggled;
+        final Runnable guideToggle = this::toggleGuide;
+
+        /** The shortcut for someone who cannot see the settings: Back held 3 s. Said aloud either way. */
+        void toggleGuide() {
+            backToggled = true;
+            boolean on = !on(a, SPEAK);
+            prefs(a).edit().putBoolean(SPEAK, on).apply();
+            Log.i(TAG, "guide shortcut: " + (on ? "on" : "off"));
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                // Android 13+ hands Back to the screen as a callback, past the keys: one Back is caught here instead,
+                // so the shortcut doesn't also close the screen
+                final android.window.OnBackInvokedDispatcher d = win.getOnBackInvokedDispatcher();
+                final android.window.OnBackInvokedCallback[] cb = new android.window.OnBackInvokedCallback[1];
+                cb[0] = () -> { d.unregisterOnBackInvokedCallback(cb[0]); Log.d(TAG, "guide shortcut: its Back caught"); };
+                d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb[0]);
+                h.postDelayed(() -> { try { d.unregisterOnBackInvokedCallback(cb[0]); } catch (Exception ignored) { } }, 15_000);   // released without a Back
+            }
+            speak(a, on ? L.t("Sesli rehber açık", "Spoken guide on") : L.t("Sesli rehber kapalı", "Spoken guide off"), true);
+        }
 
         void onHeld() {
             okLong = true;
@@ -276,7 +303,7 @@ final class Access {
         /** Large text: every word on this screen at the chosen size (125–200 %), and back to its own size at 100 %. */
         void scaleText() {
             if (!scales) return;
-            int pct = Math.max(100, Math.min(200, prefs(a).getInt(TEXT, 100)));
+            int pct = Math.max(100, Math.min(200, textPct(a)));
             if (pct == 100 && !scaled) return;
             scaled = pct != 100;
             scale(decor, pct / 100f);
@@ -381,7 +408,7 @@ final class Access {
             h.postDelayed(tick, wait);
         }
 
-        /** While scanning, a "Back" key at the bottom left is part of the walk: one switch can always go back. */
+        /** While scanning, a "Back" key at the bottom right is part of the walk: one switch can always go back. */
         void backKey(boolean scan) {
             if (!scan) { if (backKey != null) { decor.removeView(backKey); backKey = null; } return; }
             if (backKey != null) return;
@@ -399,9 +426,10 @@ final class Access {
             });
             backKey.setBackground(Ui.rounded(18, 0xE6000000, 0xFFFFFFFF));
             backKey.setOnClickListener(v -> back.run());
-            // bottom left: the corner where screens, panels and dialogs keep the least (titles are at the top)
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
-            lp.leftMargin = lp.bottomMargin = Ui.px(28);
+            // bottom right: the corner screens, panels and dialogs keep emptiest (titles are at the top, the music
+            // drawer's own buttons and the theme's name at the bottom left)
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            lp.rightMargin = lp.bottomMargin = Ui.px(28);
             decor.addView(backKey, lp);
         }
 
@@ -542,6 +570,7 @@ final class Access {
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 s.scanPauseUntil = t + 2500;
                 s.h.removeCallbacks(s.held);
+                if (e.isCanceled()) { s.okDown = false; s.okLong = false; return true; }   // the window lost focus mid-press: no OK
                 // a release whose press was on another screen (the one a held OK just closed) chooses nothing here
                 if (!s.okDown) return true;
                 s.okDown = false;
@@ -553,6 +582,16 @@ final class Access {
                 s.h.removeCallbacks(s.afterOk);
                 s.h.postDelayed(s.afterOk, 450);
                 return true;
+            }
+        }
+        if (code == KeyEvent.KEYCODE_BACK) {   // Back held for 3 seconds turns the spoken guide on or off, on any screen
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                s.backToggled = false;
+                s.h.removeCallbacks(s.guideToggle);
+                s.h.postDelayed(s.guideToggle, 3000);
+            } else if (e.getAction() == KeyEvent.ACTION_UP) {
+                s.h.removeCallbacks(s.guideToggle);
+                if (s.backToggled) { s.backToggled = false; return true; }   // the shortcut, not a Back
             }
         }
         int slow = prefs(a).getInt(SLOW, 0);

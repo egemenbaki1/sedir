@@ -139,7 +139,7 @@ final class SetupWizard extends FrameLayout {
             });
             if (!welcomed && !Access.talkBack(home)) {   // TalkBack users hear the screen already
                 welcomed = true;
-                Access.speak(home, t("Sedir'e hoş geldiniz. Sesli rehberi açmak için sol tuşuna basın.", "Welcome to Sedir. To turn on the spoken guide, press Left."), true);
+                Access.speak(home, t("Sedir'e hoş geldiniz. Sesli rehberi açmak için sol tuşuna basın. Sonra her ekranda Geri tuşunu üç saniye basılı tutarak açıp kapatabilirsiniz.", "Welcome to Sedir. To turn on the spoken guide, press Left. Later, hold Back for three seconds on any screen to turn it on or off."), true);
             }
         }
         button(step == 0 ? t("Kurulumu atla", "Skip setup") : t("Geri", "Back"), 12, this::back);

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Text contrast audit for every built-in theme (ACIKLAR #15).
 
-    python scripts/kontrast.py <adb-serial> [out-dir] [theme,theme…]
+    python scripts/kontrast.py <adb-serial> [out-dir] [theme,theme…] [sky]
+
+sky (optional): dawn, day, dusk or night, sent as the debug-only `skymode` extra, for themes whose sky follows the hour.
 
 Needs a debug build in front, with no panel open (themes are switched with the debug-only `themeid` extra; the theme in use is put back).
 For each theme it takes a screenshot and the window's text nodes (uiautomator), then estimates each text's contrast
@@ -17,7 +19,8 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join("build", "kontrast", ti
 PKG = "app.sedir.home"
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEMES = sorted(os.listdir(os.path.join(HERE, "home", "src", "main", "assets", "themes")))
-if len(sys.argv) > 3: THEMES = [t for t in THEMES if t in sys.argv[3].split(",")]
+if len(sys.argv) > 3 and sys.argv[3]: THEMES = [t for t in THEMES if t in sys.argv[3].split(",")]
+SKY = sys.argv[4] if len(sys.argv) > 4 else None
 ENV = dict(os.environ, MSYS_NO_PATHCONV="1")
 
 def adb(*a, binary=False):
@@ -30,16 +33,44 @@ def lum(p):
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
     return 0.2126 * ch(p[0]) + 0.7152 * ch(p[1]) + 0.0722 * ch(p[2])
 
-def contrast(img, box):
-    x0, y0, x1, y1 = box
-    if x1 - x0 < 4 or y1 - y0 < 4: return None
-    px = [lum(p) for p in img.crop(box).convert("RGB").resize((min(160, x1 - x0), min(40, y1 - y0))).get_flattened_data()] if hasattr(Image.Image, "get_flattened_data") else [lum(p) for p in img.crop(box).convert("RGB").resize((min(160, x1 - x0), min(40, y1 - y0))).getdata()]
-    px.sort()
+def ratio(px, edge=2.0):
+    """Contrast of one patch: its median is the background, the pixels farthest from it (the edge-th percentile from
+    either end) the ink. Narrow strips use a smaller edge: widely spaced capitals leave only a few ink pixels in one."""
+    px = sorted(px)
     bg = px[len(px) // 2]
-    lo, hi = px[max(0, len(px) * 2 // 100)], px[min(len(px) - 1, len(px) * 98 // 100)]
+    k = int(len(px) * edge / 100)
+    lo, hi = px[max(0, k)], px[min(len(px) - 1, len(px) - 1 - k)]
     fg = lo if abs(bg - lo) > abs(hi - bg) else hi
     a, b = max(fg, bg), min(fg, bg)
     return (a + 0.05) / (b + 0.05)
+
+def contrast(img, box):
+    """Worst readable strip of the text box, at full resolution.
+
+    The box is cut into vertical strips about one letter-pair wide; each strip gets its own background (its median).
+    A sun, a halo or a gradient behind part of the line is then that strip's background instead of being taken for
+    letters, which a single median over the whole box got wrong. Strips without ink (gaps, ratio < 1.15) are skipped;
+    the result is the lowest ratio among the strips that hold letters.
+
+    A strip of letters drawn on an equally bright patch (white text over the sun) looks exactly like a gap, so the
+    share of blank strips comes back too: the caller lists a box with many of them for a look."""
+    x0, y0, x1, y1 = box
+    if x1 - x0 < 4 or y1 - y0 < 4: return None, 0.0
+    crop = img.crop(box).convert("RGB")
+    w, h = crop.size
+    data = crop.get_flattened_data() if hasattr(Image.Image, "get_flattened_data") else list(crop.getdata())
+    lums = [lum(p) for p in data]
+    step = max(12, int(h * 0.9))   # about two letters
+    worst, strips, blank = None, 0, 0
+    for sx in range(0, w, step):
+        ex = min(w, sx + step)
+        if ex - sx < 6: continue
+        strips += 1
+        strip = [lums[y * w + x] for y in range(h) for x in range(sx, ex)]
+        r = ratio(strip, 0.5)
+        if r < 1.15: blank += 1; continue   # no letters in this strip (or letters as bright as what is behind them)
+        worst = r if worst is None else min(worst, r)
+    return (worst if worst is not None else ratio(lums)), blank / max(1, strips)
 
 def front():
     return PKG in adb("shell", "dumpsys activity activities | grep -m1 ResumedActivity")
@@ -52,10 +83,10 @@ for _ in range(10):   # right after "am start" the stock home can still be repor
 else: sys.exit("Sedir is not in front; start from its home screen")
 orig = (re.findall(r"theme: ([a-z0-9-]+)", adb("logcat", "-d", "-s", "SedirHome:I")) or [None])[-1]
 os.makedirs(OUT, exist_ok=True)
-rows, worst = [], {}
+rows, worst, checks = [], {}, []
 for t in THEMES:
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", t)
+    adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", t, *(["--es", "skymode", SKY] if SKY else []))
     for _ in range(30):   # wait until Sedir says it drew this theme: a screenshot of the previous one would be measured against this one's text
         if re.search(r"theme: " + re.escape(t) + r"\b", adb("logcat", "-d", "-s", "SedirHome:I")): break
         time.sleep(1)
@@ -84,7 +115,7 @@ for t in THEMES:
     n = bad = 0
     for box, text in found:
         box = (max(0, box[0]), max(0, box[1]), min(img.width, box[2]), min(img.height, box[3]))
-        c = contrast(img, box)
+        c, blankfrac = contrast(img, box)
         if c is None or c < 1.15: continue   # nothing drawn there: a hidden view (alpha 0), not a faint one
         large = (box[3] - box[1]) * scale >= 40
         need = 3.0 if large else 4.5
@@ -92,12 +123,14 @@ for t in THEMES:
         if c < need:
             bad += 1
             rows.append((t, round(c, 2), need, text[:40].replace("\n", " "), box))
+        elif blankfrac >= 0.25 and len(text.strip()) > 3:   # part of the line may be invisible (or widely spaced): look
+            checks.append((t, round(c, 2), "check %d%% blank" % round(100 * blankfrac), text[:40].replace("\n", " "), box))
     worst[t] = (n, bad)
-    img.save(os.path.join(OUT, t + ".png"))
+    img.save(os.path.join(OUT, t + ("-" + SKY if SKY else "") + ".png"))
     print("%-14s texts %3d  below %d" % (t, n, bad))
 if orig: adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", orig)
 with open(os.path.join(OUT, "kontrast.tsv"), "w", encoding="utf-8") as f:
     f.write("theme\tratio\tneeds\ttext\tbounds\n")
-    for r in rows: f.write("\t".join(str(v) for v in r) + "\n")
+    for r in rows + checks: f.write("\t".join(str(v) for v in r) + "\n")
 total = sum(v[0] for v in worst.values()); low = sum(v[1] for v in worst.values())
-print("texts %d, below threshold %d (%.1f%%) -> %s" % (total, low, 100.0 * low / max(1, total), os.path.join(OUT, "kontrast.tsv")))
+print("texts %d, below threshold %d (%.1f%%), to look at %d -> %s" % (total, low, 100.0 * low / max(1, total), len(checks), os.path.join(OUT, "kontrast.tsv")))
