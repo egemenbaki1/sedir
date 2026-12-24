@@ -1040,6 +1040,13 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("plextv")) { Plex.tv = intent.getStringExtra("plextv"); intent.removeExtra("plextv"); }   // adb: a stand-in plex.tv
+        if (intent != null && debugBuild() && intent.hasExtra("voicetest")) {   // adb: what the voice search would have heard
+            String said = intent.getStringExtra("voicetest");
+            intent.removeExtra("voicetest");
+            sr.open();
+            if (!sr.command(said)) sr.typed(said);
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("continue")) { intent.removeExtra("continue"); openZaplaPanel(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("widgets")) { intent.removeExtra("widgets"); wg.open(); return; }   // adb
         if (intent != null && debugBuild() && intent.hasExtra("notifs")) { intent.removeExtra("notifs"); openNotifs(); return; }   // adb

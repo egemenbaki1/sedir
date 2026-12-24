@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- **Voice commands** in "Sesle ara" (Search › Speak): "saat kaç", "hava nasıl", "neredeyim", "sesli rehberi aç / kapat", and "… aç" for any Sedir feature or app ("alarmı aç", "YouTube'u aç", "Zapla TV yi aç"). Every answer is both said aloud and shown in large type. Anything else is still an ordinary search.
 - **Hold Back for 3 seconds on any screen** to turn the spoken guide on or off, said aloud either way (the first-run welcome mentions it). Large text follows the TV's own text size until you set it. The scan's Back key moved to the bottom right; a press cut short by another window no longer counts as OK.
 - Scanning, fixed on Android 13+: the scan's Back runs the screen's own Back (a dialog first offers it to its rows, then closes). The walk holds still while OK is down; a long press is one full second by the clock; a release whose press closed the previous screen chooses nothing. The scan's Back key moved to the bottom left, clear of titles.
 - Scanning: OK no longer reaches the screen at once; a short press is sent on as one OK when it ends and a long press is only Back, so an item's own long-press menu never opens together with Back. Back from the scan is a real Back key, so the search panel closes too.

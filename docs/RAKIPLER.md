@@ -360,6 +360,7 @@ Sedir, working without system services, entirely inside the launcher:
 - Bold focus ring, large text at 100–200 % (settings, pages, dialogs), and the Kolay theme (black, largest type, six big tiles).
 - One-switch scanning, close to Apple's Switch Control: OK chooses, a 1 s hold means Back, and there is a Back key in the walk. It also works in Sedir's dialogs.
 - Key slowdown (filters tremor and repeats) and a gentle visual alarm (amber/black, once a second).
+- Voice commands in its own voice search (time, weather, where am I, guide on/off, "… aç" for a feature or app), answered aloud and in large type.
 - All of it in one place (Settings › Accessibility), and offered by voice at first start with Vision, Motor and Hearing presets.
 
 Gaps against the platforms:

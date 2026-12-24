@@ -41,6 +41,7 @@ final class SearchPanel {
 
     void open() {
         if (panel != null) return;
+        lastAnswer = null;
         panel = new LinearLayout(home);
         panel.setOrientation(LinearLayout.VERTICAL);
         home.panelBg(panel);
@@ -128,15 +129,88 @@ final class SearchPanel {
         } catch (Exception e) { Toast.makeText(home, L.t("Sesli arama açılamadı", "Voice search is unavailable"), Toast.LENGTH_SHORT).show(); }
     }
 
+    /** Debug: put words in the field as if typed. */
+    void typed(String q) { if (field != null) { field.setText(q); field.setSelection(field.length()); } }
+
     /** What the voice search heard. */
     void heard(Intent data) {
         if (panel == null || data == null) return;
         java.util.ArrayList<String> words = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (words == null || words.isEmpty()) return;
+        if (command(words.get(0))) return;
         field.setText(words.get(0));
         field.setSelection(field.length());
         View first = results.getChildCount() > 0 ? results.getChildAt(0) : actions.getChildCount() > 0 ? actions.getChildAt(0) : null;
         if (first != null) first.requestFocus();
+    }
+
+    /**
+     * A spoken command instead of a search: the time, the weather, where am I, the guide on/off, or "… aç" for a
+     * Sedir feature or an app. Every answer is both said and shown, for those who can't see and those who can't hear.
+     */
+    boolean command(String said) {
+        VoiceCommand c = VoiceCommand.parse(said);
+        android.util.Log.i("SedirHome", "voice: \"" + said + "\" -> " + c.kind + (c.arg.isEmpty() ? "" : " " + c.arg));
+        switch (c.kind) {
+            case VoiceCommand.TIME: {
+                java.util.Calendar k = java.util.Calendar.getInstance();
+                answer(String.format(L.locale(), L.t("Saat %02d:%02d", "It is %02d:%02d"), k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE)));
+                return true;
+            }
+            case VoiceCommand.WEATHER:
+                answer(Access.weather.trim().isEmpty() || Access.weather.contains("--") ? L.t("Hava bilgisi şu an yok", "No weather right now")
+                        : L.t("Hava: ", "Weather: ") + Access.weather.replace("°", L.t(" derece", " degrees")).replace("·", ","));
+                return true;
+            case VoiceCommand.WHERE:
+                answer(Access.whereAmI(home, Access.weather));
+                return true;
+            case VoiceCommand.GUIDE_ON:
+            case VoiceCommand.GUIDE_OFF: {
+                boolean on = c.kind == VoiceCommand.GUIDE_ON;
+                home.prefs.edit().putBoolean(Access.SPEAK, on).apply();
+                answer(on ? L.t("Sesli rehber açık", "Spoken guide on") : L.t("Sesli rehber kapalı", "Spoken guide off"));
+                return true;
+            }
+            case VoiceCommand.OPEN: {
+                List<Features.F> fs = new ArrayList<>();
+                List<String> names = new ArrayList<>();
+                for (Features.F x : home.features()) if (x.available.getAsBoolean()) { fs.add(x); names.add(x.tr); names.add(x.en); }
+                List<Integer> hit = SearchMatch.rank(names, c.arg, 1);
+                if (!hit.isEmpty() && SearchMatch.score(names.get(hit.get(0)), c.arg) >= 2) {
+                    Features.F x = fs.get(hit.get(0) / 2);
+                    close();
+                    Access.speak(home, L.t(x.tr + " açılıyor", "Opening " + x.en), true);
+                    x.open.run();
+                    return true;
+                }
+                List<String> labels = new ArrayList<>();
+                for (AppItem a : apps) labels.add(a.label);
+                List<Integer> app = SearchMatch.rank(labels, c.arg, 1);
+                if (!app.isEmpty()) {
+                    AppItem a = apps.get(app.get(0));
+                    close();
+                    Access.speak(home, L.t(a.label + " açılıyor", "Opening " + a.label), true);
+                    home.launchPkg(a.pkg, a.label);
+                    return true;
+                }
+                return false;   // nothing by that name: an ordinary search for it
+            }
+            default:
+                return false;
+        }
+    }
+
+    private String lastAnswer;
+
+    private void answer(String text) {
+        lastAnswer = text;
+        Access.speak(home, text, true);
+        if (hint != null) {   // the same words on the screen, large: an answer is read, not glanced at
+            hint.setText(text);
+            hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(34));
+            hint.setTextColor(Ui.INK);
+        }
+        home.say(null, text);
     }
 
     private void show(String q) {
@@ -144,7 +218,15 @@ final class SearchPanel {
         results.removeAllViews();
         actions.removeAllViews();
         String query = q.trim();
-        if (query.isEmpty()) { hint.setText(L.t("Yaz ya da sesle söyle; OK ile aç.", "Type or speak; OK opens.")); return; }
+        if (query.isEmpty()) {   // a spoken answer stays on screen until something is typed
+            hint.setText(lastAnswer != null ? lastAnswer : L.t("Yaz ya da sesle söyle; OK ile aç.", "Type or speak; OK opens."));
+            return;
+        }
+        if (lastAnswer != null) {
+            lastAnswer = null;
+            hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(17));
+            hint.setTextColor(Ui.INK_DIM);
+        }
         List<String> names = new ArrayList<>();
         for (AppItem a : apps) names.add(a.label);
         List<Integer> hit = SearchMatch.rank(names, query, 5);
