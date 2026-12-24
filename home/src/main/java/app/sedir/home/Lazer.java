@@ -588,6 +588,13 @@ final class Lazer {
             add.setColorFilter(null);
         }
 
+        /** The words this scene paints itself (the vector clock and the date under it), in design px: the YouTube
+         *  window keeps clear of them like it does of real text. */
+        static float[] wordsBox() {
+            float half = 604 * CLK_S / 2;
+            return new float[]{960 - half - CLK_PAD, CLK_TOP - CLK_PAD, 960 + half + CLK_PAD, 458 + 30};
+        }
+
         private void drawClock(Canvas c) {
             float left = 960 - 604 * CLK_S / 2;
             long now = SystemClock.uptimeMillis();

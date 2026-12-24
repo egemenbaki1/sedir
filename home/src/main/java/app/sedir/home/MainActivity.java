@@ -613,6 +613,7 @@ public class MainActivity extends Activity {
             int pad = Ui.px(24);   // and a little air around them
             out.add(new int[]{at[0] - origin[0] - pad, at[1] - origin[1] - pad, at[0] - origin[0] + v.getWidth() + pad, at[1] - origin[1] + v.getHeight() + pad});
         }
+        canvasWords(out);
         return out;
     }
 
@@ -625,7 +626,15 @@ public class MainActivity extends Activity {
         textOnly = true;
         try { for (int i = 0; i < main.getChildCount(); i++) collectBusy(main.getChildAt(i), skip, base, screen, all, 0); }
         finally { textOnly = false; }
+        canvasWords(all);
         return all;
+    }
+
+    /** Words a theme paints on its own canvas (no TextView to find): Lazer's vector clock and date. */
+    private void canvasWords(List<int[]> out) {
+        if (lz == null) return;
+        float[] b = Lazer.Scene.wordsBox();
+        out.add(new int[]{Ui.px(b[0]), Ui.px(b[1]), Ui.px(b[2]), Ui.px(b[3])});
     }
 
     private boolean textOnly;

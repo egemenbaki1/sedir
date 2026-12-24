@@ -7,6 +7,7 @@
 - The setup wizard has an optional "Link your YouTube" step before the Home key test.
 - Singularity, Terrace, Moai and Trailer: "Tüm uygulamalar" under the app card is no longer cut; long names are drawn a little smaller.
 - Large text: one-line texts that would end in "…" are drawn a little smaller instead (never below their normal size).
+- Laser: the YouTube mini window no longer covers the first digit of the clock.
 - Mixtape: long names on the tape cases and shelf tags ("Tüm uygulamalar") are no longer cut.
 - Turntable: app names on the record sleeves are no longer cut after 8 letters ("Play Gam").
 - The APK is 0.45 MB smaller: bundled fonts no longer carry scripts Sedir never shows.
