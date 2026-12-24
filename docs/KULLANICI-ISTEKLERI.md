@@ -46,7 +46,17 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Büyük yazı kipi yoktu → **Büyük yazı %100–200**: ayarlar, sayfalar ve diyaloglardaki tüm yazılar; %100'e dönünce eski boyut. ✓ (%150 ayarlar ve diyalog ekran görüntüsü, %100'de diyalog normal)
   - Kolay temasında dock yazıları küçüktü → 24 px kalın beyaz; Kolay'da kalın çerçeve hep açık. ✓
   - Hâlâ denenmedi: gerçek TalkBack, sesin kulakla duyulması, Mi Box (YouTube oynadığı için kurulum ertelendi).
-- A7 denetçi (2. tur): bekliyor.
+- A7 denetçi (2. tur): **"GENEL: kısmen"**. A1, A5, A6 karşılıyor; A2–A4 kısmen. Bulguları ve yapılanlar:
+  - **Yeni hata:** taramada uzun OK, öğenin kendi uzun basma menüsünü de açıyordu → taramada OK ekrana hemen gitmiyor; kısa basış bırakılınca tek OK olarak gönderiliyor, uzun basış yalnız Geri. ✓ (Play Games karosunda uzun OK: menü açılmadı, yalnız "Geri"; kısa OK Zapla TV'yi açtı)
+  - Arama panelinden tek tuşla çıkılamıyordu → Geri artık gerçek bir Geri tuşu olarak pencereye gönderiliyor ve arama paneli ana ekranın Geri sırasında. ✓ (se45.png: uzun OK ile arama kapandı)
+  - Boş alan okunmuyordu → ipucu okunuyor ("Uygulama, video ya da şarkı", log). ✓
+  - Rehber kapatılınca susuyordu → son sözü "Sesli rehber kapalı". ✓ (log, a11y_speak=false)
+  - Duyuru süresi konuşma hızını saymıyordu → sayıyor.
+  - Büyük yazı, ekranın sonradan değiştirdiği boyu eziyordu → o boy yeni taban oluyor.
+  - Diyalogda çerçeve ilk açılışta tüm listeyi sarıyordu: o ekran görüntüsü (dl150s) düzeltmeden önceydi; düzeltmeden sonra ilk açılışta çerçeve seçili satırda (dl3s.png). ✓
+  - Ayarlar adsız öğe taraması: 7 sayfa, adsız 0 (ekran kenarında 5–15 px kalan 3 yarım satır dışında; yazıları ekran dışında).
+  - Kalan: ekran klavyesi penceresinde tarama çalışmıyor (sistem penceresi); sesli zamanlayıcı yok (uyku zamanlayıcısı TV'yi kapatıyor); gerçek TalkBack, ses, Mi Box denenmedi; 43 temadan 6'sı tarandı.
+- A7 denetçi (3. tur): bekliyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

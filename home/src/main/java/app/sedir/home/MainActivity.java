@@ -1232,6 +1232,7 @@ public class MainActivity extends Activity {
         if (setup != null) { setup.back(); return; }
         if (tube != null && tube.isFull()) { tube.act(HomeTube.FULL); return; }   // full screen always leaves on Back
 
+        if (sr.panel != null) { sr.close(); return; }   // also when Back comes from the scan's Back key, not the field
         if (wallPanel != null) { closeWallPanel(); return; }
         if (al.panel != null) { al.close(); return; }
         if (mt.panel != null) { mt.close(); return; }

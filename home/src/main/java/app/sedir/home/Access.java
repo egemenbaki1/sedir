@@ -128,7 +128,7 @@ final class Access {
     /** An announcement whatever the guide setting says (the "say the time" button, the first-run welcome). */
     static void speak(Context c, String text, boolean flush) {
         if (TextUtils.isEmpty(text)) return;
-        announceUntil = SystemClock.uptimeMillis() + 600 + text.length() * 75L;   // about how long it takes to read
+        announceUntil = SystemClock.uptimeMillis() + 600 + text.length() * 75L * 100 / Math.max(50, prefs(c).getInt(RATE, 100));   // about how long it takes to read
         talk(c, text, flush);
     }
 
@@ -192,7 +192,11 @@ final class Access {
     private static void collect(View v, StringBuilder sb, int depth) {
         if (sb.length() > 140 || depth > 8 || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f) return;
         if (depth > 0 && !TextUtils.isEmpty(v.getContentDescription())) { add(sb, v.getContentDescription()); return; }
-        if (v instanceof TextView) add(sb, ((TextView) v).getText());
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            if (TextUtils.isEmpty(t.getText()) && !TextUtils.isEmpty(t.getHint())) add(sb, t.getHint());   // an empty field says what it is for
+            else add(sb, t.getText());
+        }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), sb, depth + 1);
@@ -222,7 +226,26 @@ final class Access {
         boolean okLong;
         final Runnable speakNow = this::speakFocus;
         final Runnable tick = this::tick;
-        State(Context a, android.view.Window w, Runnable back) { this.a = a; this.decor = (ViewGroup) w.getDecorView(); this.back = back; }
+        final android.view.Window win;
+        boolean replay;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
+        long lastOkAt;
+
+        State(Context a, android.view.Window w, Runnable back) {
+            this.a = a; this.win = w; this.decor = (ViewGroup) w.getDecorView();
+            // Back is a real Back key sent through the window: a panel that only listens for Back (search) closes too
+            this.back = back != null ? back : () -> send(KeyEvent.KEYCODE_BACK);
+        }
+
+        void send(int code) {
+            android.view.Window.Callback cb = win.getCallback();
+            if (cb == null) return;
+            long t = SystemClock.uptimeMillis();
+            replay = true;
+            try {
+                cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
+                cb.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
+            } finally { replay = false; }
+        }
         TextView backKey;
         boolean scales;   // large text applies here (settings, pages, dialogs); the home screen has the Kolay theme
         boolean scaled;
@@ -240,11 +263,15 @@ final class Access {
             if (v == lens || v == backKey) return;
             if (v instanceof TextView) {
                 TextView t = (TextView) v;
-                Object o = t.getTag(R_SIZE);
-                float base = o instanceof Float ? (Float) o : t.getTextSize();
-                if (!(o instanceof Float)) t.setTag(R_SIZE, base);
+                Object o = t.getTag(R_SIZE), last = t.getTag(R_SET);
+                float now = t.getTextSize();
+                // a size the screen set itself after ours (a focused row growing) becomes the new base
+                boolean fresh = !(o instanceof Float) || !(last instanceof Float) || Math.abs(now - (Float) last) > .5f;
+                float base = fresh ? now : (Float) o;
+                if (fresh) t.setTag(R_SIZE, base);
                 float want = base * k;
-                if (Math.abs(t.getTextSize() - want) > .5f) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, want);
+                if (Math.abs(now - want) > .5f) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, want);
+                t.setTag(R_SET, t.getTextSize());
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
@@ -282,7 +309,9 @@ final class Access {
             String[] o = said.split(", "), n = now.split(", ");
             StringBuilder diff = new StringBuilder();
             for (String part : n) if (!java.util.Arrays.asList(o).contains(part)) diff.append(diff.length() > 0 ? ", " : "").append(part);
-            say(a, diff.length() > 0 ? diff.toString() : now, true);
+            String out = diff.length() > 0 ? diff.toString() : now;
+            if (!on(a, SPEAK) && SPEAK.equals(f.getTag())) speak(a, L.t("Sesli rehber kapalı", "Spoken guide off"), true);   // the last thing it says
+            else say(a, out, true);
             if (on(a, LENS)) showLens(f);
         }
         final Runnable afterOk = this::afterOk;
@@ -403,7 +432,7 @@ final class Access {
 
     /** Hooks the screen of {@code a} up: focus speech, lens, ring and scanning. Call once, after setContentView. */
     static void attach(Activity a) {
-        final State s = new State(a, a.getWindow(), a::onBackPressed);
+        final State s = new State(a, a.getWindow(), null);
         s.scales = !(a instanceof MainActivity);
         hook(s);
     }
@@ -414,7 +443,7 @@ final class Access {
      */
     static <D extends android.app.Dialog> D dialog(D d) {
         if (d == null || d.getWindow() == null) return d;
-        final State s = new State(d.getContext(), d.getWindow(), d::cancel);
+        final State s = new State(d.getContext(), d.getWindow(), null);
         s.scales = true;
         hook(s);
         d.setOnKeyListener((di, code, e) -> keyIn(s, e));
@@ -431,7 +460,7 @@ final class Access {
         s.h.postDelayed(s.tick, 1500);
     }
 
-    private static final int R_TAG = 0x5ED1A11, R_SIZE = 0x5ED1A12;
+    private static final int R_TAG = 0x5ED1A11, R_SIZE = 0x5ED1A12, R_SET = 0x5ED1A13;
 
     private static State state(Activity a) {
         Object o = a.getWindow().getDecorView().getTag(R_TAG);
@@ -458,6 +487,7 @@ final class Access {
     }
 
     private static boolean keyIn(State s, KeyEvent e) {
+        if (s.replay) return false;
         Context a = s.a;
         int code = e.getKeyCode();
         if (code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_POWER || code == KeyEvent.KEYCODE_VOLUME_UP
@@ -469,11 +499,26 @@ final class Access {
         boolean okKey = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
         if (okKey && on(a, SCAN)) {   // scanning: a long press on OK is Back, so a long list never traps a one-switch user
             long t = SystemClock.uptimeMillis();
-            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { s.okDownAt = t; s.okLong = false; }
-            else if (e.getAction() == KeyEvent.ACTION_DOWN) {
-                if (!s.okLong && (e.isLongPress() || t - s.okDownAt >= 1000)) { s.okLong = true; Log.i(TAG, "scan: OK held, Back"); say(a, L.t("Geri", "Back"), true); s.back.run(); }
+            // the press is held back from the screen: a short one is sent on as one OK when it ends, a long one is
+            // only Back. So an item's own long-press menu never opens at the same moment as Back
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) { s.okDownAt = t; s.okLong = false; }
+                else if (!s.okLong && (e.isLongPress() || t - s.okDownAt >= 1000)) {
+                    s.okLong = true; Log.i(TAG, "scan: OK held, Back"); say(a, L.t("Geri", "Back"), true); s.back.run();
+                }
                 return true;
-            } else if (e.getAction() == KeyEvent.ACTION_UP && s.okLong) { s.okLong = false; s.scanPauseUntil = t + 2500; return true; }
+            }
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                s.scanPauseUntil = t + 2500;
+                if (s.okLong) { s.okLong = false; return true; }
+                int slowMs = prefs(a).getInt(SLOW, 0);
+                if (slowMs > 0 && t - s.lastOkAt < slowMs) { Log.d(TAG, "slow: OK ignored"); return true; }
+                s.lastOkAt = t;
+                s.send(code);
+                s.h.removeCallbacks(s.afterOk);
+                s.h.postDelayed(s.afterOk, 450);
+                return true;
+            }
         }
         int slow = prefs(a).getInt(SLOW, 0);
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
