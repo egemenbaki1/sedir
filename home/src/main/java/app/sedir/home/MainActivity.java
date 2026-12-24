@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || zaplaPanel != null || pw.panel != null
+        return setup != null || picker != null || lt.panel != null || dimPanel != null || sp.panel != null || td.panel != null || tp.panel != null || rp.panel != null || pw.panel != null
                 || mt.panel != null || al.panel != null || wallPanel != null || sr.panel != null;
     }
 
@@ -1238,7 +1238,7 @@ public class MainActivity extends Activity {
         if (mt.panel != null) { mt.close(); return; }
         if (td.panel != null) { td.close(); return; }
         if (tp.panel != null) { tp.close(); return; }
-        if (zaplaPanel != null) { closeZaplaPanel(); return; }
+        if (rp.panel != null) { closeZaplaPanel(); return; }
         if (pw.panel != null) { pw.close(); return; }
         if (sp.panel != null) { sp.close(); return; }
         if (dimPanel != null) { closeDimPanel(); return; }
@@ -3555,168 +3555,11 @@ public class MainActivity extends Activity {
                 .show());
     }
 
-    // ================================================================== Zapla: kaldığın yerden devam et
-    private LinearLayout zaplaPanel;
+    // ================================================================== Zapla: kaldığın yerden devam et: ResumePanel.java
+    final ResumePanel rp = new ResumePanel(this);
+    static final int REQ_WATCH_NEXT = 41;
 
-    private static final int REQ_WATCH_NEXT = 41;
-
-    /**
-     * "Continue watching": half-watched shows and next episodes from every TV app that publishes them (Android's
-     * Watch Next list, the one Google TV's own home shows) and from Zapla TV, newest first, as picture cards.
-     * Reading other apps' list needs one permission; the shelf asks for it in place, with the reason.
-     */
-    void openZaplaPanel() {
-        if (zaplaPanel != null) return;
-        zaplaPanel = new LinearLayout(this);
-        zaplaPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(zaplaPanel);
-        zaplaPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(34));
-        TextView t = Ui.text(this, Ui.head, 24, Ui.INK);
-        t.setText(L.t("Kaldığın yerden devam et", "Continue watching"));
-        zaplaPanel.addView(t);
-        TextView sub = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        sub.setText(L.t("Uygulamalarda yarım kalanlar ve sıradaki bölümler", "Half-watched shows and next episodes from your apps"));
-        zaplaPanel.addView(sub);
-        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setClipChildren(false);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(Ui.px(8), Ui.px(14), Ui.px(8), Ui.px(14));
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        scroll.addView(row);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.px(1500), -2);
-        sl.topMargin = Ui.px(12);
-        zaplaPanel.addView(scroll, sl);
-        LinearLayout foot = new LinearLayout(this);
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
-        fl.topMargin = Ui.px(10);
-        zaplaPanel.addView(foot, fl);
-        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        pl.bottomMargin = Ui.px(150);
-        presentPanel(zaplaPanel, pl, row);
-        if (CastLink.installed(this) && Lock.shows(this, CastLink.PKG)) foot.addView(zaplaChip(L.t("Zapla TV'yi aç", "Open Zapla TV"), v -> { closeZaplaPanel(); launchPkg(CastLink.PKG, "Zapla TV"); }));
-        View wait = shelfNote(L.t("Yükleniyor…", "Loading…"), null);
-        row.addView(wait);
-        wait.requestFocus();
-        final boolean asked = WatchNext.allowed(this) || !WatchNext.available(this);
-        runBg(() -> {
-            List<WatchNext.Item> apps = WatchNext.read(this, 12);
-            List<CastLink.Shelf> zapla = CastLink.installed(this) ? CastLink.shelf(this) : new ArrayList<>();
-            List<Jellyfin.Item> jf = new ArrayList<>();
-            String jfErr = null;
-            if (Jellyfin.signedIn(this)) {
-                try { jf = Jellyfin.resume(this, 12); }
-                catch (SecurityException e) { jfErr = L.t("Jellyfin oturumu bitti; yeniden bağlanın", "Jellyfin signed you out; connect again"); }
-                catch (Exception e) { jfErr = L.t("Jellyfin sunucusuna ulaşılamadı", "Couldn't reach the Jellyfin server"); }
-                android.util.Log.i("SedirHome", "jellyfin resume: " + jf.size() + (jfErr != null ? " (" + jfErr + ")" : ""));
-            }
-            final List<Jellyfin.Item> jfItems = jf;
-            final String jfNote = jfErr;
-            List<Plex.Item> px = new ArrayList<>();
-            String pxErr = null;
-            if (Plex.on(this) && Plex.signedIn(this)) {
-                try { px = Plex.onDeck(this, 12); }
-                catch (SecurityException e) { pxErr = L.t("Plex oturumu bitti; yeniden bağlanın", "Plex signed you out; connect again"); }
-                catch (Exception e) { pxErr = L.t("Plex sunucusuna ulaşılamadı", "Couldn't reach the Plex server"); }
-                android.util.Log.i("SedirHome", "plex on deck: " + px.size() + (pxErr != null ? " (" + pxErr + ")" : ""));
-            }
-            List<Jellyfin.Item> em = new ArrayList<>();
-            String emErr = null;
-            if (Emby.signedIn(this)) {
-                try { em = Emby.resume(this, 12); }
-                catch (SecurityException e) { emErr = L.t("Emby oturumu bitti; yeniden bağlanın", "Emby signed you out; connect again"); }
-                catch (Exception e) { emErr = L.t("Emby sunucusuna ulaşılamadı", "Couldn't reach the Emby server"); }
-                android.util.Log.i("SedirHome", "emby resume: " + em.size() + (emErr != null ? " (" + emErr + ")" : ""));
-            }
-            final List<Jellyfin.Item> emItems = em;
-            final String emNote = emErr;
-            List<Jellyfin.Item> kd = new ArrayList<>();
-            String kdErr = null;
-            if (Kodi.on(this)) {
-                try { kd = Kodi.resume(this, 12); }
-                catch (SecurityException e) { kdErr = L.t("Kodi kullanıcı adı ya da şifresi yanlış (Ayarlar › Medya sunucusu)", "Kodi's user name or password is wrong (Settings › Media server)"); }
-                catch (Exception e) { kdErr = L.t("Kodi'ye ulaşılamadı: Kodi açık mı, uzaktan denetim (HTTP) açık mı?", "Couldn't reach Kodi: is it running, with remote control via HTTP on?"); }
-                android.util.Log.i("SedirHome", "kodi resume: " + kd.size() + (kdErr != null ? " (" + kdErr + ")" : ""));
-            }
-            final List<Jellyfin.Item> kdItems = kd;
-            final String kdNote = kdErr;
-            final List<Plex.Item> pxItems = px;
-            final String pxNote = pxErr;
-            postUi(() -> {
-                if (zaplaPanel == null) return;
-                row.removeAllViews();
-                for (Jellyfin.Item j : jfItems) {
-                    float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Jellyfin.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Jellyfin", v -> ml.openApp(Jellyfin.APP, "Jellyfin")));
-                }
-                if (jfNote != null) row.addView(shelfNote(jfNote, null));
-                for (Plex.Item x : pxItems) {
-                    float p = x.progress();
-                    row.addView(shelfCard(x.title, x.episode, Plex.APP, x.art, null, p, p > 0 ? Jellyfin.left(x.pos, x.dur) : "Plex", v -> ml.openApp(Plex.APP, "Plex")));
-                }
-                if (pxNote != null) row.addView(shelfNote(pxNote, null));
-                for (Jellyfin.Item j : emItems) {
-                    float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Emby.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Emby", v -> ml.openApp(Emby.APP, "Emby")));
-                }
-                if (emNote != null) row.addView(shelfNote(emNote, null));
-                for (Jellyfin.Item j : kdItems) {
-                    float p = j.progress();
-                    row.addView(shelfCard(j.title, j.episode, Kodi.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Kodi", v -> ml.kodiPlay(j)));
-                }
-                if (kdNote != null) row.addView(shelfNote(kdNote, null));
-                if (Emby.server(this) != null && !Emby.signedIn(this))
-                    row.addView(shelfNote(L.t("Emby'ye bağlan: Emby kullanıcı adınla bir kez giriş", "Connect to Emby: sign in once with your Emby user name"), v -> ml.emby()));
-                if (Emby.signedIn(this) && foot.findViewWithTag("em_out") == null) {
-                    View out = zaplaChip(L.t("Emby bağlantısını kes", "Disconnect Emby"), v -> { Emby.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
-                    out.setTag("em_out");
-                    foot.addView(out);
-                }
-                if (Plex.on(this) && !Plex.signedIn(this))
-                    row.addView(shelfNote(L.t("Plex'e bağlan: şifre yok, plex.tv/link'e TV'deki kodu girersin", "Connect to Plex: no password, you enter the TV's code at plex.tv/link"), v -> ml.plex()));
-                if (Plex.signedIn(this) && Plex.on(this) && foot.findViewWithTag("px_out") == null) {
-                    View out = zaplaChip(L.t("Plex bağlantısını kes", "Disconnect Plex"), v -> { Plex.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
-                    out.setTag("px_out");
-                    foot.addView(out);
-                }
-                if (Jellyfin.server(this) != null && !Jellyfin.signedIn(this))
-                    row.addView(shelfNote(L.t("Jellyfin'e bağlan: şifre yok, TV'de çıkan kodu onaylarsın", "Connect to Jellyfin: no password, you approve a code shown on the TV"), v -> ml.jellyfin()));
-                if (Jellyfin.signedIn(this) && foot.findViewWithTag("jf_out") == null) {
-                    View out = zaplaChip(L.t("Jellyfin bağlantısını kes", "Disconnect Jellyfin"), v -> { Jellyfin.signOut(this); closeZaplaPanel(); openZaplaPanel(); });
-                    out.setTag("jf_out");
-                    foot.addView(out);
-                }
-                if (!asked) row.addView(shelfNote(L.t("Diğer uygulamalarda yarım kalanları göster", "Show what's half-watched in your other apps"), v -> {
-                    if (prefs.getBoolean("watch_next_asked", false) && !shouldShowRequestPermissionRationale(WatchNext.PERMISSION)) {
-                        // Android stops asking after "Don't allow" twice: the switch is in Sedir's app settings
-                        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                        catch (Exception e) { say(null, L.t("Ayarlar › Uygulamalar › Sedir › İzinler", "Settings › Apps › Sedir › Permissions")); }
-                        return;
-                    }
-                    prefs.edit().putBoolean("watch_next_asked", true).apply();
-                    requestPermissions(new String[]{WatchNext.PERMISSION}, REQ_WATCH_NEXT);
-                }));
-                for (WatchNext.Item it : apps) {
-                    if (!Lock.shows(this, it.pkg)) continue;   // guest mode: not even the titles of other apps
-                    if (CastLink.PKG.equals(it.pkg) && !zapla.isEmpty()) continue;   // Zapla's own shelf below says more (exact position)
-                    row.addView(shelfCard(it.title, it.episode, it.pkg, it.art, null, it.progress(), WatchNext.meta(it), v -> openWatchNext(it)));
-                }
-                for (int k = 0; k < Math.min(6, zapla.size()) && Lock.shows(this, CastLink.PKG); k++) {
-                    CastLink.Shelf z = zapla.get(k);
-                    float p = z.dur > 0 && z.pos > 0 ? Math.min(1f, (float) z.pos / z.dur) : -1f;
-                    String meta = z.dur > 0 && z.pos > 0 ? L.t("kalan ", "") + CastLink.time(Math.max(0, z.dur - z.pos)) + L.t("", " left") : L.t("Sıradaki bölüm", "Next episode");
-                    row.addView(shelfCard(z.show, z.episode, CastLink.PKG, null, z.art, p, meta, v -> { closeZaplaPanel(); CastLink.open(this, z.page, z.show); }));
-                }
-                if (row.getChildCount() == 0)
-                    row.addView(shelfNote(L.t("Şimdilik yarım kalan bir şey yok. YouTube, Netflix gibi uygulamalarda izlediklerin burada çıkar.",
-                            "Nothing half-watched yet. What you watch in apps such as YouTube and Netflix shows up here."), null));
-                View first = row.getChildAt(0);
-                if (first.isFocusable()) first.requestFocus(); else if (foot.getChildCount() > 0) foot.getChildAt(0).requestFocus(); else { first.setFocusable(true); first.requestFocus(); }
-            });
-        });
-    }
+    void openZaplaPanel() { rp.open(); }
 
     // ================================================================== Widget'lar: WidgetPanel.java
     final WidgetPanel wg = new WidgetPanel(this);
@@ -3725,7 +3568,7 @@ public class MainActivity extends Activity {
     final MediaLinks ml = new MediaLinks(this);
 
     // ================================================================== uygulama adı/simgesi, Devam et rafı
-    private void openWatchNext(WatchNext.Item it) {
+    void openWatchNext(WatchNext.Item it) {
         String label = appLabel(it.pkg);
         if (!Lock.allowed(this, it.pkg)) { Lock.ask(this, label + L.t(" kilitli.", " is locked."), () -> openWatchNext(it), null); return; }
         closeZaplaPanel();
@@ -3817,7 +3660,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
-        if (code != REQ_WATCH_NEXT || zaplaPanel == null) return;
+        if (code != REQ_WATCH_NEXT || rp.panel == null) return;
         closeZaplaPanel();
         openZaplaPanel();   // with the apps' rows now, or the plain empty state
     }
@@ -3825,7 +3668,7 @@ public class MainActivity extends Activity {
     private static final int CARD_W = 300, CARD_H = 169;
 
     /** A picture card: the still, the app's icon, a progress line, the title and one line below it. */
-    private View shelfCard(String title, String episode, String pkg, String artUrl, android.graphics.Bitmap art, float progress, String meta, View.OnClickListener click) {
+    View shelfCard(String title, String episode, String pkg, String artUrl, android.graphics.Bitmap art, float progress, String meta, View.OnClickListener click) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
@@ -3893,7 +3736,7 @@ public class MainActivity extends Activity {
     }
 
     /** A card-sized note: the permission ask (focusable, with an action) or a plain message. */
-    private View shelfNote(String text, View.OnClickListener click) {
+    View shelfNote(String text, View.OnClickListener click) {
         TextView n = Ui.text(this, Ui.sans600, 20, Ui.INK);
         n.setText(text);
         n.setGravity(Gravity.CENTER);
@@ -3924,7 +3767,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private View zaplaChip(String label, View.OnClickListener click) {
+    View zaplaChip(String label, View.OnClickListener click) {
         TextView c = (TextView) todayChip(label, click);
         c.setOnKeyListener((v, code, e) -> {
             if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeZaplaPanel(); return true; }
@@ -3937,13 +3780,7 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    void closeZaplaPanel() {
-        if (zaplaPanel == null) return;
-        root.removeView(zaplaPanel);
-        zaplaPanel = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
+    void closeZaplaPanel() { rp.close(); }
 
     // ================================================================== YouTube penceresi paneli: TubePanel.java
     final TubePanel tp = new TubePanel(this);
