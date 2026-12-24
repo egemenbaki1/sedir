@@ -236,6 +236,37 @@ final class Skeletons {
      * room for it: {x, y, replaces} in design px; replaces = 1 when the theme's player steps aside. Null: the mini
      * screen takes the player's own place.
      */
+    /** Pano's music tile, in design px, when the window should sit in it; null for other layouts or with no music tile. */
+    static int[] tubeTile(ThemePack p, boolean musicOn) {
+        if (!"pano".equals(p.skeleton) || !p.slot("music").show || !musicOn) return null;
+        return zone("pano", zoneOf(p, "music"));
+    }
+
+    /** {x, y, w, h}: the largest 16:9 box centred in {x, y, w, h}. */
+    static int[] fitIn(int[] z) {
+        int w = z[2], h = Math.round(w * 9f / 16);
+        if (h > z[3]) { h = z[3]; w = Math.round(h * 16f / 9); }
+        return new int[]{z[0] + (z[2] - w) / 2, z[1] + (z[3] - h) / 2, w, h};
+    }
+
+    /**
+     * Puts the window in the focus row of the views level with it (Pano: beside the system and today tiles), in
+     * left-to-right order, so the keys reach it like the tile it stands in for. False when no row is level with it.
+     */
+    static boolean joinRow(View w, int top, int left, List<List<View>> rows) {
+        for (List<View> row : rows) {
+            boolean level = false;
+            for (View v : row) if (v != w && Math.abs(v.getTop() - top) <= 8) { level = true; break; }
+            if (!level) continue;
+            row.remove(w);
+            int i = 0;
+            while (i < row.size() && row.get(i).getLeft() < left) i++;
+            row.add(i, w);
+            return true;
+        }
+        return false;
+    }
+
     static int[] tubeSlot(String skeleton) {
         switch (skeleton) {
             case "anadolu": return new int[]{1304, 130, 1};   // the 45's sleeve, beside a two-day forecast

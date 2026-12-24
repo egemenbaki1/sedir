@@ -2,6 +2,8 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Board (Pano) layout: the YouTube mini screen now sits in the music tile (444×250, 16:9) instead of falling over the shortcut bar in the bottom-right corner, and the arrow keys reach it like the tile it stands in for.
+- A music card that steps aside for the mini screen no longer leaves an invisible row of keys behind for the arrows to land on.
 - Kodi on the Continue panel: half-watched films and episodes from Kodi (on this TV or another box at home), newest first, with their pictures and time left; a card brings Kodi forward and plays from where you stopped. Set it under Settings › Media server; Kodi's web password stays on this TV and is never written to a backup.
 - The moving background rests when nobody touches the remote: after 10 minutes without a key (Settings › Look › "Pause motion when idle", 0 = off) scenes, loops and particles stop and the first key brings them back; never while music plays.
 - Fixed: the Disco scene froze for good after you came back from an app.

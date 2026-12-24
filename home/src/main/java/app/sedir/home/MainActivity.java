@@ -551,7 +551,15 @@ public class MainActivity extends Activity {
                 : Skeletons.tubeSlot(Ui.pack.skeleton);
         int[] b;
         String how;
-        if (slot != null) {   // a scene that paints its own player, or has no room beside the card: a place drawn for it
+        int[] tile = corner == HomeTube.AUTO && studio == null ? Skeletons.tubeTile(Ui.pack, prefs.getBoolean("show_music", true)) : null;
+        if (tile != null) {   // Pano: the music tile holds the window, as large as the tile allows at 16:9
+            int[] fit = Skeletons.fitIn(tile);
+            w = Ui.px(fit[2]);
+            h = Ui.px(fit[3]);
+            b = new int[]{Ui.px(fit[0]), Ui.px(fit[1]), Ui.px(fit[0]) + w, Ui.px(fit[1]) + h};
+            if (anchor != null) stepAside(anchor);
+            how = "tile " + fit[2] + "x" + fit[3];
+        } else if (slot != null) {   // a scene that paints its own player, or has no room beside the card: a place drawn for it
             int x = Ui.px(slot[0]), y = Ui.px(slot[1]);
             b = new int[]{x, y, x + w, y + h};
             if (slot[2] == 1 && anchor != null) stepAside(anchor);
@@ -592,7 +600,8 @@ public class MainActivity extends Activity {
         t.setLayoutParams(lp);
         t.setVisibility(View.VISIBLE);
         android.util.Log.i("SedirTube", Ui.pack.id + " " + how + " box=" + b[0] + "," + b[1]);
-        main.post(() -> { if (tube == t) Skeletons.attach(t, skStops); });
+        if (tile != null && skRows != null && Skeletons.joinRow(t, b[1], b[0], skRows)) Skeletons.link(skRows);   // Pano: a tile among tiles
+        else main.post(() -> { if (tube == t) Skeletons.attach(t, skStops); });
         if (Ui.textScale > 1f) { final int[] box = b; main.post(() -> { if (tube == t) clearOfTube(t, box); }); }
     }
 
@@ -728,7 +737,8 @@ public class MainActivity extends Activity {
 
     private void connectPlayer(List<List<View>> rows) {
         if (music == null || rows.size() < 2) return;
-        List<View> controls = playerTarget == null ? music.keys() : java.util.Collections.singletonList(playerTarget);
+        List<View> controls = new ArrayList<>(playerTarget == null ? music.keys() : java.util.Collections.singletonList(playerTarget));
+        controls.removeIf(v -> !v.isFocusable());   // a card that stepped aside for the mini screen leaves no row of dead keys
         if (controls.isEmpty()) return;
         for (List<View> row : rows) if (row.contains(controls.get(0))) return;
         for (View key : controls) if (!skStops.contains(key)) skStops.add(key);
