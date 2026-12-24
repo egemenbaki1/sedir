@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
         if (ufSky != null) { ufSky.setActive(true); ufUpdateSky(false); }
         if (dp != null) dp.scene.setActive(true);
         if (ad != null) { ad.scene.setActive(true); ad.updateTime(); }
-        if (pkScene != null) pkScene.setActive(true);
+        if (pk != null) pk.scene.setActive(true);
         if (ksScene != null) { ksScene.setActive(true); ksScene.setNight(ksNight()); }
         if (lzScene != null) lzScene.setActive(true);
         if (dk != null) dk.scene.setActive(true);
@@ -371,7 +371,7 @@ public class MainActivity extends Activity {
         if (dp != null) dp.scene.setActive(false);
         if (cz != null) { cz.scene.setActive(false); for (Caz.Candle cd : cz.candles) cd.setActive(false); }
         if (ad != null) ad.scene.setActive(false);
-        if (pkScene != null) pkScene.setActive(false);
+        if (pk != null) pk.scene.setActive(false);
         if (ksScene != null) ksScene.setActive(false);
         if (lzScene != null) lzScene.setActive(false);
         if (dk != null) dk.scene.setActive(false);
@@ -389,7 +389,7 @@ public class MainActivity extends Activity {
     private void syncSceneMotion() {
         boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive();
         if (dp != null) dp.scene.setActive(on);
-        if (pkScene != null) pkScene.setActive(on);
+        if (pk != null) pk.scene.setActive(on);
         if (lzScene != null) lzScene.setActive(on);
         if (modRack != null) modRack.setActive(on);
         if (modCable != null) modCable.setActive(on);
@@ -739,7 +739,7 @@ public class MainActivity extends Activity {
         Calendar c = Calendar.getInstance();
         int dow = c.get(Calendar.DAY_OF_WEEK) - 1, day = c.get(Calendar.DAY_OF_MONTH), mon = c.get(Calendar.MONTH);
         String w = weatherText;
-        if (ufuk() || depo() || pkScene != null) { date.setText((DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale())); return; }
+        if (ufuk() || depo() || pk != null) { date.setText((DAYS[dow] + " · " + day + " " + MONTHS[mon]).toUpperCase(L.locale())); return; }
         if (Ui.pack != null) {   // v2: the date alone; the weather has its own card
             date.setText(DAYS[dow] + ", " + day + " " + MONTHS[mon]);
             return;
@@ -1209,7 +1209,7 @@ public class MainActivity extends Activity {
         ufSky = null; ufArc = null; ufTemp = ufDesc = null; ufFore = null; ufMusic = null; ufApps = null; ufInk.clear(); ufVeil.clear();
         dp = null;
         ad = null;
-        pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
+        pk = null;
         ksScene = null; ksMusic = null; ksLastCase = null; ksLastKey = null; ksFocusIdx = 0; ksForeAt = 0;
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
         dk = null;
@@ -1262,7 +1262,7 @@ public class MainActivity extends Activity {
             case "ufuk": skUfuk(); break;
             case "depo": dp = new DepoHome(this); dp.build(); break;
             case "caz": cz = new CazHome(this); cz.build(); break;
-            case "pikap": skPikap(); break;
+            case "pikap": pk = new PikapHome(this); pk.build(); break;
             case "kaset": skKaset(); break;
             case "lazer": skLazer(); break;
             case "disko": dk = new DiskoHome(this); dk.build(); break;
@@ -1533,7 +1533,7 @@ public class MainActivity extends Activity {
         if (dp != null) { dp.weatherFill(); return; }
         if (cz != null) { cz.weatherFill(); return; }
         if (ad != null) { ad.weatherFill(); return; }
-        if (pkWeather != null) { pkWeatherFill(); return; }
+        if (pk != null) { pk.weatherFill(); return; }
         if (ksScene != null) { ksWeatherFill(); return; }
         if (lzWx != null) { lzWeatherFill(); return; }
         if (dk != null) { dk.weatherFill(); return; }
@@ -3057,177 +3057,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================================================================== Pikap (Turntable): record crate, deck, cue pads
-    private Pikap.Scene pkScene;
-    private Pikap.Weather pkWeather;
-    private MusicCard pkMusic;
-    private LinearLayout pkApps;
-    private final List<Pikap.Sleeve> pkSleeves = new ArrayList<>();
-    private Pikap.Sleeve pkLastSleeve;
-    private View pkLastPad;
-    private int pkFocusIdx;
-    private volatile long pkForeAt;
-
-    private void skPikap() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL, TR = Gravity.TOP | Gravity.END;
-        pkScene = new Pikap.Scene(this);
-        pkScene.setLamp(prefs.getInt("pikap_lamp", 0));
-        pkScene.setNight(Plak.night(prefs.getString("pikap_night", "auto"), Calendar.getInstance().get(Calendar.HOUR_OF_DAY)));
-        pkScene.setActive(resumed);
-        main.addView(pkScene, new FrameLayout.LayoutParams(-1, -1));
-
-        List<View> nav = skRow();
-
-        TextView clk = makeClock(150, Pikap.font(this, "spacegrotesk", 300));
-        clk.setTextColor(Pikap.BONE);
-        main.addView(clk, at(TL, 96, 68, 0, 0));
-
-        TextView dt = makeDate(18, .28f);
-        dt.setTypeface(Pikap.font(this, "jetbrainsmono", 400));
-        dt.setTextColor(Pikap.MUTED);
-        main.addView(dt, at(TL, 96, 228, 0, 0));
-
-        pkWeather = new Pikap.Weather(this);
-        main.addView(pkWeather, at(TR, 0, 54, 184, 0));
-        pkForeAt = 0;
-        if (!weatherText.isEmpty()) pkWeatherFill();
-
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            pkMusic = new MusicCard(this, MusicCard.PIKAP);
-            pkMusic.onState = () -> {
-                if (pkScene != null && pkMusic != null) {
-                    pkScene.setTrackState(pkMusic.playing(), pkMusic.trackTitle(), pkMusic.trackArtist(),
-                            pkMusic.trackPositionMs(), pkMusic.trackDurationMs());
-                }
-            };
-            pkMusic.onLists = this::openMusicPanel;
-            main.addView(pkMusic, box(1, 1, TL, 0, 0, 0, 0));
-            pkMusic.setAlpha(0f);
-            pkMusic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            pkScene.isPlaying = pkMusic::playing;
-            pkMusic.onState.run();
-        }
-
-        // 5 apps + All apps record sleeves in the walnut crate
-        List<View> apps = new ArrayList<>();
-        pkApps = new LinearLayout(this);
-        pkApps.setClipChildren(false);
-        pkApps.setClipToPadding(false);
-        List<String[]> list = skAppList(5);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        String[] names = new String[list.size()];
-        float[] centers = new float[list.size()];
-        for (int j = 0; j < list.size(); j++) {
-            final int idx = j;
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            names[j] = label;
-            centers[j] = 96 + 113 + j * 190f;
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final Pikap.Sleeve s = new Pikap.Sleeve(this, idx, pkg, label, icon);
-            s.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(s, pkg, label);
-            s.setTag(R.id.sedir_pkg, pkg);
-            s.setOnFocusChangeListener((v, has) -> {
-                if (has) {
-                    pkLastSleeve = s;
-                    pkFocusIdx = idx;
-                    pkUpdateSleeves(true, true);
-                }
-            });
-            s.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && pkLastPad != null && pkLastPad.isAttachedToWindow()) {
-                    pkLastPad.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Pikap.Sleeve.W), Ui.px(Pikap.Sleeve.H));
-            if (j > 0) lp.leftMargin = Ui.px(-36);
-            pkApps.addView(s, lp);
-            pkSleeves.add(s);
-            apps.add(s);
-            skStops.add(s);
-        }
-        pkScene.setCrateApps(names, centers);
-        actionRow = pkApps;
-        main.addView(pkApps, box(-2, Pikap.Sleeve.H, TL, 96, 408, 0, 0));
-
-        // 9 cue pads: dim, sleep | alarm, today, music | clean, wall, theme, settings
-        List<View> bar = pkDock();
-        skRows.add(apps);
-        skRows.add(bar);
-        main.post(() -> {
-            Skeletons.link(skRows);
-            pkUpdateSleeves(true, false);
-            View f = getCurrentFocus();
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
-        });
-    }
-
-    private void pkUpdateSleeves(boolean inCrate, boolean animate) {
-        if (pkScene != null) pkScene.setCrateFocus(pkFocusIdx, inCrate);
-        for (Pikap.Sleeve s : pkSleeves) s.applyPose(pkFocusIdx, inCrate, animate);
-    }
-
-    private List<View> pkDock() {
-        List<View> bar = new ArrayList<>();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        List<Features.F> all = features();
-        int group = 0;
-        boolean gap = false;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = row.getChildCount() > 0; group++; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            final int gCol = group == 0 ? Pikap.PAD_AMBER : group == 1 ? Pikap.PAD_CORAL : Pikap.PAD_SAND;
-            Pikap.CuePad pad = new Pikap.CuePad(this, ft.id, ft.icon, ft.label(), gCol);
-            if ("wall".equals(ft.id)) sceneOption = () -> {
-                    int next = (Pikap.lampIdx + 1) % Plak.LAMPS.length;
-                    prefs.edit().putInt("pikap_lamp", next).apply();
-                    pkScene.setLamp(next);
-                };
-            pad.setOnClickListener(v -> ft.open.run());
-            pad.setOnFocusChangeListener(chain(pad.getOnFocusChangeListener(), (v, has) -> {
-                if (has) {
-                    pkLastPad = v;
-                    pkUpdateSleeves(false, true);
-                }
-            }));
-            pad.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && pkLastSleeve != null && pkLastSleeve.isAttachedToWindow()) {
-                    pkLastSleeve.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Pikap.CuePad.W), Ui.px(Pikap.CuePad.H));
-            if (gap) { lp.leftMargin = Ui.px(28); gap = false; }
-            else if (row.getChildCount() > 0) lp.leftMargin = Ui.px(12);
-            row.addView(pad, lp);
-            skStop(bar, pad);
-        }
-        dock = row;
-        main.addView(row, box(-2, Pikap.CuePad.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 884, 0, 0));
-        return bar;
-    }
-
-    private void pkWeatherFill() {
-        if (pkWeather == null || weatherText.isEmpty()) return;
-        pkWeather.setNow(wxTemp(), wxDesc().replace("  ", " "));
-        if (System.currentTimeMillis() - pkForeAt < 1_800_000L) return;
-        pkForeAt = System.currentTimeMillis();
-        final Pikap.Weather wv = pkWeather;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { pkForeAt = 0; return; }
-            postUi(() -> { if (pkWeather == wv) wv.setDays(f); });
-        });
-    }
+    // ================================================================== Pikap: PikapHome.java
+    private PikapHome pk;
 
     // ================================================================== Kaset (Mixtape): a boombox, a shelf of tapes, piano keys
     private Kaset.Scene ksScene;
@@ -9999,7 +9830,7 @@ public class MainActivity extends Activity {
     private void showWallpaper(boolean fade) {
         boolean original = previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0);
         // Scene renderers are opaque siblings above the two photo layers. Keep the HUD and controls.
-        if (pkScene != null) pkScene.setPhotoBackground(!original);
+        if (pk != null) pk.scene.setPhotoBackground(!original);
         if (ksScene != null) ksScene.setPhotoBackground(!original);
         if (modRack != null) modRack.setPhotoBackground(!original);
         if (flPoster != null) flPoster.setPhotoBackground(!original);
