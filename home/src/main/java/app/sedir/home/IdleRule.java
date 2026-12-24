@@ -12,4 +12,11 @@ final class IdleRule {
         if (!night && (!allDay || playing)) return false;
         return idleMs >= minutes * 60_000L;
     }
+
+    static final String STILL = "still_min";
+
+    /** Home motion (scenes, loops, particles) stops after this long without a key; never while sound plays; 0 = never. */
+    static boolean still(long idleMs, int minutes, boolean sound) {
+        return minutes > 0 && !sound && idleMs >= minutes * 60_000L;
+    }
 }

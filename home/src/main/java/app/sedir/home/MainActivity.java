@@ -251,6 +251,11 @@ public class MainActivity extends Activity {
         if (fl != null) { fl.scene.setActive(true); fl.refreshPair(); fl.refreshMusic(); }
         if (rk != null) rk.scene.setActive(true);
         if (ar != null) ar.live.setActive(true);
+        still = false;   // back home counts as activity; onPause already stopped everything
+        stillShown = false;
+        lastInputAt = android.os.SystemClock.uptimeMillis();
+        ui.removeCallbacks(stillCheck);
+        ui.postDelayed(stillCheck, 30_000);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (effectsHost != null) {
@@ -373,6 +378,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(blinkRunnable);
         ui.removeCallbacks(meterRunnable);
         ui.removeCallbacks(heroRunnable);
+        ui.removeCallbacks(stillCheck);
         if (hub != null) hub.stop();
         if (drift != null) drift.pause();
         if (loopWall != null) loopWall.pause();
@@ -396,7 +402,18 @@ public class MainActivity extends Activity {
      * (on Android 9 both open as windows and the activity stays resumed).
      */
     private void syncSceneMotion() {
-        boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive();
+        boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive() && !still;
+        if (still || stillShown) {   // idle pause and its end also cover the motion onResume/onPause handle themselves
+            if (drift != null) { if (on) drift.resume(); else drift.pause(); }
+            if (loopWall != null) { if (on) loopWall.resume(); else loopWall.pause(); }
+            if (ufSky != null) ufSky.setActive(on);
+            if (cz != null) { cz.scene.setActive(on); for (Caz.Candle cd : cz.candles) cd.setActive(on); }
+            if (ad != null) ad.scene.setActive(on);
+            if (ksScene != null) ksScene.setActive(on);
+            if (dk != null) dk.scene.setActive(on);
+            if (effectsHost != null) effectsHost.setOverlayPaused(!on);
+            stillShown = still;
+        }
         if (dp != null) dp.scene.setActive(on);
         if (pk != null) pk.scene.setActive(on);
         if (lz != null) lz.scene.setActive(on);
@@ -404,6 +421,34 @@ public class MainActivity extends Activity {
         if (fl != null) fl.scene.setActive(on);
         if (rk != null) rk.scene.setActive(on);
         if (ar != null) ar.live.setActive(on);
+    }
+
+    // ------------------------------------------------------------------ idle: the moving background rests
+    /** True while the home's motion rests because no key came for "still_min" minutes. */
+    private boolean still, stillShown;
+    private long lastInputAt = android.os.SystemClock.uptimeMillis();
+    private final Runnable stillCheck = new Runnable() {
+        @Override public void run() {
+            if (!resumed) return;
+            android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+            boolean sound = am != null && am.isMusicActive();
+            long idle = android.os.SystemClock.uptimeMillis() - lastInputAt;
+            if (!still && IdleRule.still(idle, prefs.getInt(IdleRule.STILL, 10), sound)) {
+                still = true;
+                android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion paused");
+                syncSceneMotion();
+            }
+            ui.postDelayed(this, 30_000);
+        }
+    };
+
+    /** Any key: count from now, and bring the motion back if it rested. */
+    private void inputSeen() {
+        lastInputAt = android.os.SystemClock.uptimeMillis();
+        if (!still) return;
+        still = false;
+        android.util.Log.i("SedirHome", "key: motion back");
+        syncSceneMotion();
     }
 
     private Hub hub;
@@ -1047,6 +1092,7 @@ public class MainActivity extends Activity {
             if (intent.hasExtra("diskostate") && dk != null) dk.scene.setDemo(intent.getStringExtra("diskostate"));
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("stillnow")) { ui.postDelayed(() -> lastInputAt -= 24 * 3600_000L, 3000); return; }   // adb: --ez stillnow true (idle pause test; after onResume resets the count)
         if (intent != null && intent.hasExtra("wallpanel")) { if (intent.getBooleanExtra("wallpanel", false)) openWallPanel(); else closeWallPanel(); return; }
         if (intent != null && (intent.hasExtra("skymode") || intent.hasExtra("sunplace"))) {   // adb: --es skymode live|dawn|day|dusk|night, --es sunplace app|real
             SharedPreferences.Editor e = prefs.edit();
@@ -8248,6 +8294,7 @@ public class MainActivity extends Activity {
 
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) inputSeen();
         if (studioEd != null && studioEd.onKey(e)) return true;
         if (tube != null && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();

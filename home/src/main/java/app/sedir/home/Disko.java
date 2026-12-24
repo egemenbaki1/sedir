@@ -620,7 +620,7 @@ final class Disko {
                 mode = new MotionBudget().currentMode(getContext());
                 last = 0;
                 kick();
-            } else removeCallbacks(loop);
+            } else { removeCallbacks(loop); scheduled = false; }   // else a later kick() would wait for a frame that never comes
         }
 
         @Override public void onWindowFocusChanged(boolean has) {

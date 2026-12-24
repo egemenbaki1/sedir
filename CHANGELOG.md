@@ -2,6 +2,8 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- The moving background rests when nobody touches the remote: after 10 minutes without a key (Settings › Look › "Pause motion when idle", 0 = off) scenes, loops and particles stop and the first key brings them back; never while music plays.
+- Fixed: the Disco scene froze for good after you came back from an app.
 - A very bright background photo (your own, or a Studio theme's) now gets an even dark veil so the clock and labels stay readable; dark and mid photos, the shared wallpapers and the built-in themes are left as they are. Settings › Look › "Soften bright photos" turns it off.
 - Settings › About › Diagnostics: version, device, memory, the last crash and the last few times Android ended Sedir, as text and as a QR code to scan with a phone for a problem report. Nothing is sent; no account, network or app list is written.
 - YouTube sign-in on the YouTube page: a code and QR to approve on the phone, then your own YouTube and YouTube Music playlists (liked videos first) play in the mini window; sign out from the Account button. Tried against the real Google: your lists come in and play.
