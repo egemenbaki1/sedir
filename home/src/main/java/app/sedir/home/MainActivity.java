@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     static final String[] DAYS = L.tr() ? new String[]{"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"} : new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
     static final String[] MONTHS = L.tr() ? new String[]{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"} : new String[]{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 
-    private final Handler ui = new Handler(Looper.getMainLooper());
+    final Handler ui = new Handler(Looper.getMainLooper());
     /** The home screen stayed up: earlier crashes no longer hand Home to the TV's own home screen. */
     private final Runnable stayedUp = () -> CrashLoop.clear(this);
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
         if (hub != null) hub.start();
         ui.postDelayed(() -> { if (resumed && setup == null && hasWindowFocus() && !isFinishing()) HomeReminder.maybeShow(this, prefs); }, 2500);
         if (heroTitle != null && !heroItems.isEmpty()) { ui.removeCallbacks(heroRunnable); ui.postDelayed(heroRunnable, 12000); }
-        refreshLight();
+        lt.refresh();
         String pendingTheme = ThemeDropActivity.pendingThemeId;
         if (pendingTheme != null) switchToImportedTheme(pendingTheme);
         // Coming back home must be instant: no package scan on the main thread. Usage counts may have changed
@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean panelOpen() {
-        return setup != null || picker != null || lightPanel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
+        return setup != null || picker != null || lt.panel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
                 || maintPanel != null || alarmPanel != null || wallPanel != null;
     }
 
@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
     private int[] lastDockAt;
 
     /** After a panel closes: back to the button that opened it, or to the same spot if the screen was rebuilt. */
-    private void focusBack() {
+    void focusBack() {
         flushDeferredShelf();
         if (lastDock != null && lastDock.isAttachedToWindow()) { lastDock.requestFocus(); return; }
         if (lastDockAt == null) { focusFirstCard(); return; }
@@ -517,8 +517,8 @@ public class MainActivity extends Activity {
         t.onHidden = this::rebuildAll;
         t.onFull = on -> {   // "dim the light at full screen": cinema light in, the theme's light back out
             if (!prefs.getBoolean("light_full", false) || !Bulb.configured(this)) return;
-            if (on) lightScene("white", 0, 0, 80);
-            else { int[] th = themeLight(Ui.ACCENT); lightScene("colour", th[0], th[1], th[2]); }
+            if (on) lt.scene("white", 0, 0, 80);
+            else { int[] th = BulbPanel.themeLight(Ui.ACCENT); lt.scene("colour", th[0], th[1], th[2]); }
         };
         t.setVisibility(View.INVISIBLE);   // shown once it has its corner
         main.addView(t, box(HomeTube.W, HomeTube.H, Gravity.TOP | Gravity.START, HomeTube.MX, HomeTube.MY, 0, 0));
@@ -1146,9 +1146,9 @@ public class MainActivity extends Activity {
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
         if (intent != null && intent.hasExtra("lightpanel")) {
             if (intent.getBooleanExtra("lightpanel", false)) {
-                if (Bulb.configured(this)) openLightPanel();
+                if (Bulb.configured(this)) lt.open();
                 else android.util.Log.i("SedirHome", "lightpanel: bulb not configured");
-            } else if (lightPanel != null) closeLightPanel();
+            } else if (lt.panel != null) lt.close();
             return;
         }
         if (intent != null && intent.hasExtra("wall")) {
@@ -1195,7 +1195,7 @@ public class MainActivity extends Activity {
         if (powerPanel != null) { closePowerPanel(); return; }
         if (sleepPanel != null) { closeSleepPanel(); return; }
         if (dimPanel != null) { closeDimPanel(); return; }
-        if (lightPanel != null) { closeLightPanel(); return; }
+        if (lt.panel != null) { lt.close(); return; }
         if (picker != null) { cancelPicker(savedThemeIndex()); return; }
         if (drawer.getVisibility() == View.VISIBLE && openFolder != null) { closeFolder(); return; }
         if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
@@ -1296,7 +1296,7 @@ public class MainActivity extends Activity {
         rk = null;
         ar = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
-        castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
+        castLabel = cleanLabel = sleepLabel = alarmLabel = null;
         shelfSignature = "";
         int L = t.layout;
         hub = new Hub(this, L == Theme.SIDE || L == Theme.MAGAZINE || L == Theme.CAM || L == Theme.KOKPIT ? 2 : 4);
@@ -2474,7 +2474,7 @@ public class MainActivity extends Activity {
         return at(along | across, l, t, r, b);
     }
 
-    private void presentPanel(View panel, FrameLayout.LayoutParams lp, ViewGroup staggerParent) {
+    void presentPanel(View panel, FrameLayout.LayoutParams lp, ViewGroup staggerParent) {
         root.addView(panel, lp);
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         PanelTransitions.enter(panel, Ui.pack, effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL, staggerParent);
@@ -2841,7 +2841,7 @@ public class MainActivity extends Activity {
     /** Everything besides apps. Unavailable ones (no bulb yet, no Chromecast) stay hidden. */
     List<Features.F> features() {
         List<Features.F> f = new ArrayList<>();
-        f.add(new Features.F("light", Heykel.BULB, "Işık", "Light", () -> Bulb.configured(this), this::openLightPanel));
+        f.add(new Features.F("light", Heykel.BULB, "Işık", "Light", () -> Bulb.configured(this), lt::open));
         f.add(new Features.F("dim", Heykel.BRIGHT, "Ekran", "Screen", () -> true, this::openDimPanel));
         f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, this::openSleepPanel));
         f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, this::openAlarmPanel));
@@ -3144,7 +3144,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private TextView caps(String text) {
+    TextView caps(String text) {
         TextView l = Ui.text(this, Ui.head, 14, (Ui.ACCENT & 0x00FFFFFF) | 0xD9000000);   // bölüm etiketi: temanın vurgu rengi
         l.setText(text);
         l.setLetterSpacing(.2f);
@@ -5445,7 +5445,7 @@ public class MainActivity extends Activity {
 
     /** Şimdi ya da 15 dk – 2 saat sonra kapat; kurulu zamanlayıcıyı iptal et. */
     /** Panel zemini temaya göre: Cam'de koyu buzlu cam, Konsol'da derin mavi kart, diğerlerinde opak panel. */
-    private void panelBg(View p) {
+    void panelBg(View p) {
         int L = Ui.theme.layout;
         if (ksScene != null) {   // Kaset: an opening J-card leaf, the spine coloured by the panel
             p.setBackground(new Kaset.Leaf(Kaset.spineFor(p == todayPanel ? "today" : "menu")));
@@ -5663,7 +5663,7 @@ public class MainActivity extends Activity {
         dimFill.requestLayout();
     }
 
-    private void grantOverlay() {
+    void grantOverlay() {
         if (Dim.allowed(this)) return;
         try {
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -5696,315 +5696,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ================================================================== akıllı ampul (S-Link / Tuya, yerel ağ)
-    private TextView lightLabel, lightState;
-    private Boolean lightOn;
-    private int lightBright = 1000, lightTemp = 0;
-    private String lightMode = "white", lightColor = "";
-    private LinearLayout lightPanel;
-    private boolean lightBusy;
-
-    private String lightText() {
-        if (lightOn == null) return L.t("Işık", "Light");
-        if (!lightOn) return L.t("Işık · Kapalı", "Light · Off");
-        return L.t("Işık · Açık %", "Light · On %") + Math.max(1, Math.round(lightBright / 10f));
-    }
-
-    private void showLight(org.json.JSONObject dps) {
-        if (dps != null) {
-            if (dps.has("20")) lightOn = dps.optBoolean("20");
-            lightMode = dps.optString("21", lightMode);
-            lightBright = dps.optInt("22", lightBright);
-            lightTemp = dps.optInt("23", lightTemp);
-            lightColor = dps.optString("24", lightColor);
-            if ("colour".equals(lightMode) && lightColor.length() == 12) {
-                try { lightBright = Integer.parseInt(lightColor.substring(8, 12), 16); } catch (Exception ignored) { }
-            }
-        }
-        if (lightLabel != null) lightLabel.setText(lightText());
-        if (lightState != null) lightState.setText(lightText());
-    }
-
-    /** Ampulün durumunu arka planda okur (ana ekran her açıldığında). */
-    private void refreshLight() {
-        if (!Bulb.configured(this)) return;
-        runBg(() -> {
-            try { org.json.JSONObject d = Bulb.status(this); android.util.Log.i("SedirHome", "ampul durumu: " + d); postUi(() -> showLight(d)); }
-            catch (Exception e) { android.util.Log.w("SedirHome", "ampul durumu", e); }
-        });
-    }
-
-    /** DP gönder; bittiğinde durumu yeniden oku. */
-    private void sendLight(org.json.JSONObject dps, String pending) {
-        stopEffect();
-        if (lightBusy) return;
-        lightBusy = true;
-        if (pending != null) { if (lightLabel != null) lightLabel.setText(pending); if (lightState != null) lightState.setText(pending); }
-        runBg(() -> {
-            String err = null;
-            org.json.JSONObject now = null;
-            try {
-                Bulb.set(this, dps);
-                now = Bulb.status(this);
-            } catch (Exception e) {
-                android.util.Log.w("SedirHome", "ampul", e);
-                err = L.t("Ampule ulaşılamadı", "Couldn't reach the bulb");
-            }
-            final String fail = err;
-            final org.json.JSONObject st = now;
-            postUi(() -> {
-                lightBusy = false;
-                if (fail != null) {
-                    if (lightLabel != null) lightLabel.setText(fail);
-                    if (lightState != null) lightState.setText(fail);
-                    ui.postDelayed(() -> showLight(null), 3000);
-                } else showLight(st != null ? st : dps);
-            });
-        });
-    }
-
-
-    private void lightPower(boolean on) {
-        try { sendLight(new org.json.JSONObject().put("20", on), on ? L.t("Açılıyor…", "Turning on…") : L.t("Kapatılıyor…", "Turning off…")); } catch (Exception ignored) { }
-    }
-
-    private void lightBrightness(int v) {
-        try {
-            org.json.JSONObject d = new org.json.JSONObject().put("20", true);
-            if ("colour".equals(lightMode) && lightColor.length() == 12) {
-                int h = Integer.parseInt(lightColor.substring(0, 4), 16), sat = Integer.parseInt(lightColor.substring(4, 8), 16);
-                d.put("24", Bulb.hsv(h, sat, v));
-            } else d.put("22", Math.max(10, v));
-            sendLight(d, null);
-        } catch (Exception ignored) { }
-    }
-
-    private void lightWhite(int temp) {
-        try {
-            sendLight(new org.json.JSONObject().put("20", true).put("21", "white").put("23", temp).put("22", Math.max(10, lightBright)), null);
-        } catch (Exception ignored) { }
-    }
-
-    private void lightHue(int hue) {
-        try {
-            sendLight(new org.json.JSONObject().put("20", true).put("21", "colour").put("24", Bulb.hsv(hue, 1000, Math.max(10, lightBright))), null);
-        } catch (Exception ignored) { }
-    }
-
-    // ---------------------------------------------------------------- senaryolar ve efektler
-    private volatile int effect = 0;   // 0 yok; her yeni efekt numarası öncekini sonlandırır
-    private int effectSeq = 0;
-    private static final String[] EFFECTS = {L.t("Disko", "Disco"), "Strobe", L.t("Nefes", "Breathe"), L.t("Gökkuşağı", "Rainbow"), L.t("Mum alevi", "Candle")};
-
-    private void stopEffect() { effect = 0; }
-
-    /** Efekt: ampule art arda komut gönderen arka plan döngüsü (Durdur ya da başka bir ışık komutuyla biter). */
-    private void startEffect(int kind) {
-        final int my = ++effectSeq;
-        effect = my;
-        if (lightState != null) lightState.setText(L.t("Efekt · ", "Effect · ") + EFFECTS[kind]);
-        if (lightLabel != null) lightLabel.setText(L.t("Efekt · ", "Effect · ") + EFFECTS[kind]);
-        new Thread(() -> {
-            java.util.Random rnd = new java.util.Random();
-            int step = 0, hue = 0;
-            try {
-                if (kind == 1) Bulb.set(this, new org.json.JSONObject().put("20", true).put("21", "white").put("23", 1000));
-                else if (kind == 4) Bulb.set(this, new org.json.JSONObject().put("20", true).put("21", "white").put("23", 0));
-                else Bulb.set(this, new org.json.JSONObject().put("20", true).put("21", "colour"));
-                while (effect == my) {
-                    org.json.JSONObject d = new org.json.JSONObject();
-                    long wait;
-                    switch (kind) {
-                        case 0:   // disko: rastgele canlı renkler
-                            hue = (hue + 60 + rnd.nextInt(180)) % 360;
-                            d.put("24", Bulb.hsv(hue, 1000, 1000));
-                            wait = 320;
-                            break;
-                        case 1:   // strobe: tam parlak / kısık
-                            d.put("22", step % 2 == 0 ? 1000 : 10);
-                            wait = 180;
-                            break;
-                        case 2:   // nefes: yavaşça açılıp kısılan renk
-                            int v = 100 + (int) (900 * (0.5 - 0.5 * Math.cos(step / 8.0 * Math.PI)));
-                            d.put("24", Bulb.hsv(hue = (hue + 1) % 360, 900, v));
-                            wait = 260;
-                            break;
-                        case 3:   // gökkuşağı: renk çemberinde yumuşak dönüş
-                            hue = (hue + 10) % 360;
-                            d.put("24", Bulb.hsv(hue, 1000, 1000));
-                            wait = 300;
-                            break;
-                        default:  // mum alevi: sıcak ışıkta titreşim
-                            d.put("22", 250 + rnd.nextInt(450));
-                            wait = 150 + rnd.nextInt(200);
-                    }
-                    Bulb.set(this, d);
-                    step++;
-                    Thread.sleep(wait);
-                }
-            } catch (Exception e) {
-                android.util.Log.w("SedirHome", "efekt", e);
-                if (effect == my) ui.post(() -> { effect = 0; showLight(null); if (lightState != null) lightState.setText(L.t("Ampule ulaşılamadı", "Couldn't reach the bulb")); });
-            }
-        }, "isik-efekti").start();
-    }
-
-    private String nightLabel() {
-        return NightReceiver.enabled(this) ? L.t("Gece modu · Açık (22:30–07:00)", "Night mode · On (22:30–07:00)") : L.t("Gece modu · Kapalı", "Night mode · Off");
-    }
-
-    /** Film modu: ampul çok loş ve sıcak, ekran hafif kısık. Normal: ampul gün ışığı, ekran tam parlak. */
-    private void filmMode(boolean on) {
-        stopEffect();
-        if (on) {
-            lightScene("white", 0, 0, 80);
-            if (!Dim.apply(this, 80)) grantOverlay();
-            Toast.makeText(this, L.t("Film modu: ışık loş, ekran hafif kısık", "Movie mode: dim light, screen slightly dimmed"), Toast.LENGTH_SHORT).show();
-        } else {
-            lightScene("white", 500, 0, 1000);
-            Dim.apply(this, 100);
-            Toast.makeText(this, L.t("Normal: ışık ve ekran eski haline döndü", "Normal: light and screen are back as they were"), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /** Hazır senaryo: tek komutta mod + renk/ton + parlaklık. */
-    /** The theme's accent as a calm room light: its hue, a little less saturated, at 40 %. {hue, saturation, brightness} in Tuya units. */
-    static int[] themeLight(int argb) {
-        float[] hsv = new float[3];
-        android.graphics.Color.colorToHSV(argb | 0xff000000, hsv);
-        return new int[]{Math.round(hsv[0]) % 360, Math.round(Math.min(1f, hsv[1]) * 850), 400};
-    }
-
-    private void lightScene(String mode, int a, int b, int bright) {
-        try {
-            org.json.JSONObject d = new org.json.JSONObject().put("20", true).put("21", mode);
-            if ("white".equals(mode)) d.put("23", a).put("22", bright);
-            else d.put("24", Bulb.hsv(a, b, bright));
-            sendLight(d, null);
-        } catch (Exception ignored) { }
-    }
-
-    /** Işık paneli: güç, parlaklık, beyaz tonları, renkler, senaryolar, efektler. Geri ile kapanır. */
-    private void openLightPanel() {
-        if (lightPanel != null) return;
-        lightPanel = new LinearLayout(this);
-        lightPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(lightPanel);
-        lightPanel.setPadding(Ui.px(44), Ui.px(30), Ui.px(44), Ui.px(36));
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView ic = new ImageView(this);
-        ic.setImageResource(R.drawable.ic_bulb);
-        ic.setColorFilter(Ui.ACCENT);
-        head.addView(ic, new LinearLayout.LayoutParams(Ui.px(32), Ui.px(32)));
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(Ui.px(16), 0, 0, 0);
-        TextView t = Ui.text(this, Ui.sans700, 26, Ui.INK);
-        t.setText(L.t("Salon ışığı", "Living room light"));
-        titles.addView(t);
-        lightState = Ui.text(this, Ui.sans500, 17, Ui.INK_DIM);
-        lightState.setText(lightText());
-        titles.addView(lightState);
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView hint = Ui.text(this, Ui.sans500, 15, Ui.INK_DIM);
-        hint.setText(L.t("Geri: kapat", "Back: close"));
-        head.addView(hint);
-        lightPanel.addView(head);
-
-        LinearLayout r1 = lightRow(L.t("Güç", "Power"));
-        r1.addView(lightChip(L.t("Aç", "On"), 0, v -> lightPower(true)));
-        r1.addView(lightChip(L.t("Kapat", "Close"), 0, v -> lightPower(false)));
-        LinearLayout r2 = lightRow(L.t("Parlaklık", "Brightness"));
-        for (int pct : new int[]{10, 25, 50, 75, 100}) r2.addView(lightChip("%" + pct, 0, v -> lightBrightness(pct * 10)));
-        LinearLayout r3 = lightRow(L.t("Beyaz ışık", "White light"));
-        String[] wn = {L.t("Mum", "Candle"), L.t("Sıcak", "Warm"), L.t("Doğal", "Natural"), L.t("Gün ışığı", "Daylight"), L.t("Soğuk", "Cool")};
-        int[] wt = {0, 250, 500, 750, 1000};
-        int[] wc = {0xFFFFB46B, 0xFFFFCE95, 0xFFFFF0DC, 0xFFF4F6FF, 0xFFD6E6FF};
-        for (int k = 0; k < wn.length; k++) { final int tt = wt[k]; r3.addView(lightChip(wn[k], wc[k], v -> lightWhite(tt))); }
-        LinearLayout r4 = lightRow(L.t("Renk", "Colour"));
-        int[] hues = {0, 15, 30, 45, 60, 90, 120, 160, 185, 205, 225, 255, 285, 320};
-        for (int h : hues) r4.addView(lightChip("", android.graphics.Color.HSVToColor(new float[]{h, .78f, 1f}), v -> lightHue(h)));
-        LinearLayout r0 = lightRow(L.t("Sahneler · ışık + ekran birlikte", "Scenes · light and screen together"));
-        r0.addView(lightChip(L.t("Film modu", "Movie mode"), 0xFFFFB46B, v -> filmMode(true)));
-        r0.addView(lightChip("Normal", 0, v -> filmMode(false)));
-        final TextView[] nightChip = new TextView[1];
-        nightChip[0] = (TextView) lightChip(nightLabel(), 0xFFFF9A3C, v -> {
-            boolean on = !NightReceiver.enabled(this);
-            NightReceiver.set(this, on);
-            nightChip[0].setText(nightLabel());
-            Toast.makeText(this, on ? L.t("Gece modu açık: her gece 22:30'da ekran kısılır, ışık sıcaklaşır; 07:00'de geri döner", "Night mode on: every night at 22:30 the screen dims and the light warms; back at 07:00")
-                    : L.t("Gece modu kapandı", "Night mode off"), Toast.LENGTH_LONG).show();
-        });
-        r0.addView(nightChip[0]);
-        LinearLayout r5 = lightRow(L.t("Senaryolar", "Scenes"));
-        final int[] th = themeLight(Ui.ACCENT);
-        r5.addView(lightChip(L.t("Temaya uy", "Match the theme"), Ui.ACCENT | 0xff000000, v -> lightScene("colour", th[0], th[1], th[2])));
-        r5.addView(lightChip(L.t("Okuma", "Reading"), 0, v -> lightScene("white", 900, 0, 1000)));
-        r5.addView(lightChip(L.t("Film", "Movie"), 0, v -> lightScene("white", 0, 0, 80)));
-        r5.addView(lightChip(L.t("Romantik", "Romantic"), 0xFFFF7AB8, v -> lightScene("colour", 330, 750, 350)));
-        r5.addView(lightChip(L.t("Odak", "Focus"), 0, v -> lightScene("white", 650, 0, 850)));
-        r5.addView(lightChip(L.t("Gece", "Night"), 0xFFFF9A3C, v -> lightScene("colour", 28, 900, 60)));
-        r5.addView(lightChip(L.t("Uyku", "Sleep"), 0xFFFF5A52, v -> lightScene("colour", 5, 1000, 20)));
-        LinearLayout r6 = lightRow(L.t("Efektler", "Effects"));
-        for (int k = 0; k < EFFECTS.length; k++) { final int kk = k; r6.addView(lightChip(EFFECTS[k], 0, v -> startEffect(kk))); }
-        r6.addView(lightChip(L.t("Durdur", "Stop"), 0, v -> { stopEffect(); showLight(null); refreshLight(); }));
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.px(1180), -2, Gravity.CENTER);
-        presentPanel(lightPanel, lp, lightPanel);
-        r1.getChildAt(lightOn != null && lightOn ? 1 : 0).requestFocus();
-        refreshLight();
-    }
-
-    private LinearLayout lightRow(String title) {
-        TextView t = caps(title.toUpperCase(L.locale()));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.topMargin = Ui.px(22);
-        tl.bottomMargin = Ui.px(10);
-        lightPanel.addView(t, tl);
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        lightPanel.addView(row);
-        return row;
-    }
-
-    /** Panel düğmesi: yazılı ya da (renk için) yalnızca renkli daire. */
-    private View lightChip(String label, int swatch, View.OnClickListener click) {
-        TextView c = Ui.text(this, Ui.sans600, 18, Ui.INK);
-        c.setText(label);
-        c.setGravity(Gravity.CENTER);
-        c.setSingleLine(true);
-        c.setFocusable(true);
-        c.setClickable(true);
-        final boolean dot = label.isEmpty();
-        final int idle = dot ? swatch : swatch != 0 ? (swatch & 0x00FFFFFF) | 0x38000000 : Ui.CHIP;
-        final android.graphics.drawable.GradientDrawable bgd = Ui.rounded(999, idle, Ui.LINE);
-        c.setBackground(bgd);
-        if (!dot) c.setPadding(Ui.px(22), 0, Ui.px(22), 0);
-        c.setOnClickListener(click);
-        c.setOnFocusChangeListener((v, has) -> {
-            if (dot) bgd.setStroke(has ? Ui.px(4) : Math.max(1, Ui.px(1)), has ? Ui.FOCUS : Ui.LINE);
-            else { bgd.setColor(has ? Ui.FOCUS : idle); c.setTextColor(has ? Ui.DARK : Ui.INK); }
-            v.animate().scaleX(has ? 1.1f : 1f).scaleY(has ? 1.1f : 1f).setDuration(150).start();
-        });
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeLightPanel(); return true; }
-            return false;
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dot ? Ui.px(52) : -2, Ui.px(52));
-        lp.rightMargin = Ui.px(dot ? 12 : 12);
-        c.setLayoutParams(lp);
-        return c;
-    }
-
-    private void closeLightPanel() {
-        if (lightPanel != null) root.removeView(lightPanel);
-        lightPanel = null;
-        lightState = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
+    // ================================================================== akıllı ampul: BulbPanel.java
+    private final BulbPanel lt = new BulbPanel(this);
 
     // ================================================================== canlı önizlemeli tema seçici
     private LinearLayout picker;
