@@ -174,7 +174,8 @@ public class MainActivity extends Activity {
             if (am != null) am.playSoundEffect(android.media.AudioManager.FX_FOCUS_NAVIGATION_DOWN, 0.4f);
             if (debugBuild()) android.util.Log.d("SedirSound", "nav click");
         });   // after "Move left / right": the focus stays on the app that moved
-        if (Dim.level(this) < 100) Dim.apply(this, Dim.level(this));
+        if (Dim.dark(this)) Dim.lift(this);   // never start in the dark: the last run may have ended there
+        else if (Dim.level(this) < 100) Dim.apply(this, Dim.level(this));
         NightReceiver.rearm(this);   // gece modu alarmları (cihaz yeniden başlayınca da)
         Alarms.rearm(this);          // YouTube alarmları
         RemoteService.start(this);   // background upkeep: the "still watching?" check
@@ -209,7 +210,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (dimPanel != null && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
+        if (dimPanel != null && dimLevel > 0 && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
         shown = true;
         startupOpen();
@@ -372,6 +373,7 @@ public class MainActivity extends Activity {
         super.onPause();
         resumed = false;
         shown = false;
+        if (Dim.dark(this)) Dim.lift(this);   // the dark veil covers every app: another one in front must be seen
         ui.removeCallbacks(stayedUp);
         if (tube != null) tube.leaveHome();
         rememberFocus();
@@ -4585,14 +4587,41 @@ public class MainActivity extends Activity {
     private LinearLayout dimPanel;
     private TextView dimValue;
     private View dimFill, dimRest;
-    private int dimLevel;
+    private int dimLevel, dimOpened;
+    /** The app last opened from Sedir: the brightness panel offers to go back to it, so a film can be dimmed. */
+    private String lastAppPkg, lastAppLabel;
+    private long lastAppAt;
+    private String dimBack;   // package OK returns to while the panel is open, or null
 
-    private String dimText() { int l = Dim.level(this); return l >= 100 ? L.t("Ekranı kıs", "Dim the screen") : L.t("Ekran · %", "Screen · %") + l; }
+    /** The app OK should go back to: opened from here within three hours and still installed. */
+    private String dimBackTarget() {
+        if (lastAppPkg == null || android.os.SystemClock.elapsedRealtime() - lastAppAt > 3 * 3_600_000L) return null;
+        try { getPackageManager().getPackageInfo(lastAppPkg, 0); return lastAppPkg; } catch (Exception gone) { return null; }
+    }
+
+    private String dimHintText() {
+        String base = L.t("◀ ▶  5'er   ·   ▲ ▼  10'ar   ·   %0: ekran kararır, bir tuş açar", "◀ ▶  by 5   ·   ▲ ▼  by 10   ·   0%: the screen goes dark, any key brings it back");
+        return dimBack == null ? base + L.t("   ·   OK / Geri  kapat", "   ·   OK / Back  close")
+                : base + "\n" + L.t("OK: geri dön (" + lastAppLabel + "), ekran kısık kalır   ·   Geri: kapat", "OK: back to " + lastAppLabel + ", still dimmed   ·   Back: close");
+    }
+    private final Runnable darkNow = () -> {
+        if (dimPanel == null || dimLevel != 0) return;
+        closeDimPanel();
+        if (!Dim.darken(this, dimOpened)) { grantOverlay(); return; }
+        still = true;   // nothing moves behind the dark: the next key brings motion back with the picture
+        syncSceneMotion();
+        rebuildDockLabels();
+        android.util.Log.i("SedirHome", "dark: screen dark, box awake");
+    };
+
+    private String dimText() { int l = Dim.level(this); return l <= 0 ? L.t("Ekran karanlık", "Screen dark") : l >= 100 ? L.t("Ekranı kıs", "Dim the screen") : L.t("Ekran · %", "Screen · %") + l; }
 
     /** Parlaklık göstergesi: ◀▶ 5'er, ▲▼ 10'ar; değişiklik anında uygulanır. OK/Geri kapatır. */
     private void openDimPanel() {
         if (dimPanel != null) return;
         dimLevel = Dim.level(this);
+        dimOpened = dimLevel;
+        dimBack = dimBackTarget();
         dimPanel = new LinearLayout(this);
         dimPanel.setOrientation(LinearLayout.VERTICAL);
         dimPanel.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -4617,7 +4646,9 @@ public class MainActivity extends Activity {
         bl.topMargin = Ui.px(18);
         dimPanel.addView(bar, bl);
         TextView h = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
-        h.setText(L.t("◀ ▶  5'er   ·   ▲ ▼  10'ar   ·   OK / Geri  kapat", "◀ ▶  by 5   ·   ▲ ▼  by 10   ·   OK / Back  close"));
+        h.setText(dimHintText());
+        h.setGravity(Gravity.CENTER_HORIZONTAL);
+        dimHint = h;
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
         hl.topMargin = Ui.px(18);
         dimPanel.addView(h, hl);
@@ -4628,7 +4659,14 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_DPAD_RIGHT: if (down) setDim(dimLevel + 5); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: if (down) setDim(dimLevel - 10); return true;
                 case KeyEvent.KEYCODE_DPAD_UP: if (down) setDim(dimLevel + 10); return true;
-                case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                    if (!down) {
+                        String back = dimLevel > 0 ? dimBack : null;
+                        closeDimPanel();
+                        if (back != null) { android.util.Log.i("SedirHome", "dim: back to " + back); launchPkg(back, lastAppLabel); }
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_BACK:
                     if (!down) closeDimPanel();
                     return true;
                 default: return false;
@@ -4640,9 +4678,19 @@ public class MainActivity extends Activity {
         if (!Dim.allowed(this)) grantOverlay();
     }
 
+    private TextView dimHint;
+
     private void setDim(int l) {
         dimLevel = Math.max(0, Math.min(100, l));
         showDim();
+        ui.removeCallbacks(darkNow);
+        if (dimLevel == 0) {   // the panel says what comes, then the screen goes dark; an arrow within 2 s takes it back
+            if (dimValue != null) dimValue.setText(L.t("Karanlık", "Dark"));
+            if (dimHint != null) dimHint.setText(L.t("Ekran 2 saniye içinde kararacak. TV açık kalır; açmak için herhangi bir tuşa basın.",
+                    "The screen goes dark in 2 seconds. The box stays on; press any key to bring it back."));
+            ui.postDelayed(darkNow, 2000);
+            return;
+        }
         if (!Dim.apply(this, dimLevel)) { dimValue.setText(L.t("İzin bekleniyor", "Waiting for permission")); grantOverlay(); }
     }
 
@@ -4666,9 +4714,11 @@ public class MainActivity extends Activity {
     }
 
     private void closeDimPanel() {
+        ui.removeCallbacks(darkNow);
         if (dimPanel != null) root.removeView(dimPanel);
         dimPanel = null;
         dimValue = null;
+        dimHint = null;
         main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         rebuildDockLabels();
         focusBack();
@@ -5499,7 +5549,8 @@ public class MainActivity extends Activity {
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) { Toast.makeText(this, label + L.t(" bulunamadı", " not found"), Toast.LENGTH_SHORT).show(); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); } catch (Exception e) { Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT).show(); }
+        try { startActivity(i); lastAppPkg = pkg; lastAppLabel = label; lastAppAt = android.os.SystemClock.elapsedRealtime(); }
+        catch (Exception e) { Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT).show(); }
     }
 
 
@@ -6410,6 +6461,10 @@ public class MainActivity extends Activity {
 
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (Dim.dark(this)) {   // dark screen: any key only brings the picture back
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { Dim.lift(this); inputSeen(); rebuildDockLabels(); android.util.Log.i("SedirHome", "dark: lifted by key"); }
+            return true;
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN) inputSeen();
         if (studioEd != null && studioEd.onKey(e)) return true;
         if (tube != null && e.getAction() == KeyEvent.ACTION_DOWN) {
