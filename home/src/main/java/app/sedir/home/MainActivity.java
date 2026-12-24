@@ -54,23 +54,23 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    private static final String[] DAYS = L.tr() ? new String[]{"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"} : new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-    private static final String[] MONTHS = L.tr() ? new String[]{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"} : new String[]{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+    static final String[] DAYS = L.tr() ? new String[]{"Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"} : new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    static final String[] MONTHS = L.tr() ? new String[]{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"} : new String[]{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     /** The home screen stayed up: earlier crashes no longer hand Home to the TV's own home screen. */
     private final Runnable stayedUp = () -> CrashLoop.clear(this);
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
-    private SharedPreferences prefs;
+    SharedPreferences prefs;
     private int sleepSeq, castSeq, cleanSeq;
 
-    private void runBg(Runnable r) {
+    void runBg(Runnable r) {
         if (!bg.isShutdown()) {
             try { bg.execute(r); } catch (java.util.concurrent.RejectedExecutionException ignored) { }
         }
     }
 
-    private void postUi(Runnable r) { ui.post(() -> { if (!isDestroyed()) r.run(); }); }
+    void postUi(Runnable r) { ui.post(() -> { if (!isDestroyed()) r.run(); }); }
 
     /** adb test hooks that read files are honoured only in debuggable (agent / TV test) builds. */
     private boolean debugBuild() { return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
     }
 
     private int screenW, screenH;
-    private FrameLayout root, main;
+    FrameLayout root, main;
     private ImageView wallA, wallB, wallFront;
     private VideoWall loopWall;
     private DecorLayerView decorLayer;
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
 
     private TextView hours, date, wallName;
     private HorizontalScrollView shelfScroll;
-    private LinearLayout shelf, dock;
+    LinearLayout shelf, dock;
     private Card lastCard;
     private View lastDock;
     private FrameLayout drawer;
@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
         if (pkScene != null) pkScene.setActive(true);
         if (ksScene != null) { ksScene.setActive(true); ksScene.setNight(ksNight()); }
         if (lzScene != null) lzScene.setActive(true);
-        if (dkScene != null) dkScene.setActive(true);
+        if (dk != null) dk.scene.setActive(true);
         if (modRack != null) modRack.setActive(true);
         if (modCable != null) modCable.setActive(true);
         if (flPoster != null) { flPoster.setActive(true); flRefreshPair(); flRefreshMusic(); }
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
         if (pkScene != null) pkScene.setActive(false);
         if (ksScene != null) ksScene.setActive(false);
         if (lzScene != null) lzScene.setActive(false);
-        if (dkScene != null) dkScene.setActive(false);
+        if (dk != null) dk.scene.setActive(false);
         if (modRack != null) modRack.setActive(false);
         if (modCable != null) modCable.setActive(false);
         if (flPoster != null) flPoster.setActive(false);
@@ -418,7 +418,7 @@ public class MainActivity extends Activity {
             case "kaset": bounds = new int[]{585, 115, 750, 310}; break;
             case "anadolu": playerTarget = adKapak; break;
             case "caz": bounds = new int[]{705, 204, 510, 251}; break;
-            case "disko": playerTarget = dkMusicView; break;
+            case "disko": playerTarget = dk == null ? null : dk.musicView; break;
             case "flyer": bounds = new int[]{1336, 407, 512, 181}; break;
             case "kokpit":
                 TextView link = skText(21, Ui.ACCENT, Ui.sans600);
@@ -675,7 +675,7 @@ public class MainActivity extends Activity {
         main.addView(music, lp);
     }
 
-    private boolean resumed;
+    boolean resumed;
 
     private String dateText = "";
     private static final float[] SPEEDS = {9f, 5f, 0f};
@@ -1021,8 +1021,8 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && (intent.hasExtra("diskostate") || intent.hasExtra("diskovariant"))) {   // adb: --es diskostate play|night|idle|off, --ei diskovariant 0..3
-            if (intent.hasExtra("diskovariant")) { prefs.edit().putInt("disko_variant", intent.getIntExtra("diskovariant", 0)).apply(); if (dkScene != null) dkScene.setVariant(intent.getIntExtra("diskovariant", 0)); }
-            if (intent.hasExtra("diskostate") && dkScene != null) dkScene.setDemo(intent.getStringExtra("diskostate"));
+            if (intent.hasExtra("diskovariant")) { prefs.edit().putInt("disko_variant", intent.getIntExtra("diskovariant", 0)).apply(); if (dk != null) dk.scene.setVariant(intent.getIntExtra("diskovariant", 0)); }
+            if (intent.hasExtra("diskostate") && dk != null) dk.scene.setDemo(intent.getStringExtra("diskostate"));
             return;
         }
         if (intent != null && intent.hasExtra("wallpanel")) { if (intent.getBooleanExtra("wallpanel", false)) openWallPanel(); else closeWallPanel(); return; }
@@ -1180,7 +1180,7 @@ public class MainActivity extends Activity {
     private final List<Hub.News> heroItems = new ArrayList<>();
     private final List<Integer> heroCats = new ArrayList<>();
     private int heroIdx;
-    private LinearLayout actionRow;
+    LinearLayout actionRow;
     /** What the first tile of the apps row offers to continue (Watch Next), or null for no such tile. */
     private WatchNext.Item homeContinue;
     /** All apps: the folder open in it, or null. */
@@ -1190,7 +1190,7 @@ public class MainActivity extends Activity {
     static volatile boolean shown;
     private static final String[] SHORT_DAYS = {L.t("PZR", "SUN"), L.t("PZT", "MON"), L.t("SAL", "TUE"), L.t("ÇAR", "WED"), L.t("PER", "THU"), L.t("CUM", "FRI"), L.t("CMT", "SAT")};
 
-    private FrameLayout.LayoutParams box(float w, float h, int gravity, float l, float t, float r, float b) {
+    FrameLayout.LayoutParams box(float w, float h, int gravity, float l, float t, float r, float b) {
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(w < 0 ? (int) w : Ui.px(w), h < 0 ? (int) h : Ui.px(h), gravity);
         p.setMargins(Ui.px(l), Ui.px(t), Ui.px(r), Ui.px(b));
         return p;
@@ -1212,7 +1212,7 @@ public class MainActivity extends Activity {
         pkScene = null; pkWeather = null; pkMusic = null; pkApps = null; pkSleeves.clear(); pkLastSleeve = null; pkLastPad = null; pkFocusIdx = 0; pkForeAt = 0;
         ksScene = null; ksMusic = null; ksLastCase = null; ksLastKey = null; ksFocusIdx = 0; ksForeAt = 0;
         lzScene = null; lzWx = null; lzLastNode = lzLastKey = null; lzForeAt = 0;
-        dkScene = null; dkClock = null; dkWx = null; dkMusicView = null; dkMusic = null; dkLastApp = dkLastKey = null; dkForeAt = 0;
+        dk = null;
         modRack = null; modCable = null; modMusic = null; modMenu = null; modApps.clear(); modKeys.clear(); modLastApp = modLastKey = null; modForeAt = 0;
         flPoster = null; flMenu = null; flRooms.clear(); flKeys.clear(); flLastRoom = flLastKey = null;
         rkScene = null; rkWx = null; rkLastApp = rkLastKey = null; rkForeAt = 0;
@@ -1265,7 +1265,7 @@ public class MainActivity extends Activity {
             case "pikap": skPikap(); break;
             case "kaset": skKaset(); break;
             case "lazer": skLazer(); break;
-            case "disko": skDisko(); break;
+            case "disko": dk = new DiskoHome(this); dk.build(); break;
             case "moduler": skModuler(); break;
             case "flyer": skFlyer(); break;
             case "anadolu": skAnadolu(); break;
@@ -1323,13 +1323,13 @@ public class MainActivity extends Activity {
 
     // ================================================================== v2 skeletons (theme packs)
     /** D-pad rows of the current skeleton, top to bottom; wired by Skeletons.link after layout. */
-    private List<List<View>> skRows;
+    List<List<View>> skRows;
     private TextView hkTemp, hkDesc, hkCity;
     private Heykel.Icon hkWx;
     private LinearLayout hkFore, hkDetail;
     private long hkForeAt;
     /** Last focused stop, so coming back from a panel or app returns there. */
-    private final List<View> skStops = new ArrayList<>();
+    final List<View> skStops = new ArrayList<>();
     private int skLastStop = -1;
     private boolean skFocusHooked;
 
@@ -1359,7 +1359,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void skBegin() {
+    void skBegin() {
         skRows = new ArrayList<>();
         skStops.clear();
         hkTemp = hkDesc = hkCity = null;
@@ -1377,9 +1377,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private List<View> skRow() { List<View> r = new ArrayList<>(); skRows.add(r); return r; }
+    List<View> skRow() { List<View> r = new ArrayList<>(); skRows.add(r); return r; }
 
-    private void skStop(List<View> row, View v) { row.add(v); skStops.add(v); }
+    void skStop(List<View> row, View v) { row.add(v); skStops.add(v); }
 
     private View skLine(int color) { View v = new View(this); v.setBackgroundColor(color); return v; }
 
@@ -1536,7 +1536,7 @@ public class MainActivity extends Activity {
         if (pkWeather != null) { pkWeatherFill(); return; }
         if (ksScene != null) { ksWeatherFill(); return; }
         if (lzWx != null) { lzWeatherFill(); return; }
-        if (dkWx != null) { dkWeatherFill(); return; }
+        if (dk != null) { dk.weatherFill(); return; }
         if (modRack != null) { modWeatherFill(); return; }
         if (rkWx != null) { rkWeatherFill(); return; }
         if (artWx != null) { artWeatherFill(); return; }
@@ -1821,7 +1821,7 @@ public class MainActivity extends Activity {
     }
 
     /** The apps a row shows, {package, name}: the well-known TV apps first, then the rest (the player first, Play Store last). */
-    private List<String[]> skAppList(int max) {
+    List<String[]> skAppList(int max) {
         List<String[]> tiles = new ArrayList<>();
         PackageManager pm = getPackageManager();
         String[][] known = {{"com.google.android.youtube.tv", "YouTube"}, {"com.netflix.ninja", "Netflix"}, {"com.amazon.amazonvideo.livingroom", "Prime Video"},
@@ -1870,7 +1870,7 @@ public class MainActivity extends Activity {
     }
 
     /** Long press on an app of a theme's row: open, move, take off the row, app info, uninstall. */
-    private void appHold(View v, String pkg, String label) {
+    void appHold(View v, String pkg, String label) {
         if (v == null || pkg == null) return;
         v.setOnLongClickListener(x -> { rowMenu(pkg, label); return true; });
     }
@@ -2268,7 +2268,7 @@ public class MainActivity extends Activity {
      * full screen), "dock" (a row of labelled feature keys) or "none". Each skeleton has its own default, so a
      * theme never shows another theme's bar by accident.
      */
-    private List<String> dockKeys() {
+    List<String> dockKeys() {
         List<String> out = new ArrayList<>();
         for (String key : Ui.pack.slot("bar").keys) {
             if ("music".equals(key) || "menu".equals(key) || "catalog".equals(key) || "theme".equals(key)) continue;
@@ -4358,179 +4358,10 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ================================================================== Disko: a velvet curtain, a mirror ball, a lit glass dance floor, a lacquer step
-    private Disko.Scene dkScene;
-    private Disko.Clock dkClock;
-    private Disko.Weather dkWx;
-    private Disko.Music dkMusicView;
-    private MusicCard dkMusic;
-    private View dkLastApp, dkLastKey;
-    private long dkForeAt;
+    // ================================================================== Disko: DiskoHome.java
+    private DiskoHome dk;
 
     private boolean disko() { return Ui.pack != null && "disko".equals(Ui.pack.skeleton); }
-
-    private void skDisko() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        dkLastApp = dkLastKey = null;
-        dkForeAt = 0;
-        dkScene = new Disko.Scene(this, prefs.getInt("disko_variant", 0));
-        dkScene.setActive(resumed);
-        main.addView(dkScene, new FrameLayout.LayoutParams(-1, -1));
-
-        // chrome clock and date in the middle, weather on the right
-        dkClock = new Disko.Clock(this);
-        dkScene.addTint(dkClock);
-        main.addView(dkClock, box(Disko.Clock.W, Disko.Clock.H, TL, Disko.Clock.X, Disko.Clock.Y, 0, 0));
-        dkUpdateTime();
-        dkWx = new Disko.Weather(this);
-        dkScene.addTint(dkWx);
-        main.addView(dkWx, box(Disko.Weather.W, Disko.Weather.H, TL, 1824 - Disko.Weather.W, 92, 0, 0));
-        if (!weatherText.isEmpty()) dkWeatherFill();
-
-        // music top left: the mini floor, the track; a headless card follows the media session
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            dkMusicView = new Disko.Music(this, dkScene);
-            dkScene.addTint(dkMusicView);
-            main.addView(dkMusicView, box(Disko.Music.W, Disko.Music.H, TL, 96, 100, 0, 0));
-            final MusicCard mc = new MusicCard(this, MusicCard.PIKAP);
-            dkMusic = mc;
-            mc.onLists = this::openMusicPanel;
-            mc.onState = this::dkMusicFill;
-            main.addView(mc, box(1, 1, TL, 0, 0, 0, 0));
-            mc.setAlpha(0f);
-            dkScene.playing = mc::playing;
-            dkScene.onBeat = this::dkMusicFill;
-        }
-
-        // ☰ under the music: a chrome-ringed button
-        List<View> nav = skRow();
-
-        // apps: lenses on the front-row tiles (columns -2…2)
-        List<View> apps = new ArrayList<>();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        int max = Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        int n = Math.min(5, list.size());
-        int[] cols = Disko.appCols(n);
-        dkScene.setAppCount(n);
-        float pitch = Disko.tileCx(0, 1) - Disko.tileCx(0, 0);
-        for (int j = 0; j < n; j++) {
-            final int idx = j;
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final Disko.App a = new Disko.App(this, pkg, label, icon);
-            a.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(a, pkg, label);
-            a.setTag(R.id.sedir_pkg, pkg);
-            a.onFocused = () -> { dkLastApp = a; if (dkScene != null) dkScene.focusApp(idx); };
-            a.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dkLastKey != null && dkLastKey.isAttachedToWindow()) {
-                    dkLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(Disko.App.W), Ui.px(Disko.App.H));
-            if (j > 0) lp.leftMargin = Math.round((pitch - Disko.App.W) * Ui.s);
-            row.addView(a, lp);
-            apps.add(a);
-            skStops.add(a);
-        }
-        actionRow = row;
-        main.addView(row, box(-2, Disko.App.H, TL, Disko.tileCx(0, cols[0]) - Disko.App.W / 2f, Disko.APP_TOP - 40, 0, 0));
-
-        // the dock: lacquer tiles sunk in the step, 2 · 3 · 4 with chrome separators
-        List<View> bar = new ArrayList<>();
-        final LinearLayout dockRow = new LinearLayout(this);
-        dockRow.setClipChildren(false);
-        dockRow.setClipToPadding(false);
-        List<Features.F> all = features();
-        boolean gap = false;
-        int group = 0;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            if (gap) {
-                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, Ui.px(2)), Ui.px(52));
-                sl.leftMargin = sl.rightMargin = Ui.px(12);
-                sl.topMargin = Ui.px(28);
-                dockRow.addView(Disko.separator(this), sl);
-                group++;
-                gap = false;
-            }
-            final Disko.Key k = new Disko.Key(this, ft.id, ft.label(), group);
-            dkScene.addTint(k);
-            if ("wall".equals(ft.id)) sceneOption = () -> dkCycleVariant();
-            k.setOnClickListener(v -> ft.open.run());
-            k.onFocused = () -> {
-                dkLastKey = k;
-                if (dkScene != null) dkScene.focusKey((dockRow.getLeft() + k.getLeft() + k.getWidth() / 2f) / Ui.s);
-            };
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && dkLastApp != null && dkLastApp.isAttachedToWindow()) {
-                    dkLastApp.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            dockRow.addView(k, new LinearLayout.LayoutParams(Ui.px(Disko.Key.W), Ui.px(Disko.Key.H)));
-            skStop(bar, k);
-        }
-        dock = dockRow;
-        main.addView(dockRow, box(-2, Disko.Key.H, TC, 0, 924, 0, 0));
-
-        skRows.add(apps);
-        skRows.add(bar);
-        main.post(() -> {
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if (!apps.isEmpty() && (f == null || !skStops.contains(f))) apps.get(0).requestFocus();
-        });
-    }
-
-    /** The Background key: the floor and velvet colours (Gün batımı, Gece mavisi, Altın çağ, Kadife), kept. */
-    private void dkCycleVariant() {
-        int next = (prefs.getInt("disko_variant", 0) + 1) % Disko.VARIANTS;
-        prefs.edit().putInt("disko_variant", next).apply();
-        if (dkScene != null) dkScene.setVariant(next);
-    }
-
-    private void dkUpdateTime() {
-        if (dkClock == null) return;
-        Calendar c = Calendar.getInstance();
-        int h = c.get(Calendar.HOUR_OF_DAY);
-        dkClock.set(h, c.get(Calendar.MINUTE), (DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + " · " + c.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(Calendar.MONTH)]).toUpperCase(L.locale()));
-        if (dkScene != null) dkScene.setHour(h);
-    }
-
-    private void dkMusicFill() {
-        if (dkMusicView == null || dkScene == null) return;
-        boolean play = dkScene.isPlaying();
-        if (play && dkMusic != null && dkMusic.playing()) dkMusicView.setTrack(true, dkMusic.trackTitle(), dkMusic.trackArtist());
-        else if (play) dkMusicView.setTrack(true, "Kadife Gece", "Sedef Orkestrası");   // adb demo only (--es diskostate play): an invented track
-        else dkMusicView.setTrack(false, "", "");
-        dkMusicView.invalidate();
-    }
-
-    private void dkWeatherFill() {
-        if (dkWx == null || weatherText.isEmpty()) return;
-        dkWx.setNow(wxTemp(), wxDesc().replace("  ", " "));
-        if (System.currentTimeMillis() - dkForeAt < 1_800_000L) return;
-        dkForeAt = System.currentTimeMillis();
-        final Disko.Weather wx = dkWx;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { dkForeAt = 0; return; }
-            postUi(() -> { if (dkWx == wx) wx.setDays(f); });
-        });
-    }
 
     // ================================================================== Caz Kulübü: velvet curtain, brass bells, piano keys
     private Caz.Scene czScene;
@@ -5239,7 +5070,7 @@ public class MainActivity extends Activity {
      * Background: on Şafak the sky's mode (live, or a pinned moment of the day) and where the sun stands; on the
      * other themes the theme's own background or one of the built-in photos. Moving previews, OK keeps, Back closes.
      */
-    private Runnable sceneOption;
+    Runnable sceneOption;
 
     /** One entry point for the dock and Settings. Keep scene variations separate from photos. */
     private void openWallPanel() {
@@ -5777,7 +5608,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openMusicPanel() {
+    void openMusicPanel() {
         startActivity(new Intent(this, MediaActivity.class));
     }
 
@@ -6075,9 +5906,9 @@ public class MainActivity extends Activity {
 
 
     // ---------------------------------------------------------------- tema verileri
-    private String wxTemp() { int d = weatherText.indexOf('°'); return d > 0 ? weatherText.substring(0, d + 1).trim() : ""; }
+    String wxTemp() { int d = weatherText.indexOf('°'); return d > 0 ? weatherText.substring(0, d + 1).trim() : ""; }
 
-    private String wxDesc() { int d = weatherText.indexOf('°'); return d > 0 ? weatherText.substring(d + 1).trim() : weatherText; }
+    String wxDesc() { int d = weatherText.indexOf('°'); return d > 0 ? weatherText.substring(d + 1).trim() : weatherText; }
 
     private void updateWeatherTile() {
         if (wxBig == null || weatherText.isEmpty()) return;
@@ -9252,7 +9083,7 @@ public class MainActivity extends Activity {
     private TextView cleanLabel;
     private Meter ramMeter, diskMeter, netMeter;
     private TextView sleepLabel;
-    private String weatherText = "";
+    String weatherText = "";
     private boolean cleaning;
 
     /** Gösterge: üstte "ETİKET   değer", altında ince çubuk. */
@@ -9973,7 +9804,7 @@ public class MainActivity extends Activity {
         else if (left - margin < x) shelfScroll.smoothScrollTo(Math.max(0, left - margin), 0);
     }
 
-    private void launchPkg(String pkg, String label) {
+    void launchPkg(String pkg, String label) {
         if (Folders.isRow(pkg)) {   // a folder on a theme's row: All apps, inside that folder
             openDrawer();
             openFolder(pkg.substring(Folders.ROW.length()));
@@ -10369,7 +10200,7 @@ public class MainActivity extends Activity {
         in.requestFocus();
     }
 
-    private void openDrawer() {
+    void openDrawer() {
         main.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (gridDirty) rebuildGrid();
         drawer.setVisibility(View.VISIBLE);
@@ -10434,7 +10265,7 @@ public class MainActivity extends Activity {
         if (lzScene != null) lzScene.setClock(h, m, dateText.toUpperCase(L.locale()));
         flUpdateTime();
         czUpdateTime();
-        dkUpdateTime();
+        if (dk != null) dk.updateTime();
         adUpdateTime();
         prayerTick(h * 60 + m);
         ui.removeCallbacks(tickRunnable);
@@ -10716,7 +10547,7 @@ public class MainActivity extends Activity {
         if (modRack != null) modRack.setPhotoBackground(!original);
         if (flPoster != null) flPoster.setPhotoBackground(!original);
         if (lzScene != null) lzScene.setPhotoBackground(!original);
-        for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dkScene,
+        for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dk == null ? null : dk.scene,
                 rkScene, artScene == null ? null : artScene.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
