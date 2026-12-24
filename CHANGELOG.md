@@ -5,6 +5,7 @@
 - YouTube sign-in on the YouTube page: a code and QR to approve on the phone, then your own YouTube and YouTube Music playlists (liked videos first) play in the mini window; sign out from the Account button. Tried against the real Google: your lists come in and play.
 - Your own lists and their songs on the YouTube page now show their cover art.
 - The setup wizard has an optional "Link your YouTube" step before the Home key test.
+- Turntable: app names on the record sleeves are no longer cut after 8 letters ("Play Gam").
 - The APK is 0.45 MB smaller: bundled fonts no longer carry scripts Sedir never shows.
 - The home screen's texts follow the TV's text size setting (up to 1.3×); labels in tight spots shrink to fit instead of being cut. Clocks and other display text keep their size; a date that would run under the mini window is drawn a little smaller.
 - Signed in, the home screen's music shelf (the YouTube window's lists) also has your own YouTube and YouTube Music lists; pick a song and it plays in the window.

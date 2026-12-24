@@ -859,7 +859,12 @@ final class Pikap {
                 tp.setTypeface(font(c, "playfair", 700));
                 tp.setTextSize(32);
                 tp.setColor(0xBBF3EAD9);
-                k.drawText(label != null && label.length() > 8 ? label.substring(0, 8) : (label == null ? "" : label), 18, 200, tp);
+                // the whole name on the sleeve: smaller type for a long one (down to 22), "…" only past that
+                String name = label == null ? "" : label;
+                float room = sz - 36;
+                float w = tp.measureText(name);
+                if (w > room) tp.setTextSize(Math.max(22f, 32f * room / w));
+                k.drawText(TextUtils.ellipsize(name, tp, room, TextUtils.TruncateAt.END).toString(), 18, 200, tp);
             }
 
             // 60px cream hype sticker at top-right (182, 44) holding real app icon or abstract glyph
