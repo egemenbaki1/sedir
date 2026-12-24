@@ -162,7 +162,11 @@ final class ArtHud {
             title.setTypeface(font(c, st.labelFont, 500));
             title.setTextSize(19);
             title.setTextAlign(Paint.Align.CENTER);
-            shown = TextUtils.ellipsize(label, title, W + 24, TextUtils.TruncateAt.END).toString();
+            // the whole name under the card ("Tüm uygulamalar"): smaller type for a long one (down to 15), "…" only past that
+            String name = label == null ? "" : label;
+            float w = title.measureText(name);
+            if (w > W + 24) title.setTextSize(Math.max(15f, 19f * (W + 24) / w));
+            shown = TextUtils.ellipsize(name, title, W + 24, TextUtils.TruncateAt.END).toString();
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();

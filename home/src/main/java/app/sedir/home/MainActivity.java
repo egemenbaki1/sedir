@@ -544,8 +544,9 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * With the TV's large text on, a one-line text that now runs under the window (a long date beside it) is drawn
-     * smaller until it ends before the window, never below its normal size. At normal text size the window was placed
+     * With the TV's large text on, a one-line text that now runs under the window (a long date beside it), or that
+     * now ends in "…" (a long app name), is drawn smaller until it fits, never below its normal size. t and b may be
+     * null (no window on screen): then only the "…" labels. At normal text size the window was placed
      * clear of the words already, so this does nothing there.
      */
     private void clearOfTube(View t, int[] b) {
@@ -556,7 +557,7 @@ public class MainActivity extends Activity {
         walk.add(main);
         while (!walk.isEmpty()) {
             View v = walk.poll();
-            if (v == t || v.getVisibility() != View.VISIBLE) continue;
+            if ((t != null && v == t) || v.getVisibility() != View.VISIBLE) continue;
             if (v instanceof ViewGroup) { for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk.add(((ViewGroup) v).getChildAt(i)); continue; }
             if (!(v instanceof TextView) || v.getWidth() == 0) continue;
             TextView tv = (TextView) v;
@@ -564,8 +565,12 @@ public class MainActivity extends Activity {
             int[] a = new int[2];
             tv.getLocationOnScreen(a);
             int l = a[0] - base[0], top = a[1] - base[1], r = l + tv.getWidth(), bot = top + tv.getHeight();
-            if (bot <= b[1] || top >= b[3] || l >= b[0] || r <= b[0] - gap) continue;   // not running under the window's left edge
-            int room = b[0] - gap - l - tv.getPaddingLeft() - tv.getPaddingRight();
+            int room;
+            android.text.Layout lay = tv.getLayout();
+            if (lay != null && lay.getLineCount() == 1 && lay.getEllipsisCount(0) > 0)   // a label the large text turned into "…": the whole word, a little smaller
+                room = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+            else if (b == null || bot <= b[1] || top >= b[3] || l >= b[0] || r <= b[0] - gap) continue;   // not running under the window's left edge
+            else room = b[0] - gap - l - tv.getPaddingLeft() - tv.getPaddingRight();
             float size = tv.getTextSize(), floor = size / Ui.textScale;
             android.graphics.Paint p = new android.graphics.Paint(tv.getPaint());
             float need = p.measureText(String.valueOf(tv.getText()));
@@ -573,7 +578,7 @@ public class MainActivity extends Activity {
             float want = Math.max(floor, size * room / need);
             if (want < size - .5f) { tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, want); n++; }
         }
-        if (n > 0) android.util.Log.i("SedirTube", "large text: " + n + " text(s) drawn smaller to end before the window");
+        if (n > 0) android.util.Log.i("SedirTube", "large text: " + n + " text(s) drawn smaller to fit");
     }
 
     /** The theme's own player gives its place and its keys to the mini screen. */
@@ -1317,7 +1322,7 @@ public class MainActivity extends Activity {
         if (effectsHost != null) effectsHost.bindMicroTargets(hours, actionRow != null ? actionRow : ufApps, skDockRow != null ? skDockRow : dock);
         if (skRows != null) {
             final List<List<View>> rows = skRows;
-            main.post(() -> { if (skRows == rows) { placeTube(); connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); } });
+            main.post(() -> { if (skRows == rows) { placeTube(); connectPlayer(rows); Skeletons.link(rows); linkStudio(rows); if (Ui.textScale > 1f) main.post(() -> { if (skRows == rows) clearOfTube(null, null); }); } });
         }
     }
 
