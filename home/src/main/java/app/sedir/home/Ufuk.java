@@ -292,10 +292,19 @@ final class Ufuk {
         }
 
         /** true (default): the sun comes to the selected app. false: the sun stands where the hour puts it. */
-        void setOverApp(boolean on) { overApp = on; invalidate(); }
+        void setOverApp(boolean on) { overApp = on; invalidate(); if (onSun != null) onSun.run(); }
 
         /** The selected app's centre on the canvas (from its layout position, not its animation). The dock keeps the last one. */
-        void setApp(float canvasX) { appX = canvasX; invalidate(); }
+        void setApp(float canvasX) { boolean moved = appX != canvasX; appX = canvasX; invalidate(); if (moved && onSun != null) onSun.run(); }
+
+        /** Runs when the sun is sent somewhere else (the words over the sky choose their colour again). */
+        Runnable onSun;
+
+        /** Where the sun is going and how it shines: {x, y, alpha, warmth} on the 1920 canvas. */
+        float[] sunGoal() {
+            float[] t = glideAt >= 0 && toV != null ? toV : v;
+            return new float[]{overApp ? appX : t[0], t[1], t[2], t[4]};
+        }
 
         /** Runs the gentle motion only while the home screen is in front (onResume / onPause). */
         void setActive(boolean on) { active = on; kick(); }

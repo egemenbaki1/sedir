@@ -45,6 +45,61 @@ final class UfukHome {
         return t;
     }
 
+    private int[] lastCols;
+
+    /** What is drawn behind a word at nine points (left, middle, right × top, middle, bottom): the sky and, near it, the sun. */
+    private int[] behind(int[] cols, float[] sun, View v, float top, float bottom) {
+        float l = 960, r = 960;
+        int w = home.main.getWidth();
+        if (w > 0 && v.getWidth() > 0) {
+            int[] a = new int[2], m = new int[2];
+            v.getLocationOnScreen(a);
+            home.main.getLocationOnScreen(m);
+            float k = 1920f / w;
+            l = (a[0] - m[0]) * k;
+            r = l + v.getWidth() * k;
+        }
+        int[] out = new int[9];
+        int i = 0;
+        for (float y : new float[]{top, (top + bottom) / 2, bottom})
+            for (float x : new float[]{l, (l + r) / 2, r}) out[i++] = withSun(Gunes.skyAt(cols, y), sun, x, y);
+        return out;
+    }
+
+    /** The sky colour with the sun's halo and disc laid over it, as Ufuk.Sky paints them. */
+    static int withSun(int sky, float[] sun, float x, float y) {
+        if (sun == null || sun[2] < .01f || y >= Gunes.HORIZON) return sky;
+        float dx = x - sun[0], dy = y - sun[1];
+        double e = Math.hypot(dx / 594, dy / 297);
+        if (e < 1) {
+            double ha = (e < .5 ? .35 - .2 * e / .5 : .15 * (1 - (e - .5) / .5)) * sun[2] * (.45 + .55 * sun[3]);
+            sky = Gunes.mix(sky, 0xFFFFAA6E, (float) ha);
+        }
+        double d = Math.hypot(dx, dy) / 114;
+        if (d < 1) {
+            int c; double a;
+            if (d < .43) { c = Gunes.mix(0xFFFFF3D6, 0xFFFFD08A, (float) (d / .43)); a = 1; }
+            else if (d < .74) { float t = (float) ((d - .43) / .31); c = Gunes.mix(0xFFFFD08A, 0xFFFF965A, t); a = 1 - .45 * t; }
+            else { float t = (float) ((d - .74) / .26); c = Gunes.mix(0xFFFF965A, 0xFFFF7850, t); a = .55 * (1 - t); }
+            sky = Gunes.mix(sky, c, (float) (a * sun[2]));
+        }
+        return sky;
+    }
+
+    /** Ink or cream, whichever is clearer against the worst of what is behind the word. */
+    static boolean inkFor(int[] behind) {
+        double ink = 99, cream = 99;
+        for (int b : behind) { ink = Math.min(ink, Gunes.contrast(Gunes.INK, b)); cream = Math.min(cream, Gunes.contrast(Gunes.CREAM, b)); }
+        return ink > cream;
+    }
+
+    /** The colour behind the word that is hardest to read {@code text} on. */
+    static int worst(int[] behind, int text) {
+        int w = behind[0];
+        for (int b : behind) if (Gunes.contrast(text, b) < Gunes.contrast(text, w)) w = b;
+        return w;
+    }
+
     /** Ink or cream, whichever is clearer against the worst sky behind the word. */
     static boolean inkFor(int[] cols, float top, float bottom) {
         double ink = 99, cream = 99;
@@ -58,10 +113,14 @@ final class UfukHome {
 
     /** Cream (with its glow) on a dark sky, ink (with a faint light halo) on a bright one; the alpha stays the theme's. */
     void inkApply(int[] cols) {
+        lastCols = cols;
+        float[] sun = home.ufSky == null ? null : home.ufSky.sunGoal();
         for (Object[] o : veilWords) {
             View v = (View) o[0];
-            int sky = Gunes.skyAt(cols, (Float) o[1]);
-            boolean ink = Gunes.inkOn(sky);
+            float y = (Float) o[1];
+            int[] behind = behind(cols, sun, v, y, y);
+            boolean ink = inkFor(behind);
+            int sky = worst(behind, ink ? Gunes.INK : Gunes.CREAM);
             // aimed at 6:1 on the drawn sky (haze and clouds make the real one lighter), and the centre carries 1.4×
             // so the words near the edge of the glow still get enough
             float a = Math.min(.75f, Gunes.veil(sky, ink, (Double) o[2]) * 1.4f);
@@ -74,12 +133,10 @@ final class UfukHome {
             TextView t = (TextView) o[0];
             int base = (Integer) o[2];
             float top = (Float) o[7], bottom = (Float) o[8];
-            int sky = Gunes.skyAt(cols, (Float) o[1]);
-            if (top != bottom) {   // the worst of the stretch decides; cream there gets the soft shade too
-                int worst = Gunes.skyAt(cols, top), w2 = Gunes.skyAt(cols, bottom);
-                sky = Gunes.contrast(Gunes.CREAM, worst) < Gunes.contrast(Gunes.CREAM, w2) ? worst : w2;
-            }
-            if (top != bottom ? inkFor(cols, top, bottom) : Gunes.inkOn(sky)) {
+            int[] behind = behind(cols, sun, t, top, bottom);   // the sky and the sun behind the word's corners and middle
+            boolean ink = inkFor(behind);
+            int sky = worst(behind, Gunes.CREAM);   // cream on the worst of it gets the soft shade
+            if (ink) {
                 t.setTextColor(Math.max(0xD9, base >>> 24) << 24 | (Gunes.INK & 0xFFFFFF));
                 t.setShadowLayer(Ui.px(10), 0, 0, 0x40FFFFFF);
             } else if (Gunes.contrast(Gunes.CREAM, sky) < 7) {   // any daylight blue (clouds and haze lighten it further): full cream and a soft shade
@@ -112,6 +169,7 @@ final class UfukHome {
             home.ufSky.setOverApp(!"real".equals(home.prefs.getString("sun_place", "app")));
             home.ufSky.setActive(home.resumed);
             home.main.addView(home.ufSky, new FrameLayout.LayoutParams(-1, -1));
+            home.ufSky.onSun = () -> { if (lastCols != null) inkApply(lastCols); };   // the sun moved to another app: the words over it choose again
         }
         // brand and ☰
         List<View> nav = home.skRow();
@@ -226,6 +284,7 @@ final class UfukHome {
         updateSky(false);
         home.main.post(() -> {
             Skeletons.link(home.skRows);
+            if (lastCols != null) inkApply(lastCols);   // laid out now: the words know where they are against the sun
             View f = home.getCurrentFocus();
             if (f instanceof Ufuk.Buoy) sunTo(f);
             else if (!apps.isEmpty()) sunTo(apps.get(0));

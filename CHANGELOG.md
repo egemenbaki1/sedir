@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Şafak: words over the sky now take the sun into account. When the sun stands behind the date or the clock (it follows the selected app), they switch to ink; before, the date stayed cream on the sun at about 1.8:1. Measured on the emulator at full resolution: date 8.8:1, clock 5.4:1 at dawn and dusk.
 - Şafak: the three-day forecast showed "--" after the screen was rebuilt (a theme switch or the sky changing), until the next half-hourly fetch; it now shows the last forecast at once. The clock picks cream or ink for the worst part of the sky behind its full height, not one point (emulator, dawn: 2.06:1 → above 3:1; dusk 1.82 → 2.76:1).
 - Down from the mini window goes back to the tile you came up from (Pikap: the crate, not the bottom row). The playlists page's "Liked videos" row has a cover too: the newest liked video.
 - Kaset and Pikap: the mini window no longer covers the scene. In Kaset it sits on the right speaker, as tall as the deck row; in Pikap in the band between the BPM and the weather, so the turntable stays whole. A narrower window draws its keys smaller, so all seven (with Close) always fit. In Pikap only one place is lit when focus moves to the window, and the turntable's focus frame fits the turntable.

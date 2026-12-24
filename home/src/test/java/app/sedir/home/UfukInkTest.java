@@ -29,4 +29,18 @@ public class UfukInkTest {
     @Test public void nightSkyGetsCream() {
         assertFalse(UfukHome.inkFor(new int[]{0xFF0B1024, 0xFF1A2244, 0xFF2C2A4A}, 410, 590));
     }
+
+    @Test public void theSunBehindAWordTurnsItToInk() {
+        int dusk = 0xFF6A4A7A;   // a dusky violet: cream reads better on it alone
+        assertFalse(UfukHome.inkFor(new int[]{dusk}));
+        float[] sun = {960, 640, 1, 1};   // x, y, alpha, warmth: right behind the date
+        int lit = UfukHome.withSun(dusk, sun, 960, 625);
+        assertTrue(UfukHome.inkFor(new int[]{dusk, lit}) || Gunes.contrast(Gunes.CREAM, lit) >= 3);
+        assertTrue(Gunes.contrast(Gunes.INK, lit) > Gunes.contrast(Gunes.CREAM, lit));
+    }
+
+    @Test public void farFromTheSunTheSkyIsUntouched() {
+        assertEquals(0xFF6A4A7A, UfukHome.withSun(0xFF6A4A7A, new float[]{200, 640, 1, 1}, 1700, 200));
+        assertEquals(0xFF6A4A7A, UfukHome.withSun(0xFF6A4A7A, null, 960, 625));
+    }
 }
