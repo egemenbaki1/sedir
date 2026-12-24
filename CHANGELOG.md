@@ -7,6 +7,7 @@
 - The setup wizard has an optional "Link your YouTube" step before the Home key test.
 - Singularity, Terrace, Moai and Trailer: "Tüm uygulamalar" under the app card is no longer cut; long names are drawn a little smaller.
 - Large text: one-line texts that would end in "…" are drawn a little smaller instead (never below their normal size).
+- Mixtape: long names on the tape cases and shelf tags ("Tüm uygulamalar") are no longer cut.
 - Turntable: app names on the record sleeves are no longer cut after 8 letters ("Play Gam").
 - The APK is 0.45 MB smaller: bundled fonts no longer carry scripts Sedir never shows.
 - The home screen's texts follow the TV's text size setting (up to 1.3×); labels in tight spots shrink to fit instead of being cut. Clocks and other display text keep their size; a date that would run under the mini window is drawn a little smaller.
