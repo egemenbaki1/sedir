@@ -33,7 +33,7 @@ Kabul denemeleri (hepsi gerekli; her biri ekran görüntüsüyle):
   - Paneldeki aynı işi yapan iki düğme tek "Müzik seç" oldu.
   - Liste sayfasındaki "Ana ekranda oynat" yalnız işaretliyordu; artık "Listenin tamamını çal" hemen çalıyor.
 - Açık kalan küçük kusurlar:
-  - Pikap'ta "şimdi çalıyor" süresi pencere çalarken 00:00 görünüyor.
-  - Kaset/Pikap'ta pencere sahnenin bir kısmının üstünde.
-  - Liste sayfasının sağında boş önizleme kutusu var.
+  - ~~Pikap'ta "şimdi çalıyor" süresi pencere çalarken 00:00 görünüyor.~~ 25 Ara gecesi düzeldi: süre pencereyi izliyor (emülatörde 00:20 → 00:26).
+  - Kaset/Pikap'ta pencere sahnenin bir kısmının üstünde (açık).
+  - ~~Liste sayfasının sağında boş önizleme kutusu var.~~ 25 Ara gecesi düzeldi: odaktaki liste/şarkının kapağı büyük gösteriliyor.
 - Test edilmedi: sesli dinleme (emülatör sessiz) ve gerçek Google hesabından çıkış/giriş. Mi Box'a kurulum ayrıca yazılı.

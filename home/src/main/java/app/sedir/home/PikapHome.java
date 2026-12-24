@@ -61,8 +61,7 @@ final class PikapHome {
             music.onState = () -> {
                 if (scene != null && music != null) {
                     Object[] n = home.nowPlaying(music);   // one player: the window's video when it is on
-                    boolean card = !home.tubeShown();
-                    scene.setTrackState((Boolean) n[0], (String) n[1], (String) n[2], card ? music.trackPositionMs() : 0, card ? music.trackDurationMs() : 0);
+                    scene.setTrackState((Boolean) n[0], (String) n[1], (String) n[2], (Long) n[3], (Long) n[4]);
                 }
             };
             music.onLists = home::openMusicPanel;

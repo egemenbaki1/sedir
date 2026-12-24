@@ -4008,10 +4008,10 @@ public class MainActivity extends Activity {
 
     boolean tubeShown() { return tube != null && prefs.getBoolean(HomeTube.SHOW, true); }
 
-    /** What a scene's own "now playing" shows: the window when it is the player, else the music card's session. {playing, title, artist} */
+    /** What a scene's own "now playing" shows: the window when it is the player, else the music card's session. {playing, title, artist, positionMs, durationMs} */
     Object[] nowPlaying(MusicCard m) {
-        if (tubeShown()) return new Object[]{tube.isPlaying(), tube.nowTitle(), "YouTube"};
-        return new Object[]{m.playing(), m.trackTitle(), m.trackArtist()};
+        if (tubeShown()) return new Object[]{tube.isPlaying(), tube.nowTitle(), "YouTube", tube.timeMs(), tube.lengthMs()};
+        return new Object[]{m.playing(), m.trackTitle(), m.trackArtist(), m.trackPositionMs(), m.trackDurationMs()};
     }
 
     // ================================================================== ortak panel parçaları (Bugün sütunları, düğmeler, panel zemini)

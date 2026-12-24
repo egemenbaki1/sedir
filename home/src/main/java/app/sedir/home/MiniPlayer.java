@@ -24,6 +24,9 @@ final class MiniPlayer {
     java.util.function.DoubleConsumer progress;
     /** Seconds played and the video's length (0 until known). */
     private double time, length;
+    /** Where the video is and how long it is, in ms (0 until the player has said). */
+    long timeMs() { return (long) (time * 1000); }
+    long lengthMs() { return (long) (length * 1000); }
 
     MiniPlayer(Activity host, FrameLayout surface, Consumer<String> status) {
         this.host = host;

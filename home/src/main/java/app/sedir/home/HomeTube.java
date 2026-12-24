@@ -140,6 +140,7 @@ final class HomeTube extends FrameLayout {
             // YouTube's end screen (suggested videos) fills a video's last seconds: the still covers it.
             boolean end = !live && player.remaining() < ENDING_S;
             if (end != ending) { ending = end; show(); }
+            if (onNow != null) onNow.run();   // a scene's own "now playing" clock follows the window
         };
 
         badge = new FrameLayout(a);
@@ -283,6 +284,8 @@ final class HomeTube extends FrameLayout {
     void act(int what) { run(what); }
     boolean isMuted() { return muted; }
     boolean isPlaying() { return playing(); }
+    long timeMs() { return player.timeMs(); }
+    long lengthMs() { return player.lengthMs(); }
     String nowTitle() { return list == null || list.items.isEmpty() ? "" : video().title; }
 
     VideoLibrary.Group list() { return list; }

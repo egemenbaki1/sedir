@@ -58,8 +58,7 @@ final class KasetHome {
             music.onState = () -> {
                 if (home.ksScene == null || music == null) return;
                 Object[] n = home.nowPlaying(music);   // one player: the window's video when it is on
-                boolean card = !home.tubeShown();
-                home.ksScene.setTrack((Boolean) n[0], (String) n[1], (String) n[2], card ? music.trackPositionMs() : 0, card ? music.trackDurationMs() : 0);
+                home.ksScene.setTrack((Boolean) n[0], (String) n[1], (String) n[2], (Long) n[3], (Long) n[4]);
             };
             music.onLists = home::openMusicPanel;
             home.main.addView(music, home.box(1, 1, TL, 0, 0, 0, 0));

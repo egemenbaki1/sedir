@@ -31,6 +31,8 @@ public final class MediaActivity extends Activity {
     private LinearLayout rows;
     private ScrollView scroll;
     private TextView title, note, placeholder, play, section, more;
+    /** The focused row's cover, large, where an empty box used to stand. */
+    private ImageView cover;
     /** YouTube sign-in is offered (this build has Sedir's Google client) and the user is signed in. */
     private boolean yt, signed;
     private LinearLayout tabs;
@@ -101,6 +103,9 @@ public final class MediaActivity extends Activity {
         placeholder = label(HomeTube.windowOn(this)?t("▶   Seçtiğin video ana ekrandaki oynatıcıda çalar","▶   What you pick plays on the home screen's player")
                 :t("♪   Seçtiğin şarkı ana ekrandaki müzik çalarda çalar","♪   What you pick plays on the home screen's music player"),34,WHITE);
         placeholder.setGravity(Gravity.CENTER);
+        cover = new ImageView(this);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        surface.addView(cover,-1,-1);
         surface.addView(placeholder,-1,-1);
         title = label(current.title,34,WHITE);
         right.addView(title,-1,px(74));
@@ -322,12 +327,21 @@ public final class MediaActivity extends Activity {
         r.setOnFocusChangeListener((view,f)->{
             r.setBackground(Ui.rounded(13,f?LIME:0xff262a30,0));
             v.setTextColor(f?DARK:WHITE);
+            if (f) showCover(artUrl);
         });
         r.setOnClickListener(view->action.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,px(68));
         lp.setMargins(0,px(5),0,px(5));
         parent.addView(r,lp);
         return r;
+    }
+    /** The focused list's or song's cover fills the right-hand box; without one the box keeps its words. */
+    private void showCover(String artUrl) {
+        if (cover==null) return;
+        if (artUrl==null || artUrl.isEmpty()) { cover.setTag(null); cover.setImageDrawable(null); placeholder.setAlpha(1f); return; }
+        String big = artUrl.replaceAll("/(default|mqdefault|sddefault)\\.jpg","/hqdefault.jpg");
+        cover.setTag(big);
+        HomeTube.picture(big,b->{ if (big.equals(cover.getTag()) && b!=null) { cover.setImageBitmap(b); placeholder.setAlpha(0f); } });   // alpha, not GONE: "nothing loaded yet" reads its visibility
     }
     private void browse(Group g) {
         page = g;
