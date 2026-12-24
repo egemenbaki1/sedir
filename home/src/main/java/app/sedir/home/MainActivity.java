@@ -1304,8 +1304,7 @@ public class MainActivity extends Activity {
         camName = konName = konTitle = konSub = kokDay = kokStatus = heroSum = null;
         vitTitle = vitSub = null;
         boardClock = null; boardRows.clear();
-        kokClock = null;
-        kokFlow = null;
+        kp = null;
         monthView = null; devices.clear();
         statusLine = null; braunClock = null; termRates = null; termTicker = null;
         camNews = null; konCards = null; noktaNews = null; noktaClock = null; noktaStatus = null;
@@ -1326,7 +1325,7 @@ public class MainActivity extends Activity {
         switch (Ui.pack.skeleton) {
             case "pano": skPano(); break;
             case "sakin": skSakin(); break;
-            case "kokpit": skKokpit(); break;
+            case "kokpit": (kp = new KokpitHome(this)).build(); break;
             case "ufuk": uf = new UfukHome(this); uf.build(); break;
             case "depo": dp = new DepoHome(this); dp.build(); break;
             case "caz": cz = new CazHome(this); cz.build(); break;
@@ -1523,7 +1522,7 @@ public class MainActivity extends Activity {
     }
 
     /** Weather: now, the next three days and a detail strip (Today hi/lo, feels like, humidity, wind, rain). */
-    private void skWeather() {
+    void skWeather() {
         ThemePack.Slot s = Ui.pack.slot("weather");
         if (!s.show) return;
         int TL = Gravity.TOP | Gravity.START;
@@ -1713,7 +1712,7 @@ public class MainActivity extends Activity {
     }
 
     /** The apps row: installed TV apps with their banners, then "All apps". */
-    private List<View> skApps() {
+    List<View> skApps() {
         List<View> out = new ArrayList<>();
         ThemePack.Slot s = Ui.pack.slot("apps");
         actionRow = new LinearLayout(this);
@@ -2359,7 +2358,7 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    private List<View> skDock() {
+    List<View> skDock() {
         List<View> bar = new ArrayList<>();
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
@@ -2556,93 +2555,10 @@ public class MainActivity extends Activity {
         });
     }
 
-    /**
-     * Kokpit: a car's instrument panel. RAM dial, the rolling clock with Wi‑Fi bars and data flow, disk dial;
-     * the weather beside it; one row of apps; the theme's few keys. Nothing else, on purpose.
-     */
-    private void skKokpit() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START;
-        List<View> top = skRow();
-        kokDay = skText(22, Ui.INK_DIM | 0xFF000000, Ui.sans500);
-        kokDay.setText(dateText);
-        main.addView(kokDay, at(TL, 92, 64, 0, 0));
-        // the instrument panel
-        int[] dz = Skeletons.zone("kokpit", "dash");
-        Heykel.Panel dash = new Heykel.Panel(this, Math.round(Ui.RADIUS));
-        main.addView(dash, box(dz[2], dz[3], TL, dz[0], dz[1], 0, 0));
-        Gauge g1 = new Gauge(MainActivity.this, "RAM", Ui.ACCENT), g2 = new Gauge(MainActivity.this, L.t("DİSK", "DISK"), Ui.INK);
-        ramMeter.gauge = g1;
-        diskMeter.gauge = g2;
-        dash.addView(g1, box(320, 320, Gravity.CENTER_VERTICAL | Gravity.START, 40, 0, 0, 0));
-        dash.addView(g2, box(320, 320, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, 40, 0));
-        LinearLayout mid = new LinearLayout(this);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView hidden = makeClock(132, Ui.clockBold);   // the text clock keeps time; the rolling one is shown
-        kokClock = new RollClock(MainActivity.this, hidden.getTextSize());
-        kokClock.set(clockText);
-        mid.addView(kokClock, new LinearLayout.LayoutParams(-2, -2));
-        Bars bars = new Bars(MainActivity.this);
-        netMeter.bars = bars;
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Ui.px(300), Ui.px(40));
-        bl.topMargin = Ui.px(30);
-        mid.addView(bars, bl);
-        TextView wl = skCaps("WI‑FI", Ui.INK_DIM | 0xFF000000);
-        netMeter.ext = wl;
-        LinearLayout.LayoutParams wll = new LinearLayout.LayoutParams(-2, -2);
-        wll.topMargin = Ui.px(12);
-        mid.addView(wl, wll);
-        kokFlow = skText(19, Ui.INK, Ui.sans500);
-        kokFlow.setText(L.t("Veri akışı ölçülüyor", "Measuring data flow"));
-        flowRx = -1;
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
-        fl.topMargin = Ui.px(18);
-        mid.addView(kokFlow, fl);
-        dash.addView(mid, box(440, -2, Gravity.CENTER, 0, 0, 0, 0));
-        // the weather, the apps, the keys
-        skWeather();
-        List<View> apps = skApps();
-        List<View> bar = skDock();
-        updateMeters();
-        main.post(() -> {
-            skRows.add(apps);
-            skRows.add(bar);
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();   // start on the first app, not ☰
-        });
-    }
+    // ================================================================== Kokpit: KokpitHome.java
+    private KokpitHome kp;
 
-    private TextView skCaps(String t, int color) {
-        TextView l = skText(14, color, Ui.sans600);
-        l.setText(t);
-        l.setLetterSpacing(.28f);
-        return l;
-    }
-
-    // Kokpit data flow: bytes per second since the last meter tick
-    private TextView kokFlow;
-    private long flowRx = -1, flowTx, flowAt;
-
-    private void updateFlow() {
-        if (kokFlow == null) return;
-        long rx = android.net.TrafficStats.getTotalRxBytes(), tx = android.net.TrafficStats.getTotalTxBytes();
-        long now = android.os.SystemClock.elapsedRealtime();
-        if (rx == android.net.TrafficStats.UNSUPPORTED) { kokFlow.setText(""); return; }
-        if (flowRx >= 0 && now > flowAt) {
-            float s = (now - flowAt) / 1000f;
-            kokFlow.setText(L.t("İndirme ", "Down ") + rate((rx - flowRx) / s) + "     " + L.t("Yükleme ", "Up ") + rate((tx - flowTx) / s));
-        }
-        flowRx = rx; flowTx = tx; flowAt = now;
-    }
-
-    private static String rate(float bytesPerSec) {
-        if (bytesPerSec < 0) bytesPerSec = 0;
-        if (bytesPerSec < 1_000_000f) return Math.round(bytesPerSec / 1000f) + " KB/s";
-        return String.format(L.locale(), "%.1f MB/s", bytesPerSec / 1_000_000f);
-    }
-
+    // ================================================================== v2 skeletons: shared tiles, Sakin
     /** A tile-sized card in the slot's zone. */
     private Heykel.Panel skTile(String slot) {
         int[] z = Skeletons.zone(Ui.pack.skeleton, Skeletons.zoneOf(Ui.pack, slot));
@@ -4367,8 +4283,7 @@ public class MainActivity extends Activity {
 
 
     // ---------------------------------------------------------------- 13 Kokpit (lüks otomobil)
-    private TextView kokDay, kokStatus;
-    private RollClock kokClock;
+    TextView kokDay, kokStatus;
 
 
 
@@ -6988,13 +6903,13 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ bellek
     private TextView cleanLabel;
-    private Meter ramMeter, diskMeter, netMeter;
+    Meter ramMeter, diskMeter, netMeter;
     private TextView sleepLabel;
     String weatherText = "";
     private boolean cleaning;
 
     /** Gösterge: üstte "ETİKET   değer", altında ince çubuk. */
-    private final class Meter {
+    final class Meter {
         final LinearLayout row = new LinearLayout(MainActivity.this);
         final View fill = new View(MainActivity.this), rest = new View(MainActivity.this);
         final TextView value;
@@ -7102,8 +7017,8 @@ public class MainActivity extends Activity {
         return mi.availMem;
     }
 
-    private void updateMeters() {
-        updateFlow();
+    void updateMeters() {
+        if (kp != null) kp.updateFlow();
         if (kokStatus != null) {
             int m = SleepReceiver.remaining(this);
             kokStatus.setVisibility(m < 0 ? View.GONE : View.VISIBLE);
@@ -7840,7 +7755,7 @@ public class MainActivity extends Activity {
         if (clockText.length() == 5)
             sp.setSpan(new android.text.style.ForegroundColorSpan(ufuk() && hours != null ? (hours.getCurrentTextColor() & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.pack != null && Ui.pack.studio != null ? (Ui.pack.studio.ink & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
         if (hours != null) hours.setText(sp);
-        if (kokClock != null) kokClock.set(clockText);
+        if (kp != null) kp.clock.set(clockText);
         if (noktaClock != null) noktaClock.set(clockText, colonDim);
         if (boardClock != null) boardClock.set(clockText);
         if (md != null) md.updateClock();
@@ -7860,7 +7775,7 @@ public class MainActivity extends Activity {
         clockText = String.format(Locale.US, "%02d:%02d", h, m);
         setClock();
         dateText = DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ", " + c.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(Calendar.MONTH)];
-        if (kokFlow != null && kokDay != null) kokDay.setText(dateText);
+        if (kp != null && kokDay != null) kokDay.setText(dateText);
         updateDate();
         updateGreet(h);
         refreshDevices();
