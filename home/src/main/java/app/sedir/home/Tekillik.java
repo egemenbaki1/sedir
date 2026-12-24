@@ -207,7 +207,7 @@ final class Tekillik {
             c.drawText(L.t("TEKİLLİK", "SINGULARITY") + " // " + tag(variant) + " · Rs = 2GM/c²", 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

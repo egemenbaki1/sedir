@@ -13,6 +13,11 @@ final class IdleRule {
         return idleMs >= minutes * 60_000L;
     }
 
+    /** After a minute without a key, and while no sound plays, the moving background draws half as often. */
+    static final long CALM_MS = 60_000L;
+
+    static boolean calm(long idleMs, boolean sound) { return !sound && idleMs >= CALM_MS; }
+
     static final String STILL = "still_min";
 
     /** Home motion (scenes, loops, particles) stops after this long without a key; never while sound plays; 0 = never. */

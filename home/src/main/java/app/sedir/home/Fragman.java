@@ -245,7 +245,7 @@ final class Fragman {
             c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

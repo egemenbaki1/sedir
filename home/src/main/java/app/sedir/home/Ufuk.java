@@ -401,7 +401,7 @@ final class Ufuk {
                 c.drawPath(ripple, wave);
             }
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);   // ≤ 30 fps
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));   // ≤ 30 fps
             else if ((st < 1 || glideAt >= 0) && visible) postInvalidateOnAnimation();   // finish a slide even when idle
         }
 

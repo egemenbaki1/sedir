@@ -254,6 +254,7 @@ public class MainActivity extends Activity {
         still = false;   // back home counts as activity; onPause already stopped everything
         stillShown = false;
         lastInputAt = android.os.SystemClock.uptimeMillis();
+        Motion.calm = false;
         ui.removeCallbacks(stillCheck);
         ui.postDelayed(stillCheck, 30_000);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
@@ -433,6 +434,8 @@ public class MainActivity extends Activity {
             android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
             boolean sound = am != null && am.isMusicActive();
             long idle = android.os.SystemClock.uptimeMillis() - lastInputAt;
+            boolean calm = IdleRule.calm(idle, sound);
+            if (calm != Motion.calm) { Motion.calm = calm; android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion " + (calm ? "calm" : "full")); }
             if (!still && IdleRule.still(idle, prefs.getInt(IdleRule.STILL, 10), sound)) {
                 still = true;
                 android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion paused");
@@ -445,6 +448,7 @@ public class MainActivity extends Activity {
     /** Any key: count from now, and bring the motion back if it rested. */
     private void inputSeen() {
         lastInputAt = android.os.SystemClock.uptimeMillis();
+        Motion.calm = false;
         if (!still) return;
         still = false;
         android.util.Log.i("SedirHome", "key: motion back");

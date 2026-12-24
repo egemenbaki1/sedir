@@ -5,6 +5,7 @@
 - Board (Pano) layout: the YouTube mini screen now sits in the music tile (444×250, 16:9) instead of falling over the shortcut bar in the bottom-right corner, and the arrow keys reach it like the tile it stands in for.
 - A music card that steps aside for the mini screen no longer leaves an invisible row of keys behind for the arrows to land on.
 - Kodi on the Continue panel: half-watched films and episodes from Kodi (on this TV or another box at home), newest first, with their pictures and time left; a card brings Kodi forward and plays from where you stopped. Set it under Settings › Media server; Kodi's web password stays on this TV and is never written to a backup.
+- A calmer background when idle: after a minute without a key, moving scenes draw 15 frames a second instead of 30 (their speed stays the same) and the first key brings full motion back; never while music plays. On the emulator the Singularity theme went from 18–20 % to 10 % CPU.
 - The moving background rests when nobody touches the remote: after 10 minutes without a key (Settings › Look › "Pause motion when idle", 0 = off) scenes, loops and particles stop and the first key brings them back; never while music plays.
 - Fixed: the Disco scene froze for good after you came back from an app.
 - A very bright background photo (your own, or a Studio theme's) now gets an even dark veil so the clock and labels stay readable; dark and mid photos, the shared wallpapers and the built-in themes are left as they are. Settings › Look › "Soften bright photos" turns it off.

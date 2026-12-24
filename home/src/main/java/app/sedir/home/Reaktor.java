@@ -231,7 +231,7 @@ final class Reaktor {
             c.drawText(play ? L.t("REAKTÖR // AKTİF", "REACTOR // ACTIVE") : L.t("REAKTÖR // BEKLEME", "REACTOR // STANDBY"), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
 
         private void drawFlare(Canvas c, float cx, float cy, float halfW, int col, float a) {

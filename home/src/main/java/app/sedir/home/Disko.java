@@ -676,7 +676,7 @@ final class Disko {
             if (beat && onBeat != null) onBeat.run();
             if (run && (moving || changed)) {
                 scheduled = true;
-                postOnAnimationDelayed(loop, 33);   // ≤ 30 fps
+                postOnAnimationDelayed(loop, Motion.frameMs(33));   // ≤ 30 fps
             }
         }
 

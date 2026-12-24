@@ -288,8 +288,8 @@ final class Anadolu {
             }
             if (kilim != null) c.drawBitmap(kilim, 0, 828, null);
             c.restore();
-            if (fading && running()) postOnAnimationDelayed(frame, 33);
-            else if (breathe) postOnAnimationDelayed(frame, 100);   // a slow breath: 10 fps is enough
+            if (fading && running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
+            else if (breathe) postOnAnimationDelayed(frame, Motion.frameMs(100));   // a slow breath: 10 fps is enough
         }
 
         private static Bitmap makeGround(int v, boolean night) {
@@ -1026,7 +1026,7 @@ final class Anadolu {
             name.setColor(mix(col(KREM), alpha(col(KREM), .62f), e));
             c.drawText(shown, CX, nameBase, name);
             c.restore();
-            if (spinning) postOnAnimationDelayed(frame, 50);   // 4.5°/s at 20 fps
+            if (spinning) postOnAnimationDelayed(frame, Motion.frameMs(50));   // 4.5°/s at 20 fps
         }
 
         /** The draft's own line icons for the five shelf apps, in a ±32 box. */

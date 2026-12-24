@@ -549,7 +549,7 @@ final class Lazer {
                 drawScope(c, now, p[1], play, beat, master);
             }
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);   // ≤ 30 fps
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));   // ≤ 30 fps
         }
 
         /** One beam from (x0, y0) to (x1, y1), only its part [t0, t1]: a wide soft glow and a thin hot core. */
