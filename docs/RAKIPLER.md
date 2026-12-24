@@ -364,7 +364,7 @@ Sedir, working without system services, entirely inside the launcher:
 - All of it in one place (Settings › Accessibility), and offered by voice at first start with Vision, Motor and Hearing presets.
 
 Gaps against the platforms:
-- No full-screen zoom (Apple: 15×, Fire TV: magnifier).
+- Zoom: Sedir's own screens up to 2.5× around the focus (added 25 Dec); Apple goes to 15× and works system-wide.
 - No Braille display support.
 - (Fixed 25 Dec: large text follows the system text size until it is set.)
 - The scan works only inside Sedir; Apple's Switch Control works everywhere.

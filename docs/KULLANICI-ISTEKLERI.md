@@ -67,6 +67,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Taramanın Geri düğmesi müzik çekmecesinin sol alttaki düğmesini örtebiliyordu → sağ alta alındı.
 - Ek (rakip karşılaştırmasından, docs/RAKIPLER.md "Accessibility"): Fire TV'nin kumandadan ekran okuyucu açma kısayoluna karşılık **her ekranda Geri'ye 3 sn basılı tutmak sesli rehberi açıp kapatıyor** (ilk açılış karşılaması bunu söylüyor). Büyük yazı, hiç ayarlanmadıysa TV'nin sistem yazı boyunu izliyor.
 - Ek (denetçinin yenilik listesindeki "sesle komut"): "Sesle ara" sesli komutları anlıyor: saat, hava, neredeyim, rehber aç/kapat, "… aç" (Sedir özelliği ya da uygulama). Yanıt hem söyleniyor hem büyük yazıyla gösteriliyor. Emülatörde debug `voicetest` ile denendi: "saat kaç" → "Saat 23:02" (v5s.png); "alarmı aç" → Alarm paneli; "Zapla TV yi aç" → com.zapla.tv; "rehberi aç/kapat" → a11y_speak true/false; "Marc Anthony" → arama. Gerçek mikrofonla denenmedi (emülatörde mikrofon yok).
+- Ek (rakiplere karşı açık "tam ekran büyütme"): **Ekran büyüteci %100–250**. Ekran, seçili öğenin çevresinde büyüyor ve odak ekranda kalıyor. Emülatörde kumandayla: Ayarlar'da %150 (z123.png sol), ana ekranda Play Games çevresinde büyüdü, odak dock'a inince onu izledi (z123.png orta, sağ); %100'e dönünce ekran normal (z4.png).
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

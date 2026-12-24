@@ -47,7 +47,7 @@ final class Access {
     private Access() { }
 
     static final String SPEAK = "a11y_speak", LENS = "a11y_lens", RING = "a11y_ring", SCAN = "a11y_scan",
-            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate", TEXT = "a11y_text";
+            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate", TEXT = "a11y_text", ZOOM = "a11y_zoom";
     static final String TAG = "SedirAccess";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
@@ -335,6 +335,7 @@ final class Access {
             if (ringOn && ring == null) { ring = new Ring(a); decor.addView(ring, new FrameLayout.LayoutParams(-1, -1)); }
             if (ring != null) { ring.setVisibility(ringOn ? View.VISIBLE : View.GONE); ring.invalidate(); }
             if (lensOn) showLens(now); else if (lens != null) lens.setVisibility(View.GONE);
+            zoom(now);
             h.removeCallbacks(speakNow);
             if (now != null) h.postDelayed(speakNow, 140);   // a fast run of key presses says only where it stops
         }
@@ -351,6 +352,7 @@ final class Access {
         void afterOk() {
             View f = decor.findFocus();
             if (f == null) return;
+            zoom(f);   // the magnifier setting itself changes in place
             if (f != focus) { focusMoved(f); return; }
             String now = label(f);
             if (now.equals(spoken)) return;
@@ -365,6 +367,33 @@ final class Access {
             if (on(a, LENS)) showLens(f);
         }
         final Runnable afterOk = this::afterOk;
+
+        /**
+         * The screen magnifier: a screen's whole picture enlarged (125–250 %) around the focused item, so what has the
+         * focus never leaves the screen and its neighbours come into view as the focus moves. Dialogs keep their size.
+         */
+        void zoom(View now) {
+            if (viewsFirst) return;   // dialogs
+            View content = decor.findViewById(android.R.id.content);
+            if (content == null) return;
+            float k = Math.max(100, Math.min(250, prefs(a).getInt(ZOOM, 100))) / 100f;
+            if (k <= 1.001f || now == null || now == backKey) {
+                if (k <= 1.001f && content.getScaleX() != 1f) { content.setScaleX(1f); content.setScaleY(1f); }
+                return;
+            }
+            if (!(content instanceof ViewGroup) || !isInside(now, content)) return;
+            android.graphics.Rect r = new android.graphics.Rect(0, 0, now.getWidth(), now.getHeight());
+            try { ((ViewGroup) content).offsetDescendantRectToMyCoords(now, r); } catch (IllegalArgumentException e) { return; }
+            content.setPivotX(r.exactCenterX());
+            content.setPivotY(r.exactCenterY());
+            content.setScaleX(k);
+            content.setScaleY(k);
+        }
+
+        private boolean isInside(View v, View root) {
+            for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == root) return true;
+            return false;
+        }
 
         void showLens(View now) {
             String t = label(now);
@@ -650,6 +679,7 @@ final class Access {
                 v.getLocationInWindow(p);
                 getLocationInWindow(me);
                 float sx = v.getScaleX(), sy = v.getScaleY();
+                for (android.view.ViewParent q = v.getParent(); q instanceof View; q = q.getParent()) { sx *= ((View) q).getScaleX(); sy *= ((View) q).getScaleY(); }   // the magnifier
                 float w = v.getWidth() * sx, hh = v.getHeight() * sy;
                 float m = Ui.px(10);
                 r.set(p[0] - me[0] - m, p[1] - me[1] - m, p[0] - me[0] + w + m, p[1] - me[1] + hh + m);

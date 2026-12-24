@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- New setting **Screen magnifier** (100–250 %): the whole screen is enlarged around the selected item, so the focus never leaves the screen and its neighbours come into view as it moves. The bold ring grows with it; dialogs keep their size.
 - **Voice commands** in "Sesle ara" (Search › Speak): "saat kaç", "hava nasıl", "neredeyim", "sesli rehberi aç / kapat", and "… aç" for any Sedir feature or app ("alarmı aç", "YouTube'u aç", "Zapla TV yi aç"). Every answer is both said aloud and shown in large type. Anything else is still an ordinary search.
 - **Hold Back for 3 seconds on any screen** to turn the spoken guide on or off, said aloud either way (the first-run welcome mentions it). Large text follows the TV's own text size until you set it. The scan's Back key moved to the bottom right; a press cut short by another window no longer counts as OK.
 - Scanning, fixed on Android 13+: the scan's Back runs the screen's own Back (a dialog first offers it to its rows, then closes). The walk holds still while OK is down; a long press is one full second by the clock; a release whose press closed the previous screen chooses nothing. The scan's Back key moved to the bottom left, clear of titles.
