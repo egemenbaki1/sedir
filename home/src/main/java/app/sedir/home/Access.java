@@ -124,9 +124,7 @@ final class Access {
 
     /** Large text in percent: the setting, or while it was never set, the TV's own text size (Android 12+ lets users scale it). */
     static int textPct(Context c) {
-        if (prefs(c).contains(TEXT)) return prefs(c).getInt(TEXT, 100);
-        float sys = c.getResources().getConfiguration().fontScale;
-        return Math.round(sys * 4) * 25;   // to the setting's 25 % steps
+        return prefs(c).getInt(TEXT, 100);   // on top of the TV's own text size, which Ui.text already follows
     }
 
     /** The last weather line the home screen had, for the information key. */
@@ -179,6 +177,18 @@ final class Access {
         StringBuilder s = new StringBuilder(L.t("Ana ekran. Saat ", "Home screen. It is ")).append(time).append(". ").append(date).append('.');
         if (weather != null && !weather.trim().isEmpty()) s.append(' ').append(L.t("Hava: ", "Weather: ")).append(weather.replace("°", L.t(" derece", " degrees")).replace(" · ", ", ").replace("·", ",").trim()).append('.');
         return s.toString();
+    }
+
+    /**
+     * The magnifier's pivot on one axis: the enlarged view shows size/k of the screen; that window is centred on the
+     * item (or starts where a wider item starts), then kept inside the screen, so the picture always fills it and an item at the edge is still whole.
+     */
+    static float pivotFor(int from, int to, int size, float k) {
+        float window = size / k;
+        float left = to - from > window ? from   // wider than the window: its start, where reading begins
+                : (from + to) / 2f - window / 2f;
+        left = Math.max(0, Math.min(size - window, left));
+        return left / (1f - 1f / k);   // the pivot that puts that window on the screen
     }
 
     // ------------------------------------------------------------------ names
@@ -235,10 +245,11 @@ final class Access {
         final Runnable tick = this::tick;
         final android.view.Window win;
         boolean replay;   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
-        boolean viewsFirst = true;   // dialogs: Back is offered to the rows before the dialog closes   // a key Sedir sends itself (the scan's OK and Back): passed through untouched
+        boolean viewsFirst = true;   // dialogs: Back is offered to the rows before the dialog closes
         long lastOkAt;
         final Runnable held = this::onHeld;
         boolean backToggled;
+        Runnable dropCatch;   // takes the shortcut's one-shot Back catch away again
         final Runnable guideToggle = this::toggleGuide;
 
         /** The shortcut for someone who cannot see the settings: Back held 3 s. Said aloud either way. */
@@ -254,7 +265,8 @@ final class Access {
                 final android.window.OnBackInvokedCallback[] cb = new android.window.OnBackInvokedCallback[1];
                 cb[0] = () -> { d.unregisterOnBackInvokedCallback(cb[0]); Log.d(TAG, "guide shortcut: its Back caught"); };
                 d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, cb[0]);
-                h.postDelayed(() -> { try { d.unregisterOnBackInvokedCallback(cb[0]); } catch (Exception ignored) { } }, 15_000);   // released without a Back
+                dropCatch = () -> { try { d.unregisterOnBackInvokedCallback(cb[0]); } catch (Exception ignored) { } };
+                h.postDelayed(dropCatch, 15_000);   // never released
             }
             speak(a, on ? L.t("Sesli rehber açık", "Spoken guide on") : L.t("Sesli rehber kapalı", "Spoken guide off"), true);
         }
@@ -375,19 +387,25 @@ final class Access {
         void zoom(View now) {
             if (viewsFirst) return;   // dialogs
             View content = decor.findViewById(android.R.id.content);
-            if (content == null) return;
+            if (!(content instanceof ViewGroup)) return;
             float k = Math.max(100, Math.min(250, prefs(a).getInt(ZOOM, 100))) / 100f;
-            if (k <= 1.001f || now == null || now == backKey) {
-                if (k <= 1.001f && content.getScaleX() != 1f) { content.setScaleX(1f); content.setScaleY(1f); }
+            if (k <= 1.001f) {
+                if (content.getScaleX() != 1f) { content.setScaleX(1f); content.setScaleY(1f); }
                 return;
             }
-            if (!(content instanceof ViewGroup) || !isInside(now, content)) return;
+            if (now == null || now == backKey || !now.isAttachedToWindow() || !isInside(now, content)) return;
+            int cw = content.getWidth(), ch = content.getHeight();
+            if (cw == 0 || ch == 0) return;
+            if (now.getWidth() > cw * .8f && now.getHeight() > ch * .8f) {   // a full-screen player: shown whole, not cropped
+                if (content.getScaleX() != 1f) { content.setScaleX(1f); content.setScaleY(1f); }
+                return;
+            }
             android.graphics.Rect r = new android.graphics.Rect(0, 0, now.getWidth(), now.getHeight());
             try { ((ViewGroup) content).offsetDescendantRectToMyCoords(now, r); } catch (IllegalArgumentException e) { return; }
-            content.setPivotX(r.exactCenterX());
-            content.setPivotY(r.exactCenterY());
-            content.setScaleX(k);
-            content.setScaleY(k);
+            float px = pivotFor(r.left, r.right, cw, k), py = pivotFor(r.top, r.bottom, ch, k);
+            if (content.getPivotX() != px) content.setPivotX(px);
+            if (content.getPivotY() != py) content.setPivotY(py);
+            if (content.getScaleX() != k) { content.setScaleX(k); content.setScaleY(k); }
         }
 
         private boolean isInside(View v, View root) {
@@ -540,7 +558,11 @@ final class Access {
         ViewTreeObserver vto = s.decor.getViewTreeObserver();
         vto.addOnGlobalFocusChangeListener((was, now) -> { if (was != now) s.focusMoved(now); });
         vto.addOnGlobalLayoutListener(s::scaleText);   // new rows (a rebuilt settings list) get the large text too
-        vto.addOnPreDrawListener(() -> { if (s.ring != null && s.ring.getVisibility() == View.VISIBLE) s.ring.track(s.focus); return true; });
+        vto.addOnPreDrawListener(() -> {
+            s.zoom(s.focus);   // a list that scrolls after the focus moved: the magnifier follows it
+            if (s.ring != null && s.ring.getVisibility() == View.VISIBLE) s.ring.track(s.focus);
+            return true;
+        });
         s.h.postDelayed(s.tick, 1500);
     }
 
@@ -620,7 +642,14 @@ final class Access {
                 s.h.postDelayed(s.guideToggle, 3000);
             } else if (e.getAction() == KeyEvent.ACTION_UP) {
                 s.h.removeCallbacks(s.guideToggle);
-                if (s.backToggled) { s.backToggled = false; return true; }   // the shortcut, not a Back
+                if (s.backToggled) {   // the shortcut, not a Back
+                    s.backToggled = false;
+                    if (s.dropCatch != null) {   // the release's own Back callback (if any) comes right after it; a later Back is a real one
+                        s.h.removeCallbacks(s.dropCatch);
+                        s.h.postDelayed(s.dropCatch, 400);
+                    }
+                    return true;
+                }
             }
         }
         int slow = prefs(a).getInt(SLOW, 0);

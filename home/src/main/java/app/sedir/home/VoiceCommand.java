@@ -19,15 +19,16 @@ final class VoiceCommand {
         if (said == null) return new VoiceCommand(SEARCH, "");
         String s = said.toLowerCase(new Locale("tr")).replaceAll("[?!.,]", " ").replaceAll("\\s+", " ").trim();
         String plain = s.replace('ı', 'i').replace('ç', 'c').replace('ş', 's').replace('ğ', 'g').replace('ö', 'o').replace('ü', 'u');   // recognisers mix i/ı; matched without Turkish letters
-        if (plain.contains("saat kac") || plain.contains("saati soyle") || plain.startsWith("what time") || plain.equals("saat"))
+        String p = " " + plain + " ";   // whole words only: "hava" in a song title is not the weather
+        if (has(p, "saat kac", "saati soyle", "saat su an kac", "what time is it", "tell me the time"))
             return new VoiceCommand(TIME, "");
-        if (plain.matches("(.* )?hava( durumu)?( nasil)?") || plain.contains("hava nasil") || plain.contains("weather"))
+        if (has(p, "hava nasil", "hava durumu", "hava kac derece", "bugun hava", "how is the weather", "what is the weather", "weather today"))
             return new VoiceCommand(WEATHER, "");
-        if (plain.contains("neredeyim") || plain.contains("nerdeyim") || plain.contains("where am i"))
+        if (has(p, "neredeyim", "nerdeyim", "where am i"))
             return new VoiceCommand(WHERE, "");
-        if (plain.contains("rehber") || plain.contains("spoken guide")) {
-            if (plain.contains("kapat") || plain.endsWith(" off")) return new VoiceCommand(GUIDE_OFF, "");
-            if (plain.contains("ac") || plain.endsWith(" on")) return new VoiceCommand(GUIDE_ON, "");
+        if (has(p, "rehber", "rehberi", "spoken guide", "screen reader")) {
+            if (has(p, "kapat", "kapa", "off")) return new VoiceCommand(GUIDE_OFF, "");
+            if (has(p, "ac", "acik", "on")) return new VoiceCommand(GUIDE_ON, "");
         }
         String target = null;
         if (s.startsWith("open ")) target = s.substring(5);
@@ -38,6 +39,12 @@ final class VoiceCommand {
         }
         if (target != null && !target.trim().isEmpty()) return new VoiceCommand(OPEN, stem(target.trim()).trim());   // "zapla tv yi": the ending said apart
         return new VoiceCommand(SEARCH, said.trim());
+    }
+
+    /** Any of the phrases, as whole words, in " text " (spaces around). */
+    private static boolean has(String padded, String... phrases) {
+        for (String w : phrases) if (padded.contains(" " + w + " ")) return true;
+        return false;
     }
 
     /** "youtube'u" → "youtube", "ayarları" → "ayarlar", "netflixi" → "netflix": the accusative ending, said or written. */
