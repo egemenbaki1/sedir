@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Smaller download: the release APK went from 64.2 MB to 42.7 MB. 11 wallpapers are stored as WebP (quality 90; names kept, so saved choices still work), the 4K cinema loop was re-encoded (HEVC Main10, same 360 frames; 11.7 MB → 0.6 MB, SSIM 0.9996) and its 1080p loop too (2.9 → 1.9 MB, SSIM 0.998).
 - Accessibility now reaches Sedir's questions and choices (53 dialogs): the spoken guide reads the rows, the bold ring sits on the selected row, scanning walks row by row and the slowdown filters keys there too.
 - Scanning: a **Back** key at the top left is part of the walk, and a long press on OK is Back, so one switch can always go back. An item that refuses the focus is skipped instead of trapping the scan.
 - New setting **Large text** (100–200 %): every word in settings, pages and dialogs grows; back to its own size at 100 %. Kolay's bottom bar now has large white words and always shows the bold ring.
