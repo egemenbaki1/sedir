@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Şafak: the three-day forecast showed "--" after the screen was rebuilt (a theme switch or the sky changing), until the next half-hourly fetch; it now shows the last forecast at once. The clock picks cream or ink for the worst part of the sky behind its full height, not one point (emulator, dawn: 2.06:1 → above 3:1; dusk 1.82 → 2.76:1).
 - Down from the mini window goes back to the tile you came up from (Pikap: the crate, not the bottom row). The playlists page's "Liked videos" row has a cover too: the newest liked video.
 - Kaset and Pikap: the mini window no longer covers the scene. In Kaset it sits on the right speaker, as tall as the deck row; in Pikap in the band between the BPM and the weather, so the turntable stays whole. A narrower window draws its keys smaller, so all seven (with Close) always fit. In Pikap only one place is lit when focus moves to the window, and the turntable's focus frame fits the turntable.
 - The playlists page shows the focused list's or song's cover, large, in the right-hand box (it was an empty box). Kaset and Pikap's "now playing" clock follows the mini window's video instead of standing at 00:00.

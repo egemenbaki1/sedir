@@ -37,9 +37,23 @@ final class UfukHome {
         return f;
     }
 
-    TextView inkAdd(TextView t, float y) {
-        inkWords.add(new Object[]{t, y, t.getCurrentTextColor(), t.getShadowRadius(), t.getShadowDx(), t.getShadowDy(), t.getShadowColor()});
+    TextView inkAdd(TextView t, float y) { return inkAdd(t, y, y); }
+
+    /** A tall word (the clock) spans a stretch of sky: the colour is chosen for the worst of its top, middle and bottom. */
+    TextView inkAdd(TextView t, float top, float bottom) {
+        inkWords.add(new Object[]{t, (top + bottom) / 2, t.getCurrentTextColor(), t.getShadowRadius(), t.getShadowDx(), t.getShadowDy(), t.getShadowColor(), top, bottom});
         return t;
+    }
+
+    /** Ink or cream, whichever is clearer against the worst sky behind the word. */
+    static boolean inkFor(int[] cols, float top, float bottom) {
+        double ink = 99, cream = 99;
+        for (float y : new float[]{top, (top + bottom) / 2, bottom}) {
+            int sky = Gunes.skyAt(cols, y);
+            ink = Math.min(ink, Gunes.contrast(Gunes.INK, sky));
+            cream = Math.min(cream, Gunes.contrast(Gunes.CREAM, sky));
+        }
+        return ink > cream;
     }
 
     /** Cream (with its glow) on a dark sky, ink (with a faint light halo) on a bright one; the alpha stays the theme's. */
@@ -59,8 +73,13 @@ final class UfukHome {
         for (Object[] o : inkWords) {
             TextView t = (TextView) o[0];
             int base = (Integer) o[2];
+            float top = (Float) o[7], bottom = (Float) o[8];
             int sky = Gunes.skyAt(cols, (Float) o[1]);
-            if (Gunes.inkOn(sky)) {
+            if (top != bottom) {   // the worst of the stretch decides; cream there gets the soft shade too
+                int worst = Gunes.skyAt(cols, top), w2 = Gunes.skyAt(cols, bottom);
+                sky = Gunes.contrast(Gunes.CREAM, worst) < Gunes.contrast(Gunes.CREAM, w2) ? worst : w2;
+            }
+            if (top != bottom ? inkFor(cols, top, bottom) : Gunes.inkOn(sky)) {
                 t.setTextColor(Math.max(0xD9, base >>> 24) << 24 | (Gunes.INK & 0xFFFFFF));
                 t.setShadowLayer(Ui.px(10), 0, 0, 0x40FFFFFF);
             } else if (Gunes.contrast(Gunes.CREAM, sky) < 7) {   // any daylight blue (clouds and haze lighten it further): full cream and a soft shade
@@ -161,7 +180,7 @@ final class UfukHome {
         clk.setLetterSpacing(.06f);
         clk.setTextColor(Ufuk.CREAM);
         clk.setShadowLayer(Ui.px(40), 0, 0, 0x59FFBE82);
-        home.main.addView(inkAdd(clk, 500), home.at(TC, 0, 372, 0, 0));
+        home.main.addView(inkAdd(clk, 410, 590), home.at(TC, 0, 372, 0, 0));   // the digits run from ~410 to ~590
         TextView dt = home.makeDate(22, .38f);
         dt.setTypeface(Ui.sans500);   // 300 was too thin on the bright horizon of a morning sky
         dt.setTextColor(0xD9FFE2C2);
@@ -294,21 +313,26 @@ final class UfukHome {
         if (tempText == null || home.weatherText.isEmpty()) return;
         tempText.setText(home.wxTemp());
         descText.setText(home.wxDesc().replace("  ", " ").toUpperCase(L.locale()));
-        if (foreRow == null || System.currentTimeMillis() - foreAt < 1_800_000L) return;
+        if (foreRow == null) return;
+        if (lastFore != null) foreFill(foreRow, lastFore);   // a rebuilt row (sky change, theme) shows the forecast at once, not "--" until the next fetch
+        if (System.currentTimeMillis() - foreAt < 1_800_000L) return;
         foreAt = System.currentTimeMillis();
         updateSky(true);   // the place may be known now: sunrise and sunset for it
-        final LinearLayout fore = foreRow;
         home.runBg(() -> {
             String[][] f = Heykel.forecast();
+            android.util.Log.d("SedirHome", "ufuk forecast: " + (f == null ? "none" : f.length + " days"));
             if (f == null) { foreAt = 0; return; }
-            home.postUi(() -> {
-                if (foreRow != fore) return;
-                for (int i = 0; i < 3 && i < fore.getChildCount() && i + 1 < f.length; i++) {
-                    LinearLayout col = (LinearLayout) fore.getChildAt(i);
-                    ((TextView) col.getChildAt(0)).setText(f[i + 1][0]);
-                    ((TextView) col.getChildAt(1)).setText(f[i + 1][1]);
-                }
-            });
+            home.postUi(() -> { lastFore = f; if (foreRow != null) foreFill(foreRow, f); });
         });
+    }
+
+    private static String[][] lastFore;   // process-wide: each rebuild makes a new UfukHome
+
+    private static void foreFill(LinearLayout fore, String[][] f) {
+        for (int i = 0; i < 3 && i < fore.getChildCount() && i + 1 < f.length; i++) {
+            LinearLayout col = (LinearLayout) fore.getChildAt(i);
+            ((TextView) col.getChildAt(0)).setText(f[i + 1][0]);
+            ((TextView) col.getChildAt(1)).setText(f[i + 1][1]);
+        }
     }
 }
