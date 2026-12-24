@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
     private VideoWall loopWall;
     private DecorLayerView decorLayer;
     private ParticleView particleView;
-    private EffectsHost effectsHost;
+    EffectsHost effectsHost;
 
     private Bitmap frontBitmap;
     private int shownWall = -1;
@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         ui.postDelayed(stayedUp, CrashLoop.STABLE_MS);
         if (tube != null) tube.backHome();
         if (placeOnResume) { placeOnResume = false; placeWaits = 0; main.post(this::placeTube); }
-        if (czScene != null) { czScene.setActive(true); for (Caz.Candle cd : czCandles) cd.setActive(true); }
+        if (cz != null) { cz.scene.setActive(true); for (Caz.Candle cd : cz.candles) cd.setActive(true); }
         tick();
         ui.removeCallbacks(meterRunnable);
         ui.post(meterRunnable);
@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         if (ufSky != null) ufSky.setActive(false);
         if (effectsHost != null) effectsHost.setResumed(false);
         if (dpScene != null) dpScene.setActive(false);
-        if (czScene != null) { czScene.setActive(false); for (Caz.Candle cd : czCandles) cd.setActive(false); }
+        if (cz != null) { cz.scene.setActive(false); for (Caz.Candle cd : cz.candles) cd.setActive(false); }
         if (adScene != null) adScene.setActive(false);
         if (pkScene != null) pkScene.setActive(false);
         if (ksScene != null) ksScene.setActive(false);
@@ -978,7 +978,7 @@ public class MainActivity extends Activity {
             recreate();
             return;
         }
-        if (intent != null && intent.hasExtra("cazdemo")) { czDemo(intent.getStringExtra("cazdemo")); return; }   // adb: ara | sahnede | sonset | off [,curtain]
+        if (intent != null && intent.hasExtra("cazdemo")) { if (cz != null) cz.demo(intent.getStringExtra("cazdemo")); return; }   // adb: ara | sahnede | sonset | off [,curtain]
         if (intent != null && intent.hasExtra("focus")) { testFocus(intent.getStringExtra("focus")); rememberFocus(); return; }   // onResume keeps it
         if (intent != null && intent.hasExtra("lockstop")) { lockStop(intent.getStringExtra("lockstop")); intent.removeExtra("lockstop"); return; }
         if (intent != null && intent.getBooleanExtra("picker", false)) { openPicker(); return; }
@@ -1202,7 +1202,7 @@ public class MainActivity extends Activity {
         shownTheme = ThemePacks.indexOf(this, Ui.pack.id);
         main.removeAllViews();
         sceneOption = null;
-        czScene = null; czPoster = null; czWeather = null; czDim = null; czMusic = null; czCandles.clear(); czLastApp = czLastKey = null; czForeAt = 0; czDemoLate = false;
+        cz = null;
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
@@ -1261,7 +1261,7 @@ public class MainActivity extends Activity {
             case "kokpit": skKokpit(); break;
             case "ufuk": skUfuk(); break;
             case "depo": skDepo(); break;
-            case "caz": skCaz(); break;
+            case "caz": cz = new CazHome(this); cz.build(); break;
             case "pikap": skPikap(); break;
             case "kaset": skKaset(); break;
             case "lazer": skLazer(); break;
@@ -1531,7 +1531,7 @@ public class MainActivity extends Activity {
     private void skWeatherFill() {
         if (ufTemp != null) { ufWeatherFill(); return; }
         if (dpWeather != null) { dpWeatherFill(); return; }
-        if (czWeather != null) { czWeatherFill(); return; }
+        if (cz != null) { cz.weatherFill(); return; }
         if (adHava != null) { adWeatherFill(); return; }
         if (pkWeather != null) { pkWeatherFill(); return; }
         if (ksScene != null) { ksWeatherFill(); return; }
@@ -3951,7 +3951,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
+    static View.OnFocusChangeListener chain(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
         return (v, has) -> { if (a != null) a.onFocusChange(v, has); b.onFocusChange(v, has); };
     }
 
@@ -4363,214 +4363,10 @@ public class MainActivity extends Activity {
 
     private boolean disko() { return Ui.pack != null && "disko".equals(Ui.pack.skeleton); }
 
-    // ================================================================== Caz Kulübü: velvet curtain, brass bells, piano keys
-    private Caz.Scene czScene;
-    private Caz.Poster czPoster;
-    private Caz.Weather czWeather;
-    private Caz.Dim czDim;
-    private MusicCard czMusic;
-    private final List<Caz.Candle> czCandles = new ArrayList<>();
-    private View czLastApp, czLastKey;
-    private volatile long czForeAt;
-    private boolean czDemoLate;
+    // ================================================================== Caz Kulübü: CazHome.java
+    private CazHome cz;
 
     private boolean caz() { return Ui.pack != null && "caz".equals(Ui.pack.skeleton); }
-
-    private void skCaz() {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        czLastApp = czLastKey = null;
-        czForeAt = 0;
-        czCandles.clear();
-        int curtain = Caz.variant(prefs.getInt("caz_perde", 0));
-
-        czScene = new Caz.Scene(this);
-        czScene.setVariant(curtain);
-        czScene.mode = () -> effectsHost != null ? effectsHost.currentMode() : MotionBudget.Mode.FULL;
-        czScene.setActive(resumed);
-        main.addView(czScene, new FrameLayout.LayoutParams(-1, -1));
-
-        // the curtain follows the real player: a headless session tracker
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            final MusicCard mc = new MusicCard(this, MusicCard.PIKAP);
-            czMusic = mc;
-            mc.onState = () -> {
-                if (czScene != null && czMusic == mc)
-                    czScene.setTrack(mc.playing(), mc.trackTitle(), mc.trackArtist(), mc.trackPositionMs(), mc.trackDurationMs());
-            };
-            mc.onLists = this::openMusicPanel;
-            main.addView(mc, box(1, 1, TL, 0, 0, 0, 0));
-            mc.setAlpha(0f);
-            mc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        }
-
-        // two table candles in the hall, out of focus
-        for (int i = 0; i < 2; i++) {
-            Caz.Candle cd = new Caz.Candle(this, i == 0 ? 0 : 1300);
-            cd.setActive(resumed);
-            czCandles.add(cd);
-            main.addView(cd, box(Caz.Candle.SIZE, Caz.Candle.SIZE, TL, (i == 0 ? 96 : 1830) - 110, (i == 0 ? 1000 : 986) - 110, 0, 0));
-        }
-
-        // the programme poster on the wall carries the clock; the weather is set on the right curtain
-        czPoster = new Caz.Poster(this);
-        czPoster.setVariant(curtain);
-        main.addView(czPoster, box(Caz.Poster.W, Caz.Poster.H, TL, Caz.Poster.X, Caz.Poster.Y, 0, 0));
-        czWeather = new Caz.Weather(this);
-        main.addView(czWeather, box(Caz.Weather.W, Caz.Weather.H, TL, 1920 - 96 - Caz.Weather.W, 150, 0, 0));
-        if (!weatherText.isEmpty()) czWeatherFill();
-
-        // ☰ brass cartouche on the valance
-        List<View> nav = skRow();
-
-        // the sets: up to 4 apps + All apps as brass bells, I.–V. SET
-        List<View> apps = new ArrayList<>();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        int max = Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        for (int j = 0; j < list.size(); j++) {
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final Caz.Bell bell = new Caz.Bell(this, j, pkg, label, icon);
-            bell.first = j == 0;
-            bell.last = j == list.size() - 1;
-            bell.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(bell, pkg, label);
-            bell.setTag(R.id.sedir_pkg, pkg);
-            bell.onFocused = () -> czLastApp = bell;
-            bell.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastKey != null && czLastKey.isAttachedToWindow()) {
-                    czLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            row.addView(bell, new LinearLayout.LayoutParams(Ui.px(Caz.Bell.W), Ui.px(Caz.Bell.H)));
-            apps.add(bell);
-            skStops.add(bell);
-        }
-        actionRow = row;
-        main.addView(row, box(-2, Caz.Bell.H, TC, 0, 646, 0, 0));
-
-        List<View> bar = czDock();
-        skRows.add(apps);
-        skRows.add(bar);
-
-        // after midnight: the last set, house lights down
-        czDim = new Caz.Dim(this);
-        main.addView(czDim, new FrameLayout.LayoutParams(-1, -1));
-        czDim.set(czDemoLate || Caz.isLate(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), false);
-        czUpdateTime();
-        main.post(() -> {
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
-        });
-    }
-
-    /** Piano dock: ivory keys from the theme's bar; a black key inside a group, none across a group's edge. */
-    private List<View> czDock() {
-        List<View> bar = new ArrayList<>();
-        LinearLayout row = new LinearLayout(this);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        List<Features.F> all = features();
-        List<Float> blacks = new ArrayList<>();
-        boolean gap = false;
-        float x = 14, prevX = -1;
-        for (String id : dockKeys()) {
-            if (id.equals("|")) { gap = row.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(id));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(Caz.Key.W), Ui.px(Caz.Key.H));
-            if (row.getChildCount() > 0) {
-                float m = gap ? 16 : 2;
-                kl.leftMargin = Ui.px(m);
-                x = prevX + Caz.Key.W + m;
-                if (!gap) blacks.add(prevX + 121);
-            }
-            gap = false;
-            prevX = x;
-            Caz.Key k = new Caz.Key(this, ft.id, ft.label());
-            if ("wall".equals(ft.id)) sceneOption = () -> czCycleCurtain();
-            k.setOnClickListener(v -> ft.open.run());
-            k.setOnFocusChangeListener(chain(k.getOnFocusChangeListener(), (v, has) -> { if (has) czLastKey = v; }));
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && czLastApp != null && czLastApp.isAttachedToWindow()) {
-                    czLastApp.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            row.addView(k, kl);
-            skStop(bar, k);
-        }
-        dock = row;
-        main.addView(row, box(-2, Caz.Key.H, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 932, 0, 0));
-        float feltW = prevX < 0 ? 0 : prevX + Caz.Key.W + 14;
-        Caz.Keybed bed = new Caz.Keybed(this, Math.max(1, feltW));
-        float[] xs = new float[blacks.size()];
-        for (int i = 0; i < xs.length; i++) xs[i] = blacks.get(i);
-        bed.setBlacks(xs);
-        if (feltW > 0) main.addView(bed, box(feltW, Caz.Keybed.H, Gravity.TOP | Gravity.START, (1920 - feltW) / 2f, 920, 0, 0));
-        return bar;
-    }
-
-    /** Background key: velvet and poster colours cycle Bordo → Gece mavisi → Zümrüt, kept across restarts. */
-    private void czCycleCurtain() {
-        int next = Caz.nextVariant(prefs.getInt("caz_perde", 0));
-        prefs.edit().putInt("caz_perde", next).apply();
-        if (czScene != null) czScene.setVariant(next);
-        if (czPoster != null) czPoster.setVariant(next);
-    }
-
-    private void czUpdateTime() {
-        if (czPoster == null) return;
-        Calendar c = Calendar.getInstance();
-        int h = c.get(Calendar.HOUR_OF_DAY);
-        boolean late = czDemoLate || Caz.isLate(h);
-        Calendar d = (Calendar) c.clone();
-        if (h < 5) d.add(Calendar.DAY_OF_MONTH, -1);   // 01:30 is still Saturday night
-        String dt = Caz.dateLine(DAYS[d.get(Calendar.DAY_OF_WEEK) - 1], d.get(Calendar.DAY_OF_MONTH), MONTHS[d.get(Calendar.MONTH)], Caz.isNight(h));
-        czPoster.setTime(clockText, dt, late);
-        if (czScene != null) czScene.setLate(late);
-        if (czDim != null) czDim.set(late, true);
-    }
-
-    private void czWeatherFill() {
-        if (czWeather == null || weatherText.isEmpty()) return;
-        czWeather.setNow(wxTemp(), wxDesc().replace("  ", " "));
-        if (System.currentTimeMillis() - czForeAt < 1_800_000L) return;
-        czForeAt = System.currentTimeMillis();
-        final Caz.Weather wx = czWeather;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { czForeAt = 0; return; }
-            postUi(() -> { if (czWeather == wx) wx.setDays(f); });
-        });
-    }
-
-    /** adb test hook for screenshots without playing music: ara | sahnede | sonset | off, optionally ",<curtain 0-2>". */
-    private void czDemo(String arg) {
-        if (czScene == null || arg == null) return;
-        String[] a = arg.split(",");
-        String st = a[0].trim();
-        if (a.length > 1) try {
-            int v = Caz.variant(Integer.parseInt(a[1].trim()));
-            prefs.edit().putInt("caz_perde", v).apply();
-            czScene.setVariant(v);
-            if (czPoster != null) czPoster.setVariant(v);
-        } catch (NumberFormatException ignored) { }
-        czDemoLate = "sonset".equals(st);
-        czScene.setDemo("off".equals(st) ? null : st);
-        czUpdateTime();
-        if ("off".equals(st) && czMusic != null && czMusic.onState != null) czMusic.onState.run();
-    }
 
     // ================================================================== Flyer: photocopied 90s night flyer
     private FlyerScene.Poster flPoster;
@@ -10229,7 +10025,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ saat
     private final Runnable tickRunnable = this::tick;
     private boolean colonDim;
-    private String clockText = "";
+    String clockText = "";
 
     private void setClock() {
         android.text.SpannableString sp = new android.text.SpannableString(clockText);
@@ -10264,7 +10060,7 @@ public class MainActivity extends Activity {
         ufUpdateSky(true);   // Şafak: the light of the new minute
         if (lzScene != null) lzScene.setClock(h, m, dateText.toUpperCase(L.locale()));
         flUpdateTime();
-        czUpdateTime();
+        if (cz != null) cz.updateTime();
         if (dk != null) dk.updateTime();
         adUpdateTime();
         prayerTick(h * 60 + m);
@@ -10547,7 +10343,7 @@ public class MainActivity extends Activity {
         if (modRack != null) modRack.setPhotoBackground(!original);
         if (flPoster != null) flPoster.setPhotoBackground(!original);
         if (lzScene != null) lzScene.setPhotoBackground(!original);
-        for (View layer : new View[]{ufSky, dpScene, czScene, czDim, adScene, dk == null ? null : dk.scene,
+        for (View layer : new View[]{ufSky, dpScene, cz == null ? null : cz.scene, cz == null ? null : cz.dim, adScene, dk == null ? null : dk.scene,
                 rkScene, artScene == null ? null : artScene.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
