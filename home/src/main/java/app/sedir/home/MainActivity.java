@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
         if (md != null) { md.scene.setActive(true); md.cable.setActive(true); }
         if (fl != null) { fl.scene.setActive(true); fl.refreshPair(); fl.refreshMusic(); }
         if (rk != null) rk.scene.setActive(true);
-        if (artScene != null) artScene.setActive(true);
+        if (ar != null) ar.live.setActive(true);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
         if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
         if (effectsHost != null) {
@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
         if (md != null) { md.scene.setActive(false); md.cable.setActive(false); }
         if (fl != null) fl.scene.setActive(false);
         if (rk != null) rk.scene.setActive(false);
-        if (artScene != null) artScene.setActive(false);
+        if (ar != null) ar.live.setActive(false);
     }
 
     /**
@@ -392,7 +392,7 @@ public class MainActivity extends Activity {
         if (md != null) { md.scene.setActive(on); md.cable.setActive(on); }
         if (fl != null) fl.scene.setActive(on);
         if (rk != null) rk.scene.setActive(on);
-        if (artScene != null) artScene.setActive(on);
+        if (ar != null) ar.live.setActive(on);
     }
 
     private Hub hub;
@@ -1227,7 +1227,7 @@ public class MainActivity extends Activity {
         md = null;
         fl = null;
         rk = null;
-        artScene = null; artWx = null; artLastApp = artLastKey = null; artForeAt = 0;
+        ar = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
         castLabel = cleanLabel = sleepLabel = lightLabel = alarmLabel = null;
         shelfSignature = "";
@@ -1281,10 +1281,10 @@ public class MainActivity extends Activity {
             case "flyer": fl = new FlyerHome(this); fl.build(); break;
             case "anadolu": ad = new AnadoluHome(this); ad.build(); break;
             case "reaktor": rk = new ReaktorHome(this); rk.build(); break;
-            case "fragman": { Fragman.Scene s = new Fragman.Scene(this); skArt("fragman", s, Fragman.style(s)); break; }
-            case "teras": { Teras.Scene s = new Teras.Scene(this); skArt("teras", s, Teras.style(s)); break; }
-            case "moai": { Moai.Scene s = new Moai.Scene(this); skArt("moai", s, Moai.style(s)); break; }
-            case "tekillik": { Tekillik.Scene s = new Tekillik.Scene(this); skArt("tekillik", s, Tekillik.style(s)); break; }
+            case "fragman": { Fragman.Scene s = new Fragman.Scene(this); ar = new ArtHome(this); ar.build("fragman", s, Fragman.style(s)); break; }
+            case "teras": { Teras.Scene s = new Teras.Scene(this); ar = new ArtHome(this); ar.build("teras", s, Teras.style(s)); break; }
+            case "moai": { Moai.Scene s = new Moai.Scene(this); ar = new ArtHome(this); ar.build("moai", s, Moai.style(s)); break; }
+            case "tekillik": { Tekillik.Scene s = new Tekillik.Scene(this); ar = new ArtHome(this); ar.build("tekillik", s, Tekillik.style(s)); break; }
             default: if (Ui.pack.studio != null) skStudio(); else skVitrin();
         }
         if (prefs.getBoolean("show_theme_name", true)) {
@@ -1555,7 +1555,7 @@ public class MainActivity extends Activity {
         if (dk != null) { dk.weatherFill(); return; }
         if (md != null) { md.weatherFill(); return; }
         if (rk != null) { rk.weatherFill(); return; }
-        if (artWx != null) { artWeatherFill(); return; }
+        if (ar != null && ar.weather != null) { ar.weatherFill(); return; }
         if (hkTemp == null || weatherText.isEmpty()) return;
         hkTemp.setText(wxTemp() + "C");
         String[] parts = wxDesc().split("·");
@@ -3131,11 +3131,8 @@ public class MainActivity extends Activity {
 
     private boolean reaktor() { return Ui.pack != null && "reaktor".equals(Ui.pack.skeleton); }
 
-    // ================================================================== Bespoke Animated Art Concepts (Fragman, Teras, Moai, Tekillik)
-    private ArtHud.LiveScene artScene;
-    private ArtHud.Weather artWx;
-    private View artLastApp, artLastKey;
-    private volatile long artForeAt;
+    // ================================================================== Bespoke Art: ArtHome.java
+    private ArtHome ar;
 
     private boolean isArt() {
         if (Ui.pack == null || Ui.pack.skeleton == null) return false;
@@ -3143,139 +3140,7 @@ public class MainActivity extends Activity {
         return "fragman".equals(s) || "teras".equals(s) || "moai".equals(s) || "tekillik".equals(s);
     }
 
-    private void skArt(final String id, final ArtHud.LiveScene scene, final ArtHud.Style st) {
-        skBegin();
-        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        artLastApp = artLastKey = null;
-        artForeAt = 0;
-
-        artScene = scene;
-        final String prefKey = id + "_variant";
-        artScene.setVariant(prefs.getInt(prefKey, 0));
-        artScene.setActive(resumed);
-        main.addView(artScene.view(), new FrameLayout.LayoutParams(-1, -1));
-
-        // Top-right ☰
-        List<View> nav = skRow();
-
-        // Top-left: Clock + Date + Weather + Music
-        TextView clk = makeClock(st.clockSize, ArtHud.font(this, st.clockFont, st.clockWeight));
-        clk.setLetterSpacing(st.clockTracking);
-        clk.setTextColor(st.ink);
-        clk.setIncludeFontPadding(false);
-        main.addView(clk, at(TL, 96, 62, 0, 0));
-
-        TextView dt = makeDate(22, st.dateTracking);
-        dt.setTypeface(ArtHud.font(this, st.dateFont, 400));
-        dt.setTextColor(st.muted);
-        main.addView(dt, at(TL, 100, st.dateY, 0, 0));
-
-        artWx = new ArtHud.Weather(this, st);
-        main.addView(artWx, at(TL, 96, st.weatherY, 0, 0));
-        if (!weatherText.isEmpty()) artWeatherFill();
-
-        if (Ui.pack.slot("music").show && prefs.getBoolean("show_music", true)) {
-            MusicCard mc = new MusicCard(this, MusicCard.SLIM);
-            music = mc;
-            main.addView(mc, box(720, 152, TL, 96, 456, 0, 0));
-            artScene.setPlaying(mc::playing);
-        }
-
-        // Apps row (5 cards: 4 apps + All apps)
-        final List<View> apps = new ArrayList<>();
-        LinearLayout appRow = new LinearLayout(this);
-        appRow.setClipChildren(false);
-        appRow.setClipToPadding(false);
-        int max = Math.min(4, Ui.pack.slot("apps").max > 0 ? Ui.pack.slot("apps").max : 4);
-        List<String[]> list = skAppList(max);
-        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
-        for (int j = 0; j < list.size(); j++) {
-            final String pkg = list.get(j)[0], label = list.get(j)[1];
-            Drawable icon = null;
-            if (pkg != null) icon = AppIcons.icon(this, pkg);   // the user's pick ("Change icon") or the app's own
-            final ArtHud.AppCard card = new ArtHud.AppCard(this, st, pkg, label, icon);
-            card.setOnClickListener(v -> { if (pkg == null) openDrawer(); else launchPkg(pkg, label); });
-            appHold(card, pkg, label);
-            card.setTag(R.id.sedir_pkg, pkg);
-            card.onFocused = () -> artLastApp = card;
-            card.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && artLastKey != null && artLastKey.isAttachedToWindow()) {
-                    artLastKey.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            float size = "teras".equals(Ui.pack.id) ? .85f : "moai".equals(Ui.pack.id) ? 1.12f : 1f;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.px(ArtHud.AppCard.W * size), Ui.px(ArtHud.AppCard.H * size));
-            if (j > 0) lp.leftMargin = Ui.px(26);
-            appRow.addView(card, lp);
-            apps.add(card);
-            skStops.add(card);
-        }
-        actionRow = appRow;
-        main.addView(appRow, box(-2, -2, TL, 96, 668, 0, 0));
-
-        // Bottom dock (9 keys in 3 groups)
-        final List<View> bar = new ArrayList<>();
-        LinearLayout dockRow = new LinearLayout(this);
-        dockRow.setClipChildren(false);
-        dockRow.setClipToPadding(false);
-        List<Features.F> all = features();
-        boolean gap = false;
-        for (String keyId : dockKeys()) {
-            if (keyId.equals("|")) { gap = dockRow.getChildCount() > 0; continue; }
-            List<Features.F> f = Features.resolve(all, java.util.Collections.singletonList(keyId));
-            if (f.isEmpty()) continue;
-            final Features.F ft = f.get(0);
-            float scale = "tekillik".equals(Ui.pack.id) ? 1.15f : "teras".equals(Ui.pack.id) ? 1.08f : 1f;
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.px(ArtHud.DockKey.W * scale), Ui.px(ArtHud.DockKey.H * scale));
-            if (gap) { kl.leftMargin = Ui.px(28); gap = false; }
-            else if (dockRow.getChildCount() > 0) kl.leftMargin = Ui.px(10);
-            ArtHud.DockKey k = new ArtHud.DockKey(this, st, ft.id, ft.icon, ft.label());
-            if ("wall".equals(ft.id)) sceneOption = () -> {
-                    int next = (prefs.getInt(prefKey, 0) + 1) % artScene.variantCount();
-                    prefs.edit().putInt(prefKey, next).apply();
-                    artScene.setVariant(next);
-                    for (View av : apps) av.invalidate();
-                    for (View bv : bar) bv.invalidate();
-
-                };
-            k.setOnClickListener(v -> ft.open.run());
-            k.setOnFocusChangeListener((v, has) -> { if (has) artLastKey = v; });
-            k.setOnKeyListener((v, code, e) -> {
-                if (code == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN && NAV_MEMORY && artLastApp != null && artLastApp.isAttachedToWindow()) {
-                    artLastApp.requestFocus();
-                    return true;
-                }
-                return false;
-            });
-            dockRow.addView(k, kl);
-            skStop(bar, k);
-        }
-        dock = dockRow;
-        main.addView(dockRow, box(-2, -2, TC, 0, 916, 0, 0));
-
-        skRows.add(apps);
-        skRows.add(bar);
-        main.post(() -> {
-            Skeletons.link(skRows);
-            View f = getCurrentFocus();
-            if ((f == null || !skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
-        });
-    }
-
-    private void artWeatherFill() {
-        if (artWx == null || weatherText.isEmpty()) return;
-        artWx.setNow(wxTemp(), wxDesc().replace("  ", " "));
-        if (System.currentTimeMillis() - artForeAt < 1_800_000L) return;
-        artForeAt = System.currentTimeMillis();
-        final ArtHud.Weather wx = artWx;
-        runBg(() -> {
-            String[][] f = Heykel.forecast();
-            if (f == null) { artForeAt = 0; return; }
-            postUi(() -> { if (artWx == wx) wx.setDays(f); });
-        });
-    }
+    // ================================================================== ortak: Arka plan paneli, özellikler, kurulum, temanın arka planı
     // ---------------------------------------------------------------- Background panel (every theme)
     private LinearLayout wallPanel;
     private final Runnable wallPreview = () -> { if (wallPanel != null) showWallpaper(true); };
@@ -8762,7 +8627,7 @@ public class MainActivity extends Activity {
         if (fl != null) fl.scene.setPhotoBackground(!original);
         if (lz != null) lz.scene.setPhotoBackground(!original);
         for (View layer : new View[]{ufSky, dp == null ? null : dp.scene, cz == null ? null : cz.scene, cz == null ? null : cz.dim, ad == null ? null : ad.scene, dk == null ? null : dk.scene,
-                rk == null ? null : rk.scene, artScene == null ? null : artScene.view()}) {
+                rk == null ? null : rk.scene, ar == null ? null : ar.live.view()}) {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
         boolean sky = original && (ufuk() || depo() || caz() || anadolu() || disko() || moduler() || flyer() || reaktor() || isArt());
