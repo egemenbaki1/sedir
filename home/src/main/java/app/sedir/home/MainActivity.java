@@ -5001,6 +5001,16 @@ public class MainActivity extends Activity {
             }
             final List<Jellyfin.Item> emItems = em;
             final String emNote = emErr;
+            List<Jellyfin.Item> kd = new ArrayList<>();
+            String kdErr = null;
+            if (Kodi.on(this)) {
+                try { kd = Kodi.resume(this, 12); }
+                catch (SecurityException e) { kdErr = L.t("Kodi kullanıcı adı ya da şifresi yanlış (Ayarlar › Medya sunucusu)", "Kodi's user name or password is wrong (Settings › Media server)"); }
+                catch (Exception e) { kdErr = L.t("Kodi'ye ulaşılamadı: Kodi açık mı, uzaktan denetim (HTTP) açık mı?", "Couldn't reach Kodi: is it running, with remote control via HTTP on?"); }
+                android.util.Log.i("SedirHome", "kodi resume: " + kd.size() + (kdErr != null ? " (" + kdErr + ")" : ""));
+            }
+            final List<Jellyfin.Item> kdItems = kd;
+            final String kdNote = kdErr;
             final List<Plex.Item> pxItems = px;
             final String pxNote = pxErr;
             postUi(() -> {
@@ -5021,6 +5031,11 @@ public class MainActivity extends Activity {
                     row.addView(shelfCard(j.title, j.episode, Emby.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Emby", v -> openMediaApp(Emby.APP, "Emby")));
                 }
                 if (emNote != null) row.addView(shelfNote(emNote, null));
+                for (Jellyfin.Item j : kdItems) {
+                    float p = j.progress();
+                    row.addView(shelfCard(j.title, j.episode, Kodi.APP, j.art, null, p, p > 0 ? Jellyfin.left(j.pos, j.dur) : "Kodi", v -> kodiPlay(j)));
+                }
+                if (kdNote != null) row.addView(shelfNote(kdNote, null));
                 if (Emby.server(this) != null && !Emby.signedIn(this))
                     row.addView(shelfNote(L.t("Emby'ye bağlan: Emby kullanıcı adınla bir kez giriş", "Connect to Emby: sign in once with your Emby user name"), v -> embyConnect()));
                 if (Emby.signedIn(this) && foot.findViewWithTag("em_out") == null) {
@@ -5309,6 +5324,28 @@ public class MainActivity extends Activity {
         }
         closeZaplaPanel();
         launchPkg(pkg, name);
+    }
+
+    /** Kodi: plays the item from where it stopped; a Kodi on this TV comes to the front first, then gets the order. */
+    private void kodiPlay(Jellyfin.Item j) {
+        if (!Lock.allowed(this, Kodi.APP)) { Lock.ask(this, L.t("Kodi kilitli.", "Kodi is locked."), () -> kodiPlay(j), null); return; }
+        final boolean here = Kodi.local(Kodi.server(this));
+        if (here) {
+            if (getPackageManager().getLeanbackLaunchIntentForPackage(Kodi.APP) == null && getPackageManager().getLaunchIntentForPackage(Kodi.APP) == null) {
+                say(null, L.t("Kodi bu TV'de kurulu değil", "Kodi isn't installed on this TV"));
+                return;
+            }
+            closeZaplaPanel();
+            launchPkg(Kodi.APP, "Kodi");
+        }
+        runBg(() -> {
+            for (int i = 0; i < 6; i++) {   // Kodi just brought forward may need a moment before it answers
+                try { Kodi.play(this, j.id); android.util.Log.i("SedirHome", "kodi play " + j.id); return; }
+                catch (Exception e) { android.os.SystemClock.sleep(1500); }
+            }
+            postUi(() -> say(null, L.t("Kodi oynatmayı başlatamadı", "Kodi couldn't start playing")));
+        });
+        if (!here) say(null, L.t("Kodi'de oynatılıyor: ", "Playing on Kodi: ") + j.title);
     }
 
     /** Emby: user name and password once; the password goes to the server only and is not kept. */

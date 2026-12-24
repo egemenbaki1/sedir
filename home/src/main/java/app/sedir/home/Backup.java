@@ -25,7 +25,7 @@ final class Backup {
     static final String FILE = "sedir-yedek.json", DIR = "sedir-yedek";
     /** Never written or restored: secrets, sign-in tokens, and what only means something on this TV. */
     static final String[] SECRET = {Lock.PIN, "bulb_key",
-            Jellyfin.TOKEN, Jellyfin.USER, Emby.TOKEN, Emby.USER, Plex.ACCOUNT, Plex.TOKEN, Plex.SERVER, Plex.CLIENT,
+            Jellyfin.TOKEN, Jellyfin.USER, Emby.TOKEN, Emby.USER, Plex.ACCOUNT, Plex.TOKEN, Plex.SERVER, Plex.CLIENT, Kodi.PASS,
             WidgetIds.PREF};   // widget ids are given out by this TV's widget service
     /** Folders in filesDir that hold what the user made. */
     static final String[] FOLDERS = {"themes", "album"};

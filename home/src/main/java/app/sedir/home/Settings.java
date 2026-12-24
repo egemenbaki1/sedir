@@ -91,6 +91,9 @@ final class Settings {
             new Group("media_server", "Medya sunucusu", "Media server",
                     new Item(Jellyfin.URL_PREF, "text", "", "Jellyfin sunucusu", "Jellyfin server", "Ör. 192.168.1.20:8096. Sonra Devam et panelinde \"Jellyfin'e bağlan\": şifre yok, Hızlı Bağlan kodu", "E.g. 192.168.1.20:8096. Then \"Connect to Jellyfin\" on the Continue panel: no password, a Quick Connect code"),
                     new Item(Emby.URL_PREF, "text", "", "Emby sunucusu", "Emby server", "Ör. 192.168.1.20:8096. Sonra Devam et panelinde \"Emby'ye bağlan\"", "E.g. 192.168.1.20:8096. Then \"Connect to Emby\" on the Continue panel"),
+                    new Item(Kodi.URL_PREF, "text", "", "Kodi", "Kodi", "Bu TV'deki Kodi için 127.0.0.1; başka cihaz için adresi. Kodi'de Ayarlar › Hizmetler › Denetim › HTTP ile uzaktan denetime izin ver", "127.0.0.1 for Kodi on this TV, or the other box's address. In Kodi: Settings › Services › Control › Allow remote control via HTTP"),
+                    new Item(Kodi.USER, "text", "kodi", "Kodi kullanıcı adı", "Kodi user name", "Kodi'nin web sunucusu kullanıcısı (varsayılan: kodi)", "Kodi's web server user (default: kodi)"),
+                    new Item(Kodi.PASS, "text", "", "Kodi şifresi", "Kodi password", "Kodi'nin web sunucusu şifresi; yalnızca bu TV'de saklanır, yedeğe yazılmaz", "Kodi's web server password; kept on this TV only, never in a backup").secret(),
                     b(Plex.ON, false, "Plex", "Plex", "Devam et panelinde Plex'te yarım kalanlar; bağlanmak için plex.tv/link kodu, şifre yok", "What's half-watched on Plex on the Continue panel; connect with a plex.tv/link code, no password")),
     };
 

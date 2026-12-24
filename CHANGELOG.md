@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Kodi on the Continue panel: half-watched films and episodes from Kodi (on this TV or another box at home), newest first, with their pictures and time left; a card brings Kodi forward and plays from where you stopped. Set it under Settings › Media server; Kodi's web password stays on this TV and is never written to a backup.
 - The moving background rests when nobody touches the remote: after 10 minutes without a key (Settings › Look › "Pause motion when idle", 0 = off) scenes, loops and particles stop and the first key brings them back; never while music plays.
 - Fixed: the Disco scene froze for good after you came back from an app.
 - A very bright background photo (your own, or a Studio theme's) now gets an even dark veil so the clock and labels stay readable; dark and mid photos, the shared wallpapers and the built-in themes are left as they are. Settings › Look › "Soften bright photos" turns it off.
