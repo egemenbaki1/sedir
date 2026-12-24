@@ -29,6 +29,7 @@ for name in cfg['m']+cfg['f']+cfg['static']:
     pat=re.compile(r'^(    )private ((?:static |final |volatile )*[\w<>\[\]., ?]+? (?:[\w, ]*\b)?'+name+r'\b)',re.M)
     s,n=pat.subn(r'\1\2',s,count=1)
 left=re.findall(r'\b'+cfg['prefix']+r'[A-Z]\w*',s)
+left=[x for x in left if x not in cfg.get('allow',[])]
 assert not left, set(left)
 io.open(f,'w',encoding='utf-8',newline='').write(s)
 print('ok', len(block))
