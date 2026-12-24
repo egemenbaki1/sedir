@@ -348,7 +348,7 @@ public class MainActivity extends Activity {
             ui.postDelayed(() -> {
                 if (restoreFocus()) { lastFocusAt = null; lastFocusPkg = null; return; }   // back from an app: same spot as before
                 View f = getCurrentFocus();
-                boolean ok = panelOpen() || readerPanel != null || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
+                boolean ok = panelOpen() || f instanceof Card || (f != null && f.getParent() == dock) || (f != null && hub.owns(f)) || (f != null && music != null && music.owns(f));
                 if (!ok && drawer.getVisibility() != View.VISIBLE) focusBack();
             }, 250);
         }
@@ -1190,7 +1190,6 @@ public class MainActivity extends Activity {
         if (lockStopView != null) return;
         if (setup != null) { setup.back(); return; }
         if (tube != null && tube.isFull()) { tube.act(HomeTube.FULL); return; }   // full screen always leaves on Back
-        if (readerPanel != null) { closeReader(); return; }
 
         if (wallPanel != null) { closeWallPanel(); return; }
         if (al.panel != null) { al.close(); return; }
@@ -1318,13 +1317,12 @@ public class MainActivity extends Activity {
         ramMeter = new Meter("RAM", rings, 0xFF64D2FF);
         diskMeter = new Meter(app.sedir.home.L.t("DİSK", "DISK"), rings, 0xFFC792FF);
         netMeter = new Meter(rings ? app.sedir.home.L.t("AĞ", "NET") : "WI‑FI", rings, 0xFF4CE28A);
-        camName = konName = konTitle = konSub = kokDay = kokStatus = heroSum = null;
+        kokDay = kokStatus = null;
         vitTitle = vitSub = null;
         boardClock = null; boardRows.clear();
         kp = null;
         monthView = null; devices.clear();
         statusLine = null; braunClock = null; termRates = null; termTicker = null;
-        camNews = null; konCards = null; noktaNews = null; noktaClock = null; noktaStatus = null;
         dockTip = Ui.text(this, Ui.sans600, 18, Ui.INK);
         dockTip.setSingleLine(true);
         dockTip.setLetterSpacing(.04f);
@@ -3310,463 +3308,9 @@ public class MainActivity extends Activity {
 
 
     // ---------------------------------------------------------------- 11 Cam (Apple TV tarzı)
-    private TextView camName, konName, konTitle, konSub;
 
 
 
-
-
-    // ---------------------------------------------------------------- haber görünümleri (Cam listesi, Konsol kartları, okuma paneli)
-    private TextView heroSum;
-    private CamNews camNews;
-    private KonCards konCards;
-    private LinearLayout readerPanel;
-
-    private static String ago(Hub.News n) { return Hub.ago(System.currentTimeMillis() - n.time); }
-
-    /** Küçük görsel: yuvarlatılmış köşe, gelene kadar kategori renginde koyu zemin. */
-    private ImageView thumb(float radius, int cat) {
-        ImageView iv = new ImageView(this);
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        android.graphics.drawable.GradientDrawable ph = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{(Ui.CAT[cat] & 0x00FFFFFF) | 0x66000000, 0x660C0E16});
-        ph.setCornerRadius(Ui.px(radius));
-        iv.setBackground(ph);
-        final int r = Ui.px(radius);
-        iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        iv.setClipToOutline(true);
-        return iv;
-    }
-
-    /** Cam: buzlu cam "Gündem" paneli — segmentli kategori seçici + görselli 4 haber. ◀▶ kategori, ▲▼ haber, OK oku. */
-    private final class CamNews extends LinearLayout {
-        private final TextView[] segs = new TextView[4];
-        private final LinearLayout[] rows = new LinearLayout[4];
-        private final ImageView[] thumbs = new ImageView[4];
-        private final TextView[] titles = new TextView[4], metas = new TextView[4];
-        private final View[] dots = new View[4];
-        private List<List<Hub.News>> sets;
-        private int cat, sel;
-        private final android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
-        private final Runnable rotate = new Runnable() {
-            @Override public void run() { if (!hasFocus() && sets != null) { cat = (cat + 1) % 4; fill(true); } postDelayed(this, 15000); }
-        };
-
-        CamNews() {
-            super(MainActivity.this);
-            setOrientation(VERTICAL);
-            setPadding(Ui.px(26), Ui.px(24), Ui.px(26), Ui.px(20));
-            setBackground(new Glass(this, Ui.px(36), 0x33FFFFFF, 0x0FFFFFFF, 0x59FFFFFF));
-            ring.setCornerRadius(Ui.px(36));
-            ring.setColor(0);
-            setForeground(ring);
-            setFocusable(true);
-            LinearLayout head = new LinearLayout(MainActivity.this);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-            TextView h = Ui.text(MainActivity.this, Ui.sans600, 24, Ui.INK);
-            h.setText(L.t("Gündem", "News"));
-            head.addView(h, new LayoutParams(0, -2, 1f));
-            LinearLayout seg = new LinearLayout(MainActivity.this);
-            seg.setPadding(Ui.px(4), Ui.px(4), Ui.px(4), Ui.px(4));
-            seg.setBackground(Ui.rounded(999, 0x40000000, 0));
-            String[] sn = {L.t("Genel", "Top"), L.t("İç", "Politics"), L.t("Dış", "World"), L.t("Teknoloji", "Tech")};
-            for (int i = 0; i < 4; i++) {
-                segs[i] = Ui.text(MainActivity.this, Ui.sans500, 16, Ui.INK);
-                segs[i].setText(sn[i]);
-                segs[i].setPadding(Ui.px(15), Ui.px(7), Ui.px(15), Ui.px(8));
-                seg.addView(segs[i]);
-            }
-            head.addView(seg);
-            addView(head);
-            for (int i = 0; i < 4; i++) {
-                LinearLayout r = new LinearLayout(MainActivity.this);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setPadding(Ui.px(12), Ui.px(10), Ui.px(12), Ui.px(10));
-                thumbs[i] = thumb(16, 0);
-                thumbs[i].setElevation(Ui.px(4));
-                r.addView(thumbs[i], new LayoutParams(Ui.px(104), Ui.px(76)));
-                LinearLayout col = new LinearLayout(MainActivity.this);
-                col.setOrientation(VERTICAL);
-                titles[i] = Ui.text(MainActivity.this, Ui.sans600, 19, Ui.INK);
-                titles[i].setMaxLines(2);
-                titles[i].setEllipsize(TextUtils.TruncateAt.END);
-                titles[i].setLineSpacing(0, 1.05f);
-                col.addView(titles[i]);
-                LinearLayout meta = new LinearLayout(MainActivity.this);
-                meta.setGravity(Gravity.CENTER_VERTICAL);
-                dots[i] = new View(MainActivity.this);
-                meta.addView(dots[i], new LayoutParams(Ui.px(14), Ui.px(14)));
-                metas[i] = Ui.text(MainActivity.this, Ui.sans500, 15, 0xA6FFFFFF);
-                metas[i].setSingleLine(true);
-                LayoutParams mp = new LayoutParams(-2, -2);
-                mp.leftMargin = Ui.px(8);
-                meta.addView(metas[i], mp);
-                LayoutParams mlp = new LayoutParams(-2, -2);
-                mlp.topMargin = Ui.px(6);
-                col.addView(meta, mlp);
-                LayoutParams cp = new LayoutParams(0, -2, 1f);
-                cp.leftMargin = Ui.px(18);
-                r.addView(col, cp);
-                rows[i] = r;
-                LayoutParams rp = new LayoutParams(-1, 0, 1f);
-                rp.topMargin = Ui.px(i == 0 ? 14 : 4);
-                addView(r, rp);
-            }
-            Hub.News dummy = null;
-            fill(false);
-            setOnFocusChangeListener((v, has) -> { ring.setStroke(has ? Ui.px(3) : 0, 0xFFFFFFFF); highlight(); });
-            setOnKeyListener((v, code, e) -> {
-                if (e.getAction() != KeyEvent.ACTION_DOWN) return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
-                switch (code) {
-                    case KeyEvent.KEYCODE_DPAD_LEFT: if (cat == 0) return false; cat--; sel = 0; fill(true); return true;
-                    case KeyEvent.KEYCODE_DPAD_RIGHT: if (cat < 3) { cat++; sel = 0; fill(true); } return true;
-                    case KeyEvent.KEYCODE_DPAD_UP: if (sel > 0) { sel--; highlight(); } return true;
-                    case KeyEvent.KEYCODE_DPAD_DOWN:
-                        if (sel < 3) { sel++; highlight(); return true; }
-                        if (lastCard != null && lastCard.getParent() != null) { lastCard.requestFocus(); return true; }
-                        return false;
-                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                        List<Hub.News> l = sets == null ? null : sets.get(cat);
-                        if (l != null && sel < l.size()) openReader(l.get(sel), cat);
-                        return true;
-                    }
-                }
-                return false;
-            });
-            postDelayed(rotate, 15000);
-        }
-
-        void setSets(List<List<Hub.News>> s) { sets = s; fill(false); }
-
-        private void highlight() {
-            boolean f = hasFocus() || isFocused();
-            for (int i = 0; i < 4; i++) rows[i].setBackground(f && i == sel ? Ui.rounded(22, 0x29FFFFFF, 0) : null);
-        }
-
-        private void fill(boolean fade) {
-            for (int i = 0; i < 4; i++) {
-                boolean on = i == cat;
-                segs[i].setBackground(on ? Ui.rounded(999, 0xF2FFFFFF, 0) : null);
-                segs[i].setTextColor(on ? 0xFF111216 : 0xCCFFFFFF);
-                segs[i].setShadowLayer(0, 0, 0, 0);
-            }
-            List<Hub.News> l = sets == null ? null : sets.get(cat);
-            for (int i = 0; i < 4; i++) {
-                Hub.News n = l != null && i < l.size() ? l.get(i) : null;
-                rows[i].setVisibility(n == null && l != null ? INVISIBLE : VISIBLE);
-                titles[i].setText(n == null ? (l == null ? L.t("Gündem yükleniyor…", "Loading the news…") : "") : n.title);
-                metas[i].setText(n == null ? "" : n.source + "  ·  " + ago(n));
-                dots[i].setBackground(Ui.rounded(4, Ui.CAT[cat], 0));
-                ((android.graphics.drawable.GradientDrawable) thumbs[i].getBackground()).setColors(new int[]{(Ui.CAT[cat] & 0x00FFFFFF) | 0x66000000, 0x660C0E16});
-                Thumbs.load(n, thumbs[i], Ui.px(208));
-            }
-            highlight();
-            if (fade) { setAlpha(.6f); animate().alpha(1f).setDuration(260).start(); }
-        }
-
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(rotate); }
-    }
-
-    /** Konsol: görselli haber kartları (kategori başına bir kart, en önemli haber; 15 sn'de bir sıradakine geçer). */
-    private final class KonCards extends LinearLayout {
-        private final ImageView[] imgs = new ImageView[4];
-        private final TextView[] metas = new TextView[4], titles = new TextView[4];
-        private final int[] idx = new int[4];
-        private List<List<Hub.News>> sets;
-        private final String[] badge = {L.t("SON DAKİKA", "BREAKING"), L.t("İÇ POLİTİKA", "POLITICS"), L.t("DIŞ POLİTİKA", "WORLD"), L.t("TEKNOLOJİ · YZ", "TECH · AI")};
-        private final Runnable rotate = new Runnable() {
-            @Override public void run() {
-                if (sets != null) for (int i = 0; i < 4; i++) if (!getChildAt(i).hasFocus() && !getChildAt(i).isFocused()) { idx[i]++; show(i, true); }
-                postDelayed(this, 15000);
-            }
-        };
-
-        KonCards() {
-            super(MainActivity.this);
-            setClipChildren(false);
-            setClipToPadding(false);
-            for (int i = 0; i < 4; i++) {
-                final int k = i;
-                FrameLayout card = new FrameLayout(MainActivity.this);
-                card.setFocusable(true);
-                card.setClickable(true);
-                final int r = Ui.px(20);
-                card.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                    @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-                });
-                card.setClipToOutline(true);
-                card.setElevation(Ui.px(10));
-                imgs[i] = thumb(0, i);
-                card.addView(imgs[i], new FrameLayout.LayoutParams(-1, -1));
-                View shade = new View(MainActivity.this);
-                shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                        new int[]{0xEB000000, 0x8C000000, 0x14000000}));
-                card.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-                TextView b = Ui.text(MainActivity.this, Ui.sans800, 12, 0xFFFFFFFF);
-                b.setShadowLayer(0, 0, 0, 0);
-                b.setText(badge[i]);
-                b.setLetterSpacing(.08f);
-                b.setPadding(Ui.px(10), Ui.px(5), Ui.px(10), Ui.px(5));
-                b.setBackground(Ui.rounded(8, new int[]{0xFFFF3B30, 0xFF2D5BFF, 0xFF0B3D91, 0xFF7C3AED}[i], 0));
-                FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-                bl.leftMargin = bl.topMargin = Ui.px(14);
-                card.addView(b, bl);
-                LinearLayout tx = new LinearLayout(MainActivity.this);
-                tx.setOrientation(VERTICAL);
-                metas[i] = Ui.text(MainActivity.this, Ui.sans800, 13, 0xB3FFFFFF);
-                metas[i].setLetterSpacing(.1f);
-                metas[i].setSingleLine(true);
-                tx.addView(metas[i]);
-                titles[i] = Ui.text(MainActivity.this, Ui.sans700, 19, 0xFFFFFFFF);
-                titles[i].setMaxLines(2);
-                titles[i].setEllipsize(TextUtils.TruncateAt.END);
-                titles[i].setLineSpacing(0, 1.05f);
-                LayoutParams tl = new LayoutParams(-1, -2);
-                tl.topMargin = Ui.px(4);
-                tx.addView(titles[i], tl);
-                FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-                xl.leftMargin = xl.rightMargin = Ui.px(18);
-                xl.bottomMargin = Ui.px(14);
-                card.addView(tx, xl);
-                final android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
-                ring.setCornerRadius(r);
-                ring.setColor(0);
-                card.setForeground(ring);
-                card.setOnFocusChangeListener((v, has) -> {
-                    ring.setStroke(has ? Ui.px(4) : 0, 0xFFFFFFFF);
-                    v.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).translationZ(has ? Ui.px(24) : 0).setDuration(200).start();
-                });
-                card.setOnClickListener(v -> { Hub.News n = cur(k); if (n != null) openReader(n, k); });
-                card.setOnKeyListener((v, code, e) -> {
-                    if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                    if (code == KeyEvent.KEYCODE_DPAD_UP) { if (lastCard != null && lastCard.getParent() != null) lastCard.requestFocus(); else focusFirstCard(); return true; }
-                    if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        View t = lastDock != null && lastDock.isAttachedToWindow() ? lastDock : (dock != null ? dock.getChildAt(0) : null);
-                        if (t != null) t.requestFocus();
-                        return true;
-                    }
-                    return false;
-                });
-                LayoutParams lp = new LayoutParams(Ui.px(340), Ui.px(164));
-                if (i > 0) lp.leftMargin = Ui.px(20);
-                addView(card, lp);
-                show(i, false);
-            }
-            postDelayed(rotate, 15000);
-        }
-
-        private Hub.News cur(int i) {
-            List<Hub.News> l = sets == null ? null : sets.get(i);
-            if (l == null || l.isEmpty()) return null;
-            return l.get(idx[i] % Math.min(l.size(), 5));
-        }
-
-        void setSets(List<List<Hub.News>> s) { sets = s; for (int i = 0; i < 4; i++) show(i, false); }
-
-        private void show(int i, boolean fade) {
-            Hub.News n = cur(i);
-            metas[i].setText(n == null ? "" : (n.source + "  ·  " + ago(n)).toUpperCase(L.locale()));
-            titles[i].setText(n == null ? L.t("Gündem yükleniyor…", "Loading the news…") : n.title);
-            Thumbs.load(n, imgs[i], Ui.px(340));
-            if (fade) { View c = getChildAt(i); c.setAlpha(.5f); c.animate().alpha(1f).setDuration(400).start(); }
-        }
-
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(rotate); }
-    }
-
-    /** Okuma paneli: başlık, özet, kaynak. Geri ile kapanır. */
-    private void openReader(Hub.News n, int cat) {
-        if (readerPanel != null) closeReader();
-        readerPanel = new LinearLayout(this);
-        readerPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(readerPanel);
-        readerPanel.setPadding(Ui.px(56), Ui.px(44), Ui.px(56), Ui.px(40));
-        readerPanel.setFocusable(true);
-        TextView c = Ui.text(this, Ui.sans600, 16, Ui.CAT[cat]);
-        c.setText(Hub.NAMES[cat]);
-        c.setLetterSpacing(.2f);
-        readerPanel.addView(c);
-        if (n.img != null || n.link != null) {
-            ImageView iv = thumb(22, cat);
-            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-1, Ui.px(300));
-            il.topMargin = Ui.px(20);
-            readerPanel.addView(iv, il);
-            Thumbs.load(n, iv, Ui.px(980));
-        }
-        TextView t = Ui.text(this, Ui.sans600, 40, Ui.INK);
-        t.setText(n.title);
-        t.setLineSpacing(0, 1.05f);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
-        tl.topMargin = Ui.px(22);
-        readerPanel.addView(t, tl);
-        TextView sm = Ui.text(this, Ui.sans500, 24, 0xD9FFFFFF);
-        sm.setText(n.summary != null ? n.summary : L.t("Bu haber için kaynakta özet yok.", "The source has no summary for this story."));
-        sm.setLineSpacing(0, 1.2f);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
-        sl.topMargin = Ui.px(16);
-        readerPanel.addView(sm, sl);
-        TextView src = Ui.text(this, Ui.sans500, 18, 0x99FFFFFF);
-        src.setText(n.source + "  ·  " + ago(n) + L.t("        Geri ile kapat", "        Back to close"));
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = Ui.px(26);
-        readerPanel.addView(src, rl);
-        presentPanel(readerPanel, new FrameLayout.LayoutParams(Ui.px(1100), -2, Gravity.CENTER), null);
-        readerPanel.requestFocus();
-    }
-
-    private void closeReader() {
-        if (readerPanel == null) return;
-        root.removeView(readerPanel);
-        readerPanel = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (lastCard != null && lastCard.getParent() != null) lastCard.requestFocus(); else focusFirstCard();
-        flushDeferredShelf();
-    }
-
-
-    // ---------------------------------------------------------------- 14 Nokta (Nothing tarzı)
-    private Dots noktaClock;
-    private NoktaNews noktaNews;
-    private TextView noktaStatus;
-
-
-
-    /** Nokta: Gündem kutusu — siyah-beyaz manşet fotoğrafı + 3 haber; ◀▶ kategori, ▲▼ haber, OK oku. */
-    private final class NoktaNews extends LinearLayout {
-        private final TextView cats;
-        private final ImageView photo;
-        private final LinearLayout[] rows = new LinearLayout[3];
-        private final TextView[] titles = new TextView[3], metas = new TextView[3];
-        private final View[] bullets = new View[3];
-        private List<List<Hub.News>> sets;
-        private int cat, sel;
-        private final android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
-        private final Runnable rotate = new Runnable() {
-            @Override public void run() { if (!hasFocus() && !isFocused() && sets != null) { cat = (cat + 1) % 4; fill(); } postDelayed(this, 15000); }
-        };
-
-        NoktaNews() {
-            super(MainActivity.this);
-            setOrientation(VERTICAL);
-            setBackground(Ui.rounded(30, 0xFF0E0E0E, 0xFF232323));
-            setPadding(Ui.px(28), Ui.px(26), Ui.px(28), Ui.px(18));
-            ring.setCornerRadius(Ui.px(30));
-            ring.setColor(0);
-            setForeground(ring);
-            setFocusable(true);
-            LinearLayout h = new LinearLayout(MainActivity.this);
-            h.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t = Ui.text(MainActivity.this, Ui.head, 14, 0xFF8A8A8A);
-            t.setShadowLayer(0, 0, 0, 0);
-            t.setText(L.t("GÜNDEM", "NEWS"));
-            t.setLetterSpacing(.16f);
-            h.addView(t, new LayoutParams(0, -2, 1f));
-            cats = Ui.text(MainActivity.this, Ui.head, 14, 0xFF8A8A8A);
-            cats.setShadowLayer(0, 0, 0, 0);
-            cats.setLetterSpacing(.16f);
-            h.addView(cats);
-            addView(h);
-            FrameLayout ph = new FrameLayout(MainActivity.this);
-            photo = thumb(20, 0);
-            android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
-            cm.setSaturation(0);
-            android.graphics.ColorMatrix ct = new android.graphics.ColorMatrix(new float[]{1.15f, 0, 0, 0, -18, 0, 1.15f, 0, 0, -18, 0, 0, 1.15f, 0, -18, 0, 0, 0, 1, 0});
-            cm.postConcat(ct);
-            photo.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
-            ((android.graphics.drawable.GradientDrawable) photo.getBackground()).setColors(new int[]{0xFF1A1A1A, 0xFF111111});
-            ph.addView(photo, new FrameLayout.LayoutParams(-1, -1));
-            TextView live = Ui.text(MainActivity.this, Ui.head, 12, 0xFFFFFFFF);
-            live.setShadowLayer(0, 0, 0, 0);
-            live.setText(L.t("SON DAKİKA", "BREAKING"));
-            live.setLetterSpacing(.1f);
-            live.setPadding(Ui.px(10), Ui.px(5), Ui.px(10), Ui.px(5));
-            live.setBackground(Ui.rounded(999, 0xFFD71921, 0));
-            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-            ll.leftMargin = ll.topMargin = Ui.px(16);
-            ph.addView(live, ll);
-            LayoutParams pl = new LayoutParams(-1, Ui.px(196));
-            pl.topMargin = Ui.px(18);
-            pl.bottomMargin = Ui.px(6);
-            addView(ph, pl);
-            for (int i = 0; i < 3; i++) {
-                LinearLayout r = new LinearLayout(MainActivity.this);
-                r.setPadding(Ui.px(8), Ui.px(11), Ui.px(8), Ui.px(9));
-                bullets[i] = new View(MainActivity.this);
-                bullets[i].setBackground(Ui.rounded(999, i == 0 ? 0xFFD71921 : 0xFFFFFFFF, 0));
-                LayoutParams bl = new LayoutParams(Ui.px(10), Ui.px(10));
-                bl.topMargin = Ui.px(9);
-                r.addView(bullets[i], bl);
-                LinearLayout col = new LinearLayout(MainActivity.this);
-                col.setOrientation(VERTICAL);
-                titles[i] = Ui.text(MainActivity.this, Ui.sans500, 19, 0xFFE8E8E8);
-                titles[i].setShadowLayer(0, 0, 0, 0);
-                titles[i].setMaxLines(1);
-                titles[i].setEllipsize(TextUtils.TruncateAt.END);
-                col.addView(titles[i]);
-                metas[i] = Ui.text(MainActivity.this, Ui.head, 13, 0xFF6D6D6D);
-                metas[i].setShadowLayer(0, 0, 0, 0);
-                metas[i].setLetterSpacing(.12f);
-                metas[i].setSingleLine(true);
-                LayoutParams ml = new LayoutParams(-2, -2);
-                ml.topMargin = Ui.px(5);
-                col.addView(metas[i], ml);
-                LayoutParams cl = new LayoutParams(0, -2, 1f);
-                cl.leftMargin = Ui.px(16);
-                r.addView(col, cl);
-                rows[i] = r;
-                addView(r, new LayoutParams(-1, -2));
-            }
-            fill();
-            setOnFocusChangeListener((v, has) -> { ring.setStroke(has ? Ui.px(2) : 0, 0xFFFFFFFF); highlight(); });
-            setOnKeyListener((v, code, e) -> {
-                if (e.getAction() != KeyEvent.ACTION_DOWN) return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
-                switch (code) {
-                    case KeyEvent.KEYCODE_DPAD_LEFT: if (cat == 0) return false; cat--; sel = 0; fill(); return true;
-                    case KeyEvent.KEYCODE_DPAD_RIGHT: if (cat < 3) { cat++; sel = 0; fill(); } return true;
-                    case KeyEvent.KEYCODE_DPAD_UP: if (sel > 0) { sel--; highlight(); } return true;
-                    case KeyEvent.KEYCODE_DPAD_DOWN: if (sel < 2) { sel++; highlight(); return true; } return false;
-                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                        List<Hub.News> l = sets == null ? null : sets.get(cat);
-                        if (l != null && sel < l.size()) openReader(l.get(sel), cat);
-                        return true;
-                    }
-                }
-                return false;
-            });
-            postDelayed(rotate, 15000);
-        }
-
-        void setSets(List<List<Hub.News>> s) { sets = s; fill(); }
-
-        private void highlight() {
-            boolean f = hasFocus() || isFocused();
-            for (int i = 0; i < 3; i++) rows[i].setBackground(f && i == sel ? Ui.rounded(16, 0xFF1C1C1C, 0) : null);
-        }
-
-        private void fill() {
-            String[] n = {L.t("GENEL", "TOP"), L.t("İÇ", "POLITICS"), L.t("DIŞ", "WORLD"), L.t("TEKNO", "TECH")};
-            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-            for (int i = 0; i < 4; i++) {
-                if (i > 0) sb.append("  ·  ");
-                int st = sb.length();
-                sb.append(n[i]);
-                if (i == cat) sb.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), st, sb.length(), 0);
-            }
-            cats.setText(sb);
-            List<Hub.News> l = sets == null ? null : sets.get(cat);
-            Thumbs.load(l != null && !l.isEmpty() ? l.get(0) : null, photo, Ui.px(600));
-            for (int i = 0; i < 3; i++) {
-                Hub.News x = l != null && i < l.size() ? l.get(i) : null;
-                titles[i].setText(x == null ? (l == null ? L.t("Gündem yükleniyor…", "Loading the news…") : "") : x.title);
-                metas[i].setText(x == null ? "" : (x.source + "  ·  " + ago(x)).toUpperCase(L.locale()));
-            }
-            highlight();
-        }
-
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(rotate); }
-    }
 
 
     // ---------------------------------------------------------------- 13 Kokpit (lüks otomobil)
@@ -3789,28 +3333,10 @@ public class MainActivity extends Activity {
                         .setDuration(280).start();
             }
         }
-        if (camName != null) {
-            camName.setText(a.label);
-            camName.post(() -> {
-                int sx = shelfScroll != null ? shelfScroll.getScrollX() : 0;
-                camName.setTranslationX(card.getLeft() - sx - Ui.px(96) + (Ui.px(300) - camName.getWidth()) / 2f);
-            });
-        }
-        if (konTitle != null) {
-            konName.setText(a.label);
-            konTitle.setText(a.label.toUpperCase(L.locale()));
-            konSub.setText(a.subtitle);
-            konTitle.setAlpha(0f);
-            konTitle.setTranslationX(-Ui.px(20));
-            konTitle.animate().alpha(1f).translationX(0).setDuration(300).start();
-        }
     }
 
     /** Kartlar teması: manşette önemli haberler sırayla (iç, dış, genel, teknoloji). */
     private void onNews(List<List<Hub.News>> sets) {
-        if (camNews != null) camNews.setSets(sets);
-        if (noktaNews != null) noktaNews.setSets(sets);
-        if (konCards != null) konCards.setSets(sets);
         heroItems.clear();
         heroCats.clear();
         int[] order = {1, 2, 0, 3};
@@ -3848,7 +3374,6 @@ public class MainActivity extends Activity {
             } else heroTag.setBackground(Ui.rounded(999, Ui.CAT[c], 0));
             heroTitle.setText(n.title);
             heroSrc.setText(n.source + "  ·  " + Hub.ago(System.currentTimeMillis() - n.time));
-            if (heroSum != null) heroSum.setText(n.summary != null ? n.summary : "");
         };
         if (!fade || heroBlock == null) { set.run(); return; }
         heroBlock.animate().alpha(0f).setDuration(400).withEndAction(() -> { set.run(); heroBlock.animate().alpha(1f).setDuration(500).start(); }).start();
@@ -5431,7 +4956,7 @@ public class MainActivity extends Activity {
     private boolean shelfDeferred;
 
     private void flushDeferredShelf() {
-        if (shelfDeferred && !panelOpen() && readerPanel == null && (drawer == null || drawer.getVisibility() != View.VISIBLE)) {
+        if (shelfDeferred && !panelOpen() && (drawer == null || drawer.getVisibility() != View.VISIBLE)) {
             shelfDeferred = false;
             rebuildShelf(false, true);
         }
@@ -5441,7 +4966,7 @@ public class MainActivity extends Activity {
 
     private void rebuildShelf(boolean force, boolean keepFocus) {
         if (shelf == null) return;
-        if (keepFocus && (panelOpen() || readerPanel != null || (drawer != null && drawer.getVisibility() == View.VISIBLE))) {
+        if (keepFocus && (panelOpen() || (drawer != null && drawer.getVisibility() == View.VISIBLE))) {
             shelfDeferred = true;
             return;
         }
@@ -5479,8 +5004,6 @@ public class MainActivity extends Activity {
                 } else ui.postDelayed(() -> { if (!isTipOwner(getCurrentFocus())) dockTip.animate().alpha(0f).setDuration(150).start(); }, 30);
             });
             if (rowNav) card.setOnKeyListener((v, code, e) -> {
-                if (L == Theme.KONSOL && code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN
-                        && konCards != null && konCards.getChildCount() > 0) { konCards.getChildAt(0).requestFocus(); return true; }
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && dock != null && dock.isAttachedToWindow() && dock.getOrientation() == LinearLayout.HORIZONTAL) {
                     View target = NAV_MEMORY && lastDock != null && lastDock.isAttachedToWindow() ? lastDock : nearestChild(dock, v);
                     if (target != null) { target.requestFocus(); return true; }
@@ -5497,7 +5020,7 @@ public class MainActivity extends Activity {
             else lp.leftMargin = lp.rightMargin = Ui.px(cardStyle == Card.DOCK || cardStyle == Card.KTILE ? 8 : cardStyle == Card.SQUARE ? 10 : cardStyle == Card.ART ? 15 : 13);
             shelf.addView(card, lp);
         }
-        if (drawer != null && drawer.getVisibility() != View.VISIBLE && picker == null && !panelOpen() && readerPanel == null) {
+        if (drawer != null && drawer.getVisibility() != View.VISIBLE && picker == null && !panelOpen()) {
             if (keepFocus) {
                 if (inShelf && shelf.getChildCount() > 0) {
                     int target = Math.max(0, Math.min(prevIdx, list.size() - 1));
@@ -5971,7 +5494,6 @@ public class MainActivity extends Activity {
             sp.setSpan(new android.text.style.ForegroundColorSpan(ufuk() && hours != null ? (hours.getCurrentTextColor() & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.theme.layout == Theme.TERMINAL ? (colonDim ? 0x40FFB000 : 0xFFFFB000) : Ui.pack != null && Ui.pack.studio != null ? (Ui.pack.studio.ink & 0xFFFFFF) | (colonDim ? 0x40000000 : 0xCC000000) : Ui.w(colonDim ? 0x40FFFFFF : 0xCCFFFFFF)), 2, 3, 0);
         if (hours != null) hours.setText(sp);
         if (kp != null) kp.clock.set(clockText);
-        if (noktaClock != null) noktaClock.set(clockText, colonDim);
         if (boardClock != null) boardClock.set(clockText);
         if (md != null) md.updateClock();
     }
