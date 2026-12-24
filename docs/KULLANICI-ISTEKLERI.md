@@ -31,6 +31,8 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
 - A4 tarama: odak kendiliğinden ilerliyor, uzun listede de; tarama kendi satırındayken tek OK ile kapatıldı. Tuş yavaşlatma: 3 hızlı basıştan 2'si ve basılı tutma yok sayıldı. ✓
 - A5 görsel alarm: deneme alarmında ekran beyaz/kırmızı yanıp söndü, tuş durdurdu. ✓
 - A6 tek yer: Ayarlar › Erişilebilirlik (en üstte); ilk açılışta karşılama sesli söylüyor, Sol tuşu rehberi açıyor, "Erişilebilirlik" düğmesi üç anahtar sunuyor. ✓
+- Ek (az görme): yeni **Kolay** teması: siyah zemin, Sedir'in en büyük yazıları, iki sırada altı büyük karo, odak sarı karo üstünde siyah yazı. Kontrast: 8 yazı, eşiğin altında 0.
+- A2 ek tarama: 9 panel ve müzik sayfası; Işık panelindeki 14 renk noktasına ad verildi; YouTube penceresinin WebView'ı tıklanamaz ve gizli.
 - A7 denetçi: bekliyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor

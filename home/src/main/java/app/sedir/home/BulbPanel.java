@@ -245,7 +245,11 @@ final class BulbPanel {
         for (int k = 0; k < wn.length; k++) { final int tt = wt[k]; r3.addView(lightChip(wn[k], wc[k], v -> lightWhite(tt))); }
         LinearLayout r4 = lightRow(L.t("Renk", "Colour"));
         int[] hues = {0, 15, 30, 45, 60, 90, 120, 160, 185, 205, 225, 255, 285, 320};
-        for (int h : hues) r4.addView(lightChip("", android.graphics.Color.HSVToColor(new float[]{h, .78f, 1f}), v -> lightHue(h)));
+        for (int h : hues) {   // colour dots have no words: a screen reader and the spoken guide say the colour's name
+            View dot = lightChip("", android.graphics.Color.HSVToColor(new float[]{h, .78f, 1f}), v -> lightHue(h));
+            dot.setContentDescription(hueName(h));
+            r4.addView(dot);
+        }
         LinearLayout r0 = lightRow(L.t("Sahneler · ışık + ekran birlikte", "Scenes · light and screen together"));
         r0.addView(lightChip(L.t("Film modu", "Movie mode"), 0xFFFFB46B, v -> filmMode(true)));
         r0.addView(lightChip("Normal", 0, v -> filmMode(false)));
@@ -291,6 +295,23 @@ final class BulbPanel {
     }
 
     /** Panel düğmesi: yazılı ya da (renk için) yalnızca renkli daire. */
+    static String hueName(int h) {
+        if (h < 8 || h >= 345) return L.t("Kırmızı", "Red");
+        if (h < 22) return L.t("Kırmızı turuncu", "Red orange");
+        if (h < 38) return L.t("Turuncu", "Orange");
+        if (h < 52) return L.t("Kehribar", "Amber");
+        if (h < 75) return L.t("Sarı", "Yellow");
+        if (h < 105) return L.t("Sarı yeşil", "Yellow green");
+        if (h < 140) return L.t("Yeşil", "Green");
+        if (h < 172) return L.t("Deniz yeşili", "Sea green");
+        if (h < 195) return L.t("Turkuaz", "Turquoise");
+        if (h < 215) return L.t("Gök mavisi", "Sky blue");
+        if (h < 240) return L.t("Mavi", "Blue");
+        if (h < 270) return L.t("Lacivert mor", "Indigo");
+        if (h < 300) return L.t("Mor", "Purple");
+        return L.t("Pembe", "Pink");
+    }
+
     View lightChip(String label, int swatch, View.OnClickListener click) {
         TextView c = Ui.text(home, Ui.sans600, 18, Ui.INK);
         c.setText(label);

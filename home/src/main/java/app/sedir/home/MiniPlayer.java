@@ -53,6 +53,7 @@ final class MiniPlayer {
             w.setBackgroundColor(0xff060708);
             w.setFocusable(false);
             w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // the window around it carries the name
+            w.setClickable(false);   // no touch on a TV; the window around it takes the keys
             w.setFocusableInTouchMode(false);
             w.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             w.getSettings().setAllowFileAccess(false);

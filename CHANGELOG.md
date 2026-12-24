@@ -2,6 +2,8 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- New theme **Kolay (Easy)** for low vision and older eyes: pure black, the largest type in Sedir (170 px clock, 46 px date, 42 px app names), six big tiles in two rows, focus as a solid yellow tile with black words. Contrast check: 8 texts, none below the threshold.
+- Light panel: the colour dots have names for a screen reader and the spoken guide ("Turuncu", "Mavi"…).
 - **Accessibility (new settings group, offered on the first screen):**
   - Spoken guide: the focused item is read aloud in Turkish in every screen, without TalkBack (quiet when TalkBack runs). Back on the home screen says the time, date and weather; announcements are not cut off by the next focus name. Speech rate setting.
   - Focus lens: the focused item's name in very large yellow-on-black type, on the half of the screen the focus is not on.

@@ -25,6 +25,7 @@ final class SakinHome {
         if ("hud".equals(sc)) { hud(); return; }
         if ("aurora".equals(sc)) { aurora(); return; }
         if ("pillar".equals(sc)) { pillar(); return; }
+        if ("kolay".equals(sc)) { kolay(); return; }
         home.skBegin();
         int TL = Gravity.TOP | Gravity.START;
         List<View> nav = home.skRow();
@@ -431,5 +432,100 @@ final class SakinHome {
             View f = home.getCurrentFocus();
             if ((f == null || !home.skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
         });
+    }
+
+    /**
+     * Kolay (Easy): for low vision, older eyes and anyone who wants fewer things on the screen. Pure black, white
+     * type at the largest sizes in Sedir, six big tiles in two rows (icon and name side by side), and focus as a
+     * solid yellow tile with black words: the highest contrast a TV can show, readable from across the room.
+     */
+    void kolay() {
+        home.skBegin();
+        int TL = Gravity.TOP | Gravity.START, TC = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        TextView clk = home.makeClock(170, Ui.clockBold);
+        clk.setTextColor(0xFFFFFFFF);
+        clk.setIncludeFontPadding(false);
+        home.main.addView(clk, home.at(TC, 0, 36, 0, 0));
+        TextView dt = home.makeDate(46, .02f);
+        dt.setTypeface(Ui.sans600);
+        dt.setTextColor(0xFFFFFFFF);
+        home.main.addView(dt, home.at(TC, 0, 238, 0, 0));
+        LinearLayout wx = skCompactWeather();
+        home.hkWx.setLayoutParams(new LinearLayout.LayoutParams(Ui.px(56), Ui.px(48)));
+        for (TextView t : new TextView[]{home.hkTemp, home.hkDesc, home.hkCity}) {
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(38));
+            t.setTextColor(0xFFFFE14D);
+            t.setTypeface(Ui.sans600);
+        }
+        home.main.addView(wx, home.at(TC, 0, 306, 0, 0));
+        List<String[]> list = home.skAppList(5);
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
+        List<View> top = new ArrayList<>(), bottom = new ArrayList<>();
+        int w = 520, h = 196, gap = 40, x0 = (1920 - 3 * w - 2 * gap) / 2;
+        for (int j = 0; j < list.size() && j < 6; j++) {
+            final String pkg = list.get(j)[0], label = list.get(j)[1];
+            View tile = kolayTile(pkg, label);
+            tile.setOnClickListener(v -> { if (pkg == null) home.openDrawer(); else home.launchPkg(pkg, label); });
+            home.appHold(tile, pkg, label);
+            tile.setTag(R.id.sedir_pkg, pkg);
+            home.main.addView(tile, home.box(w, h, TL, x0 + (j % 3) * (w + gap), j < 3 ? 400 : 400 + h + 30, 0, 0));
+            (j < 3 ? top : bottom).add(tile);
+            home.skStops.add(tile);
+        }
+        home.skRows.add(top);
+        if (!bottom.isEmpty()) home.skRows.add(bottom);
+        home.skRows.add(home.skDock());
+        home.main.post(() -> {
+            Skeletons.link(home.skRows);
+            View f = home.getCurrentFocus();
+            if ((f == null || !home.skStops.contains(f)) && !top.isEmpty()) top.get(0).requestFocus();
+        });
+    }
+
+    private View kolayTile(String pkg, String label) {
+        LinearLayout t = new LinearLayout(home);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setFocusable(true);
+        t.setFocusableInTouchMode(true);
+        t.setPadding(Ui.px(30), 0, Ui.px(24), 0);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(Ui.px(26));
+        bg.setColor(0xFF1C1C1C);
+        bg.setStroke(Ui.px(3), 0xFF5A5A5A);
+        t.setBackground(bg);
+        View ic;
+        final View[] pair = new View[2];   // all apps: a white grid, and a black one on the yellow focus
+        if (pkg == null) {
+            FrameLayout two = new FrameLayout(home);
+            pair[0] = new Heykel.Icon(home, Heykel.GRID, 0xFFFFFFFF);
+            pair[1] = new Heykel.Icon(home, Heykel.GRID, 0xFF000000);
+            pair[1].setVisibility(View.INVISIBLE);
+            two.addView(pair[0], new FrameLayout.LayoutParams(-1, -1));
+            two.addView(pair[1], new FrameLayout.LayoutParams(-1, -1));
+            ic = two;
+        } else {
+            android.widget.ImageView iv = new android.widget.ImageView(home);
+            PackIcons.bindAppIcon(iv, home, Ui.pack, pkg);
+            ic = iv;
+        }
+        t.addView(ic, new LinearLayout.LayoutParams(Ui.px(112), Ui.px(112)));
+        TextView name = home.skText(42, 0xFFFFFFFF, Ui.sans700);
+        name.setText(label);
+        name.setShadowLayer(0, 0, 0, 0);   // crisp edges on the yellow focus
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setLineSpacing(0, .92f);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, -2, 1);
+        nl.leftMargin = Ui.px(26);
+        t.addView(name, nl);
+        t.setContentDescription(label);
+        t.setOnFocusChangeListener((v, has) -> {
+            bg.setColor(has ? 0xFFFFE14D : 0xFF1C1C1C);
+            bg.setStroke(Ui.px(3), has ? 0xFFFFFFFF : 0xFF5A5A5A);
+            name.setTextColor(has ? 0xFF000000 : 0xFFFFFFFF);
+            if (pair[0] != null) { pair[0].setVisibility(has ? View.INVISIBLE : View.VISIBLE); pair[1].setVisibility(has ? View.VISIBLE : View.INVISIBLE); }
+            v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(140).start();
+        });
+        return t;
     }
 }

@@ -22,7 +22,7 @@ final class ThemePacks {
     static final long MAX_TOTAL = 30_000_000L, MAX_VIDEO = 20_000_000L;
     static final int MAX_ZIP_ENTRIES = 512;
     static final String DEFAULT_ID = "heykel";
-    static final String[] BUILT_IN = {"heykel", "kokpit", "sinema", "safak", "depo", "caz", "pikap", "kaset", "lazer", "disko", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik", "sinaps"};
+    static final String[] BUILT_IN = {"heykel", "kokpit", "sinema", "safak", "depo", "caz", "pikap", "kaset", "lazer", "disko", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik", "sinaps", "kolay"};
 
     private static List<ThemePack> cache;
 
