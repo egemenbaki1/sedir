@@ -80,6 +80,7 @@ final class CrashLoop {
 
         @Override public void uncaughtException(Thread t, Throwable e) {
             try { record(app); } catch (Throwable ignored) { }
+            Diag.saveCrash(app, t, e);
             if (next != null) next.uncaughtException(t, e);
         }
     }

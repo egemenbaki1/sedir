@@ -19,6 +19,7 @@ Kaynak: `docs/RAKIPLER.md`. Rakipler: Projectivy, LeTa, FLauncher ve çatalları
 | 11 | **Misafir modu** (yalnızca seçili uygulamalar, ayarlar kapalı) | LeTa | 🔶 Çocuk ve işletme modu var | ✅ 23 Ara |
 | 12 | **Android widget'ları** | ATV | Yok (TV'de az widget var, cihazların %10'unda çalışmıyor) | ✅ 23 Ara (widget paneli; Stüdyo temalarında ana ekranda) |
 | 13 | **Boşta kalınca uyutma**, oynatma sırasında uyutmama | Projectivy | 🔶 Uyku zamanlayıcı var | ✅ 23 Ara |
+| 14 | **Tanılama bilgisini kullanıcı dışa aktarır** (çökme kaydı cihazda kalır, dosya ya da QR ile verilir) | LeTa | Çökme döngüsü sayılıyordu ama çökmenin kendisi saklanmıyordu | ✅ 24 Ara |
 
 Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oynatıcı, müzik kartı, alarm ve gece modu, ampul kontrolü, çökme döngüsünde güvenli çıkış, ölçülmüş hız.
 
@@ -211,4 +212,4 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
   - **Kumanda denemesi (23 Ara, sonra):** Ayarlar › Sedir Stüdyo › Düzenlenen: Widget › Göster: Açık › Taşı › Kaydet, hepsi kumandayla yapıldı; uygulama yeniden başlayınca widget yerinde.
     - **Bulunan hata:** varsayılan yer (sağ üst) YouTube penceresinin altında kalıyordu.
     - **Düzeltme:** widget ilk açılırken pencereyle çakışmayan ilk boş yere konuyor (`widgetSpot`, birim testi). Pencere kendi köşesini seçerken de widget'ın kutusunu dolu sayıyor.
-
+- **#14 (24 Ara): tanılama bilgisi.** Çökme yakalayıcı son çökmeyi (zaman, sürüm, iş parçacığı, en çok 6000 karakter yığın) uygulamanın kendi klasörüne yazıyor (`Diag.saveCrash`). Ayarlar › Hakkında › "Tanılama bilgisi" satırı son çökmenin tarihini gösteriyor; açınca rapor metin olarak ve telefonla taranacak QR olarak çıkıyor. Raporda sürüm, cihaz modeli, Android sürümü, ekran, bellek, boş alan, tema, Home durumu, son çökme ve Android 11+ için ana işlemin son 5 sonlanma nedeni (düşük bellek, ANR, çökme...) var. Hesap, ağ adı, adres, anahtar ve uygulama listesi yazılmıyor, hiçbir şey gönderilmiyor. QR en çok 800 bayt (çökmenin ilk satırları, satır sınırında kesilir). Emülatörde `am crash` ile denendi: kayıt yazıldı, satırda tarih çıktı, ekran görüntüsündeki QR OpenCV ile okundu (743 bayt). 5 birim testi (`DiagTest`).

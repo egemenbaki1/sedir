@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Settings › About › Diagnostics: version, device, memory, the last crash and the last few times Android ended Sedir, as text and as a QR code to scan with a phone for a problem report. Nothing is sent; no account, network or app list is written.
 - YouTube sign-in on the YouTube page: a code and QR to approve on the phone, then your own YouTube and YouTube Music playlists (liked videos first) play in the mini window; sign out from the Account button. Tried against the real Google: your lists come in and play.
 - Your own lists and their songs on the YouTube page now show their cover art.
 - The setup wizard has an optional "Link your YouTube" step before the Home key test.

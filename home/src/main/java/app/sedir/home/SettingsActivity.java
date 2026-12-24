@@ -1066,6 +1066,7 @@ public class SettingsActivity extends Activity {
         LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir",
                 "Beta · Licence and source (GPL-3.0) · github.com/egemenbaki1/sedir"), "");
         list.addView(r);
+        list.addView(diagRow());
         document("privacy", L.t("Gizlilik", "Privacy"));
         document("terms", L.t("Kullanım koşulları", "Terms of use"));
         document("licenses", L.t("Lisanslar", "Licenses"));
@@ -1074,6 +1075,49 @@ public class SettingsActivity extends Activity {
             try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
         });
         list.addView(sys);
+    }
+
+    /** Diagnostics for a problem report: the text and a QR code for the phone. Nothing is sent. */
+    private View diagRow() {
+        long at = Diag.lastCrashAt(this);
+        LinearLayout r = row("diag", L.t("Tanılama bilgisi", "Diagnostics"),
+                L.t("Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılmaz, hiçbir şey gönderilmez",
+                        "For a problem report: version, device, memory and the last crash; scan the QR with a phone. No account or network details, nothing is sent"),
+                at == 0 ? L.t("Çökme yok", "No crash") : new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(at)));
+        r.setOnClickListener(v -> {
+            String text = Diag.report(this);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.HORIZONTAL);
+            page.setPadding(Ui.px(36), Ui.px(18), Ui.px(36), Ui.px(24));
+            android.widget.ImageView qr = new android.widget.ImageView(this);
+            int side = Ui.px(380);
+            try {
+                java.util.Map<com.google.zxing.EncodeHintType, Object> hints = new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);
+                hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
+                hints.put(com.google.zxing.EncodeHintType.MARGIN, 2);   // a thin quiet zone: the code itself fills the square
+                // one pixel per module, then scaled up unfiltered: whole-pixel scaling inside zxing would leave a wide white border
+                com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter().encode(Diag.forQr(text), com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, hints);
+                int n = m.getWidth();
+                int[] px = new int[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = m.get(x, y) ? 0xff000000 : 0xffffffff;
+                qr.setImageBitmap(android.graphics.Bitmap.createScaledBitmap(android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888), side, side, false));
+            } catch (Exception ex) {
+                android.util.Log.w("SedirHome", "diagnostics QR", ex);
+            }
+            page.addView(qr, new LinearLayout.LayoutParams(side, side));
+            TextView body = Ui.text(this, Ui.sans500, 17, 0xFFF9F9F9);
+            body.setText(text);
+            body.setTypeface(android.graphics.Typeface.MONOSPACE);
+            body.setPadding(Ui.px(30), 0, 0, 0);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(body);
+            scroll.setFocusable(true);
+            page.addView(scroll, new LinearLayout.LayoutParams(0, Ui.px(560), 1f));
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Tanılama bilgisi", "Diagnostics")).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show();
+            scroll.requestFocus();
+        });
+        return r;
     }
 
     private void document(String id, String title) {
