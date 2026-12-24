@@ -1,0 +1,483 @@
+package app.sedir.home;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Sedir's own accessibility layer, the same in every screen of the app. Each activity calls {@link #attach} once and
+ * passes its keys through {@link #key}; everything else is driven by the settings in the "Erişilebilirlik" group:
+ * <ul>
+ * <li><b>Spoken guide</b>: reads the focused item aloud in the TV's language, without TalkBack (and stays quiet
+ *     when TalkBack runs, so nothing is read twice). Back on the home screen says where you are: time, date, weather.</li>
+ * <li><b>Focus lens</b>: the focused item's name, very large and in high contrast, on the other half of the screen.</li>
+ * <li><b>Bold focus ring</b>: a thick yellow ring with a black edge around whatever is selected, on any background.</li>
+ * <li><b>One-key scanning</b>: the focus walks through the screen by itself; OK alone chooses (a single switch is enough).</li>
+ * <li><b>Key slowdown</b>: a second press of the same key within the set time and held-key repeats are ignored (tremor).</li>
+ * <li><b>Visual alarm</b>: an alarm flashes the screen with a large message, for those who can't hear it.</li>
+ * </ul>
+ */
+final class Access {
+    private Access() { }
+
+    static final String SPEAK = "a11y_speak", LENS = "a11y_lens", RING = "a11y_ring", SCAN = "a11y_scan",
+            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate";
+    static final String TAG = "SedirAccess";
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
+
+    static boolean on(Context c, String key) { return prefs(c).getBoolean(key, false); }
+
+    /** Any of Sedir's own helpers in use (the first-run offer and the settings summary use it). */
+    static boolean anyOn(Context c) {
+        SharedPreferences p = prefs(c);
+        return p.getBoolean(SPEAK, false) || p.getBoolean(LENS, false) || p.getBoolean(RING, false) || p.getBoolean(SCAN, false)
+                || p.getInt(SLOW, 0) > 0 || p.getBoolean(FLASH, false);
+    }
+
+    static final int VISION = 0, MOTOR = 1, HEARING = 2;
+
+    /** A kind of help as one switch (the first-run screen): on when all of its settings are on. */
+    static boolean preset(Context c, int kind) {
+        SharedPreferences p = prefs(c);
+        switch (kind) {
+            case VISION: return p.getBoolean(SPEAK, false) && p.getBoolean(LENS, false) && p.getBoolean(RING, false);
+            case MOTOR: return p.getBoolean(SCAN, false) && p.getInt(SLOW, 0) > 0;
+            default: return p.getBoolean(FLASH, false);
+        }
+    }
+
+    static void preset(Context c, int kind, boolean on) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        switch (kind) {
+            case VISION: e.putBoolean(SPEAK, on).putBoolean(LENS, on).putBoolean(RING, on); break;
+            case MOTOR: e.putBoolean(SCAN, on).putInt(SLOW, on ? 500 : 0); break;
+            default: e.putBoolean(FLASH, on);
+        }
+        e.apply();
+        Log.i(TAG, "preset " + kind + " " + on);
+    }
+
+    /** TalkBack (or another spoken-feedback service) is running: it reads the screen, so our guide keeps quiet. */
+    static boolean talkBack(Context c) {
+        AccessibilityManager am = (AccessibilityManager) c.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
+    }
+
+    // ------------------------------------------------------------------ speech
+    private static TextToSpeech tts;
+    private static boolean ready;
+    private static String pending;
+    private static int said;
+
+    /** Speaks {@code text} when the spoken guide is on (and TalkBack is not); {@code flush} cuts off what was being read. */
+    static void say(Context c, String text, boolean flush) {
+        if (!on(c, SPEAK) || talkBack(c) || TextUtils.isEmpty(text)) return;
+        // a focus name never cuts off an announcement that is still being read ("Spoken guide on…", the time)
+        talk(c, text, flush && SystemClock.uptimeMillis() >= announceUntil);
+    }
+
+    /** An announcement for guide users: read to the end, the focus names that follow wait for it. */
+    static void announce(Context c, String text) {
+        if (!on(c, SPEAK) || talkBack(c) || TextUtils.isEmpty(text)) return;
+        speak(c, text, true);
+    }
+
+    private static long announceUntil;
+
+    /** An announcement whatever the guide setting says (the "say the time" button, the first-run welcome). */
+    static void speak(Context c, String text, boolean flush) {
+        if (TextUtils.isEmpty(text)) return;
+        announceUntil = SystemClock.uptimeMillis() + 600 + text.length() * 75L;   // about how long it takes to read
+        talk(c, text, flush);
+    }
+
+    private static void talk(Context c, String text, boolean flush) {
+        final Context app = c.getApplicationContext();
+        String t = text.trim();
+        if (t.isEmpty()) return;
+        Log.i(TAG, "say: " + t);
+        if (tts == null) {
+            pending = t;
+            tts = new TextToSpeech(app, status -> {
+                if (status != TextToSpeech.SUCCESS) { Log.w(TAG, "tts: no engine (" + status + ")"); tts = null; return; }
+                int lang = tts.setLanguage(L.locale());
+                if (lang < 0) { Log.w(TAG, "tts: no voice for " + L.locale() + " (" + lang + "), using the default"); tts.setLanguage(Locale.getDefault()); }
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { Log.d(TAG, "tts: speaking " + id); }
+                    @Override public void onDone(String id) { Log.d(TAG, "tts: done " + id); }
+                    @Override public void onError(String id) { Log.w(TAG, "tts: error " + id); }
+                });
+                ready = true;
+                if (pending != null) { String p = pending; pending = null; out(app, p, true); }
+            });
+            return;
+        }
+        if (!ready) { pending = t; return; }
+        out(app, t, flush);
+    }
+
+    private static void out(Context app, String t, boolean flush) {
+        if (tts == null) return;
+        tts.setSpeechRate(Math.max(50, Math.min(200, prefs(app).getInt(RATE, 100))) / 100f);
+        Bundle b = new Bundle();
+        tts.speak(t, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, b, "s" + (++said));
+    }
+
+    /** What a blind user wants to know on the home screen: where they are, the time, the date and the weather. */
+    static String whereAmI(Context c, String weather) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        String time = String.format(L.locale(), "%02d:%02d", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
+        String date = new java.text.SimpleDateFormat("EEEE d MMMM", L.locale()).format(k.getTime());
+        StringBuilder s = new StringBuilder(L.t("Ana ekran. Saat ", "Home screen. It is ")).append(time).append(". ").append(date).append('.');
+        if (weather != null && !weather.trim().isEmpty()) s.append(' ').append(L.t("Hava: ", "Weather: ")).append(weather.replace("°", L.t(" derece", " degrees")).replace(" · ", ", ").replace("·", ",").trim()).append('.');
+        return s.toString();
+    }
+
+    // ------------------------------------------------------------------ names
+    /** The words a screen reader would say for a view: its description, else the texts inside it, in reading order. */
+    static String label(View v) {
+        if (v == null) return "";
+        CharSequence d = v.getContentDescription();
+        if (!TextUtils.isEmpty(d)) return d.toString().trim();
+        StringBuilder sb = new StringBuilder();
+        collect(v, sb, 0);
+        return sb.toString().trim();
+    }
+
+    private static void collect(View v, StringBuilder sb, int depth) {
+        if (sb.length() > 140 || depth > 8 || v.getVisibility() != View.VISIBLE || v.getAlpha() < .05f) return;
+        if (depth > 0 && !TextUtils.isEmpty(v.getContentDescription())) { add(sb, v.getContentDescription()); return; }
+        if (v instanceof TextView) add(sb, ((TextView) v).getText());
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), sb, depth + 1);
+        }
+    }
+
+    private static void add(StringBuilder sb, CharSequence t) {
+        if (TextUtils.isEmpty(t)) return;
+        String s = t.toString().replace('\n', ' ').replace(" · ", ", ").replace("·", " ").replace("‹", "").replace("›", "").replaceAll("\\s+", " ").trim();
+        if (s.isEmpty() || s.matches("[·•|\\-–—:]+")) return;
+        if (sb.length() > 0) sb.append(", ");
+        sb.append(s);
+    }
+
+    // ------------------------------------------------------------------ per screen
+    private static final class State {
+        final Activity a;
+        final ViewGroup decor;
+        final Handler h = new Handler(Looper.getMainLooper());
+        Ring ring;
+        TextView lens;
+        View focus;
+        long lastAt;
+        int lastCode = -1, eatUp = -1;
+        long scanPauseUntil;
+        final Runnable speakNow = this::speakFocus;
+        final Runnable tick = this::tick;
+        State(Activity a) { this.a = a; this.decor = (ViewGroup) a.getWindow().getDecorView(); }
+
+        void focusMoved(View now) {
+            focus = now;
+            boolean ringOn = on(a, RING), lensOn = on(a, LENS);
+            if (ringOn && ring == null) { ring = new Ring(a); decor.addView(ring, new FrameLayout.LayoutParams(-1, -1)); }
+            if (ring != null) { ring.setVisibility(ringOn ? View.VISIBLE : View.GONE); ring.invalidate(); }
+            if (lensOn) showLens(now); else if (lens != null) lens.setVisibility(View.GONE);
+            h.removeCallbacks(speakNow);
+            if (now != null) h.postDelayed(speakNow, 140);   // a fast run of key presses says only where it stops
+        }
+
+        String spoken = "";
+
+        void speakFocus() {
+            if (focus == null || !focus.isAttachedToWindow()) return;
+            spoken = label(focus);
+            say(a, spoken, true);
+        }
+
+        /** After OK: a switch or a value that changed is read again (only the new part when the item stayed). */
+        void afterOk() {
+            View f = decor.findFocus();
+            if (f == null) return;
+            if (f != focus) { focusMoved(f); return; }
+            String now = label(f);
+            if (now.equals(spoken)) return;
+            String said = spoken;
+            spoken = now;
+            String[] o = said.split(", "), n = now.split(", ");
+            StringBuilder diff = new StringBuilder();
+            for (String part : n) if (!java.util.Arrays.asList(o).contains(part)) diff.append(diff.length() > 0 ? ", " : "").append(part);
+            say(a, diff.length() > 0 ? diff.toString() : now, true);
+            if (on(a, LENS)) showLens(f);
+        }
+        final Runnable afterOk = this::afterOk;
+
+        void showLens(View now) {
+            String t = label(now);
+            if (lens == null) {
+                lens = new TextView(a);
+                lens.setTextColor(0xFFFFE14D);
+                lens.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                lens.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(54));
+                lens.setGravity(Gravity.CENTER);
+                lens.setMaxLines(2);
+                lens.setEllipsize(TextUtils.TruncateAt.END);
+                lens.setBackground(Ui.rounded(22, 0xF2000000, 0));
+                lens.setPadding(Ui.px(40), Ui.px(18), Ui.px(40), Ui.px(20));
+                lens.setFocusable(false);
+                lens.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                decor.addView(lens, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
+            }
+            if (t.isEmpty() || now == null) { lens.setVisibility(View.GONE); return; }
+            lens.setText(t);
+            lens.setMaxWidth(decor.getWidth() > 0 ? decor.getWidth() * 8 / 10 : Ui.px(1500));
+            // on the half of the screen the focus is not on, so it never covers what it names
+            int[] p = new int[2];
+            now.getLocationInWindow(p);
+            boolean low = p[1] + now.getHeight() / 2 > decor.getHeight() / 2;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) lens.getLayoutParams();
+            lp.gravity = Gravity.CENTER_HORIZONTAL | (low ? Gravity.TOP : Gravity.BOTTOM);
+            lp.topMargin = lp.bottomMargin = Ui.px(36);
+            lens.setLayoutParams(lp);
+            lens.setVisibility(View.VISIBLE);
+            lens.bringToFront();
+        }
+
+        /** One-key scanning: moves the focus to the next item on the screen, in reading order, and starts over at the end. */
+        void tick() {
+            h.removeCallbacks(tick);
+            if (!decor.isAttachedToWindow()) return;
+            boolean scan = on(a, SCAN);
+            long wait = scan ? Math.max(1, Math.min(8, prefs(a).getInt(SCAN_SEC, 2))) * 1000L : 2000L;
+            if (scan && decor.hasWindowFocus() && SystemClock.uptimeMillis() >= scanPauseUntil) step();
+            h.postDelayed(tick, wait);
+        }
+
+        void step() {
+            List<View> all = targets(decor);
+            if (all.isEmpty()) return;
+            View cur = decor.findFocus();
+            int i = all.indexOf(cur);
+            View next = all.get((i + 1) % all.size());
+            next.requestFocus();
+            Log.d(TAG, "scan: " + label(next));
+        }
+    }
+
+    /** The items a scan visits: focusable and shown (also those scrolled out of sight); top to bottom in rows, then left to right. */
+    static List<View> targets(ViewGroup root) {
+        ArrayList<View> found = new ArrayList<>();
+        root.addFocusables(found, View.FOCUS_FORWARD, View.FOCUSABLES_ALL);
+        ArrayList<View> out = new ArrayList<>();
+        final java.util.HashMap<View, int[]> at = new java.util.HashMap<>();
+        for (View v : found) {
+            if (!v.isShown() || v.getWidth() == 0 || v.getHeight() == 0) continue;
+            int[] p = new int[2];
+            v.getLocationInWindow(p);
+            // items scrolled out of sight stay in: requestFocus scrolls them in, and a long list is walked to its end and back to its top
+            at.put(v, new int[]{p[0] + v.getWidth() / 2, p[1] + v.getHeight() / 2});
+            out.add(v);
+        }
+        final int row = Math.max(1, Ui.px(60));
+        Collections.sort(out, (x, y) -> {
+            int[] a = at.get(x), b = at.get(y);
+            int ra = a[1] / row, rb = b[1] / row;
+            return ra != rb ? Integer.compare(ra, rb) : Integer.compare(a[0], b[0]);
+        });
+        return out;
+    }
+
+    /** Hooks the screen of {@code a} up: focus speech, lens, ring and scanning. Call once, after setContentView. */
+    static void attach(Activity a) {
+        final State s = new State(a);
+        s.decor.setTag(R_TAG, s);
+        ViewTreeObserver vto = s.decor.getViewTreeObserver();
+        vto.addOnGlobalFocusChangeListener((was, now) -> { if (was != now) s.focusMoved(now); });
+        vto.addOnPreDrawListener(() -> { if (s.ring != null && s.ring.getVisibility() == View.VISIBLE) s.ring.track(s.focus); return true; });
+        s.h.postDelayed(s.tick, 1500);
+    }
+
+    private static final int R_TAG = 0x5ED1A11;
+
+    private static State state(Activity a) {
+        Object o = a.getWindow().getDecorView().getTag(R_TAG);
+        return o instanceof State ? (State) o : null;
+    }
+
+    /** The screen came to the front again: say where the focus is and pick up any change made in the settings. */
+    static void resumed(Activity a) {
+        State s = state(a);
+        if (s == null) return;
+        View f = s.decor.findFocus();
+        s.focusMoved(f);
+        s.h.removeCallbacks(s.tick);
+        s.h.postDelayed(s.tick, 1500);
+    }
+
+    /**
+     * Every key of an attached screen comes here first. Returns true when the key is used up: a press ignored by
+     * the slowdown (and its release), or the first key that stops a flashing alarm.
+     */
+    static boolean key(Activity a, KeyEvent e) {
+        State s = state(a);
+        if (s == null) return false;
+        int code = e.getKeyCode();
+        if (code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_POWER || code == KeyEvent.KEYCODE_VOLUME_UP
+                || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
+        if (code == KeyEvent.KEYCODE_INFO || code == KeyEvent.KEYCODE_GUIDE || code == KeyEvent.KEYCODE_CAPTIONS) {
+            if (e.getAction() == KeyEvent.ACTION_UP) speak(a, whereAmI(a, null) + " " + label(s.decor.findFocus()), true);
+            return true;   // the information key: where am I, for everyone
+        }
+        int slow = prefs(a).getInt(SLOW, 0);
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            long now = SystemClock.uptimeMillis();
+            if (slow > 0 && (e.getRepeatCount() > 0 || (code == s.lastCode && now - s.lastAt < slow))) {
+                s.eatUp = code;
+                Log.d(TAG, "slow: ignored " + KeyEvent.keyCodeToString(code) + (e.getRepeatCount() > 0 ? " (held)" : " after " + (now - s.lastAt) + " ms"));
+                return true;
+            }
+            if (e.getRepeatCount() == 0) { s.lastCode = code; s.lastAt = now; }
+            // scanning: OK chooses, and the next screen gets a moment before the walk goes on
+            s.scanPauseUntil = now + (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER ? 2500 : 4000);
+        } else if (e.getAction() == KeyEvent.ACTION_UP && s.eatUp == code) {
+            s.eatUp = -1;
+            return true;
+        } else if (e.getAction() == KeyEvent.ACTION_UP && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            s.h.removeCallbacks(s.afterOk);
+            s.h.postDelayed(s.afterOk, 450);   // Left / Right change values in the settings
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ bold focus ring
+    private static final class Ring extends View {
+        private final Paint black = new Paint(Paint.ANTI_ALIAS_FLAG), yellow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final int[] p = new int[2], me = new int[2];
+        private boolean has;
+
+        Ring(Context c) {
+            super(c);
+            setFocusable(false);
+            setClickable(false);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            black.setStyle(Paint.Style.STROKE);
+            black.setStrokeWidth(Ui.px(14));
+            black.setColor(0xFF000000);
+            yellow.setStyle(Paint.Style.STROKE);
+            yellow.setStrokeWidth(Ui.px(7));
+            yellow.setColor(0xFFFFE14D);
+        }
+
+        void track(View v) {
+            boolean had = has;
+            RectF old = new RectF(r);
+            has = v != null && v.isAttachedToWindow() && v.isShown();
+            if (has) {
+                v.getLocationInWindow(p);
+                getLocationInWindow(me);
+                float sx = v.getScaleX(), sy = v.getScaleY();
+                float w = v.getWidth() * sx, hh = v.getHeight() * sy;
+                float m = Ui.px(10);
+                r.set(p[0] - me[0] - m, p[1] - me[1] - m, p[0] - me[0] + w + m, p[1] - me[1] + hh + m);
+            }
+            if (had != has || !old.equals(r)) invalidate();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (!has) return;
+            float rad = Ui.px(18);
+            c.drawRoundRect(r, rad, rad, black);
+            c.drawRoundRect(r, rad, rad, yellow);
+        }
+    }
+
+    // ------------------------------------------------------------------ visual alarm
+    /** A full screen that flashes white, red and black with a large message until any key is pressed (or 10 minutes). */
+    public static final class FlashScreen extends Activity {
+        private final Handler h = new Handler(Looper.getMainLooper());
+        private int n;
+        private FrameLayout box;
+        private TextView msg;
+        private final Runnable blink = new Runnable() {
+            @Override public void run() {
+                int[] bg = {0xFFFFFFFF, 0xFFE0201B, 0xFF000000};
+                int[] fg = {0xFF000000, 0xFFFFFFFF, 0xFFFFE14D};
+                int k = n++ % 3;
+                box.setBackgroundColor(bg[k]);
+                msg.setTextColor(fg[k]);
+                if (n < 1200) h.postDelayed(this, 500);
+                else finish();
+            }
+        };
+
+        @Override protected void onCreate(Bundle saved) {
+            super.onCreate(saved);
+            Back.claim(this);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+            box = new FrameLayout(this);
+            msg = new TextView(this);
+            String title = getIntent().getStringExtra("title");
+            msg.setText((title == null || title.isEmpty() ? L.t("ALARM", "ALARM") : title) + "\n" + L.t("Durdurmak için bir tuşa basın", "Press any key to stop"));
+            msg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(96));
+            msg.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            msg.setGravity(Gravity.CENTER);
+            box.addView(msg, new FrameLayout.LayoutParams(-1, -1));
+            box.setFocusable(true);
+            setContentView(box);
+            box.requestFocus();
+            Log.i(TAG, "flash: alarm on screen");
+            h.post(blink);
+        }
+
+        @Override public boolean dispatchKeyEvent(KeyEvent e) {
+            int c = e.getKeyCode();
+            if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.dispatchKeyEvent(e);
+            if (e.getAction() == KeyEvent.ACTION_UP) { Log.i(TAG, "flash: stopped by key"); finish(); }
+            return true;
+        }
+
+        @SuppressWarnings("deprecation")
+        @Override public void onBackPressed() { finish(); }
+
+        @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); super.onDestroy(); }
+    }
+
+    /** Shows the flashing alarm when the visual alarm is on. */
+    static void flash(Context c, String title) {
+        if (!on(c, FLASH)) return;
+        try {
+            c.startActivity(new android.content.Intent(c, FlashScreen.class).putExtra("title", title)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } catch (Exception e) { Log.w(TAG, "flash: " + e); }
+    }
+}

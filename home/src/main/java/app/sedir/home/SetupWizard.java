@@ -91,6 +91,7 @@ final class SetupWizard extends FrameLayout {
             if (i != 0) seg.leftMargin = px(9);
             track.addView(bar, seg);
         }
+        if (step == 0 && accessOpen) { renderAccess(); return; }
         if (step == HOME_STEP) { renderHome(); return; }
         if (step == YT_STEP) { renderYouTube(); return; }
         String title = step == 0 ? t("Sedir’e hoş geldin", "Welcome to Sedir")
@@ -127,6 +128,20 @@ final class SetupWizard extends FrameLayout {
         TextView confirm = button(step == 0 ? t("Başla", "Get started")
                 : t("Devam et", "Continue"),
                 step == 0 ? 36 : 14, this::next);
+        if (step == 0) {   // offered before anything else, so nobody needs a sighted helper to get going
+            TextView acc = button("♿  " + t("Erişilebilirlik", "Accessibility") + (Access.anyOn(home) ? "  ✓" : ""), 12, () -> { accessOpen = true; render(); });
+            acc.setContentDescription(t("Erişilebilirlik: sesli rehber, büyük odak, tek tuşla tarama, görsel alarm", "Accessibility: spoken guide, large focus, one-key scanning, visual alarm"));
+            // Left on the first screen turns on the spoken guide at once: the welcome says so aloud
+            confirm.setOnKeyListener((v, key, e) -> {
+                if (key != KeyEvent.KEYCODE_DPAD_LEFT) return false;
+                if (e.getAction() == KeyEvent.ACTION_UP) { Access.preset(home, Access.VISION, true); Access.speak(home, t("Sesli rehber açıldı. Aşağı ve yukarı tuşlarıyla gezinin, OK ile seçin.", "Spoken guide on. Move with Up and Down, choose with OK."), true); render(); }
+                return true;
+            });
+            if (!welcomed && !Access.talkBack(home)) {   // TalkBack users hear the screen already
+                welcomed = true;
+                Access.speak(home, t("Sedir'e hoş geldiniz. Sesli rehberi açmak için sol tuşuna basın.", "Welcome to Sedir. To turn on the spoken guide, press Left."), true);
+            }
+        }
         button(step == 0 ? t("Kurulumu atla", "Skip setup") : t("Geri", "Back"), 12, this::back);
         if (step == 2) choice.setOnClickListener(v -> confirm.requestFocus());
         (choice == null ? confirm : choice).requestFocus();
@@ -188,6 +203,37 @@ final class SetupWizard extends FrameLayout {
         first.requestFocus();
     }
 
+    private boolean accessOpen, welcomed;
+
+    /** The first screen's accessibility choices: three kinds of help, each one press, each read aloud. */
+    private void renderAccess() {
+        text(t("Erişilebilirlik", "Accessibility"), 50, WHITE, 32);
+        TextView help = text(t("İhtiyacınız olanı açın; hepsi sonra Ayarlar › Erişilebilirlik'te tek tek değişir.",
+                "Turn on what you need; each can be changed later in Settings › Accessibility."), 27, MUTED, 14);
+        help.setLineSpacing(px(3), 1f);
+        TextView first = presetButton(Access.VISION, t("Görme", "Sight"), t("sesli rehber, odak büyüteci, kalın çerçeve", "spoken guide, focus lens, bold ring"), 30);
+        presetButton(Access.MOTOR, t("Hareket", "Movement"), t("tek tuşla tarama, tuş yavaşlatma", "one-key scanning, key slowdown"), 12);
+        presetButton(Access.HEARING, t("İşitme", "Hearing"), t("görsel alarm", "visual alarm"), 12);
+        button(t("Tamam", "Done"), 24, () -> { accessOpen = false; render(); });
+        first.requestFocus();
+    }
+
+    private TextView presetButton(int kind, String name, String what, int gap) {
+        boolean on = Access.preset(home, kind);
+        TextView b = button((on ? "✓  " : "") + name + "  ·  " + what, gap, () -> {
+            boolean now = !Access.preset(home, kind);
+            Access.preset(home, kind, now);
+            Access.speak(home, name + ", " + (now ? t("açık", "on") : t("kapalı", "off")), true);
+            render();
+            View again = findViewWithTag("preset" + kind);
+            if (again != null) again.requestFocus();
+        });
+        b.setTag("preset" + kind);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(24));
+        b.setContentDescription(name + ", " + what + ", " + (on ? t("açık", "on") : t("kapalı", "off")));
+        return b;
+    }
+
     /** Home reached Sedir while the test was waiting. */
     void homePressed() {
         if (draft.step != HOME_STEP || homeTest == HomeTest.OK) return;
@@ -232,6 +278,7 @@ final class SetupWizard extends FrameLayout {
 
     void back() {
         removeCallbacks(update);
+        if (draft.step == 0 && accessOpen) { accessOpen = false; render(); return; }
         if (draft.step == 0) {
             home.finishSetup(draft, false);
             return;

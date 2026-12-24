@@ -116,6 +116,7 @@ public final class MediaActivity extends Activity {
         note = label(t("Listeler bu TV’ye kaydedilir.","Playlists are saved on this TV."),25,MUTED);
         right.addView(note,-1,px(70));
         setContentView(root);
+        Access.attach(this);
         if (only) { if (yt && !signed) signIn(); else finish(); }
         else if (yt && !signed && in!=null && in.getBooleanExtra("choose",false)) signIn();   // "Choose music": sign in first; once approved the page comes back with the user's own lists
         if (signed) {   // the user's own YouTube: Sedir's picks and local lists step aside
@@ -487,6 +488,7 @@ public final class MediaActivity extends Activity {
         message(t("YouTube TV uygulaması açılamadı.","Could not open the YouTube TV app."));
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (Access.key(this, e)) return true;
         int k=e.getKeyCode();
         if (k!=KeyEvent.KEYCODE_MEDIA_NEXT && k!=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             return super.dispatchKeyEvent(e);

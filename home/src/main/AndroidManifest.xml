@@ -140,6 +140,9 @@
         <!-- YouTube alarmı: saatinde TV'yi uyandırır ve şarkıyı / canlı yayını açar -->
         <activity android:name=".AlarmGuard$Screen" android:exported="false"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <!-- Visual alarm (Erişilebilirlik): flashes the screen for those who can't hear the alarm -->
+        <activity android:name=".Access$FlashScreen" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <!-- Picture test patterns (control centre: "Picture test") -->
         <activity android:name=".PatternActivity" android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />

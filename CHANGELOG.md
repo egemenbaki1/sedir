@@ -2,6 +2,16 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- **Accessibility (new settings group, offered on the first screen):**
+  - Spoken guide: the focused item is read aloud in Turkish in every screen, without TalkBack (quiet when TalkBack runs). Back on the home screen says the time, date and weather; announcements are not cut off by the next focus name. Speech rate setting.
+  - Focus lens: the focused item's name in very large yellow-on-black type, on the half of the screen the focus is not on.
+  - Bold focus ring: a thick yellow ring with a black edge around the selected item, on any background.
+  - One-key scanning: the focus walks through the screen by itself, long lists included; OK alone chooses (a single switch is enough).
+  - Key slowdown: repeat presses of the same key within the set time, and held keys, are ignored (hand tremor).
+  - Visual alarm: an alarm flashes the screen white, red and black (2 changes per second, under the 3-per-second seizure limit) with a large message; any key stops it.
+  - First run: the welcome says aloud "press Left to turn on the spoken guide", and an Accessibility button offers Sight, Movement and Hearing help as three switches.
+  - The info / guide / captions key says where you are (time, date, focused item) for everyone. Control centre: "Erişilebilirlik" and "Saati söyle".
+  - The YouTube window tells a screen reader what is playing, muted or with sound, paused or not.
 - Code: the power menu moved out of MainActivity into PowerPanel.java (no change in behaviour).
 - Şafak: words over the sky now take the sun into account. When the sun stands behind the date or the clock (it follows the selected app), they switch to ink; before, the date stayed cream on the sun at about 1.8:1. Measured on the emulator at full resolution: date 8.8:1, clock 5.4:1 at dawn and dusk.
 - Şafak: the three-day forecast showed "--" after the screen was rebuilt (a theme switch or the sky changing), until the next half-hourly fetch; it now shows the last forecast at once. The clock picks cream or ink for the worst part of the sky behind its full height, not one point (emulator, dawn: 2.06:1 → above 3:1; dusk 1.82 → 2.76:1).

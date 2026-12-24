@@ -5,6 +5,34 @@ kullanıcının anlattığı yoldan (kumanda tuşlarıyla, ekranda baştan sona)
 kullanıcının sözlerinden okuyan **ayrı bir denetçi ajan** ekran görüntülerine bakıp "karşılıyor" deyince
 kapanır. Kendi yorumumuzu denemek yetmez. Kapanmamış istek varken başka işe geçilmez.
 
+## İ2 · Tam engelli dostu kontrol üssü (24 Ara gecesi) — AÇIK
+
+Kullanıcının sözleri (24 Ara gecesi, aynen):
+> uygulamayı launcherın da ötesine taşımamız gerekiyor. tam bir kontrol üssü. ilk olarak full engelli dostu
+> olacak ve engelliler için yenilikçi özellikler inovatif özellikler olacak. bu sayede launcherlar içinde
+> engelli uyumu kategorisinde öne geçeriz.
+
+Aynı mesajda: "planındaki tüm bu işleri ve daha fazlasını yap bitir … yarın saat 10'a kadar %100 otonom çalış."
+
+Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
+1. **Görme:** Sedir'in kendi sesli rehberi açılınca, kumandayla gezerken odaktaki öğenin adı Türkçe okunuyor (TalkBack açmadan). Bir tuşla saat, tarih ve hava okunuyor.
+2. **TalkBack:** ana ekranda, dock'ta ve ayarlarda odaklanabilen her öğenin okunur bir adı var (taramada adsız öğe 0).
+3. **Az görme:** büyük yazı ve yüksek kontrast kipi açılınca yazılar büyüyor, odak çerçevesi kalın ve belirgin; kapatınca eski hâline dönüyor.
+4. **Hareket:** tek tuşla tarama kipi: odak kendiliğinden sırayla ilerliyor, OK seçiyor. Tuş yavaşlatma: titreyen elle art arda gelen tekrar basışlar yok sayılıyor.
+5. **İşitme:** alarm ve zamanlayıcı ses yerine (ya da sesle birlikte) ekranı yakıp söndürerek ve büyük yazıyla uyarıyor.
+6. Hepsi tek bir yerden açılıyor (Ayarlar › Erişilebilirlik) ve ilk açılışta sunuluyor.
+7. Ayrı denetçi ajan, kullanıcının sözlerine ve ekran görüntülerine bakıp "karşılıyor" diyor.
+
+### İ2 ilerleme (25 Ara gecesi, emülatörde kumandayla)
+
+- A1 sesli rehber: odak okunuyor (TTS logu "speaking/done"), ana ekranda Geri saati/tarihi/havayı söylüyor. ✓ (emülatör sessiz: ses kulakla duyulmadı, log ile)
+- A2 TalkBack adları: 6 temada ana ekran taraması; adsız tek öğe YouTube penceresinin içindeki WebView'dı, gizlendi; pencere artık ne çaldığını söylüyor. Ayarlar ve diğer ekranlar henüz taranmadı.
+- A3 büyüteç + kalın çerçeve: ekran görüntüsünde ayarlarda ve ana ekranda görünüyor. ✓ (Büyük yazı kipi yok; yerine büyüteç. Denetçiye sorulacak.)
+- A4 tarama: odak kendiliğinden ilerliyor, uzun listede de; tarama kendi satırındayken tek OK ile kapatıldı. Tuş yavaşlatma: 3 hızlı basıştan 2'si ve basılı tutma yok sayıldı. ✓
+- A5 görsel alarm: deneme alarmında ekran beyaz/kırmızı yanıp söndü, tuş durdurdu. ✓
+- A6 tek yer: Ayarlar › Erişilebilirlik (en üstte); ilk açılışta karşılama sesli söylüyor, Sol tuşu rehberi açıyor, "Erişilebilirlik" düğmesi üç anahtar sunuyor. ✓
+- A7 denetçi: bekliyor.
+
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 
 Kullanıcının sözleri (24 Ara, aynen):

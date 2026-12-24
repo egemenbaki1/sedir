@@ -624,6 +624,9 @@ final class HomeTube extends FrameLayout {
         boolean loading = !playing && !failed() && !"2".equals(state) && player.active();
         title.setText(v.title);
         count.setText((at + 1) + " / " + list.items.size());
+        // what a screen reader and the spoken guide say: the window, the video, sound or silence, playing or paused
+        setContentDescription(L.t("YouTube penceresi", "YouTube window") + ", " + v.title + ", "
+                + (muted ? L.t("sessiz", "muted") : L.t("sesli", "with sound")) + (playing ? "" : ", " + L.t("duraklatıldı", "paused")));
         sub.setText(L.t("Oynatılamadı, sıradakine geçiliyor", "Unavailable, moving on"));
         row2.setVisibility(failed() ? VISIBLE : GONE);
         action.setText(name(sel));

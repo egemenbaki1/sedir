@@ -31,6 +31,7 @@ public class PatternActivity extends Activity {
         view.index = Math.max(0, Math.min(COUNT - 1, getIntent().getIntExtra("pattern", 0)));   // adb: --ei pattern n
         view.setFocusable(true);
         setContentView(view);
+        Access.attach(this);
         view.requestFocus();
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
@@ -231,5 +232,10 @@ public class PatternActivity extends Activity {
             t.setColor(0xFF9A9AA2); t.setTextSize(Ui.px(18));
             c.drawText(k, Ui.px(120) + pad, top + pad + Ui.px(100), t);
         }
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (Access.key(this, e)) return true;
+        return super.dispatchKeyEvent(e);
     }
 }

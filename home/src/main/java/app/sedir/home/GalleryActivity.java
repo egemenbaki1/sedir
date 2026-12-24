@@ -167,6 +167,7 @@ public class GalleryActivity extends Activity {
         scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        Access.attach(this);
     }
 
     private String sortLabel() {
@@ -901,6 +902,7 @@ public class GalleryActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (Access.key(this, e)) return true;
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && detail != null) {
             if (e.getAction() == KeyEvent.ACTION_UP) closeDetail();
             return true;

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.net.Uri;
 import android.webkit.*;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import java.util.function.Consumer;
@@ -51,6 +52,7 @@ final class MiniPlayer {
             web = w;
             w.setBackgroundColor(0xff060708);
             w.setFocusable(false);
+            w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // the window around it carries the name
             w.setFocusableInTouchMode(false);
             w.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             w.getSettings().setAllowFileAccess(false);

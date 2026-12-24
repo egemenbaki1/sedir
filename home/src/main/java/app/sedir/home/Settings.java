@@ -46,6 +46,15 @@ final class Settings {
     static final String NOTIF_HOME = "notif_home";
 
     private static final Group[] GROUPS = {
+            new Group("access", "Erişilebilirlik", "Accessibility",
+                    b(Access.SPEAK, false, "Sesli rehber", "Spoken guide", "Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, tarih ve hava", "Reads the focused item aloud as you move; no TalkBack needed. Back on the home screen: time, date and weather"),
+                    new Item(Access.RATE, "int", 100, "Konuşma hızı", "Speech rate", "Sesli rehberin hızı; 100: normal", "How fast the spoken guide talks; 100: normal").range(50, 200, 25, "%"),
+                    b(Access.LENS, false, "Odak büyüteci", "Focus lens", "Seçili öğenin adı ekranın öbür yarısında çok büyük, sarı-siyah yazılır", "The selected item's name, very large in yellow on black, on the other half of the screen"),
+                    b(Access.RING, false, "Kalın odak çerçevesi", "Bold focus ring", "Seçili öğenin çevresinde her arka planda görünen kalın sarı çerçeve", "A thick yellow ring around the selected item, visible on any background"),
+                    b(Access.SCAN, false, "Tek tuşla tarama", "One-key scanning", "Odak ekranda kendiliğinden sırayla ilerler; seçmek için yalnızca OK yeter", "The focus walks through the screen by itself; OK alone is enough to choose"),
+                    new Item(Access.SCAN_SEC, "int", 2, "Tarama hızı", "Scanning speed", "Bir öğeden ötekine geçiş süresi", "Time on each item before moving on").range(1, 8, 1, "sn|s"),
+                    new Item(Access.SLOW, "int", 0, "Tuş yavaşlatma", "Key slowdown", "Bu süre içinde aynı tuşa yeniden basılırsa ve basılı tutulursa yok sayılır (el titremesi); 0: kapalı", "A repeat press of the same key within this time, and holding a key, are ignored (hand tremor); 0: off").range(0, 2000, 250, "ms|ms"),
+                    b(Access.FLASH, false, "Görsel alarm", "Visual alarm", "Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur", "When an alarm rings the screen flashes with a large message; any key stops it")),
             new Group("look", "Görünüm", "Look",
                     new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
                     new Item("wall", "choice", -1, "Arka plan", "Background", "Fotoğrafları ve tema seçeneklerini önizle", "Preview photos and scene options").apply(CUSTOM),

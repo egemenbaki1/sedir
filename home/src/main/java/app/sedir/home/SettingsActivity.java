@@ -57,22 +57,24 @@ public class SettingsActivity extends Activity {
         scroll.addView(list);
         root.addView(scroll, new FrameLayout.LayoutParams(Ui.px(1240), -1, Gravity.CENTER_HORIZONTAL));
         setContentView(root);
+        Access.attach(this);
         String req = getIntent().getStringExtra("alarm");   // the home screen's alarm panel (and adb: --es alarm new|<id>|menu:<id>|clone:<id>)
         if (Lock.locked(this)) {   // child or business mode: settings are the parent's / the owner's
             pinWait = true;
             Lock.ask(this, L.t("Ayarlar kilitli.", "Settings are locked."), () -> {
                 pinWait = false;
-                if (req == null) build(null); else openAlarmRequest(req);
+                if (req == null) build(getIntent().getStringExtra("focus")); else openAlarmRequest(req);
             }, this::finish);
             return;
         }
-        if (req == null) build(null);
+        if (req == null) build(getIntent().getStringExtra("focus"));   // e.g. the control centre's Accessibility: its first row
         else openAlarmRequest(req);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        Access.resumed(this);
         if (editing != null || pinWait) return;   // the alarm editor keeps its own page; a locked screen waits for the PIN
         View f = getCurrentFocus();
         build(f == null ? null : (String) f.getTag());
@@ -1185,5 +1187,10 @@ public class SettingsActivity extends Activity {
             if (f != null && f.isLongClickable()) return f.performLongClick();
         }
         return super.onKeyDown(code, e);
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (Access.key(this, e)) return true;
+        return super.dispatchKeyEvent(e);
     }
 }

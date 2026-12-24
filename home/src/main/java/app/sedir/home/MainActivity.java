@@ -166,6 +166,7 @@ public class MainActivity extends Activity {
 
         buildUi();
         setContentView(root);
+        Access.attach(this);   // spoken guide, focus lens, bold ring, scanning, key slowdown
         ui.postDelayed(this::focusMovedApp, 500);
         // "Navigation sound" (off by default): a quiet click on every focus move, like FLauncher's
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {   // Down out of the window goes back where Up came from
@@ -213,6 +214,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Access.resumed(this);
         if (dimPanel != null && dimLevel > 0 && Dim.allowed(this)) { Dim.apply(this, dimLevel); showDim(); }
         resumed = true;
         shown = true;
@@ -1156,6 +1158,7 @@ public class MainActivity extends Activity {
             if (ufSky != null) { ufSky.setOverApp(!"real".equals(prefs.getString("sun_place", "app"))); ufUpdateSky(true); }
             return;
         }
+        if (intent != null && debugBuild() && intent.getBooleanExtra("setuptest", false)) { intent.removeExtra("setuptest"); openSetup(); return; }   // adb: the first-run wizard again
         if (intent != null && intent.hasExtra("musicpanel")) { if (intent.getBooleanExtra("musicpanel", false)) openMusicPanel(); return; }
         if (intent != null && intent.hasExtra("alarmtest")) {
             Alarms.Alarm a = new Alarms.Alarm();
@@ -1241,8 +1244,9 @@ public class MainActivity extends Activity {
         if (lt.panel != null) { lt.close(); return; }
         if (picker != null) { cancelPicker(savedThemeIndex()); return; }
         if (drawer.getVisibility() == View.VISIBLE && openFolder != null) { closeFolder(); return; }
-        if (drawer.getVisibility() == View.VISIBLE) closeDrawer();
-        // ana ekranda geri tuşu hiçbir şey yapmaz
+        if (drawer.getVisibility() == View.VISIBLE) { closeDrawer(); return; }
+        // ana ekranda geri tuşu başka bir şey yapmaz; sesli rehber açıksa nerede olduğunu söyler
+        Access.announce(this, Access.whereAmI(this, weatherText));
     }
 
     // ------------------------------------------------------------------ arayüz
@@ -2892,6 +2896,9 @@ public class MainActivity extends Activity {
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, td::open));
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, tp::open));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, pw::open));
+        f.add(new Features.F("access", Heykel.GEAR, "Erişilebilirlik", "Accessibility", () -> true,
+                () -> startActivityForResult(new Intent(this, SettingsActivity.class).putExtra("focus", Access.SPEAK), SETTINGS_REQUEST)));
+        f.add(new Features.F("say_time", Heykel.ALARM, "Saati söyle", "Say the time", () -> true, () -> Access.speak(this, Access.whereAmI(this, weatherText), true)));
         f.add(new Features.F("zapla", Heykel.RESUME, "Devam et", "Continue", () -> CastLink.installed(this) || WatchNext.available(this), this::openZaplaPanel));
         f.add(new Features.F("timer_kids", Heykel.ALARM, "Süreli izleme", "Timed watching", () -> true, this::openTimedWatching));
         f.add(new Features.F("guest", Heykel.HOUSE, "Misafir modu", "Guest mode", () -> true, this::openGuest));
@@ -5958,6 +5965,7 @@ public class MainActivity extends Activity {
 
     /** Logs every real arrow key with the focus before and after it (tag NAVKEY), to compare the remote with navcheck. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (!Dim.dark(this) && Access.key(this, e)) return true;
         if (Dim.dark(this)) {   // dark screen: any key only brings the picture back
             if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { Dim.lift(this); inputSeen(); rebuildDockLabels(); android.util.Log.i("SedirHome", "dark: lifted by key"); }
             return true;

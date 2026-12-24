@@ -382,6 +382,7 @@ final class Alarms {
             try { app.startActivity(home); } catch (Exception ignored) { }
         };
         AlarmGuard.begin(app, a, target, open);
+        ui.postDelayed(() -> Access.flash(app, L.t("ALARM  ", "ALARM  ") + a.time()), 2500);   // visual alarm: over whatever the alarm opened
         if (fade) {   // 1'den hedefe yaklaşık 40 saniyede
             for (int k = 2; k <= target; k++) {
                 final int v = k;

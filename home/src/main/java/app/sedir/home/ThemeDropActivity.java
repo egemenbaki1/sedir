@@ -49,6 +49,7 @@ public final class ThemeDropActivity extends Activity {
         status.setText(L.t("Bağlantı hazırlanıyor…", "Preparing connection…"));
         column.addView(status);
         setContentView(column);
+        Access.attach(this);
         ui.postDelayed(timeout, 600000);
         new Thread(() -> receive(side), "theme-drop").start();
     }
@@ -222,5 +223,10 @@ public final class ThemeDropActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (!installing) super.onBackPressed();
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (Access.key(this, e)) return true;
+        return super.dispatchKeyEvent(e);
     }
 }
