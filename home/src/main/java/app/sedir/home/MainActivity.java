@@ -255,7 +255,7 @@ public class MainActivity extends Activity {
         still = false;   // back home counts as activity; onPause already stopped everything
         stillShown = false;
         lastInputAt = android.os.SystemClock.uptimeMillis();
-        Motion.calm = false;
+        setCalm(false);
         ui.removeCallbacks(stillCheck);
         ui.postDelayed(stillCheck, 30_000);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
@@ -427,6 +427,38 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ idle: the moving background rests
+    /** Home views that hold still while calm, each kept as one finished picture so a frame redraws only the scene. */
+    private final List<View> calmLayered = new ArrayList<>();
+
+    /** Calm (a minute without a key): scenes draw half as often and what does not move is drawn once and reused. */
+    private void setCalm(boolean on) {
+        Motion.calm = on;
+        for (View v : calmLayered) v.setLayerType(View.LAYER_TYPE_NONE, null);
+        calmLayered.clear();
+        if (!on || main == null) return;
+        Object[] moving = { tube, ar != null ? ar.live.view() : null, ufSky, loopWall, effectsHost, ksScene,
+                cz != null ? cz.scene : null, ad != null ? ad.scene : null, dk != null ? dk.scene : null, dp != null ? dp.scene : null,
+                pk != null ? pk.scene : null, lz != null ? lz.scene : null, md != null ? md.scene : null, md != null ? md.cable : null,
+                fl != null ? fl.scene : null, rk != null ? rk.scene : null };
+        for (int i = 0; i < main.getChildCount(); i++) {
+            View c = main.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE || c.getLayerType() != View.LAYER_TYPE_NONE || holdsAny(c, moving)) continue;
+            c.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            calmLayered.add(c);
+        }
+    }
+
+    private static boolean holdsAny(View root, Object[] views) {
+        for (Object o : views) {
+            if (!(o instanceof View)) continue;
+            for (android.view.ViewParent p = ((View) o) == root ? null : ((View) o).getParent(); ; p = p.getParent()) {
+                if (o == root || p == root) return true;
+                if (!(p instanceof View)) break;
+            }
+        }
+        return false;
+    }
+
     /** True while the home's motion rests because no key came for "still_min" minutes. */
     private boolean still, stillShown;
     private long lastInputAt = android.os.SystemClock.uptimeMillis();
@@ -437,7 +469,7 @@ public class MainActivity extends Activity {
             boolean sound = am != null && am.isMusicActive();
             long idle = android.os.SystemClock.uptimeMillis() - lastInputAt;
             boolean calm = IdleRule.calm(idle, sound);
-            if (calm != Motion.calm) { Motion.calm = calm; android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion " + (calm ? "calm" : "full")); }
+            if (calm != Motion.calm) { setCalm(calm); android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion " + (calm ? "calm" : "full") + ", " + calmLayered.size() + " still layers"); }
             if (!still && IdleRule.still(idle, prefs.getInt(IdleRule.STILL, 10), sound)) {
                 still = true;
                 android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion paused");
@@ -450,7 +482,7 @@ public class MainActivity extends Activity {
     /** Any key: count from now, and bring the motion back if it rested. */
     private void inputSeen() {
         lastInputAt = android.os.SystemClock.uptimeMillis();
-        Motion.calm = false;
+        setCalm(false);
         if (!still) return;
         still = false;
         android.util.Log.i("SedirHome", "key: motion back");
