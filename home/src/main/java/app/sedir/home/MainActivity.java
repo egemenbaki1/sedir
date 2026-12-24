@@ -257,7 +257,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(stillCheck);
         ui.postDelayed(stillCheck, 30_000);
         syncSceneMotion();   // the screensaver / "asleep" window can be up while the home stays resumed
-        if (alarmList != null) { fillAlarms(); refreshAlarmLabel(); }   // back from the new-alarm page
+        if (al.rows != null) { al.fill(); al.refreshLabel(); }   // back from the new-alarm page
         if (effectsHost != null) {
             effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
             effectsHost.setResumed(true);
@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
 
     private boolean panelOpen() {
         return setup != null || picker != null || lt.panel != null || dimPanel != null || sleepPanel != null || todayPanel != null || tubePanel != null || zaplaPanel != null || powerPanel != null
-                || mt.panel != null || alarmPanel != null || wallPanel != null;
+                || mt.panel != null || al.panel != null || wallPanel != null;
     }
 
     /** Where the focus was when the screen was left (window coordinates & card pkg), so coming back lands on the same card. */
@@ -1130,7 +1130,7 @@ public class MainActivity extends Activity {
             try {
                 String[] hm = intent.getStringExtra("alarmset").split(":");
                 Alarms.setTime(this, Integer.parseInt(hm[0].trim()), Integer.parseInt(hm[1].trim()));
-                if (alarmLabel != null) alarmLabel.setText(alarmText());
+                if (al.label != null) al.label.setText(alarmText());
                 refreshDevices();
             } catch (Exception e) { android.util.Log.w("SedirHome", "alarmset", e); }
             return;
@@ -1140,7 +1140,7 @@ public class MainActivity extends Activity {
                     .putExtra("afocus", intent.getStringExtra("afocus")));   // optional row tag, e.g. edit:rep
             return;
         }
-        if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) openAlarmPanel(); else closeAlarmPanel(); return; }
+        if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) al.open(); else al.close(); return; }
         if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) mt.open(); else mt.close(); return; }
         if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) openTodayPanel(); else closeTodayPanel(); return; }
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) openSleepPanel(); else closeSleepPanel(); return; }
@@ -1187,7 +1187,7 @@ public class MainActivity extends Activity {
         if (readerPanel != null) { closeReader(); return; }
 
         if (wallPanel != null) { closeWallPanel(); return; }
-        if (alarmPanel != null) { closeAlarmPanel(); return; }
+        if (al.panel != null) { al.close(); return; }
         if (mt.panel != null) { mt.close(); return; }
         if (todayPanel != null) { closeTodayPanel(); return; }
         if (tubePanel != null) { closeTubePanel(); return; }
@@ -1296,7 +1296,8 @@ public class MainActivity extends Activity {
         rk = null;
         ar = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
-        castLabel = cleanLabel = sleepLabel = alarmLabel = null;
+        castLabel = cleanLabel = sleepLabel = null;
+        al.label = null;
         shelfSignature = "";
         int L = t.layout;
         hub = new Hub(this, L == Theme.SIDE || L == Theme.MAGAZINE || L == Theme.CAM || L == Theme.KOKPIT ? 2 : 4);
@@ -2844,7 +2845,7 @@ public class MainActivity extends Activity {
         f.add(new Features.F("light", Heykel.BULB, "Işık", "Light", () -> Bulb.configured(this), lt::open));
         f.add(new Features.F("dim", Heykel.BRIGHT, "Ekran", "Screen", () -> true, this::openDimPanel));
         f.add(new Features.F("sleep", Heykel.MOON, "Uyku", "Sleep", () -> true, this::openSleepPanel));
-        f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, this::openAlarmPanel));
+        f.add(new Features.F("alarm", Heykel.ALARM, "Alarm", "Alarm", () -> true, al::open));
         f.add(new Features.F("today", Heykel.SUNCLOUD, "Bugün", "Today", () -> true, this::openTodayPanel));
         f.add(new Features.F("tube", Heykel.SCREEN_PLAY, "Oynatıcı", "Player", () -> true, this::openTubePanel));
         f.add(new Features.F("power", Heykel.POWER, "Güç", "Power", () -> true, this::openPowerPanel));
@@ -3868,104 +3869,14 @@ public class MainActivity extends Activity {
     // ================================================================== ekranı kapatma zamanlayıcısı
     private LinearLayout sleepPanel;
 
-    // ---------------------------------------------------------------- alarm paneli
-    private LinearLayout alarmPanel, alarmList;
-
     String alarmText() {
         long at = getSharedPreferences("home", MODE_PRIVATE).getLong("alarm_next_at", 0);
         if (at <= System.currentTimeMillis()) return L.t("Alarm · YouTube'da şarkı ya da canlı yayın", "Alarm · a song or live stream on YouTube");
         return "Alarm · " + new java.text.SimpleDateFormat("EEEE HH:mm", L.locale()).format(new java.util.Date(at));
     }
 
-    private void openAlarmPanel() {
-        if (alarmPanel != null) return;
-        alarmPanel = new LinearLayout(this);
-        alarmPanel.setOrientation(LinearLayout.VERTICAL);
-        panelBg(alarmPanel);
-        alarmPanel.setPadding(Ui.px(48), Ui.px(36), Ui.px(48), Ui.px(40));
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.text(this, Ui.head, 32, Ui.INK);
-        t.setText("Alarm");
-        titles.addView(t);
-        TextView d = Ui.text(this, Ui.sans500, 18, Ui.INK_DIM);
-        d.setText(L.t("Saatinde TV açılır ve YouTube'da seçtiğiniz şarkı ya da canlı yayın başlar.", "At the set time the TV turns on and plays the song or live stream you chose on YouTube."));
-        d.setLineSpacing(Ui.px(3), 1f);
-        titles.addView(d);
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
-        // the panel stays open under the new-alarm page; Back or saving returns here (onResume refreshes the list)
-        View phone = alarmChip(L.t("Yeni alarm", "New alarm"), v -> startActivity(new Intent(this, SettingsActivity.class).putExtra("alarm", "new")));
-        head.addView(phone);
-        View close = alarmChip(L.t("Kapat", "Close"), v -> closeAlarmPanel());
-        head.addView(close);
-        alarmPanel.addView(head);
-        alarmList = new LinearLayout(this);
-        alarmList.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
-        ll.topMargin = Ui.px(20);
-        alarmPanel.addView(alarmList, ll);
-        fillAlarms();
-        presentPanel(alarmPanel, new FrameLayout.LayoutParams(Ui.px(1300), -2, Gravity.CENTER), alarmList);
-        (alarmList.getChildCount() > 0 && Alarms.all(this).size() > 0 ? alarmList : close).requestFocus();
-    }
-
-    private void fillAlarms() {
-        alarmList.removeAllViews();
-        List<Alarms.Alarm> list = Alarms.all(this);
-        if (list.isEmpty()) { alarmList.addView(todayNote(L.t("Kurulu alarm yok.", "No alarms set."))); return; }
-        for (Alarms.Alarm a : list) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, Ui.px(12), 0, Ui.px(12));
-            row.setAlpha(a.enabled ? 1f : .45f);
-            TextView tm = Ui.text(this, Ui.head, 46, Ui.INK);
-            tm.setText(a.time());
-            row.addView(tm, new LinearLayout.LayoutParams(Ui.px(170), -2));
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            TextView ti = Ui.text(this, Ui.sans600, 20, Ui.INK);
-            ti.setText(a.title);
-            ti.setSingleLine(true);
-            ti.setEllipsize(TextUtils.TruncateAt.END);
-            col.addView(ti);
-            TextView w = Ui.text(this, Ui.sans500, 16, Ui.INK_DIM);
-            w.setText(a.daysText() + "   ·   " + L.t("ses", "volume") + " %" + a.volume + (a.fade ? L.t(" (yavaşça)", " (gently)") : "")
-                    + (a.repeatText().isEmpty() ? "" : "   ·   " + a.repeatText()) + (a.enabled ? "" : L.t("   ·   kapalı", "   ·   off")));
-            col.addView(w);
-            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-            final int id = a.id;
-            final boolean on = a.enabled;
-            row.addView(alarmChip(on ? L.t("Kapat", "Close") : L.t("Aç", "On"), v -> { Alarms.toggle(this, id, !on); fillAlarms(); refreshAlarmLabel(); }));
-            row.addView(alarmChip(L.t("Şimdi dene", "Try now"), v -> { closeAlarmPanel(); Alarms.ring(this, a); }));
-            row.addView(alarmChip(L.t("Sil", "Delete"), v -> { Alarms.remove(this, id); fillAlarms(); refreshAlarmLabel(); }));
-            alarmList.addView(row);
-        }
-    }
-
-    private TextView alarmLabel;
-
-    private void refreshAlarmLabel() { if (alarmLabel != null) alarmLabel.setText(alarmText()); }
-
-    private View alarmChip(String label, View.OnClickListener click) {
-        View c = todayChip(label, click);
-        c.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeAlarmPanel(); return true; }
-            return false;
-        });
-        ((LinearLayout.LayoutParams) c.getLayoutParams()).leftMargin = Ui.px(12);
-        return c;
-    }
-
-    private void closeAlarmPanel() {
-        if (alarmPanel == null) return;
-        root.removeView(alarmPanel);
-        alarmPanel = null;
-        alarmList = null;
-        main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        focusBack();
-    }
+    // ================================================================== Alarm paneli: AlarmPanel.java
+    final AlarmPanel al = new AlarmPanel(this);
 
     // ================================================================== Bakım paneli: MaintPanel.java
     final MaintPanel mt = new MaintPanel(this);
