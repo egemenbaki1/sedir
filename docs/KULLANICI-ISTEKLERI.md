@@ -34,6 +34,6 @@ Kabul denemeleri (hepsi gerekli; her biri ekran görüntüsüyle):
   - Liste sayfasındaki "Ana ekranda oynat" yalnız işaretliyordu; artık "Listenin tamamını çal" hemen çalıyor.
 - Açık kalan küçük kusurlar:
   - ~~Pikap'ta "şimdi çalıyor" süresi pencere çalarken 00:00 görünüyor.~~ 25 Ara gecesi düzeldi: süre pencereyi izliyor (emülatörde 00:20 → 00:26).
-  - Kaset/Pikap'ta pencere sahnenin bir kısmının üstünde (açık).
+  - ~~Kaset/Pikap'ta pencere sahnenin bir kısmının üstünde.~~ 25 Ara gecesi düzeldi: Kaset'te sağ hoparlör, Pikap'ta BPM ile hava arası; dar pencerede 7 tuş da sığıyor. Doğrulayıcı: "GENEL: karşılıyor"; bulduğu Pikap çift odağı, Sinaps boşluğu ve üst kenar payı da düzeltildi.
   - ~~Liste sayfasının sağında boş önizleme kutusu var.~~ 25 Ara gecesi düzeldi: odaktaki liste/şarkının kapağı büyük gösteriliyor.
 - Test edilmedi: sesli dinleme (emülatör sessiz) ve gerçek Google hesabından çıkış/giriş. Mi Box'a kurulum ayrıca yazılı.

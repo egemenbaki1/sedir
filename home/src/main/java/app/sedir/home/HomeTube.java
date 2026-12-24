@@ -206,6 +206,14 @@ final class HomeTube extends FrameLayout {
         return g;
     }
 
+    /** A window narrower than the usual 560 (Kaset, Pikap) draws its deck smaller, so all seven keys fit. */
+    private float windowScale(int width) { return width <= 0 ? 1f : Math.min(1f, width / (float) Ui.px(W)); }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        if (!full && w != ow && Math.abs(windowScale(w) - k) > 0.01f) post(() -> { if (!full) sizes(windowScale(getWidth())); });
+    }
+
     /** Lays the deck out at {@code s} times its window size (full screen draws it larger, for the couch). */
     private void sizes(float s) {
         k = s;
@@ -458,7 +466,7 @@ final class HomeTube extends FrameLayout {
         setElevation(boxElevation);
         radius = Ui.px(16);
         invalidateOutline();
-        sizes(1f);
+        sizes(windowScale(getWidth()));
         hideChrome();
         setForeground(isFocused() ? ring() : edge());
         if (isFocused()) { setScaleX(1.03f); setScaleY(1.03f); }

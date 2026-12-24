@@ -505,7 +505,7 @@ public class MainActivity extends Activity {
         }
         int[] bounds = null;
         switch (Ui.pack.skeleton) {
-            case "pikap": bounds = new int[]{1150, 120, 650, 700}; break;
+            case "pikap": bounds = new int[]{1236, 240, 604, 596}; break;   // the turntable panel itself
             case "kaset": bounds = new int[]{585, 115, 750, 310}; break;
             case "anadolu": playerTarget = ad == null ? null : ad.kapak; break;
             case "caz": bounds = new int[]{705, 204, 510, 251}; break;
@@ -600,6 +600,7 @@ public class MainActivity extends Activity {
             how = "tile " + fit[2] + "x" + fit[3];
         } else if (slot != null) {   // a scene that paints its own player, or has no room beside the card: a place drawn for it
             int x = Ui.px(slot[0]), y = Ui.px(slot[1]);
+            if (slot.length > 3) { w = Ui.px(slot[3]); h = w * 9 / 16; }   // a scene with less room: a smaller window, still 16:9
             b = new int[]{x, y, x + w, y + h};
             if (slot[2] == 1 && anchor != null) stepAside(anchor);
             how = "slot";

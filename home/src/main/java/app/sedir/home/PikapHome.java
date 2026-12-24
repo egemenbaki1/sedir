@@ -97,7 +97,9 @@ final class PikapHome {
                     lastSleeve = s;
                     focusIdx = idx;
                     updateSleeves(true, true);
-                }
+                } else home.main.post(() -> {   // focus left the crate for the window or the weather: the crate lets go of its pick, so one place is lit
+                    if (!(home.getCurrentFocus() instanceof Pikap.Sleeve)) updateSleeves(false, true);
+                });
             });
             s.setOnKeyListener((v, code, e) -> {
                 if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.getAction() == KeyEvent.ACTION_DOWN && MainActivity.NAV_MEMORY && lastPad != null && lastPad.isAttachedToWindow()) {

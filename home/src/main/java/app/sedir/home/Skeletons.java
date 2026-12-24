@@ -271,10 +271,11 @@ final class Skeletons {
         switch (skeleton) {
             case "anadolu": return new int[]{1304, 130, 1};   // the 45's sleeve, beside a two-day forecast
             case "disko": return new int[]{56, 100, 1};       // the music corner, clear of the mirror ball
-            case "kaset": return new int[]{1275, 138, 1};     // over the VU meters, right of the counter
+            case "kaset": return new int[]{1440, 172, 1, 412};  // the right speaker, as tall as the deck row: clear of the VU meters and the strip
+            case "pikap": return new int[]{985, 36, 0, 360};    // the empty band between BPM and the weather: the turntable stays whole
             case "kokpit": return new int[]{1280, 140, 1};    // the right-hand screen, the weather below it
-            case "moduler": return new int[]{1121, 49, 1};
-            case "sinaps": return new int[]{1306, 392, 1};     // under the weather, its right edge in line: clear of the face, the apps and the dock    // the oscilloscope module, edge to edge
+            case "moduler": return new int[]{1121, 49, 1};    // the oscilloscope module, edge to edge
+            case "sinaps": return new int[]{1306, 366, 1};     // under the weather, its right edge in line: clear of the face, the apps and the dock
             case "fragman": case "teras": case "moai": case "tekillik": case "reaktor":
                 return new int[]{560, 100, 1};                // beside the clock; the music card steps aside: one player
             default: return null;
