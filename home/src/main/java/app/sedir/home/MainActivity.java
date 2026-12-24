@@ -168,6 +168,9 @@ public class MainActivity extends Activity {
         setContentView(root);
         ui.postDelayed(this::focusMovedApp, 500);
         // "Navigation sound" (off by default): a quiet click on every focus move, like FLauncher's
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {   // Down out of the window goes back where Up came from
+            if (tube != null && now == tube && was != null && was != tube) tube.cameFrom = new java.lang.ref.WeakReference<>(was);
+        });
         root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
             if (was == null || now == null || was == now || !prefs.getBoolean(app.sedir.home.Settings.NAV_SOUND, false)) return;
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);

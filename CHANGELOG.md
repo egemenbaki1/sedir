@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Down from the mini window goes back to the tile you came up from (Pikap: the crate, not the bottom row). The playlists page's "Liked videos" row has a cover too: the newest liked video.
 - Kaset and Pikap: the mini window no longer covers the scene. In Kaset it sits on the right speaker, as tall as the deck row; in Pikap in the band between the BPM and the weather, so the turntable stays whole. A narrower window draws its keys smaller, so all seven (with Close) always fit. In Pikap only one place is lit when focus moves to the window, and the turntable's focus frame fits the turntable.
 - The playlists page shows the focused list's or song's cover, large, in the right-hand box (it was an empty box). Kaset and Pikap's "now playing" clock follows the mini window's video instead of standing at 00:00.
 - Search from the home screen (Ara, in the control centre): type or speak a name; the apps that fit come first and open with OK (Turkish letters fold, so "sahin" finds "Şahin"), and the same words can be searched in YouTube or played on the home screen's music player. The panel sits at the top so the on-screen keyboard never covers the results. The remote's search key opens it where the TV passes that key to Sedir (Google TV keeps it for its own search).

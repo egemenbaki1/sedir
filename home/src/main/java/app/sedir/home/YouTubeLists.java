@@ -85,7 +85,12 @@ final class YouTubeLists {
     static List<Entry> playlists(Context c, String likedTitle) throws Exception {
         return cached("lists", () -> {
             List<Entry> all = new ArrayList<>();
-            all.add(new Entry(LIKED, likedTitle, "", -1));
+            String likedArt = "";   // the newest liked video's picture, so the row has a cover like the others
+            try {
+                org.json.JSONArray it = get(c, "/playlistItems?part=snippet&playlistId=" + LIKED + "&maxResults=1").optJSONArray("items");
+                if (it != null && it.length() > 0) likedArt = art(it.getJSONObject(0).optJSONObject("snippet"));
+            } catch (Exception ignored) { }   // no picture is fine: the row keeps its icon
+            all.add(new Entry(LIKED, likedTitle, likedArt, -1));
             String next = "";
             do {
                 JSONObject p = get(c, "/playlists?part=snippet,contentDetails&mine=true&maxResults=50" + (next.isEmpty() ? "" : "&pageToken=" + enc(next)));

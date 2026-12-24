@@ -89,6 +89,8 @@ final class HomeTube extends FrameLayout {
 
     /** Opens the YouTube page (search, make lists). */
     Runnable onLists;
+    /** The view focus came from (MainActivity keeps it): Down goes back there. */
+    java.lang.ref.WeakReference<View> cameFrom;
     /** The window's video or its state changed (a scene that draws "now playing" shows the window's). */
     Runnable onNow;
     /** The corner changed: the home screen places it again. */
@@ -567,6 +569,15 @@ final class HomeTube extends FrameLayout {
             }
             case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
                 if (full) { wake(); return true; }
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && cameFrom != null) {   // back to the tile Up came from, if it is below the window
+                    View b = cameFrom.get();
+                    if (b != null && b.isAttachedToWindow() && b.isShown()) {
+                        int[] me = new int[2], it = new int[2];
+                        getLocationOnScreen(me);
+                        b.getLocationOnScreen(it);
+                        if (it[1] >= me[1] + getHeight() / 2 && b.requestFocus()) return true;
+                    }
+                }
                 return false;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 if (e.getRepeatCount() == 0) { e.startTracking(); longOk = false; }
