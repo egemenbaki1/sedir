@@ -86,12 +86,13 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - "rehber açık mı" artık durumu söylüyor (emülatör: "Sesli rehber kapalı").
   - "acil durum rehberi", "telefon/program rehberi", "rehberi açıklar mısın" ve "on rehber" sesli rehberi açmıyor (birim testli).
   - Başa ya da sona eklenen "lütfen" atılıyor (emülatör: "lütfen alarm aç" → Alarm).
-- Ek (yenilik, 25 Ara): **Saati sesli söyleyen saat (25 Ara):** Erişilebilirlik › "Saati sesli söyle": kapalı, 30 dk ya da 60 dk. Saat başı "Saat 14", yarımda "Saat 9 buçuk" der; 22:00–08:00 arası susar, bir şey oynarken susar (Sedir'in kendi sesi sayılmaz). Açılışta, güncellemede, Sedir'e dönüşte yeniden kurulur.
+- Ek (yenilik, 25 Ara): **Saati sesli söyleyen saat (25 Ara):** Erişilebilirlik › "Saati sesli söyle": kapalı, 30 dk ya da 60 dk. Saat başı "Saat 14", yarımda "Saat 9 buçuk" der; 22:00–08:00 arası susar; bir şey oynarken (müzik akışı etkinse) susar, Sedir'in kendi sesi sayılmaz. Açılışta, güncellemede, Sedir'e dönüşte yeniden kurulur.
   - Birim testli (ChimeTest: sıradaki dilim, gece sessizliği, söz).
   - Emülatörde kumandayla ayarlandı (Kapalı / 30 dk / 60 dk). Gerçek alarm 03:30 dilimi için 03:33'te geldi (tam saat izni yok), gece olduğundan söylemedi ("quiet hours: 3:30"), sıradakini 04:00'e kurdu.
   - İlk sürümün gündüz denemesi (hata ayıklama ekiyle) "13:47 → Saat 14" gibi yuvarlamalar içeriyordu; denetçi bunu yanlış bilgi saydı ("kısmen"), aşağıda düzeltildi. İlk denemede Sedir'in kendi sesi "bir şey oynuyor" sayılıp söylenmemişti; düzeltildi.
   - Denetçi bulguları düzeltildi: alarm kendi diliminin saatini taşıyor ve onu söylüyor (yuvarlama yok, 60 dk ayarında buçuk söylenmez); 10 dk'dan geç gelen alarm hiç konuşmuyor; aynı dilim ikinci kez söylenmiyor; birkaç saniye erken gelen alarm sıradaki dilimi kuruyor; konuşma sesli rehberin cümlesini kesmiyor (sıraya giriyor). Birim testli (ChimeTest 5 test). Emülatörde ekle: "15:00 15:03" → "Saat 15"; "15:00 15:16" → söylenmedi (960 sn geç); "14:30 14:30" → "Saat 14 buçuk"; aynı dilim yine → söylenmedi; "23:00" → söylenmedi.
   - Sınırlar: Sedir'e dönüş, gecikmiş bir alarmı sıradaki dilime kurarsa o dilim söylenmez (kayıp, çift değil). Oynatma denetimi müzik akışına bakıyor: TV yayını ya da HDMI girişi algılanmaz (Mi Box'ta bunlar yok); Sedir'in kendi sesi konuşurken oynatma denetimi atlanır.
+  - Denetçi (58a5fe8): **"GENEL: karşılıyor"**. Not: TV yayını ve HDMI girişi olan bir Android TV'de saat yayının üstüne konuşabilir.
   - Denenmedi: gerçek bir video oynarken susması (müzik akışı etkinken atlama dalı yalnız Sedir'in kendi sesiyle tetiklendi); Mi Box'ta gündüz çalması.
   - Aynı turda: "Boştayken hareketi durdur" 0'da "Sınırsız" yazıyordu, artık "Kapalı".
 - Geri tutulup hiç bırakılmazsa yakalama yedeği 15 sn'den 60 sn'ye çıkarıldı (9bd8fe0'da yapılmış, burada belgelendi; emülatörde denenmedi).
