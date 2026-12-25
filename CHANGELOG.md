@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Voice reminders: "10 dakika sonra yine/tekrar hatırlat" (once more, in 10 minutes) is now set; repeat requests ("ara ara", "sık sık", "kalkana dek") are refused rather than set once; "yarım dakika" is no longer read as 30 minutes.
 - Şafak: every text on the sky now reaches 4.5:1 (WCAG AA) at every hour: a soft plate appears behind a word only when neither ink nor cream is enough, and daytime ink is fully opaque. Measured on the emulator in day, dawn, dusk and night skies: 0 texts below the threshold.
 - Set a talking reminder by voice: "saat 9'da ilacımı hatırlat", "her gün akşam 8 buçukta su içmeyi hatırlat", "10 dakika sonra hatırlat". The reminder is said back in full; with no time (or "tomorrow") it explains how to say it instead of guessing.
 - Talking clock (Accessibility › Say the time aloud): every hour or half hour Sedir says the time ("Saat 14", "Saat 9 buçuk"); quiet 22:00–08:00 and while something plays. "Pause motion when idle" at 0 now reads "Off" instead of "No limit".

@@ -291,4 +291,45 @@ public class VoiceReminderTest {
         assertEquals("09:00 0 Write note", r("remind me at 9 am to write a note", 8, 0));
         assertEquals("09:00 0 İlaç zamanı", r("saat 9'da ilacımı unutma diye hatırlat", 8, 0));
     }
+
+    @Test public void againLater() {
+        assertEquals("10:10 0 Hatırlatma", r("10 dakika sonra yine hatırlat", 10, 0));
+        assertEquals("11:00 0 Hatırlatma", r("1 saat sonra tekrar hatırlat", 10, 0));
+        assertEquals("10:30 0 İlaç zamanı", r("yarım saat sonra ilacımı tekrar hatırlat", 10, 0));
+        assertEquals("UNSURE", r("10 dakika sonra tekrar tekrar hatırlat", 10, 0));
+        assertEquals("UNSURE", r("10 dakika sonra yine tekrar hatırlat", 10, 0));
+        assertEquals("UNSURE", r("saat 9'da yine hatırlat", 8, 0));   // with a clock time it may mean every day: still not guessed
+        assertEquals("UNSURE", r("yemekten 10 dakika sonra yine hatırlat", 10, 0));
+    }
+
+    @Test public void thirteenthVerifierCases() {
+        for (String said : new String[] {"yarım dakika sonra hatırlat", "yarım dakika sonra tekrar hatırlat", "10 dakika sonra sık sık tekrar hatırlat",
+                "10 dakika sonra ara ara tekrar hatırlat", "10 dakika sonra zaman zaman hatırlat", "10 dakika sonra tekrar hatırlat defalarca",
+                "10 dakika sonra tekrar hatırlat ben kalkana dek", "10 dakika sonra tekrar hatırlat ve durma", "saat 9'da gene hatırlat",
+                "remind me again and again in 10 minutes", "remind me in 10 minutes repeatedly"})
+            assertEquals(said, "UNSURE", r(said, 10, 0));
+        assertEquals("10:30 0 Hatırlatma", r("yarım saat sonra tekrar hatırlat", 10, 0));
+        assertEquals("10:10 0 Hatırlatma", r("10 dakika sonra gene hatırlat", 10, 0));
+        assertEquals("20:00 0 Annemi ara", r("akşam 8'de annemi aramayı hatırlat", 10, 0));
+    }
+
+    @Test public void fourteenthVerifierCases() {
+        for (String said : new String[] {"10 dakika sonra tekrar hatırlat ben gelene değin", "10 dakika sonra yine hatırlat mütemadiyen", "10 dakika sonra tekrar hatırlat ısrarla",
+                "10 dakika sonra tekrar hatırlat arka arkaya", "10 dakika sonra tekrar hatırlat peş peşe", "10 dakika sonra tekrar hatırlat ben kalkasıya",
+                "10 dakika sonra yine bir daha hatırlat", "10 dakika sonra hatırlat durmaksızın", "10 dakika sonra hatırlat boyuna", "10 dakika sonra sık hatırlat",
+                "remind me in 10 minutes constantly", "remind me in 10 minutes and keep reminding"})
+            assertEquals(said, "UNSURE", r(said, 10, 0));
+        assertEquals("10:10 0 Hatırlatma", r("10 dakika sonra tekrar hatırlat lütfen", 10, 0));
+        assertEquals("10:10 0 Hatırlatma", r("10 dakika sonra tekrar hatırlatır mısın", 10, 0));
+    }
+
+    @Test public void fifteenthVerifierCases() {
+        for (String said : new String[] {"10 dakika sonra sıkça tekrar hatırlat", "10 dakika sonra sıklıkla tekrar hatırlat", "10 dakika sonra ardı ardına tekrar hatırlat",
+                "10 dakika sonra peşi sıra tekrar hatırlat", "10 dakika sonra ha bire tekrar hatırlat", "10 dakika sonra peşpeşe tekrar hatırlat",
+                "10 dakika sonra ısrarlı tekrar hatırlat", "10 dakika sonra inatla yine hatırlat", "10 dakika sonra döne döne tekrar hatırlat", "10 dakika sonra bol bol tekrar hatırlat"})
+            assertEquals(said, "UNSURE", r(said, 10, 0));
+        assertEquals("10:30 0 İlaç zamanı", r("yarım saat sonra ilacımı tekrar hatırlat", 10, 0));
+        assertEquals("10:10 0 Annemi ara", r("10 dakika sonra annemi aramayı tekrar hatırlat", 10, 0));
+        assertEquals("10:10 0 Hatırlatma", r("10 dakika sonra bana tekrar hatırlat", 10, 0));
+    }
 }

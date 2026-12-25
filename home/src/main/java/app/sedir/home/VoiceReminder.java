@@ -74,6 +74,10 @@ final class VoiceReminder {
         numbers(fw, ow);   // "on bir" → 11, "kırk beşte" → 45te, "dokuz otuzda" → 9 30da
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
+        if (p.matches(".*\\byarim (dakika|dk)\\w*.*")) return no(UNSURE);   // half a minute, not thirty
+        if (p.matches(".*\\b(sik sik|ara ara|ara sira|arasira|zaman zaman|defalarca|periyodik\\w*|dongu\\w*|dek|degin|durma|durmaksizin|boyuna|habire|kesintisiz|mutemadiyen|israr\\w*|arka arkaya|arkaarkaya|pes pese|pespese|ha bire|sikca|siklikla|ardi ardina|yineleyerek|sik|\\w+(asiya|esiye)"
+                + "|again and again|repeatedly|over and over|constantly|continuously|nonstop|keep reminding)\\b.*"))
+            return no(UNSURE);   // "ara ara", "kalkana dek": a repeat this does not read; never a once-reminder in its place
         if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*") || (" " + o + " ").matches(".* geçe\\w* .*")) return no(UNSURE);   // "geçe" folds to "gece"
         if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|gitsin|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|unut|unutun|unutsana|unutalim|bos ver|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
             return no(UNSURE);   // "hafta sonu değil", "but not on weekends": a negation is never guessed, it would turn the days around
@@ -107,6 +111,20 @@ final class VoiceReminder {
         int h = -1, m = 0;
         if (later > 0) {
             if (later > 24 * 60) return no(UNSURE);
+            int again = -1, agains = 0;   // "10 dakika sonra yine hatırlat": once more, in 10 minutes; "tekrar tekrar" (over and over) is still not read
+            for (int i = 0; i < n; i++) if (!used[i] && fw.get(i).matches("yine|tekrar|gene")) { again = i; agains++; }
+            boolean tail = false;   // "tekrar hatırlat ısrarla / ben gelene değin": something said after the verb may make it a repeat
+            for (int i = 0, verb = -1; i < n; i++) {
+                if (verb < 0 && fw.get(i).startsWith("hatirlat")) verb = i;
+                else if (verb >= 0 && !FILLER.matcher(fw.get(i)).matches()) tail = true;
+            }
+            boolean plain = true;   // besides the time and the again-word, only fillers and the thing to do ("ilacımı", "annemi aramayı"): "sıkça", "ardı ardına", "ha bire" are not read
+            for (int i = 0; i < n; i++) {
+                String w = fw.get(i);
+                if (i == again || used[i] || FILLER.matcher(w).matches()) continue;
+                if (!w.matches("\\w+(i|u|yi|yu|ni|nu|mayi|meyi|mami|memi)") || w.matches("\\w*(li|lu)")) plain = false;
+            }
+            if (agains == 1 && plain && !tail && !p.matches(".*\\bbir daha\\b.*")) used[again] = true;
             for (int i = 0; i < n; i++) {   // "yemekten yarım saat sonra", "uyandıktan 10 dakika sonra", "after dinner": from that, not from now
                 String w = fw.get(i);
                 if (!used[i] && (w.matches("\\w{2,}(dan|den|tan|ten)") || w.matches("\\w+(ince|inca|unca|unce)") || w.matches("after|before|when|once|until"))) return no(UNSURE);
@@ -332,7 +350,7 @@ final class VoiceReminder {
 
     /** Days, nights and repeats the parser does not read, in any language. */
     private static final Pattern OTHER_WHEN = Pattern.compile("kadir|berat|regaip|regaib|aysonu\\w*|yilsonu\\w*|yilbasi\\w*|duzenli\\w*|tekrar\\w*|yine|artik|mevlid\\w*|mevlut\\w*|mirac\\w*|nevruz\\w*|hidrellez\\w*|paskalya\\w*|aybasi\\w*|ayortasi\\w*|ay sonu\\w*"
-            + "|evvelsi|evvelki|oteki|diger|baska|hep|surekli|daima|devamli|bitene|bitinceye|kadar"
+            + "|evvelsi|evvelki|oteki|diger|baska|gene|hep|surekli|daima|devamli|bitene|bitinceye|kadar"
             + "|(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz)(i|u|si|su)|(on|yirmi)(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz)(i|u|si|su)"
             + "|sixth|seventh|eighth|ninth|eleventh|twelfth|first|mon|wed|sun|thu|tue");
 
