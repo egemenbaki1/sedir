@@ -237,7 +237,8 @@ final class Teras {
             }
 
             // 6. Subtle editorial label
-            hudPaint.setColor(ArtHud.alpha(pal[4], .70f + .22f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[4], .86f + .14f * p));   // the pulse dipped to 3.8:1
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("TERAS", "TERRACE") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();

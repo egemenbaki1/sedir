@@ -227,7 +227,7 @@ final class Reaktor {
             }
 
             // 6. Subtle left HUD telemetry label
-            hudPaint.setColor(alpha(pal[3], .55f + .3f * p));
+            hudPaint.setColor(alpha(pal[3], .80f + .2f * p));   // the pulse dipped to 3.9:1 (kontrast.py)
             c.drawText(play ? L.t("REAKTÖR // AKTİF", "REACTOR // ACTIVE") : L.t("REAKTÖR // BEKLEME", "REACTOR // STANDBY"), 96, 52, hudPaint);
 
             c.restore();

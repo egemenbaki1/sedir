@@ -241,7 +241,8 @@ final class Fragman {
             }
 
             // 5. Left HUD header tag
-            hudPaint.setColor(ArtHud.alpha(pal[2], .60f + .28f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[2], .84f + .16f * p));
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();

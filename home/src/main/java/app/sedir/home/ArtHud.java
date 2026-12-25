@@ -164,7 +164,7 @@ final class ArtHud {
             title.setTextAlign(Paint.Align.CENTER);
             // the app names sit on the theme's picture (Tekillik's bright plasma, Moai's sky): a dark halo keeps them
             // readable on any part of it (kontrast.py measured 1.6–3.4:1 without it)
-            title.setShadowLayer(9, 0, 1, 0xF5000000);
+            title.setShadowLayer(12, 0, 1, 0xFA000000);   // Moai's brightest sky still read 3.5:1 at 9 px
             // the whole name under the card ("Tüm uygulamalar"): smaller type for a long one (down to 15), "…" only past that
             String name = label == null ? "" : label;
             float w = title.measureText(name);
@@ -217,7 +217,7 @@ final class ArtHud {
                 stroke.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(alpha(st.ink, .88f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
+            title.setColor(Ui.lerpColor(alpha(st.ink, .94f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
             c.drawText(shown, cx, 148, title);
             c.restore();
         }
@@ -359,7 +359,9 @@ final class ArtHud {
             for (int i = 0; i < 3; i++) {
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(HORIZONTAL);
-                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, st.muted);
+                // 14 px on the picture: half way to the ink and a dark halo (muted grey read 2.7–2.8:1 on Fragman's rock)
+                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, Ui.lerpColor(st.muted, st.ink, .45f));
+                day[i].setShadowLayer(6, 0, 1, 0xE0000000);
                 day[i].setText("--");
                 col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, st.labelFont, 500), 16, st.ink);

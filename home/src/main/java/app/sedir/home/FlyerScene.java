@@ -622,13 +622,17 @@ final class FlyerScene {
             canvas.drawRect(l, t, r, b, linePaint);
 
             // Reverse-print "KASET" tab
-            fillPaint.setColor(inkB);
-            canvas.drawRect(l + Ui.px(18), t - Ui.px(24), l + Ui.px(124), t, fillPaint);
+            // sized to its word (a fixed 106 px left the "B" outside it) and lifted clear of the YouTube window, which
+            // reaches a few px above the card
             textPaint.setTypeface(mono800);
             textPaint.setTextSize(Ui.px(17));
             textPaint.setLetterSpacing(0.12f);
+            String tab = L.t("KASET · B", "TAPE · B");
+            float tabW = textPaint.measureText(tab) + Ui.px(20);
+            fillPaint.setColor(inkB);
+            canvas.drawRect(l + Ui.px(18), t - Ui.px(30), l + Ui.px(18) + tabW, t - Ui.px(6), fillPaint);
             textPaint.setColor(paper2);
-            canvas.drawText(L.t("KASET · B", "TAPE · B"), l + Ui.px(28), t - Ui.px(5), textPaint);
+            canvas.drawText(tab, l + Ui.px(28), t - Ui.px(11), textPaint);
 
             tapePaint.setColor(alpha(inkA, 0.42f));
             drawTape(canvas, r - Ui.px(56), t, Ui.px(70), Ui.px(18), -18f, tapePaint);
