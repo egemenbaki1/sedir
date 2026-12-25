@@ -61,4 +61,19 @@ public class RemindersTest {
         assertEquals(1, d.size());   // 19:50 (10 min late) yes, 13:00 (7 h late) no
         assertEquals(19, d.get(0).hour);
     }
+
+    @Test public void aOnceReminderHoursLateIsLetGoNotMovedToTomorrow() {
+        java.util.List<Reminders.Item> l = java.util.Arrays.asList(item(13, 0, 0), item(13, 0, 0x7F), item(19, 50, 0));
+        long armed = at(2026, 12, 25, 13, 0), now = at(2026, 12, 25, 20, 0);
+        java.util.List<Reminders.Item> gone = Reminders.expiredOnce(l, armed, now);
+        assertEquals(1, gone.size());   // the 13:00 "once"; the daily one simply waits for tomorrow; 19:50 is still in time
+        assertEquals(13, gone.get(0).hour);
+        assertEquals(0, gone.get(0).days);
+    }
+
+    @Test public void lateIsJudgedPerItem() {
+        long now = at(2026, 12, 25, 14, 0);
+        assertEquals(true, Reminders.isLate(item(13, 40, 0x7F), now));
+        assertEquals(false, Reminders.isLate(item(14, 0, 0x7F), now));
+    }
 }

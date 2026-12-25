@@ -119,6 +119,23 @@ final class Reminders {
         return out;
     }
 
+    /** "Once" reminders whose moment passed more than half an hour ago, unseen: turned off, never moved to tomorrow. Pure: tested. */
+    static List<Item> expiredOnce(List<Item> list, long armedAt, long now) {
+        List<Item> out = new ArrayList<>();
+        for (Item i : list) {
+            if (i.days != 0 || !i.on) continue;
+            long t = next(i, armedAt - 1);
+            if (t > 0 && t < now - LATE_MAX) out.add(i);
+        }
+        return out;
+    }
+
+    /** True when this item's moment was more than two minutes before now (said as "missed, at HH:MM"). */
+    static boolean isLate(Item i, long now) {
+        long at = next(i, now - LATE_MAX - 1);
+        return at > 0 && now - at > 2 * 60_000L;
+    }
+
     /** When an item next comes, after {@code now} (ms), or -1. Pure but for the calendar: tested. */
     static long next(Item it, long now) {
         if (!it.on) return -1;
@@ -143,6 +160,15 @@ final class Reminders {
         long now = System.currentTimeMillis(), best = -1;
         long armed = prefs(c).getLong(ARMED, 0);
         if (armed > 0 && armed <= now) {   // the alarm is late (no exact access) and something is resetting it: show what's due first
+            List<Item> gone = expiredOnce(all(c), armed, now);
+            if (!gone.isEmpty()) {   // too late to say: a "once" one is let go, not set for tomorrow
+                List<Item> list = all(c);
+                for (Item g : gone) for (Item x : list) if (x.id == g.id) x.on = false;
+                JSONArray a = new JSONArray();
+                try { for (Item i : list) a.put(i.json()); } catch (Exception ignored) { }
+                prefs(c).edit().putString(PREF, a.toString()).apply();
+                Log.i(TAG, "let go (over 30 min late): " + gone.size());
+            }
             List<Item> due = due(all(c), armed, now);
             if (!due.isEmpty()) { ring(c, due); return; }   // ring() sets the next one
         }
@@ -187,14 +213,17 @@ final class Reminders {
     /** Shows and says the due reminders, turns off the "once" ones and sets the next. */
     static void ring(Context app, List<Item> due) {
         long now = System.currentTimeMillis();
-        long at = next(due.get(0), now - LATE_MAX - 1);
-        boolean late = at > 0 && now - at > 2 * 60_000L;   // said as late, with its time, so nobody takes it as "now"
+        List<Item> sorted = new ArrayList<>(due);   // on time first, then the late ones, each said with its own time
+        java.util.Collections.sort(sorted, (x, y) -> Boolean.compare(isLate(x, now), isLate(y, now)));
+        due = sorted;
+        boolean late = isLate(due.get(0), now);   // the first one heads the screen: only all-late says "missed"
         List<Item> list = all(app);
         for (Item d : due) if (d.days == 0) for (Item x : list) if (x.id == d.id) x.on = false;   // once: done
         prefs(app).edit().remove(ARMED).apply();   // these are handled: rearm must not show them again
         save(app, list);   // also sets the next one
         StringBuilder words = new StringBuilder();
-        for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text);
+        for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text)
+                .append(!late && isLate(d, now) ? L.t(" (kaçırılan, saat ", " (missed, ") + d.time() + ")" : "");
         Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
         louder(app);
         // said at once from here too: if Android keeps the screen from opening, the words are still heard
