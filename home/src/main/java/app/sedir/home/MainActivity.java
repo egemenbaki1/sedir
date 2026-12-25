@@ -1092,6 +1092,12 @@ public class MainActivity extends Activity {
             RemoteService.start(this);
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("tubeshow")) {   // adb: the mini screen on/off, as its Settings row (load measurement)
+            prefs.edit().putBoolean(HomeTube.SHOW, intent.getBooleanExtra("tubeshow", true)).apply();
+            intent.removeExtra("tubeshow");
+            rebuildAll();
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("opensettings")) { intent.removeExtra("opensettings"); openSettings(); return; }   // adb: Sedir's settings
         if (intent != null && debugBuild() && intent.hasExtra("inputs")) { intent.removeExtra("inputs"); openInputs(); return; }   // adb
         if (intent != null && debugBuild() && intent.getBooleanExtra("holdcheck", false)) {   // adb: every app on the row has a long-press menu
