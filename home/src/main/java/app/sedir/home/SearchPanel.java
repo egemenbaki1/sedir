@@ -149,6 +149,7 @@ final class SearchPanel {
      * Sedir feature or an app. Every answer is both said and shown, for those who can't see and those who can't hear.
      */
     boolean command(String said) {
+        if (VoiceReminder.asks(said)) { remind(said); return true; }
         VoiceCommand c = VoiceCommand.parse(said);
         android.util.Log.i("SedirHome", "voice: \"" + said + "\" -> " + c.kind + (c.arg.isEmpty() ? "" : " " + c.arg));
         switch (c.kind) {
@@ -201,6 +202,27 @@ final class SearchPanel {
             default:
                 return false;
         }
+    }
+
+    /**
+     * "Saat 9'da ilacımı hatırlat": a talking reminder from one sentence. It is said back in full, so a misheard time
+     * is heard at once; changing or removing it is in Ayarlar › Konuşan hatırlatıcılar.
+     */
+    private void remind(String said) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        VoiceReminder v = VoiceReminder.parse(said, k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
+        android.util.Log.i("SedirHome", "voice reminder: \"" + said + "\" -> " + (v == null ? "no time" : v.hour + ":" + v.minute + " " + v.days + " " + v.text));
+        if (v == null) {
+            answer(L.t("Saati de söyleyin, örneğin: saat 9'da ilacımı hatırlat, ya da: 10 dakika sonra hatırlat. Yarın için Ayarlar, Konuşan hatırlatıcılar.",
+                    "Say the time too, for example: remind me at 9 to take my medicine, or: remind me in 10 minutes."));
+            return;
+        }
+        Reminders.Item it = new Reminders.Item();
+        it.hour = v.hour; it.minute = v.minute; it.days = v.days; it.text = v.text;
+        Reminders.add(home, it);
+        String when = (v.days == 0 ? (v.hour * 60 + v.minute > k.get(java.util.Calendar.HOUR_OF_DAY) * 60 + k.get(java.util.Calendar.MINUTE) ? L.t("bugün", "today") : L.t("yarın", "tomorrow")) : it.daysText().toLowerCase(L.locale())) + L.t(" saat ", " at ") + it.time();
+        answer(L.t("Hatırlatıcı kuruldu: ", "Reminder set: ") + when + ", " + v.text
+                + (Reminders.exactAllowed(home) ? "" : L.t(". Tam saatinde çalması için Ayarlar, Konuşan hatırlatıcılar bölümünden izin verin.", ". For it to ring on time, allow it in Settings, Talking reminders.")));
     }
 
     private String lastAnswer;

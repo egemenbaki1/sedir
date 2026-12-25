@@ -85,6 +85,13 @@ final class Reminders {
         rearm(c);
     }
 
+    /** Whether Android lets reminders ring on the minute (Android 12+ asks for it; older boxes always do). */
+    static boolean exactAllowed(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return true;
+        android.app.AlarmManager am = c.getSystemService(android.app.AlarmManager.class);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
     static void add(Context c, Item it) {
         List<Item> list = all(c);
         int max = 0;

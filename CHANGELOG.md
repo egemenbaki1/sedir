@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Set a talking reminder by voice: "saat 9'da ilacımı hatırlat", "her gün akşam 8 buçukta su içmeyi hatırlat", "10 dakika sonra hatırlat". The reminder is said back in full; with no time (or "tomorrow") it explains how to say it instead of guessing.
 - Talking clock (Accessibility › Say the time aloud): every hour or half hour Sedir says the time ("Saat 14", "Saat 9 buçuk"); quiet 22:00–08:00 and while something plays. "Pause motion when idle" at 0 now reads "Off" instead of "No limit".
 - Reminder edits keep an odd minute (08:07 stays, shown as "current"); changing only the words keeps a reminder on or off as it was; set/changed is said aloud with the voice guide; with key slowdown on, a held key no longer closes the reminder screen.
 - Reminders can be edited (time and days, or the words). The time is chosen from two large lists, hour then minute in 5-minute steps, which the voice guide reads line by line, instead of the clock-face picker.
