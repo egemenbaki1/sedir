@@ -110,7 +110,7 @@ final class Reminders {
      */
     static List<Item> due(List<Item> list, long armedAt, long now) {
         List<Item> out = new ArrayList<>();
-        for (Item i : list) { long t = next(i, armedAt - 61_000); if (t > 0 && t <= now) out.add(i); }
+        for (Item i : list) { long t = next(i, armedAt - 1); if (t > 0 && t <= now) out.add(i); }   // from the armed minute on, not the one before
         return out;
     }
 
@@ -136,6 +136,11 @@ final class Reminders {
     /** Sets the one system alarm for the soonest reminder (again after each one, at boot and when the list changes). */
     static void rearm(Context c) {
         long now = System.currentTimeMillis(), best = -1;
+        long armed = prefs(c).getLong(ARMED, 0);
+        if (armed > 0 && armed <= now) {   // the alarm is late (no exact access) and something is resetting it: show what's due first
+            List<Item> due = due(all(c), armed, now);
+            if (!due.isEmpty()) { ring(c, due); return; }   // ring() sets the next one
+        }
         Item pick = null;
         for (Item i : all(c)) { long t = next(i, now); if (t > 0 && (best < 0 || t < best)) { best = t; pick = i; } }
         AlarmManager am = c.getSystemService(AlarmManager.class);
@@ -168,23 +173,31 @@ final class Reminders {
         @Override public void onReceive(Context context, Intent intent) {
             Context app = context.getApplicationContext();
             long now = System.currentTimeMillis();
-            List<Item> list = all(app);
-            List<Item> due = due(list, prefs(app).getLong(ARMED, now), now);
-            for (Item d : due) if (d.days == 0) for (Item x : list) if (x.id == d.id) x.on = false;   // once: done
-            save(app, list);   // also sets the next one
-            if (due.isEmpty()) return;
-            StringBuilder words = new StringBuilder();
-            for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text);
-            Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
-            louder(app);
-            // said at once from here too: if Android keeps the screen from opening, the words are still heard
-            Access.speak(app, L.t("Hatırlatma: ", "Reminder: ") + words.toString().replace("\n", ". "), true);
-            try {
-                app.startActivity(new Intent(app, Screen.class).putExtra("text", words.toString()).putExtra("time", due.get(0).time())
-                        .putExtra("spoken", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
-            } catch (Exception e) { Log.w(TAG, "show: " + e); }
+            List<Item> due = due(all(app), prefs(app).getLong(ARMED, now), now);
+            if (due.isEmpty()) { prefs(app).edit().remove(ARMED).apply(); rearm(app); return; }
+            ring(app, due);
         }
     }
+
+    /** Shows and says the due reminders, turns off the "once" ones and sets the next. */
+    static void ring(Context app, List<Item> due) {
+        List<Item> list = all(app);
+        for (Item d : due) if (d.days == 0) for (Item x : list) if (x.id == d.id) x.on = false;   // once: done
+        prefs(app).edit().remove(ARMED).apply();   // these are handled: rearm must not show them again
+        save(app, list);   // also sets the next one
+        StringBuilder words = new StringBuilder();
+        for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text);
+        Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
+        louder(app);
+        // said at once from here too: if Android keeps the screen from opening, the words are still heard
+        Access.speak(app, L.t("Hatırlatma: ", "Reminder: ") + words.toString().replace("\n", ". ") + CLOSE_SAID, true);
+        try {
+            app.startActivity(new Intent(app, Screen.class).putExtra("text", words.toString()).putExtra("time", due.get(0).time())
+                    .putExtra("spoken", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } catch (Exception e) { Log.w(TAG, "show: " + e); }
+    }
+
+    static final String CLOSE_SAID = L.t(". Kapatmak için bir tuşa basın.", ". Press any key to close.");
 
     /** A TV turned all the way down would say the reminder to nobody: at least half volume, for a minute and a half. */
     static void louder(Context c) {
@@ -192,13 +205,19 @@ final class Reminders {
         if (am == null) return;
         int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC), was = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
         int want = Math.max(1, max / 2);
-        if (was >= want && !am.isStreamMute(android.media.AudioManager.STREAM_MUSIC)) return;
+        final boolean muted = am.isStreamMute(android.media.AudioManager.STREAM_MUSIC);
+        if (am.isVolumeFixed()) { Log.i(TAG, "volume fixed by the TV: left as it is"); return; }
+        if (was >= want && !muted) return;
         try {
             am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, want, 0);
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try { if (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == want) am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0); } catch (Exception ignored) { }
+                try {
+                    if (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) != want) return;   // changed meanwhile: theirs
+                    am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0);
+                    if (muted) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, 0);   // muted before: muted again
+                } catch (Exception ignored) { }
             }, 95_000);
-            Log.i(TAG, "volume " + was + " -> " + want + " for the reminder");
+            Log.i(TAG, "volume " + was + (muted ? " (muted)" : "") + " -> " + want + " for the reminder");
         } catch (Exception e) { Log.w(TAG, "volume: " + e); }
     }
 
@@ -218,7 +237,7 @@ final class Reminders {
                 said++;
                 if (said > 1 || !getIntent().getBooleanExtra("spoken", false))
                     Access.speak(Screen.this, L.t("Hatırlatma: ", "Reminder: ") + text.replace("\n", ". ")
-                            + L.t(". Kapatmak için bir tuşa basın.", ". Press any key to close."), true);
+                            + CLOSE_SAID, true);
                 h.postDelayed(this, 30_000);
             }
         };
@@ -266,7 +285,7 @@ final class Reminders {
             box.addView(words);
             wordsV = words;
             TextView hint = new TextView(this);
-            hint.setText(L.t("Tamam için bir tuşa basın", "Press any key when done"));
+            hint.setText(L.t("Kapatmak için bir tuşa basın", "Press any key to close"));
             hint.setTextColor(0xFFDEDEE2);
             hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(34));
             hint.setGravity(Gravity.CENTER);
@@ -292,9 +311,10 @@ final class Reminders {
             return true;
         }
 
-        @Override protected void onStop() {   // Home, or another screen on top: it's been seen, stop talking
-            super.onStop();
-            if (!isFinishing() && android.os.SystemClock.uptimeMillis() - createdAt > 1500) { h.removeCallbacksAndMessages(null); finish(); }
+        @Override protected void onUserLeaveHint() {   // the person pressed Home: it's been seen, stop talking
+            super.onUserLeaveHint();
+            h.removeCallbacksAndMessages(null);
+            finish();
         }
 
         @Override protected void onDestroy() {

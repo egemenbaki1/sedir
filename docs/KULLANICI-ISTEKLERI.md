@@ -96,14 +96,21 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Aynı dakikadaki ya da alarm geç geldiği için kaçan hatırlatıcılar artık hepsi birlikte gösteriliyor ve söyleniyor (Reminders.due, birim testli). Emülatör: 00:32'ye iki hatırlatıcı → "now: İlaç zamanı/Su içme zamanı", ikisi tek ekranda (rf.png).
     - Ekran açılamasa da hatırlatma alıcıdan hemen söyleniyor.
     - Ses yarının altındaysa 95 sn için yarıya çıkıyor, sonra eski seviyeye dönüyor (emülatör: "volume 4 -> 7").
-    - İlk söyleyişte "Kapatmak için bir tuşa basın" deniyor.
+    - "Kapatmak için bir tuşa basın" (2. denetçiye göre ilk sürümde yalnız "Şimdi dene"de söyleniyordu; düzeltildi, aşağıda).
     - Yanıp sönerken yazı amber üstünde siyah oluyor ve okunuyor (rf3s.png).
     - Hatırlatma açıldığında zaten basılı olan tuşun bırakılışı ekranı kapatmıyor. Emülatör: 3 sn basılı ▼ sırasında açıldı, açık kaldı; yeni bir OK kapattı.
-    - Home ya da başka ekran gelince konuşma duruyor.
+    - Home'da tekrarlar duruyor (o an söylenen cümle bitiyor).
     - Saat ya da saat dilimi değişince yeniden kuruluyor.
     - Bölümde "Tam saatinde hatırlatma izni" satırı var.
     - Boş söz yazılırsa sesli ve yazılı uyarı veriliyor.
     - Denenmedi: saat seçicide sesli rehberin ne okuduğu; Mi Box'ta saatinde çalma.
+  - 2. denetçi ("kısmen") bulguları düzeltildi:
+    - Bir önceki dakikanın hatırlatıcısı yeniden gösterilmiyor (pencere kurulu dakikadan başlıyor; birim testli). Emülatörde tam saat izniyle 00:48 ve 00:49: "now: 00:48:00 Birinci", "now: 00:49:00 İkinci", tekrar yok. İzinsiz denemede alarm 1 dk 17 sn geç geldi, ikisi birlikte gösterildi; bu, beklenen davranış.
+    - Kapatma ipucu ilk söyleyişte de var; ekrandaki yazı aynı sözle ("Kapatmak için bir tuşa basın").
+    - Ses kısılmışsa (mute) hatırlatmadan sonra yeniden kısılıyor; TV sesi sabitse dokunulmuyor ve loga yazılıyor.
+    - Geç alarm beklerken bir şey yeniden kurarsa (açılış, ayar, saat değişimi) kaçan hatırlatma önce gösteriliyor.
+    - Üste başka bir ekran gelince hatırlatma kapanmıyor; yalnız Home kapatıyor.
+    - Açık: kurulu hatırlatıcı düzenlenemiyor (silip yeniden kurmak gerekiyor); tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 
