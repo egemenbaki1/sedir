@@ -318,7 +318,15 @@ final class HomeTube extends FrameLayout {
         ui.postDelayed(autoStart, QUIET_MS);
     }
 
-    private final Runnable autoStart = this::start;
+    private final Runnable autoStart = () -> {
+        // Still screen (accessibility): no video starts by itself; the still and its title stay, OK plays it
+        if (getContext().getSharedPreferences("home", android.content.Context.MODE_PRIVATE).getBoolean(MotionBudget.PREF_STILL, false)) {
+            android.util.Log.i("SedirTube", "still screen: the preview does not start by itself");
+            stop();
+            return;
+        }
+        start();
+    };
 
     private void start() {
         waiting = false;

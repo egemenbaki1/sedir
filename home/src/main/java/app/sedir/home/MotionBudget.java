@@ -15,6 +15,8 @@ final class MotionBudget {
     enum Mode { FULL, REDUCED, OFF }
 
     static final String PREF_REDUCED = "reduced_effects";
+    /** Accessibility: no motion at all (light sensitivity, dizziness), without the system's developer settings. */
+    static final String PREF_STILL = "a11y_still";
     static final int MAX_REDUCED_PARTICLES = 16;
 
     private static final long SETTLE_GRACE_NS = 1_500_000_000L;
@@ -35,8 +37,9 @@ final class MotionBudget {
         ActivityManager am = c.getSystemService(ActivityManager.class);
         if (am != null) lowRam = am.isLowRamDevice();
         boolean scaleZero = Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
-        boolean userReduced = c.getSharedPreferences("home", Context.MODE_PRIVATE).getBoolean(PREF_REDUCED, false);
-        return computeMode(lowRam, scaleZero, userReduced, sessionLatched);
+        android.content.SharedPreferences p = c.getSharedPreferences("home", Context.MODE_PRIVATE);
+        if (p.getBoolean(PREF_STILL, false)) return Mode.OFF;
+        return computeMode(lowRam, scaleZero, p.getBoolean(PREF_REDUCED, false), sessionLatched);
     }
 
     /** Returns true only on the exact frame where reduced mode latches for this session. */

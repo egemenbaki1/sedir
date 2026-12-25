@@ -422,7 +422,11 @@ public class MainActivity extends Activity {
      * Theme scene loops run only while the home is resumed and no screensaver or "asleep" prompt covers it
      * (on Android 9 both open as windows and the activity stays resumed).
      */
+    /** Accessibility "Still screen": the home's motion rests for good, not only after an idle while. */
+    boolean stillScreen() { return prefs.getBoolean(MotionBudget.PREF_STILL, false); }
+
     void syncSceneMotion() {
+        if (stillScreen() && !still) { still = true; android.util.Log.i("SedirHome", "still screen: motion paused"); }
         boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive() && !still;
         if (still || stillShown) {   // idle pause and its end also cover the motion onResume/onPause handle themselves
             if (drift != null) { if (on) drift.resume(); else drift.pause(); }
@@ -502,7 +506,7 @@ public class MainActivity extends Activity {
     private void inputSeen() {
         lastInputAt = android.os.SystemClock.uptimeMillis();
         setCalm(false);
-        if (!still) return;
+        if (!still || stillScreen()) return;
         still = false;
         android.util.Log.i("SedirHome", "key: motion back");
         syncSceneMotion();
@@ -1458,6 +1462,7 @@ public class MainActivity extends Activity {
         configurePlayer();
         addTube();
         wg.addToHome();
+        if (stillScreen()) { stillShown = false; syncSceneMotion(); }   // a new theme's scenes start moving: rest them
         if (music != null) {
             music.onLists = this::openMusicPanel;
             MusicCard card = music;

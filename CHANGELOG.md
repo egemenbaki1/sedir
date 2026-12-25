@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Accessibility: still screen (Settings › Accessibility), for light sensitivity and dizziness. Moving backgrounds, particles and decor lights stop for good and the YouTube window no longer starts by itself. Measured on 20 themes with the new `scripts/hareket.py`.
 - Key shortcuts (Settings, top): give the remote's colour keys and 1–9 an app; on the home screen the key opens it, through the same child-lock check as its tile.
 - Accessibility: audio cues (Settings › Accessibility). A short tone on every focus move says where the focus is without words: left and right in the speakers, height in the pitch; a low double knock at an edge.
 - Fix: closing a panel with a short Back no longer switches the spoken guide on or off three seconds later (the hold timer never saw the release once the panel's window was gone).
