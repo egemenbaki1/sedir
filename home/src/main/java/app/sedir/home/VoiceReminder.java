@@ -49,7 +49,7 @@ final class VoiceReminder {
     private static final String[] TENS = {"", "on", "yirmi", "otuz", "kirk", "elli"};
     private static final Pattern TOKEN = Pattern.compile("^(\\d{1,2})(?::(\\d{2}))?(da|de|ta|te)?$");
     private static final Pattern SUFFIX = Pattern.compile("^(.+?)(da|de|ta|te)$");
-    private static final Pattern OTHER_DAY_WORDS = Pattern.compile(".*\\b(yarin\\w*|obur gun|ertesi gun|haftaya|gun sonra|hafta sonra|ay sonra|yil sonra|sonraki|pazartesi\\w*|sali\\w*|carsamba\\w*"
+    private static final Pattern OTHER_DAY_WORDS = Pattern.compile(".*\\b(yeni yil\\w*|yil sonu\\w*|yil basi\\w*|sene sonu\\w*|sene basi\\w*|ay sonu\\w*|ay basi\\w*|bir ara|yarin\\w*|obur gun|ertesi gun|haftaya|gun sonra|hafta sonra|ay sonra|yil sonra|sonraki|pazartesi\\w*|sali\\w*|carsamba\\w*"
             + "|persembe\\w*|cuma\\w*|cumartesi\\w*|pazar|pazari|pazarlari|pazara|pazar gunu\\w*|itibaren|bayram\\w*|yilbasi\\w*|kandil\\w*|noel\\w*|dugun\\w*|dogum gunu\\w*|yildonum\\w*|ayin|ertesi\\w*|obur\\w*|gelecek\\w*"
             + "|ocak\\w*|subat\\w*|mart\\w*|nisan\\w*|mayis\\w*|haziran\\w*|temmuz\\w*|agustos\\w*|eylul\\w*|ekim\\w*|kasim\\w*|aralik\\w*"
             + "|christmas|birthday|anniversary|easter|thanksgiving|halloween|holidays?|january|february|march|april|june|july|august|september|october|november|december|fortnight|the first|\\d+(st|nd|rd|th)"
@@ -75,7 +75,7 @@ final class VoiceReminder {
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
         if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*") || (" " + o + " ").matches(".* geçe\\w* .*")) return no(UNSURE);   // "geçe" folds to "gece"
-        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|gitsin|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|unut|unutun|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
+        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|gitsin|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|unut|unutun|unutsana|unutalim|bos ver|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
             return no(UNSURE);   // "hafta sonu değil", "but not on weekends": a negation is never guessed, it would turn the days around
         int n = fw.size();
         boolean[] used = new boolean[n];
@@ -203,7 +203,7 @@ final class VoiceReminder {
         for (int i = 0; i < n; i++) {   // "kurbanda", "on beşinde", "maaş yattığında", "yatarken": a when or where not understood; not guessed as today
             String w = fw.get(i);
             if (!used[i] && !english && WHEN.matcher(w).matches() && !FILLER.matcher(w).matches()) return no(UNSURE);
-            if (!used[i] && OTHER_WHEN.matcher(w).matches()) return no(UNSURE);
+            if (!used[i] && (OTHER_WHEN.matcher(w).matches() || DAY_WORDS.matcher(w).matches())) return no(UNSURE);
             if (!used[i] && english && w.matches("before|after|until|till|always|forever")) return no(UNSURE);   // "the night before", "remind me always"
             if (!used[i] && w.matches("on|in|during|until|till|by|after|before|when|this|next|last") && english && i + 1 < n && !used[i + 1]) return no(UNSURE);   // "on the fifth", "in may"
         }
@@ -331,13 +331,15 @@ final class VoiceReminder {
     private static final Pattern DAYS_OK = Pattern.compile("hatirlat|hatirlatir|hatirlatsana|hatirlatin|hatirlatiniz|hatirlatabilir\\w*|misin|musun|misiniz|musunuz|remind|me|to|lutfen|please|bana|beni|saat|at|the|an|a|of|on|in|every|her|kur|ekle|hatirlatici");
 
     /** Days, nights and repeats the parser does not read, in any language. */
-    private static final Pattern OTHER_WHEN = Pattern.compile("kadir|berat|regaip|regaib|mevlid\\w*|mevlut\\w*|mirac\\w*|nevruz\\w*|hidrellez\\w*|paskalya\\w*|aybasi\\w*|ayortasi\\w*|ay sonu\\w*"
+    private static final Pattern OTHER_WHEN = Pattern.compile("kadir|berat|regaip|regaib|aysonu\\w*|yilsonu\\w*|yilbasi\\w*|duzenli\\w*|tekrar\\w*|yine|artik|mevlid\\w*|mevlut\\w*|mirac\\w*|nevruz\\w*|hidrellez\\w*|paskalya\\w*|aybasi\\w*|ayortasi\\w*|ay sonu\\w*"
             + "|evvelsi|evvelki|oteki|diger|baska|hep|surekli|daima|devamli|bitene|bitinceye|kadar"
             + "|(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz)(i|u|si|su)|(on|yirmi)(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz)(i|u|si|su)"
             + "|sixth|seventh|eighth|ninth|eleventh|twelfth|first|mon|wed|sun|thu|tue");
 
     /** An unread word saying when or where: a locative, "-ken", "-ınca", "-dığında". */
-    private static final Pattern WHEN = Pattern.compile(".{2,}(da|de|ta|te|ken|inca|ince|unca|unce|dikce|dukce|tikce|digi\\w*|tigi\\w*|dugu\\w*|tugu\\w*|diginda|tiginda|dugunda|tugunda)|seneye|dun|yazin|kisin|dahaki|kurban\\w*|arife\\w*|ramazan\\w*|oruc\\w*"
+    private static final Pattern WHEN = Pattern.compile(".{2,}(da|de|ta|te|ken|inca|ince|unca|unce|dikce|dukce|tikce|digi\\w*|tigi\\w*|dugu\\w*|tugu\\w*|diginda|tiginda|dugunda|tugunda)");
+    /** Other days in so many words, in either language: never set as today. */
+    private static final Pattern DAY_WORDS = Pattern.compile("seneye|dun|yazin|kisin|dahaki|kurban\\w*|arife\\w*|ramazan\\w*|oruc\\w*"
             + "|xmas|eid|ramadan|vacation|payday|sometime|someday|yesterday|summer|winter|spring|autumn|tues|thurs|fri|sat|new|year\\w*|fifth|second|third|fourth|tenth|twentieth|\\w+(teenth|tieth)");
 
     /** Words that carry nothing to say at that time. */
