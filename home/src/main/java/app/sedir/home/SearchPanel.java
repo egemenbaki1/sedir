@@ -211,11 +211,29 @@ final class SearchPanel {
     private void remind(String said) {
         java.util.Calendar k = java.util.Calendar.getInstance();
         VoiceReminder v = VoiceReminder.parse(said, k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
-        android.util.Log.i("SedirHome", "voice reminder: \"" + said + "\" -> " + (v == null ? "no time" : v.hour + ":" + v.minute + " " + v.days + " " + v.text));
-        if (v == null) {
-            answer(L.t("Saati de söyleyin, örneğin: saat 9'da ilacımı hatırlat, ya da: 10 dakika sonra hatırlat. Yarın için Ayarlar, Konuşan hatırlatıcılar.",
+        android.util.Log.i("SedirHome", "voice reminder: \"" + said + "\" -> " + (v.problem != VoiceReminder.OK ? "problem " + v.problem : v.hour + ":" + v.minute + " " + v.days + " " + v.text));
+        if (v.problem == VoiceReminder.OTHER_DAY) {
+            answer(L.t("Başka bir gün için sesle kuramıyorum; bugün, her gün, hafta içi ya da hafta sonu diyebilirsiniz. Başka günler için Ayarlar, Konuşan hatırlatıcılar.",
+                    "I can't set another day by voice; say today, every day, weekdays or weekends. For other days: Settings, Talking reminders."));
+            return;
+        }
+        if (v.problem == VoiceReminder.UNSURE) {
+            answer(L.t("Saati kesin anlayamadım, kurmadım. Tek bir saat söyleyin, örneğin: öğlen 2'de ilacımı hatırlat, ya da: saat 9 15'te hatırlat.",
+                    "I couldn't be sure of the time, so nothing was set. Say one time, for example: remind me at 2 pm to take my medicine."));
+            return;
+        }
+        if (v.problem != VoiceReminder.OK) {
+            answer(L.t("Saati de söyleyin, örneğin: saat 9'da ilacımı hatırlat, ya da: 10 dakika sonra hatırlat.",
                     "Say the time too, for example: remind me at 9 to take my medicine, or: remind me in 10 minutes."));
             return;
+        }
+        for (Reminders.Item x : Reminders.all(home)) {   // said twice: one reminder, not two medicines at the same minute
+            if (x.hour == v.hour && x.minute == v.minute && x.days == v.days && x.text.equals(v.text)) {
+                if (!x.on) Reminders.toggle(home, x.id, true);
+                answer(L.t("Bu hatırlatıcı zaten var: ", "This reminder is already set: ") + (x.days == 0 ? "" : x.daysText().toLowerCase(L.locale()) + " ")
+                        + L.t("saat ", "at ") + x.time() + ", " + x.text);
+                return;
+            }
         }
         Reminders.Item it = new Reminders.Item();
         it.hour = v.hour; it.minute = v.minute; it.days = v.days; it.text = v.text;
