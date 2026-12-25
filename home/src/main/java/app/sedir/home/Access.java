@@ -130,6 +130,11 @@ final class Access {
     /** The last weather line the home screen had, for the information key. */
     static String weather = "";
 
+    /** Sedir's own voice is talking (it plays on the music stream, so it must not count as "something is playing"). */
+    static boolean talking() {
+        try { return tts != null && tts.isSpeaking(); } catch (Exception e) { return false; }
+    }
+
     /** An announcement whatever the guide setting says (the "say the time" button, the first-run welcome). */
     static void speak(Context c, String text, boolean flush) {
         if (TextUtils.isEmpty(text)) return;

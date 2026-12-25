@@ -183,6 +183,7 @@ public class MainActivity extends Activity {
         NightReceiver.rearm(this);   // gece modu alarmları (cihaz yeniden başlayınca da)
         Alarms.rearm(this);          // YouTube alarmları
         Reminders.rearm(this);       // konuşan hatırlatıcılar
+        Chime.rearm(this);           // saati sesli söyleyen saat
         RemoteService.start(this);   // background upkeep: the "still watching?" check
 
         IntentFilter pf = new IntentFilter();
@@ -214,6 +215,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onResume() {
+        Chime.rearm(this);   // the setting may have just changed
         super.onResume();
         Access.resumed(this);
         dm.resumed();
@@ -1042,6 +1044,12 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("plextv")) { Plex.tv = intent.getStringExtra("plextv"); intent.removeExtra("plextv"); }   // adb: a stand-in plex.tv
+        if (intent != null && debugBuild() && intent.hasExtra("chimetest")) {   // adb: --es chimetest 14:02 runs the talking clock for that time
+            String[] hm = intent.getStringExtra("chimetest").split(":");
+            intent.removeExtra("chimetest");
+            try { Chime.ring(this, Integer.parseInt(hm[0]), Integer.parseInt(hm[1])); } catch (Exception ignored) { }
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("remindertest")) {   // adb: a reminder now
             Reminders.Item it = new Reminders.Item();
             it.text = intent.getStringExtra("remindertest");

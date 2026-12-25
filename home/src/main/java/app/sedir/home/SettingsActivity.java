@@ -503,6 +503,9 @@ public class SettingsActivity extends Activity {
     private static String fmt(int v, String unit) {
         if ("h0".equals(unit) && v == 0) return L.t("Yok", "None");
         if (unit.startsWith("h")) return String.format(java.util.Locale.ROOT, "%02d:00", v);   // an hour of the day
+        if (unit.endsWith("0") && (unit.startsWith("dk") || unit.startsWith("min"))) {   // "dk0": 0 means off, not "no limit"
+            return v == 0 ? L.t("Kapalı", "Off") : v + " " + unit.substring(0, unit.length() - 1);
+        }
         if (v == 0 && ("dk".equals(unit) || "min".equals(unit))) return L.t("Sınırsız", "No limit");
         return "%".equals(unit) ? "%" + v : v + (unit.isEmpty() ? "" : " " + unit);
     }

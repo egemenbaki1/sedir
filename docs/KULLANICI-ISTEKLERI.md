@@ -86,6 +86,12 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - "rehber açık mı" artık durumu söylüyor (emülatör: "Sesli rehber kapalı").
   - "acil durum rehberi", "telefon/program rehberi", "rehberi açıklar mısın" ve "on rehber" sesli rehberi açmıyor (birim testli).
   - Başa ya da sona eklenen "lütfen" atılıyor (emülatör: "lütfen alarm aç" → Alarm).
+  - **Saati sesli söyleyen saat (25 Ara):** Erişilebilirlik › "Saati sesli söyle": kapalı, 30 dk ya da 60 dk. Saat başı "Saat 14", yarımda "Saat 9 buçuk" der; 22:00–08:00 arası susar, bir şey oynarken susar (Sedir'in kendi sesi sayılmaz). Açılışta, güncellemede, Sedir'e dönüşte yeniden kurulur.
+    - Birim testli (ChimeTest: sıradaki dilim, gece sessizliği, söz).
+    - Emülatörde kumandayla ayarlandı (Kapalı / 30 dk / 60 dk). Gerçek alarm 03:30 dilimi için 03:33'te geldi (tam saat izni yok), gece olduğundan söylemedi ("quiet hours: 3:30"), sıradakini 04:00'e kurdu.
+    - Gündüz yolu aynı kodla, hata ayıklama ekiyle: 14:02 → "Saat 14", 9:31 → "Saat 9 buçuk", 13:47 → "Saat 14", 7:59 → "Saat 8", 23:00 → susar. İlk denemede Sedir'in kendi sesi "bir şey oynuyor" sayılıp 9:31 söylenmemişti; düzeltildi.
+    - Denenmedi: gerçek bir video oynarken susması (müzik akışı etkinken atlama dalı yalnız Sedir'in kendi sesiyle tetiklendi); Mi Box'ta gündüz çalması.
+    - Aynı turda: "Boştayken hareketi durdur" 0'da "Sınırsız" yazıyordu, artık "Kapalı".
   - Geri tutulup hiç bırakılmazsa yakalama yedeği 15 sn'den 60 sn'ye çıkarıldı (9bd8fe0'da yapılmış, burada belgelendi; emülatörde denenmedi).
 - Ek (yenilik, 25 Ara): **Konuşan hatırlatıcılar** (Ayarlar › Konuşan hatırlatıcılar). "İlaç zamanı", "Su içme zamanı", "Yemek zamanı", "Randevu var" ya da kendi sözlerin; her gün, hafta içi, hafta sonu ya da bir kez. Saatinde tam ekranda çok büyük yazılıyor ve sesli rehber kapalı olsa da söyleniyor; cevap gelmezse 30 sn arayla 3 kez. Görsel alarm açıksa ekran yanıp sönüyor. Bir tuş kapatıyor.
   - Emülatörde kumandayla: + Yeni hatırlatıcı → "İlaç zamanı" → saat → "Her gün" → listede "03:00 Her gün · İlaç zamanı". Satır › "Şimdi dene" → tam ekran (r5s.png), "say: Hatırlatma: İlaç zamanı"; OK → "Tamam", ayarlara dönüş.
