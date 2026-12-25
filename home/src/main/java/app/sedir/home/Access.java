@@ -372,7 +372,16 @@ final class Access {
             zoom(f);   // the magnifier setting itself changes in place
             if (f != focus) { focusMoved(f); return; }
             String now = label(f);
-            if (now.equals(spoken)) return;
+            int arrow = f == arrowFrom ? lastArrow : -1;   // the focus still where the press began
+            lastArrow = -1;
+            arrowFrom = null;
+            if (now.equals(spoken)) {
+                // an arrow that moved nothing and changed nothing: the edge of the row or the screen, said so a blind
+                // user knows the press was heard and where the items end (a silent press feels like a dead remote)
+                String edge = edge(arrow);
+                if (edge != null && on(a, SPEAK)) { Log.d(TAG, "edge: " + edge); say(a, edge, true); }
+                return;
+            }
             String said = spoken;
             spoken = now;
             String[] o = said.split(", "), n = now.split(", ");
@@ -384,6 +393,8 @@ final class Access {
             if (on(a, LENS)) showLens(f);
         }
         final Runnable afterOk = this::afterOk;
+        int lastArrow = -1;   // the arrow just released, for afterOk: -1 after OK and the scan's own moves
+        View arrowFrom;   // what had the focus when that arrow went down
 
         /**
          * The screen magnifier: a screen's whole picture enlarged (125–250 %) around the focused item, so what has the
@@ -640,6 +651,7 @@ final class Access {
                 int slowMs = prefs(a).getInt(SLOW, 0);
                 if (slowMs > 0 && t - s.lastOkAt < slowMs) { Log.d(TAG, "slow: OK ignored"); return true; }
                 s.lastOkAt = t;
+                s.lastArrow = -1;
                 s.send(code);
                 s.h.removeCallbacks(s.afterOk);
                 s.h.postDelayed(s.afterOk, 450);
@@ -672,7 +684,7 @@ final class Access {
                 Log.d(TAG, "slow: ignored " + KeyEvent.keyCodeToString(code) + (e.getRepeatCount() > 0 ? " (held)" : " after " + (now - s.lastAt) + " ms"));
                 return true;
             }
-            if (e.getRepeatCount() == 0) { s.lastCode = code; s.lastAt = now; }
+            if (e.getRepeatCount() == 0) { s.lastCode = code; s.lastAt = now; s.arrowFrom = s.decor.findFocus(); }
             // scanning: OK chooses, and the next screen gets a moment before the walk goes on
             s.scanPauseUntil = now + (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER ? 2500 : 4000);
         } else if (e.getAction() == KeyEvent.ACTION_UP && s.eatUp == code) {
@@ -681,10 +693,22 @@ final class Access {
         } else if (e.getAction() == KeyEvent.ACTION_UP && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
                 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
                 || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN)) {   // a list row or a value that changed in place
+            s.lastArrow = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER ? -1 : code;
             s.h.removeCallbacks(s.afterOk);
             s.h.postDelayed(s.afterOk, 450);   // Left / Right change values in the settings
         }
         return false;
+    }
+
+    /** What the guide says when an arrow finds nothing more that way; null for OK and other keys. */
+    static String edge(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: return L.t("Solda başka öğe yok", "Nothing more to the left");
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return L.t("Sağda başka öğe yok", "Nothing more to the right");
+            case KeyEvent.KEYCODE_DPAD_UP: return L.t("Yukarıda başka öğe yok", "Nothing more above");
+            case KeyEvent.KEYCODE_DPAD_DOWN: return L.t("Aşağıda başka öğe yok", "Nothing more below");
+            default: return null;
+        }
     }
 
     // ------------------------------------------------------------------ bold focus ring

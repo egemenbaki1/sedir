@@ -18,4 +18,11 @@ public class AccessTest {
         assertTrue(s.endsWith("."));
         assertTrue(s.split("\\.").length >= 2);
     }
+
+    @Test public void edgeIsSaidOnlyForArrows() {
+        org.junit.Assert.assertNotNull(Access.edge(android.view.KeyEvent.KEYCODE_DPAD_LEFT));
+        org.junit.Assert.assertNotNull(Access.edge(android.view.KeyEvent.KEYCODE_DPAD_DOWN));
+        org.junit.Assert.assertNull(Access.edge(android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        org.junit.Assert.assertNull(Access.edge(-1));
+    }
 }
