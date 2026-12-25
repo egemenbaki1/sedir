@@ -239,4 +239,25 @@ public class VoiceReminderTest {
         assertEquals("12:00 0 İlaç zamanı", r("saat 12'de ilacımı hatırlat", 10, 0));
         assertFalse(VoiceReminder.asks("saat 9'da hatırlatma kurma"));
     }
+
+    @Test public void eighthVerifierCases() {
+        assertEquals("21:30 0 İlaç zamanı", r("akşam 9 buçuğa ilacımı hatırlat", 10, 0));
+        assertEquals("08:30 7f Hatırlatma", r("her gün saat 8 buçuğa hatırlat", 10, 0));
+        assertEquals("UNSURE", r("saat dokuz otuza hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("bayramda saat 9'da annemi aramayı hatırlat", 8, 0));
+        assertEquals("OTHER_DAY", r("ocakta saat 9'da hatırlat", 8, 0));
+        assertEquals("OTHER_DAY", r("ayın on beşinde saat 9'da hatırlat", 8, 0));
+        assertEquals("OTHER_DAY", r("ertesi sabah 8'de hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("remind me on christmas at 9", 8, 0));
+        assertEquals("UNSURE", r("tatilde saat 9'da hatırlat", 8, 0));
+        assertEquals("UNSURE", r("remind me at 12 midnight every day", 10, 0));
+        assertEquals("UNSURE", r("remind me at 9 thirty to take my pills", 10, 0));
+        assertEquals("09:00 7f İlaç zamanı", r("remind me everyday at 9 to take my pills", 10, 0));
+        assertEquals("08:00 1f Hatırlatma", r("remind me on workdays at 8 am", 10, 0));
+        assertEquals("UNSURE", r("saat 9'da hatırlat vazgeçtim", 8, 0));
+        assertEquals("UNSURE", r("remind me at 9 nevermind", 8, 0));
+        assertEquals("UNSURE", r("no need to remind me at 9", 8, 0));
+        assertEquals("UNSURE", r("ilacımı saat 9'da hatırlatır mı", 8, 0));
+        assertEquals("09:00 0 İlaç zamanı", r("ilacımı saat 9'da hatırlatır mısın", 8, 0));
+    }
 }
