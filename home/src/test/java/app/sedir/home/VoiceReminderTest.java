@@ -123,4 +123,34 @@ public class VoiceReminderTest {
         assertTrue(VoiceReminder.asks("saat 5'te radyo dinlemeyi hatırlat"));
         assertEquals("20:00 0 Maçı izle", r("saat 8'de maçı izlemeyi hatırlat", 10, 0));
     }
+
+    @Test public void thirdVerifierCases() {
+        String en = "Hatırlatma";
+        assertEquals("11:30 0 " + en, r("remind me in 1 hour and 30 minutes", 10, 0).replace("Reminder", en));
+        assertEquals("12:30 0 " + en, r("remind me in 2 hours 30 minutes", 10, 0).replace("Reminder", en));
+        assertEquals("11:30 0 " + en, r("remind me in an hour and a half", 10, 0).replace("Reminder", en));
+        assertEquals("08:00 1f İlaç zamanı", r("hafta içleri saat 8'de ilacımı hatırlat", 10, 0));
+        assertEquals("08:00 1f İlaç zamanı", r("haftaiçi saat 8'de ilacımı hatırlat", 10, 0));
+        assertEquals("08:00 60 İlaç zamanı", r("hafta sonları saat 8'de ilacımı hatırlat", 10, 0));
+        assertEquals("08:00 1f " + en, r("remind me every weekday at 8 am", 10, 0).replace("Reminder", en));
+        assertEquals("08:00 1f " + en, r("remind me on weekdays at 8 am", 10, 0).replace("Reminder", en));
+        assertEquals("OTHER_DAY", r("bir hafta sonra saat 9'da ilacımı hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("bir ay sonra saat 9'da hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("bir sonraki gün saat 9'da hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("remind me in a week at 9", 10, 0));
+        assertEquals("UNSURE", r("hafta sonu hariç her gün saat 8'de ilacımı hatırlat", 10, 0));
+        assertEquals("UNSURE", r("günde iki kez ilacımı hatırlat", 10, 0));
+        assertEquals("UNSURE", r("gün aşırı saat 9'da ilacımı hatırlat", 10, 0));
+        assertEquals("UNSURE", r("her hafta saat 9'da hatırlat", 10, 0));
+        assertEquals("09:00 7f İlaç zamanı", r("günlük saat 9'da ilacımı hatırlat", 10, 0));
+        assertEquals("15:00 7f " + en, r("remind me every afternoon at 3", 10, 0).replace("Reminder", en));
+        assertEquals("21:00 0 Water the plants".replace("the ", ""), r("remind me at 9 to water the plants", 10, 0));
+        assertEquals("17:00 0 Suyu kapat", r("suyu kapatmayı saat 5'te hatırlat", 10, 0));
+        assertEquals("00:00 0 " + en, r("gece yarısı hatırlat", 10, 0));
+        assertEquals("UNSURE", r("bugün sabah 9'da hatırlat", 10, 0));
+        assertTrue(VoiceReminder.asks("akşam 8'de filmi izlemeyi hatırlat"));
+        assertTrue(VoiceReminder.asks("saat 5'te kapıyı çal diye hatırlat"));
+        assertFalse(VoiceReminder.asks("Bana Hatırlat şarkısını çal"));
+        assertEquals("20:00 0 Filmi izle", r("akşam 8'de filmi izlemeyi hatırlat", 10, 0));
+    }
 }
