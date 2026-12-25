@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Contrast: Moai's app names keep a denser halo over the sunset glow, Teras's theme name is brighter, Modüler's Ivory finish uses darker ink; all measured above 4.5:1.
 - Accessibility: theme names, forecast day names and app names on the picture themes keep a steady opacity and a dark halo; Flyer's TAPE tab fits its word and is no longer half hidden by the YouTube window. Audit: 1 of 522 texts below 4.5:1.
 - Accessibility: Modüler stays readable at night (lighter night shade, half the dimming on unfocused modules, stronger small print, light labels on the dark weather panel); Flyer's NOW sticker, forecast label and focused dock word reach 4.5:1 in every palette. Night audit: 5 of 522 texts below the threshold.
 - Accessibility: text contrast is now measured on the themes that paint their own words, too (515 texts instead of 198). Dock labels and app names that were below 4.5:1 were brightened in Caz, Depo, Pikap, Lazer, Reaktor, and on the picture themes (Fragman, Teras, Moai, Tekillik) app names got a lighter colour and a dark halo; 23 of 515 remain, mostly in Flyer and Modüler.

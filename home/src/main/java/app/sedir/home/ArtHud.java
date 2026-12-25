@@ -219,6 +219,7 @@ final class ArtHud {
             }
             title.setColor(Ui.lerpColor(alpha(st.ink, .94f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
             c.drawText(shown, cx, 148, title);
+            c.drawText(shown, cx, 148, title);   // twice: the halo doubles where one pass read 3.7:1 on Moai's sunset glow (kontrast.py)
             c.restore();
         }
     }

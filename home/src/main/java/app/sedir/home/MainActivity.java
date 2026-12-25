@@ -1092,6 +1092,12 @@ public class MainActivity extends Activity {
             RemoteService.start(this);
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("modfinish")) {   // adb: Modüler's surface (0 aluminium, 1 black, 2 ivory), for kontrast.py
+            prefs.edit().putInt("moduler_finish", intent.getIntExtra("modfinish", 0)).apply();
+            intent.removeExtra("modfinish");
+            recreate();
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("tubeshow")) {   // adb: the mini screen on/off, as its Settings row (load measurement)
             prefs.edit().putBoolean(HomeTube.SHOW, intent.getBooleanExtra("tubeshow", true)).apply();
             intent.removeExtra("tubeshow");

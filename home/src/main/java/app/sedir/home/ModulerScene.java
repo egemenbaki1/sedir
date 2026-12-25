@@ -53,7 +53,7 @@ final class ModulerScene {
     static int panelTop(int f) { return f == FINISH_BLACK ? 0xFF34373B : f == FINISH_IVORY ? 0xFFECE3CF : 0xFFD3D6D9; }
     static int panelMid(int f) { return f == FINISH_BLACK ? 0xFF26282B : f == FINISH_IVORY ? 0xFFDBD0B6 : 0xFFB9BDC1; }
     static int panelBot(int f) { return f == FINISH_BLACK ? 0xFF1B1D20 : f == FINISH_IVORY ? 0xFFC6B897 : 0xFFB2B6BA; }   // aluminium was 0x9DA2A7: dock labels at its dark end read 3.4:1 (kontrast.py)
-    static int ink(int f) { return f == FINISH_BLACK ? 0xFFECE8DF : f == FINISH_IVORY ? 0xFF2B2118 : 0xFF131517; }
+    static int ink(int f) { return f == FINISH_BLACK ? 0xFFECE8DF : f == FINISH_IVORY ? 0xFF1A130C : 0xFF131517; }   // ivory was 0x2B2118: dock labels on its darker foot read 4.2:1 at night (kontrast.py)
     static int inkDim(int f) { return (ink(f) & 0x00FFFFFF) | 0xC8000000; }   // 58 % was 2.5–2.8:1 on aluminium (kontrast.py)
 
     static String finishName(int f) {
