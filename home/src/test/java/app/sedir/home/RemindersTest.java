@@ -38,4 +38,11 @@ public class RemindersTest {
         i.on = false;
         assertEquals(-1, Reminders.next(i, at(2026, 12, 25, 10, 0)));
     }
+
+    @Test public void twoAtTheSameMinuteAndALateAlarmAreAllDue() {
+        long armed = at(2026, 12, 25, 14, 0);
+        java.util.List<Reminders.Item> l = java.util.Arrays.asList(item(14, 0, 0x7F), item(14, 0, 0), item(14, 2, 0x7F), item(15, 0, 0x7F));
+        assertEquals(2, Reminders.due(l, armed, armed + 1000).size());
+        assertEquals(3, Reminders.due(l, armed, at(2026, 12, 25, 14, 3)).size());   // the alarm came 3 min late
+    }
 }

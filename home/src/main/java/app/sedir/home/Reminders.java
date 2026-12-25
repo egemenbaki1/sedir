@@ -34,6 +34,7 @@ import java.util.List;
 final class Reminders {
     private static final String PREF = "reminders", TAG = "SedirReminder";
     private static final int REQ = 7601;
+    private static final String ARMED = "rem_armed_at";
 
     static final class Item {
         int id, hour, minute, days;   // days: bit0 Monday … bit6 Sunday; 0 = once
@@ -103,6 +104,16 @@ final class Reminders {
         save(c, list);
     }
 
+    /**
+     * Everything due between the armed time and now: two reminders at the same minute, or one that came while the
+     * alarm was late, are all shown, not left for tomorrow. Pure: tested.
+     */
+    static List<Item> due(List<Item> list, long armedAt, long now) {
+        List<Item> out = new ArrayList<>();
+        for (Item i : list) { long t = next(i, armedAt - 61_000); if (t > 0 && t <= now) out.add(i); }
+        return out;
+    }
+
     /** When an item next comes, after {@code now} (ms), or -1. Pure but for the calendar: tested. */
     static long next(Item it, long now) {
         if (!it.on) return -1;
@@ -132,6 +143,7 @@ final class Reminders {
         PendingIntent pi = PendingIntent.getBroadcast(c, REQ, fire, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
         if (pick == null) return;
+        prefs(c).edit().putLong(ARMED, best).apply();
         fire.putExtra("id", pick.id);
         pi = PendingIntent.getBroadcast(c, REQ, fire, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
@@ -143,9 +155,11 @@ final class Reminders {
         Log.i(TAG, "next: " + pick.time() + " " + pick.text);
     }
 
-    static void show(Context c, Item it) {
+    static void show(Context c, Item it) { show(c, it.time(), it.text); }
+
+    static void show(Context c, String time, String text) {
         try {
-            c.startActivity(new Intent(c, Screen.class).putExtra("text", it.text).putExtra("time", it.time())
+            c.startActivity(new Intent(c, Screen.class).putExtra("text", text).putExtra("time", time)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         } catch (Exception e) { Log.w(TAG, "show: " + e); }
     }
@@ -153,16 +167,39 @@ final class Reminders {
     public static class Fire extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {
             Context app = context.getApplicationContext();
-            int id = intent.getIntExtra("id", -1);
-            Item it = null;
+            long now = System.currentTimeMillis();
             List<Item> list = all(app);
-            for (Item i : list) if (i.id == id) it = i;
-            if (it != null && it.days == 0) { it.on = false; save(app, list); }   // once: done
-            else rearm(app);
-            if (it == null) return;
-            Log.i(TAG, "now: " + it.time() + " " + it.text);
-            show(app, it);
+            List<Item> due = due(list, prefs(app).getLong(ARMED, now), now);
+            for (Item d : due) if (d.days == 0) for (Item x : list) if (x.id == d.id) x.on = false;   // once: done
+            save(app, list);   // also sets the next one
+            if (due.isEmpty()) return;
+            StringBuilder words = new StringBuilder();
+            for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text);
+            Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
+            louder(app);
+            // said at once from here too: if Android keeps the screen from opening, the words are still heard
+            Access.speak(app, L.t("Hatırlatma: ", "Reminder: ") + words.toString().replace("\n", ". "), true);
+            try {
+                app.startActivity(new Intent(app, Screen.class).putExtra("text", words.toString()).putExtra("time", due.get(0).time())
+                        .putExtra("spoken", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            } catch (Exception e) { Log.w(TAG, "show: " + e); }
         }
+    }
+
+    /** A TV turned all the way down would say the reminder to nobody: at least half volume, for a minute and a half. */
+    static void louder(Context c) {
+        android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+        if (am == null) return;
+        int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC), was = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+        int want = Math.max(1, max / 2);
+        if (was >= want && !am.isStreamMute(android.media.AudioManager.STREAM_MUSIC)) return;
+        try {
+            am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, want, 0);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try { if (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == want) am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0); } catch (Exception ignored) { }
+            }, 95_000);
+            Log.i(TAG, "volume " + was + " -> " + want + " for the reminder");
+        } catch (Exception e) { Log.w(TAG, "volume: " + e); }
     }
 
     /** The reminder itself: the words very large, said aloud every 30 s (3 times), until any key. */
@@ -172,12 +209,16 @@ final class Reminders {
         private int said;
         private boolean flash, lit;
         private LinearLayout box;
+        private TextView timeV, wordsV, hintV;
+        private long createdAt;
 
         private final Runnable sayAgain = new Runnable() {
             @Override public void run() {
                 if (said >= 3) return;
                 said++;
-                Access.speak(Screen.this, L.t("Hatırlatma: ", "Reminder: ") + text, true);
+                if (said > 1 || !getIntent().getBooleanExtra("spoken", false))
+                    Access.speak(Screen.this, L.t("Hatırlatma: ", "Reminder: ") + text.replace("\n", ". ")
+                            + L.t(". Kapatmak için bir tuşa basın.", ". Press any key to close."), true);
                 h.postDelayed(this, 30_000);
             }
         };
@@ -186,6 +227,11 @@ final class Reminders {
             @Override public void run() {
                 lit = !lit;
                 box.setBackgroundColor(lit ? 0xFFFFC24D : Color.BLACK);
+                int ink = lit ? Color.BLACK : Color.WHITE;   // readable on both: black on amber, white on black
+                wordsV.setTextColor(ink);
+                hintV.setTextColor(ink);
+                timeV.setTextColor(lit ? Color.BLACK : 0xFFFFC24D);
+                wordsV.setShadowLayer(lit ? 0 : Ui.px(6), 0, 0, Color.BLACK);
                 h.postDelayed(this, 1000);
             }
         };
@@ -194,6 +240,7 @@ final class Reminders {
             super.onCreate(b);
             if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            createdAt = android.os.SystemClock.uptimeMillis();
             text = getIntent().getStringExtra("text");
             if (text == null) text = "";
             flash = Access.on(this, Access.FLASH);
@@ -207,6 +254,7 @@ final class Reminders {
             time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(44));
             time.setGravity(Gravity.CENTER);
             box.addView(time);
+            timeV = time;
             TextView words = new TextView(this);
             words.setText(text);
             words.setTextColor(Color.WHITE);
@@ -216,12 +264,14 @@ final class Reminders {
             words.setShadowLayer(Ui.px(6), 0, 0, Color.BLACK);
             words.setPadding(Ui.px(80), Ui.px(24), Ui.px(80), Ui.px(40));
             box.addView(words);
+            wordsV = words;
             TextView hint = new TextView(this);
             hint.setText(L.t("Tamam için bir tuşa basın", "Press any key when done"));
             hint.setTextColor(0xFFDEDEE2);
             hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(34));
             hint.setGravity(Gravity.CENTER);
             box.addView(hint);
+            hintV = hint;
             setContentView(box);
             box.setContentDescription(text);
             h.postDelayed(sayAgain, 600);
@@ -232,12 +282,19 @@ final class Reminders {
         @Override public boolean dispatchKeyEvent(KeyEvent e) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e);
+            // only a press that began on this screen, after a moment: a key already held when it came up doesn't close it
+            if (e.getDownTime() < createdAt + 800) return true;
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 Log.i(TAG, "done: " + text);
                 Access.speak(this, L.t("Tamam", "Done"), true);
                 finish();
             }
             return true;
+        }
+
+        @Override protected void onStop() {   // Home, or another screen on top: it's been seen, stop talking
+            super.onStop();
+            if (!isFinishing() && android.os.SystemClock.uptimeMillis() - createdAt > 1500) { h.removeCallbacksAndMessages(null); finish(); }
         }
 
         @Override protected void onDestroy() {

@@ -544,6 +544,17 @@ public class SettingsActivity extends Activity {
     // ------------------------------------------------------------------ talking reminders
     private void reminders() {
         heading(L.t("Konuşan hatırlatıcılar", "Talking reminders"));
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                !getSystemService(android.app.AlarmManager.class).canScheduleExactAlarms()) {
+            View exact = row("rem-exact", L.t("Tam saatinde hatırlatma izni", "Exact reminder access"),
+                    L.t("İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir.", "Without it Android may delay a reminder by a few minutes."), "›");
+            exact.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) { toast(L.t("TV ayarlarında alarm izinlerini kontrol et.", "Check alarm access in TV settings.")); }
+            });
+            list.addView(exact);
+        }
         for (Reminders.Item it : Reminders.all(this)) {
             LinearLayout r = row("rem:" + it.id, it.time() + "   " + it.daysText(), it.text, onOff(it.on));
             r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -577,6 +588,7 @@ public class SettingsActivity extends Activity {
                             .setPositiveButton(L.t("İleri", "Next"), (d2, w2) -> {
                                 String t = in.getText().toString().trim();
                                 if (!t.isEmpty()) reminderTime(t);
+                                else { toast(L.t("Söz yazılmadı", "No words were typed")); Access.speak(this, L.t("Söz yazılmadı", "No words were typed"), true); }
                             })
                             .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
                 }).show());

@@ -92,6 +92,18 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Saatinde kendiliğinden: 00:24'e kurulan deneme 00:24:53'te çaldı ve 30 sn sonra yeniden söyledi. Gecikme, emülatörde tam saat alarm izni olmadığı için. Deneme kaydı sonra silindi.
   - Birim testi: RemindersTest (her gün, hafta içi/sonu, kapalı).
   - Denenmedi: Mi Box'ta saatinde çalması ve TV uykudayken ekranı açması.
+  - Denetçi ("kısmen") bulguları düzeltildi:
+    - Aynı dakikadaki ya da alarm geç geldiği için kaçan hatırlatıcılar artık hepsi birlikte gösteriliyor ve söyleniyor (Reminders.due, birim testli). Emülatör: 00:32'ye iki hatırlatıcı → "now: İlaç zamanı/Su içme zamanı", ikisi tek ekranda (rf.png).
+    - Ekran açılamasa da hatırlatma alıcıdan hemen söyleniyor.
+    - Ses yarının altındaysa 95 sn için yarıya çıkıyor, sonra eski seviyeye dönüyor (emülatör: "volume 4 -> 7").
+    - İlk söyleyişte "Kapatmak için bir tuşa basın" deniyor.
+    - Yanıp sönerken yazı amber üstünde siyah oluyor ve okunuyor (rf3s.png).
+    - Hatırlatma açıldığında zaten basılı olan tuşun bırakılışı ekranı kapatmıyor. Emülatör: 3 sn basılı ▼ sırasında açıldı, açık kaldı; yeni bir OK kapattı.
+    - Home ya da başka ekran gelince konuşma duruyor.
+    - Saat ya da saat dilimi değişince yeniden kuruluyor.
+    - Bölümde "Tam saatinde hatırlatma izni" satırı var.
+    - Boş söz yazılırsa sesli ve yazılı uyarı veriliyor.
+    - Denenmedi: saat seçicide sesli rehberin ne okuduğu; Mi Box'ta saatinde çalma.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 
