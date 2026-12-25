@@ -182,6 +182,7 @@ public class MainActivity extends Activity {
         else if (Dim.level(this) < 100) Dim.apply(this, Dim.level(this));
         NightReceiver.rearm(this);   // gece modu alarmları (cihaz yeniden başlayınca da)
         Alarms.rearm(this);          // YouTube alarmları
+        Reminders.rearm(this);       // konuşan hatırlatıcılar
         RemoteService.start(this);   // background upkeep: the "still watching?" check
 
         IntentFilter pf = new IntentFilter();
@@ -1041,6 +1042,15 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("plextv")) { Plex.tv = intent.getStringExtra("plextv"); intent.removeExtra("plextv"); }   // adb: a stand-in plex.tv
+        if (intent != null && debugBuild() && intent.hasExtra("remindertest")) {   // adb: a reminder now
+            Reminders.Item it = new Reminders.Item();
+            it.text = intent.getStringExtra("remindertest");
+            java.util.Calendar k = java.util.Calendar.getInstance();
+            it.hour = k.get(java.util.Calendar.HOUR_OF_DAY); it.minute = k.get(java.util.Calendar.MINUTE);
+            intent.removeExtra("remindertest");
+            Reminders.show(this, it);
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("voicetest")) {   // adb: what the voice search would have heard
             String said = intent.getStringExtra("voicetest");
             intent.removeExtra("voicetest");

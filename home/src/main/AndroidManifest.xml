@@ -147,6 +147,10 @@
         <activity android:name=".PatternActivity" android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <receiver android:name=".Alarms$Fire" android:exported="false" />
+        <!-- Talking reminders (Erişilebilirlik): said aloud and shown very large until a key -->
+        <receiver android:name=".Reminders$Fire" android:exported="false" />
+        <activity android:name=".Reminders$Screen" android:exported="false" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <receiver android:name=".RemoteService$Boot" android:exported="false">
             <intent-filter>
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />

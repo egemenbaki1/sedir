@@ -87,6 +87,11 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - "acil durum rehberi", "telefon/program rehberi", "rehberi açıklar mısın" ve "on rehber" sesli rehberi açmıyor (birim testli).
   - Başa ya da sona eklenen "lütfen" atılıyor (emülatör: "lütfen alarm aç" → Alarm).
   - Geri tutulup hiç bırakılmazsa yakalama yedeği 15 sn'den 60 sn'ye çıkarıldı (9bd8fe0'da yapılmış, burada belgelendi; emülatörde denenmedi).
+- Ek (yenilik, 25 Ara): **Konuşan hatırlatıcılar** (Ayarlar › Konuşan hatırlatıcılar). "İlaç zamanı", "Su içme zamanı", "Yemek zamanı", "Randevu var" ya da kendi sözlerin; her gün, hafta içi, hafta sonu ya da bir kez. Saatinde tam ekranda çok büyük yazılıyor ve sesli rehber kapalı olsa da söyleniyor; cevap gelmezse 30 sn arayla 3 kez. Görsel alarm açıksa ekran yanıp sönüyor. Bir tuş kapatıyor.
+  - Emülatörde kumandayla: + Yeni hatırlatıcı → "İlaç zamanı" → saat → "Her gün" → listede "03:00 Her gün · İlaç zamanı". Satır › "Şimdi dene" → tam ekran (r5s.png), "say: Hatırlatma: İlaç zamanı"; OK → "Tamam", ayarlara dönüş.
+  - Saatinde kendiliğinden: 00:24'e kurulan deneme 00:24:53'te çaldı ve 30 sn sonra yeniden söyledi. Gecikme, emülatörde tam saat alarm izni olmadığı için. Deneme kaydı sonra silindi.
+  - Birim testi: RemindersTest (her gün, hafta içi/sonu, kapalı).
+  - Denenmedi: Mi Box'ta saatinde çalması ve TV uykudayken ekranı açması.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

@@ -361,10 +361,10 @@ Sedir, working without system services, entirely inside the launcher:
 - One-switch scanning, close to Apple's Switch Control: OK chooses, a 1 s hold means Back, and there is a Back key in the walk. It also works in Sedir's dialogs.
 - Key slowdown (filters tremor and repeats) and a gentle visual alarm (amber/black, once a second).
 - Voice commands in its own voice search (time, weather, where am I, guide on/off, "… aç" for a feature or app), answered aloud and in large type.
+- Talking reminders (medicine, water, appointments): full screen, very large, said aloud, flashing with the visual alarm. None of the platforms above has this on the TV.
 - All of it in one place (Settings › Accessibility), and offered by voice at first start with Vision, Motor and Hearing presets.
 
 Gaps against the platforms:
 - Zoom: Sedir's own screens up to 2.5× around the focus (added 25 Dec); Apple goes to 15× and works system-wide.
 - No Braille display support.
-- (Fixed 25 Dec: large text follows the system text size until it is set.)
 - The scan works only inside Sedir; Apple's Switch Control works everywhere.

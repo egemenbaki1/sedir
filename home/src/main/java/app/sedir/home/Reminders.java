@@ -1,0 +1,248 @@
+package app.sedir.home;
+
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * Talking reminders (Erişilebilirlik): "İlaç zamanı" at 14:00 every day, said aloud and shown in very large type on
+ * a full screen until a key is pressed, repeated a few times if nobody answers. For someone who can't read a clock,
+ * can't see a small notification, or can't hear (the screen also flashes when the visual alarm is on). The words
+ * are the person's own; nothing leaves the TV.
+ */
+final class Reminders {
+    private static final String PREF = "reminders", TAG = "SedirReminder";
+    private static final int REQ = 7601;
+
+    static final class Item {
+        int id, hour, minute, days;   // days: bit0 Monday … bit6 Sunday; 0 = once
+        boolean on = true;
+        String text = "";
+
+        String time() { return String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute); }
+
+        String daysText() {
+            if (days == 0) return L.t("Bir kez", "Once");
+            if (days == 0x7F) return L.t("Her gün", "Every day");
+            if (days == 0x1F) return L.t("Hafta içi", "Weekdays");
+            if (days == 0x60) return L.t("Hafta sonu", "Weekends");
+            return L.t("Seçili günler", "Some days");
+        }
+
+        JSONObject json() throws Exception {
+            return new JSONObject().put("id", id).put("h", hour).put("m", minute).put("d", days).put("on", on).put("t", text);
+        }
+
+        static Item of(JSONObject o) {
+            Item i = new Item();
+            i.id = o.optInt("id"); i.hour = o.optInt("h"); i.minute = o.optInt("m"); i.days = o.optInt("d");
+            i.on = o.optBoolean("on", true); i.text = o.optString("t");
+            return i;
+        }
+    }
+
+    private Reminders() { }
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
+
+    static List<Item> all(Context c) {
+        List<Item> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(PREF, "[]"));
+            for (int i = 0; i < a.length(); i++) out.add(Item.of(a.getJSONObject(i)));
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static void save(Context c, List<Item> list) {
+        JSONArray a = new JSONArray();
+        try { for (Item i : list) a.put(i.json()); } catch (Exception ignored) { }
+        prefs(c).edit().putString(PREF, a.toString()).apply();
+        rearm(c);
+    }
+
+    static void add(Context c, Item it) {
+        List<Item> list = all(c);
+        int max = 0;
+        for (Item i : list) max = Math.max(max, i.id);
+        it.id = max + 1;
+        list.add(it);
+        save(c, list);
+    }
+
+    static void remove(Context c, int id) {
+        List<Item> list = all(c);
+        list.removeIf(i -> i.id == id);
+        save(c, list);
+    }
+
+    static void toggle(Context c, int id, boolean on) {
+        List<Item> list = all(c);
+        for (Item i : list) if (i.id == id) i.on = on;
+        save(c, list);
+    }
+
+    /** When an item next comes, after {@code now} (ms), or -1. Pure but for the calendar: tested. */
+    static long next(Item it, long now) {
+        if (!it.on) return -1;
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(now);
+        k.set(Calendar.SECOND, 0);
+        k.set(Calendar.MILLISECOND, 0);
+        k.set(Calendar.HOUR_OF_DAY, it.hour);
+        k.set(Calendar.MINUTE, it.minute);
+        for (int d = 0; d < 8; d++) {
+            if (k.getTimeInMillis() > now) {
+                int dow = (k.get(Calendar.DAY_OF_WEEK) + 5) % 7;   // Monday 0 … Sunday 6
+                if (it.days == 0 || (it.days & (1 << dow)) != 0) return k.getTimeInMillis();
+            }
+            k.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return -1;
+    }
+
+    /** Sets the one system alarm for the soonest reminder (again after each one, at boot and when the list changes). */
+    static void rearm(Context c) {
+        long now = System.currentTimeMillis(), best = -1;
+        Item pick = null;
+        for (Item i : all(c)) { long t = next(i, now); if (t > 0 && (best < 0 || t < best)) { best = t; pick = i; } }
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        Intent fire = new Intent(c, Fire.class);
+        PendingIntent pi = PendingIntent.getBroadcast(c, REQ, fire, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi);
+        if (pick == null) return;
+        fire.putExtra("id", pick.id);
+        pi = PendingIntent.getBroadcast(c, REQ, fire, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        try {
+            PendingIntent show = PendingIntent.getActivity(c, REQ + 1, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(best, show), pi);   // on time even while the box sleeps
+        } catch (SecurityException noExact) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
+        }
+        Log.i(TAG, "next: " + pick.time() + " " + pick.text);
+    }
+
+    static void show(Context c, Item it) {
+        try {
+            c.startActivity(new Intent(c, Screen.class).putExtra("text", it.text).putExtra("time", it.time())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } catch (Exception e) { Log.w(TAG, "show: " + e); }
+    }
+
+    public static class Fire extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            Context app = context.getApplicationContext();
+            int id = intent.getIntExtra("id", -1);
+            Item it = null;
+            List<Item> list = all(app);
+            for (Item i : list) if (i.id == id) it = i;
+            if (it != null && it.days == 0) { it.on = false; save(app, list); }   // once: done
+            else rearm(app);
+            if (it == null) return;
+            Log.i(TAG, "now: " + it.time() + " " + it.text);
+            show(app, it);
+        }
+    }
+
+    /** The reminder itself: the words very large, said aloud every 30 s (3 times), until any key. */
+    public static final class Screen extends Activity {
+        private final Handler h = new Handler(Looper.getMainLooper());
+        private String text = "";
+        private int said;
+        private boolean flash, lit;
+        private LinearLayout box;
+
+        private final Runnable sayAgain = new Runnable() {
+            @Override public void run() {
+                if (said >= 3) return;
+                said++;
+                Access.speak(Screen.this, L.t("Hatırlatma: ", "Reminder: ") + text, true);
+                h.postDelayed(this, 30_000);
+            }
+        };
+
+        private final Runnable blink = new Runnable() {
+            @Override public void run() {
+                lit = !lit;
+                box.setBackgroundColor(lit ? 0xFFFFC24D : Color.BLACK);
+                h.postDelayed(this, 1000);
+            }
+        };
+
+        @Override protected void onCreate(Bundle b) {
+            super.onCreate(b);
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            text = getIntent().getStringExtra("text");
+            if (text == null) text = "";
+            flash = Access.on(this, Access.FLASH);
+            box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER);
+            box.setBackgroundColor(Color.BLACK);
+            TextView time = new TextView(this);
+            time.setText(L.t("Hatırlatma  ·  ", "Reminder  ·  ") + getIntent().getStringExtra("time"));
+            time.setTextColor(0xFFFFC24D);
+            time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(44));
+            time.setGravity(Gravity.CENTER);
+            box.addView(time);
+            TextView words = new TextView(this);
+            words.setText(text);
+            words.setTextColor(Color.WHITE);
+            words.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            words.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(120));
+            words.setGravity(Gravity.CENTER);
+            words.setShadowLayer(Ui.px(6), 0, 0, Color.BLACK);
+            words.setPadding(Ui.px(80), Ui.px(24), Ui.px(80), Ui.px(40));
+            box.addView(words);
+            TextView hint = new TextView(this);
+            hint.setText(L.t("Tamam için bir tuşa basın", "Press any key when done"));
+            hint.setTextColor(0xFFDEDEE2);
+            hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(34));
+            hint.setGravity(Gravity.CENTER);
+            box.addView(hint);
+            setContentView(box);
+            box.setContentDescription(text);
+            h.postDelayed(sayAgain, 600);
+            if (flash) h.post(blink);
+            h.postDelayed(this::finish, 10 * 60_000L);   // nobody there: gone after ten minutes
+        }
+
+        @Override public boolean dispatchKeyEvent(KeyEvent e) {
+            int c = e.getKeyCode();
+            if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e);
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                Log.i(TAG, "done: " + text);
+                Access.speak(this, L.t("Tamam", "Done"), true);
+                finish();
+            }
+            return true;
+        }
+
+        @Override protected void onDestroy() {
+            h.removeCallbacksAndMessages(null);
+            super.onDestroy();
+        }
+    }
+}

@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- **Talking reminders** (Settings › Talking reminders): "time for your medicine", water, a meal, an appointment or your own words, every day, on weekdays, at weekends or once. At the time they fill the screen in very large type and are said aloud even with the spoken guide off, three times 30 s apart if nobody answers; with the visual alarm on the screen also flashes. Any key closes them.
 - Voice: "rehber açık mı" answers whether the spoken guide is on; other guides (phone book, channel guide, "acil durum rehberi") no longer switch it; a leading "lütfen" is ignored.
 - Voice commands understand everyday Turkish ("açar mısın", "kapatır mısın", "saat kaç oldu", "hava bugün nasıl"), open the app you named exactly (YouTube rather than YouTube Music), and leave "TV rehberi" to the channel guide. The magnifier enlarges a wide row only as far as it fits, so its value stays visible.
 - Accessibility fixes after review: the Back-hold shortcut can no longer swallow the next Back; large text no longer doubles the TV's own text size; voice commands need whole phrases (song titles like "Sıcak Hava" stay searches) and open an app only on one clear match; the magnifier follows scrolling lists, keeps edge items whole and leaves full-screen video alone.

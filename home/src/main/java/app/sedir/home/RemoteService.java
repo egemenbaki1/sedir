@@ -54,6 +54,7 @@ public class RemoteService extends Service {
             start(c);
             NightReceiver.rearm(c);
             Alarms.rearm(c);
+            Reminders.rearm(c);
             // "Open at start-up" on a TV that starts on its own home screen (Google TV): with the Home key helper on,
             // Android lets Sedir come to the front from here, and the home screen then opens the chosen app or input.
             if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())

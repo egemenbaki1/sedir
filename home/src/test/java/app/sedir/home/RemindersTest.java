@@ -1,0 +1,41 @@
+package app.sedir.home;
+
+import static org.junit.Assert.assertEquals;
+
+import java.util.Calendar;
+
+import org.junit.Test;
+
+public class RemindersTest {
+    private static long at(int y, int mo, int d, int h, int mi) {
+        Calendar k = Calendar.getInstance();
+        k.clear();
+        k.set(y, mo - 1, d, h, mi, 0);
+        return k.getTimeInMillis();
+    }
+
+    private static Reminders.Item item(int h, int m, int days) {
+        Reminders.Item i = new Reminders.Item();
+        i.hour = h; i.minute = m; i.days = days;
+        return i;
+    }
+
+    @Test public void everyDayLaterTodayElseTomorrow() {
+        long now = at(2026, 12, 25, 10, 0);   // Friday
+        assertEquals(at(2026, 12, 25, 14, 0), Reminders.next(item(14, 0, 0x7F), now));
+        assertEquals(at(2026, 12, 26, 9, 0), Reminders.next(item(9, 0, 0x7F), now));
+        assertEquals(at(2026, 12, 26, 10, 0), Reminders.next(item(10, 0, 0x7F), now));   // the same minute: tomorrow
+    }
+
+    @Test public void weekdaysSkipTheWeekend() {
+        long fridayEvening = at(2026, 12, 25, 20, 0);
+        assertEquals(at(2026, 12, 28, 8, 0), Reminders.next(item(8, 0, 0x1F), fridayEvening));   // Monday
+        assertEquals(at(2026, 12, 26, 8, 0), Reminders.next(item(8, 0, 0x60), fridayEvening));   // Saturday
+    }
+
+    @Test public void offIsNever() {
+        Reminders.Item i = item(14, 0, 0x7F);
+        i.on = false;
+        assertEquals(-1, Reminders.next(i, at(2026, 12, 25, 10, 0)));
+    }
+}

@@ -147,6 +147,7 @@ public class SettingsActivity extends Activity {
             android.util.Log.w("SedirHome", "settings schema", e);
         }
         alarms();
+        reminders();
         about();
 
         View f = focusTag == null ? null : list.findViewWithTag(focusTag);
@@ -538,6 +539,67 @@ public class SettingsActivity extends Activity {
                 L.t("Saatinde TV açılır ve YouTube'daki şarkı ya da canlı yayın başlar", "At the set time the TV turns on and plays a YouTube song or live stream"), "");
         add.setOnClickListener(v -> newAlarm());
         list.addView(add);
+    }
+
+    // ------------------------------------------------------------------ talking reminders
+    private void reminders() {
+        heading(L.t("Konuşan hatırlatıcılar", "Talking reminders"));
+        for (Reminders.Item it : Reminders.all(this)) {
+            LinearLayout r = row("rem:" + it.id, it.time() + "   " + it.daysText(), it.text, onOff(it.on));
+            r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(it.time() + "   ·   " + it.text)
+                    .setItems(new String[]{it.on ? L.t("Kapat", "Turn off") : L.t("Aç", "Turn on"), L.t("Şimdi dene", "Try it now"), L.t("Sil", "Delete")}, (d, w) -> {
+                        if (w == 0) { Reminders.toggle(this, it.id, !it.on); build("rem:" + it.id); }
+                        else if (w == 1) Reminders.show(this, it);
+                        else confirm(L.t("Bu hatırlatıcı silinsin mi?", "Delete this reminder?"), () -> { Reminders.remove(this, it.id); build("rem:new"); });
+                    }).show()));
+            list.addView(r);
+        }
+        LinearLayout add = row("rem:new", L.t("+  Yeni hatırlatıcı", "+  New reminder"),
+                L.t("Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu", "At the set time it is shown very large and said aloud: medicine, water, an appointment"), "");
+        add.setOnClickListener(v -> newReminder());
+        list.addView(add);
+    }
+
+    private void newReminder() {
+        final String[] words = {L.t("İlaç zamanı", "Time for your medicine"), L.t("Su içme zamanı", "Time to drink water"),
+                L.t("Yemek zamanı", "Time to eat"), L.t("Randevu var", "You have an appointment"), L.t("Kendi sözlerim…", "My own words…")};
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Ne hatırlatılsın?", "What should it say?"))
+                .setItems(words, (d, w) -> {
+                    if (w < words.length - 1) { reminderTime(words[w]); return; }
+                    final android.widget.EditText in = new android.widget.EditText(this);
+                    in.setSingleLine(true);
+                    in.setHint(L.t("ör. Annemi ara", "e.g. Call mum"));
+                    Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle(L.t("Hatırlatma sözleri", "The reminder's words"))
+                            .setView(in)
+                            .setPositiveButton(L.t("İleri", "Next"), (d2, w2) -> {
+                                String t = in.getText().toString().trim();
+                                if (!t.isEmpty()) reminderTime(t);
+                            })
+                            .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+                }).show());
+    }
+
+    private void reminderTime(String text) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        TimePickerDialog tp = new TimePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, (v, h, m) -> {
+            final int[] masks = {0x7F, 0x1F, 0x60, 0};
+            String[] names = {L.t("Her gün", "Every day"), L.t("Hafta içi", "Weekdays"), L.t("Hafta sonu", "Weekends"), L.t("Bir kez", "Once")};
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Hangi günler?", "Which days?"))
+                    .setItems(names, (d, w) -> {
+                        Reminders.Item it = new Reminders.Item();
+                        it.text = text; it.hour = h; it.minute = m; it.days = masks[w];
+                        Reminders.add(this, it);
+                        toast(L.t("Hatırlatıcı kuruldu: " + it.time() + " · " + text, "Reminder set: " + it.time() + " · " + text));
+                        build("rem:new");
+                    }).show());
+        }, (k.get(java.util.Calendar.HOUR_OF_DAY) + 1) % 24, 0, true);
+        tp.setTitle(L.t("Saat kaçta?", "At what time?"));
+        tp.show();
+        Access.dialog(tp);
     }
 
     /** Extra "alarm": new (the alarm panel's button), an alarm id (edit), menu:id or clone:id. adb also: "afocus" row tag. */
