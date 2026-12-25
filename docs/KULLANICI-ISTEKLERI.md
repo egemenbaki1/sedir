@@ -114,8 +114,8 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Ekran görünmez olunca (Home ya da başka uygulama üstte) tekrar ve yanıp sönme duruyor; görünür olunca sürüyor. Emülatörde: Android ayarları üste açıldı, Geri ile hatırlatma yeniden önde (Reminders$Screen). Home'dan sonra 35 sn'de ikinci söyleyiş yok. Sedir'e dönünce MainActivity (singleTask) ekranı kapattı.
     - Kısılmış seste düzey yeniden yazılmıyor (kısıkken 0 okunuyordu); yalnız yeniden kısılıyor. Cihazda denenmedi.
   - 4. denetçi ("kısmen") bulguları düzeltildi:
-    - 30 dk'dan geç kalan "bir kez" hatırlatıcı kapatılıyor, ertesi güne kurulmuyor (expiredOnce, birim testli). Emülatörde iki saat önceki "bir kez" kaydı: log "let go (over 30 min late): 1", söylenmedi, sıradaki kurulmadı.
-    - Geç olup olmadığı her hatırlatıcı için ayrı bakılıyor: zamanında olanlar önce, geç olan "(kaçırılan, saat HH:MM)" ekiyle söyleniyor; hepsi geçse başlık "Kaçırılan hatırlatma". isLate birim testli; karışık durum cihazda denenmedi.
+    - 30 dk'dan geç kalan "bir kez" hatırlatıcı kapatılıyor, ertesi güne kurulmuyor (expiredOnce, birim testli). Yeniden kurma yolunda emülatörde iki saat önceki "bir kez" kaydı: log "let go (over 30 min late): 1", söylenmedi, sıradaki kurulmadı. 5. denetçi alarmın kendisi 30 dk'dan geç gelirse (Fire yolu) bunun çalışmadığını buldu; ortak letGoStale artık Fire'da da ARMED silinmeden önce çağrılıyor. Fire yolu yalnız kodla; emülatörde alıcı dışarıdan tetiklenemediği için denenmedi.
+    - Geç olup olmadığı her hatırlatıcı için ayrı bakılıyor: zamanında olanlar önce, geç olan "(kaçırılan, saat HH:MM)" ekiyle söyleniyor; hepsi geçse başlık "Kaçırılan hatırlatma, saat <ilkinin saati>", saati farklı olan diğerleri kendi saat ekini alıyor. isLate birim testli; karışık durum cihazda denenmedi.
     - Emülatörde Sedir varsayılan ana ekran değil: Home stok ana ekrana gitti. Sedir'in Home olduğu Mi Box'ta Home tuşu yolu denenmedi.
     - Açık: kurulu hatırlatıcı düzenlenemiyor (silip yeniden kurmak gerekiyor); tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 

@@ -156,19 +156,24 @@ final class Reminders {
     }
 
     /** Sets the one system alarm for the soonest reminder (again after each one, at boot and when the list changes). */
+    /** Too late to say: a "once" reminder over half an hour late is turned off, never set for tomorrow. Every path calls this. */
+    static void letGoStale(Context c, long armed, long now) {
+        if (armed <= 0 || armed > now) return;
+        List<Item> gone = expiredOnce(all(c), armed, now);
+        if (gone.isEmpty()) return;
+        List<Item> list = all(c);
+        for (Item g : gone) for (Item x : list) if (x.id == g.id) x.on = false;
+        JSONArray a = new JSONArray();
+        try { for (Item i : list) a.put(i.json()); } catch (Exception ignored) { }
+        prefs(c).edit().putString(PREF, a.toString()).apply();   // written directly: no rearm from here
+        Log.i(TAG, "let go (over 30 min late): " + gone.size());
+    }
+
     static void rearm(Context c) {
         long now = System.currentTimeMillis(), best = -1;
         long armed = prefs(c).getLong(ARMED, 0);
         if (armed > 0 && armed <= now) {   // the alarm is late (no exact access) and something is resetting it: show what's due first
-            List<Item> gone = expiredOnce(all(c), armed, now);
-            if (!gone.isEmpty()) {   // too late to say: a "once" one is let go, not set for tomorrow
-                List<Item> list = all(c);
-                for (Item g : gone) for (Item x : list) if (x.id == g.id) x.on = false;
-                JSONArray a = new JSONArray();
-                try { for (Item i : list) a.put(i.json()); } catch (Exception ignored) { }
-                prefs(c).edit().putString(PREF, a.toString()).apply();
-                Log.i(TAG, "let go (over 30 min late): " + gone.size());
-            }
+            letGoStale(c, armed, now);
             List<Item> due = due(all(c), armed, now);
             if (!due.isEmpty()) { ring(c, due); return; }   // ring() sets the next one
         }
@@ -204,7 +209,9 @@ final class Reminders {
         @Override public void onReceive(Context context, Intent intent) {
             Context app = context.getApplicationContext();
             long now = System.currentTimeMillis();
-            List<Item> due = due(all(app), prefs(app).getLong(ARMED, now), now);
+            long armed = prefs(app).getLong(ARMED, now);
+            letGoStale(app, armed, now);   // an alarm itself over 30 min late: the stale "once" ones go first
+            List<Item> due = due(all(app), armed, now);
             if (due.isEmpty()) { prefs(app).edit().remove(ARMED).apply(); rearm(app); return; }
             ring(app, due);
         }
@@ -223,7 +230,8 @@ final class Reminders {
         save(app, list);   // also sets the next one
         StringBuilder words = new StringBuilder();
         for (Item d : due) words.append(words.length() > 0 ? "\n" : "").append(d.text)
-                .append(!late && isLate(d, now) ? L.t(" (kaçırılan, saat ", " (missed, ") + d.time() + ")" : "");
+                .append(isLate(d, now) && (!late || !d.time().equals(due.get(0).time()))
+                        ? L.t(" (kaçırılan, saat ", " (missed, ") + d.time() + ")" : "");
         Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
         louder(app);
         // said at once from here too: if Android keeps the screen from opening, the words are still heard
