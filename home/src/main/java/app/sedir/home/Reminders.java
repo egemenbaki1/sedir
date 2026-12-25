@@ -100,6 +100,13 @@ final class Reminders {
         save(c, list);
     }
 
+    /** Changes an existing reminder; it is turned on again (an edited "once" one rings again). */
+    static void update(Context c, int id, String text, int hour, int minute, int days) {
+        List<Item> list = all(c);
+        for (Item i : list) if (i.id == id) { i.text = text; i.hour = hour; i.minute = minute; i.days = days; i.on = true; }
+        save(c, list);
+    }
+
     static void toggle(Context c, int id, boolean on) {
         List<Item> list = all(c);
         for (Item i : list) if (i.id == id) i.on = on;

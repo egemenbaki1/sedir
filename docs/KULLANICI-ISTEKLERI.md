@@ -103,7 +103,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Saat ya da saat dilimi değişince yeniden kuruluyor.
     - Bölümde "Tam saatinde hatırlatma izni" satırı var.
     - Boş söz yazılırsa sesli ve yazılı uyarı veriliyor.
-    - Denenmedi: saat seçicide sesli rehberin ne okuduğu; Mi Box'ta saatinde çalma.
+    - Denenmedi: Mi Box'ta saatinde çalma. (Saat seçici 25 Ara'da okunan listelerle değişti, aşağıda.)
   - 2. denetçi ("kısmen") bulguları düzeltildi:
     - Bir önceki dakikanın hatırlatıcısı yeniden gösterilmiyor (pencere kurulu dakikadan başlıyor; birim testli). Emülatörde tam saat izniyle 00:48 ve 00:49: loglar 00:48:00.007 "now: 00:48 Birinci" ve 00:49:00.030 "now: 00:49 İkinci", tekrar yok (saniyeler logcat damgasından). İzinsiz denemede alarm 1 dk 17 sn geç geldi, ikisi birlikte gösterildi; bu, beklenen davranış.
     - Kapatma ipucu ilk söyleyişte de var; ekrandaki yazı aynı sözle ("Kapatmak için bir tuşa basın").
@@ -118,7 +118,13 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Geç olup olmadığı her hatırlatıcı için ayrı bakılıyor: zamanında olanlar önce, geç olan "(kaçırılan, saat HH:MM)" ekiyle söyleniyor; hepsi geçse başlık "Kaçırılan hatırlatma, saat <ilkinin saati>", saati farklı olan diğerleri kendi saat ekini alıyor. isLate birim testli; karışık durum cihazda denenmedi.
     - Emülatörde Sedir varsayılan ana ekran değil: Home stok ana ekrana gitti. Sedir'in Home olduğu Mi Box'ta Home tuşu yolu denenmedi.
   - 6. denetçi (6726de2): **"GENEL: karşılıyor"**. Hepsi geç ve saatleri farklı durum da cihazda denenmedi.
-    - Açık: kurulu hatırlatıcı düzenlenemiyor (silip yeniden kurmak gerekiyor); tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
+  - Düzenleme ve okunan saat seçimi (25 Ara):
+    - Hatırlatıcı menüsünde "Saatini ve günlerini değiştir" ve "Sözünü değiştir" var; değişen hatırlatıcı yeniden açılıyor.
+    - Saat, kadranlı seçici yerine iki büyük listeyle seçiliyor ("Saat 08", sonra "30 geçe", 5 dakikalık adımlar), ardından günler. Düzenlerken listeler mevcut değerden başlıyor.
+    - Emülatörde yalnız kumanda tuşlarıyla: yeni hatırlatıcı (İlaç zamanı, 02:00 her gün), sonra 08:30 hafta içi ve "Su içme zamanı" yapıldı; satır "08:30 Hafta içi · Su içme zamanı · Açık", log "next: 08:30 Su içme zamanı".
+    - Sesli rehber açıkken listedeki satırları okuyor: "say: Saat 08", "Saat 09", "Saat 10". Liste başlığı ("Saat kaçta?") ayrıca söylenmiyor.
+    - Sınır: dakika 5'in katları; 08:07 gibi bir dakika seçilemiyor.
+    - Açık: tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

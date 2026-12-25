@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Reminders can be edited (time and days, or the words). The time is chosen from two large lists, hour then minute in 5-minute steps, which the voice guide reads line by line, instead of the clock-face picker.
 - Reminders: one that comes late (the box was off) is said as "missed, at 14:00", and only up to half an hour late, so a medicine is never announced hours later as if due now. Out of sight it stops talking and flashing, and goes on when seen again.
 - Reminders after review: two at the same minute (or ones a late alarm would skip) are shown and said together; the words are said even if the screen can't open; a TV turned down is raised to half volume for the reminder; it says how to close it; the flash keeps the words readable; a key already held doesn't close it; it is set again when the clock or time zone changes.
 - **Talking reminders** (Settings › Talking reminders): "time for your medicine", water, a meal, an appointment or your own words, every day, on weekdays, at weekends or once. At the time they fill the screen in very large type and are said aloud even with the spoken guide off, three times 30 s apart if nobody answers; with the visual alarm on the screen also flashes. Any key closes them.
