@@ -75,7 +75,7 @@ final class VoiceReminder {
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
         if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*") || (" " + o + " ").matches(".* geçe\\w* .*")) return no(UNSURE);   // "geçe" folds to "gece"
-        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|unut\\w*|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
+        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|gitsin|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|unut|unutun|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
             return no(UNSURE);   // "hafta sonu değil", "but not on weekends": a negation is never guessed, it would turn the days around
         int n = fw.size();
         boolean[] used = new boolean[n];
@@ -202,7 +202,9 @@ final class VoiceReminder {
         boolean english = p.contains("remind");
         for (int i = 0; i < n; i++) {   // "kurbanda", "on beşinde", "maaş yattığında", "yatarken": a when or where not understood; not guessed as today
             String w = fw.get(i);
-            if (!used[i] && WHEN.matcher(w).matches()) return no(UNSURE);
+            if (!used[i] && !english && WHEN.matcher(w).matches() && !FILLER.matcher(w).matches()) return no(UNSURE);
+            if (!used[i] && OTHER_WHEN.matcher(w).matches()) return no(UNSURE);
+            if (!used[i] && english && w.matches("before|after|until|till|always|forever")) return no(UNSURE);   // "the night before", "remind me always"
             if (!used[i] && w.matches("on|in|during|until|till|by|after|before|when|this|next|last") && english && i + 1 < n && !used[i + 1]) return no(UNSURE);   // "on the fifth", "in may"
         }
         if (weekdays || weekends) {   // which days, said with anything more ("dahil", "da", "tatil", "hatırlatma", "too", "off"): not guessed
@@ -328,12 +330,18 @@ final class VoiceReminder {
     /** All a weekday or weekend sentence may hold besides its time and the usual reminders: no "da", no "dahil", no "too". */
     private static final Pattern DAYS_OK = Pattern.compile("hatirlat|hatirlatir|hatirlatsana|hatirlatin|hatirlatiniz|hatirlatabilir\\w*|misin|musun|misiniz|musunuz|remind|me|to|lutfen|please|bana|beni|saat|at|the|an|a|of|on|in|every|her|kur|ekle|hatirlatici");
 
+    /** Days, nights and repeats the parser does not read, in any language. */
+    private static final Pattern OTHER_WHEN = Pattern.compile("kadir|berat|regaip|regaib|mevlid\\w*|mevlut\\w*|mirac\\w*|nevruz\\w*|hidrellez\\w*|paskalya\\w*|aybasi\\w*|ayortasi\\w*|ay sonu\\w*"
+            + "|evvelsi|evvelki|oteki|diger|baska|hep|surekli|daima|devamli|bitene|bitinceye|kadar"
+            + "|(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz)(i|u|si|su)|(on|yirmi)(bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz)(i|u|si|su)"
+            + "|sixth|seventh|eighth|ninth|eleventh|twelfth|first|mon|wed|sun|thu|tue");
+
     /** An unread word saying when or where: a locative, "-ken", "-ınca", "-dığında". */
     private static final Pattern WHEN = Pattern.compile(".{2,}(da|de|ta|te|ken|inca|ince|unca|unce|dikce|dukce|tikce|digi\\w*|tigi\\w*|dugu\\w*|tugu\\w*|diginda|tiginda|dugunda|tugunda)|seneye|dun|yazin|kisin|dahaki|kurban\\w*|arife\\w*|ramazan\\w*|oruc\\w*"
             + "|xmas|eid|ramadan|vacation|payday|sometime|someday|yesterday|summer|winter|spring|autumn|tues|thurs|fri|sat|new|year\\w*|fifth|second|third|fourth|tenth|twentieth|\\w+(teenth|tieth)");
 
     /** Words that carry nothing to say at that time. */
-    private static final Pattern FILLER = Pattern.compile("hatirlat\\w*|hatirlatma|hatirlatici\\w*|kur|ekle|remind|me|to|lutfen|bana|beni|bunu|icin|ki|ve|diye|tane|adet|bu|karsi|da|de|ta|te"
+    private static final Pattern FILLER = Pattern.compile("hatirlat\\w*|hatirlatma|hatirlatici\\w*|kur|ekle|remind|me|to|lutfen|bana|beni|bunu|icin|ki|ve|diye|tane|adet|bu|karsi|da|de|ta|te|unutma|unutmayayim|unutmamami|unutmayin|civari\\w*|sularinda"
             + "|misin|musun|misiniz|musunuz|mi|please|the|an|a|of|at|in|on|and|this|sadece|yalnizca|yalniz|only|just|gibi|civari\\w*|sularinda|around|about|\\d{1,4}(:\\d\\d)?\\w*");
 
     /** What to say at that time: the usual ones in their full words, otherwise the person's own words (letters and apostrophes kept). */

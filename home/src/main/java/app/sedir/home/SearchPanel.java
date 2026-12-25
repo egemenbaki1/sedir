@@ -218,7 +218,7 @@ final class SearchPanel {
             return;
         }
         if (v.problem == VoiceReminder.UNSURE) {
-            answer(L.t("Saati kesin anlayamadım, kurmadım. Tek bir saat söyleyin, örneğin: öğlen 2'de ilacımı hatırlat, ya da: saat 9 15'te hatırlat.",
+            answer(L.t("Saati ya da günü kesin anlayamadım, kurmadım. Kısaca, yalnız saat ve ne yapılacağını söyleyin, örneğin: öğlen 2'de ilacımı hatırlat, ya da: saat 9 15'te hatırlat.",
                     "I couldn't be sure of the time, so nothing was set. Say one time, for example: remind me at 2 pm to take my medicine."));
             return;
         }
