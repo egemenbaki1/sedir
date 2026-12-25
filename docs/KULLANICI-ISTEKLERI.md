@@ -119,12 +119,14 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Emülatörde Sedir varsayılan ana ekran değil: Home stok ana ekrana gitti. Sedir'in Home olduğu Mi Box'ta Home tuşu yolu denenmedi.
   - 6. denetçi (6726de2): **"GENEL: karşılıyor"**. Hepsi geç ve saatleri farklı durum da cihazda denenmedi.
   - Düzenleme ve okunan saat seçimi (25 Ara):
-    - Hatırlatıcı menüsünde "Saatini ve günlerini değiştir" ve "Sözünü değiştir" var; değişen hatırlatıcı yeniden açılıyor.
+    - Hatırlatıcı menüsünde "Saatini ve günlerini değiştir" ve "Sözünü değiştir" var. Saati değişen hatırlatıcı açılıyor; yalnız sözü değişen açık ya da kapalı haliyle kalıyor (denetçi bulgusu, düzeltildi).
     - Saat, kadranlı seçici yerine iki büyük listeyle seçiliyor ("Saat 08", sonra "30 geçe", 5 dakikalık adımlar), ardından günler. Düzenlerken listeler mevcut değerden başlıyor.
     - Emülatörde yalnız kumanda tuşlarıyla: yeni hatırlatıcı (İlaç zamanı, 02:00 her gün), sonra 08:30 hafta içi ve "Su içme zamanı" yapıldı; satır "08:30 Hafta içi · Su içme zamanı · Açık", log "next: 08:30 Su içme zamanı".
     - Sesli rehber açıkken listedeki satırları okuyor: "say: Saat 08", "Saat 09", "Saat 10". Liste başlığı ("Saat kaçta?") ayrıca söylenmiyor.
-    - Sınır: dakika 5'in katları; 08:07 gibi bir dakika seçilemiyor.
-    - Açık: tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
+    - Sınır: yeni seçimde dakika 5'in katları. Var olan 08:07 gibi bir dakika listede "07 geçe (şimdiki)" satırı olarak kalıyor ve seçili geliyor (denetçi bulgusu: önceden sessizce 05'e yuvarlanıyordu). Birim testli (minuteChoices). Emülatörde kapalı 08:07 hatırlatıcı: sözü değişince "Kapalı" kaldı; saat düzenlemesinde liste "Saat 08", "07 geçe (şimdiki)", "Her gün" ile başladı, OK'lerle 08:07 kaldı ve açıldı.
+    - Kuruldu ya da değişti bilgisi sesli rehber açıksa söyleniyor (önceden yalnız yazı).
+    - Tuş yavaşlatma artık hatırlatma ekranında da geçerli: açıkken basılı tutulan (tekrarlayan) tuş ekranı kapatmıyor, kısa basış kapatıyor; kapalıyken her basış kapatıyor. Emülatörde üç durum denendi.
+    - Açık: izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

@@ -76,4 +76,16 @@ public class RemindersTest {
         assertEquals(true, Reminders.isLate(item(13, 40, 0x7F), now));
         assertEquals(false, Reminders.isLate(item(14, 0, 0x7F), now));
     }
+
+    @Test public void anOddMinuteStaysInTheList() {
+        assertEquals(12, Reminders.minuteChoices(-1).length);
+        assertEquals(12, Reminders.minuteChoices(30).length);
+        int[] m = Reminders.minuteChoices(7);
+        assertEquals(13, m.length);
+        assertEquals(5, m[1]); assertEquals(7, m[2]); assertEquals(10, m[3]);
+        int[] z = Reminders.minuteChoices(58);
+        assertEquals(58, z[12]); assertEquals(55, z[11]);
+        int[] a = Reminders.minuteChoices(2);
+        assertEquals(0, a[0]); assertEquals(2, a[1]); assertEquals(5, a[2]);
+    }
 }

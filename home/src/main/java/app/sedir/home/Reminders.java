@@ -100,11 +100,24 @@ final class Reminders {
         save(c, list);
     }
 
-    /** Changes an existing reminder; it is turned on again (an edited "once" one rings again). */
-    static void update(Context c, int id, String text, int hour, int minute, int days) {
+    /** Changes an existing reminder. A new time turns it on (an edited "once" one rings again); new words alone keep it as it was. */
+    static void update(Context c, int id, String text, int hour, int minute, int days, boolean turnOn) {
         List<Item> list = all(c);
-        for (Item i : list) if (i.id == id) { i.text = text; i.hour = hour; i.minute = minute; i.days = days; i.on = true; }
+        for (Item i : list) if (i.id == id) { i.text = text; i.hour = hour; i.minute = minute; i.days = days; if (turnOn) i.on = true; }
         save(c, list);
+    }
+
+    /** The minute list: every 5 minutes, plus the reminder's own minute when it is not one of them (08:07 stays 08:07). Pure: tested. */
+    static int[] minuteChoices(int current) {
+        boolean extra = current >= 0 && current % 5 != 0;
+        int[] out = new int[12 + (extra ? 1 : 0)];
+        int k = 0;
+        for (int i = 0; i < 12; i++) {
+            if (extra && current < i * 5 && (k == i)) out[k++] = current;
+            out[k++] = i * 5;
+        }
+        if (extra && k < out.length) out[k] = current;   // after 55
+        return out;
     }
 
     static void toggle(Context c, int id, boolean on) {
@@ -283,7 +296,7 @@ final class Reminders {
         private boolean flash, lit;
         private LinearLayout box;
         private TextView timeV, wordsV, hintV;
-        private long createdAt;
+        private long createdAt, heldDown = -1;
 
         private final Runnable sayAgain = new Runnable() {
             @Override public void run() {
@@ -360,7 +373,11 @@ final class Reminders {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e);
             // only a press that began on this screen, after a moment: a key already held when it came up doesn't close it
-            if (e.getDownTime() < createdAt + 800) return true;
+            int slow = Access.prefs(this).getInt(Access.SLOW, 0);
+            if (e.getDownTime() < createdAt + Math.max(800, slow)) return true;
+            // key slowdown on: a held key (it repeats) is ignored, as everywhere in Sedir; only a short press closes it
+            if (slow > 0 && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() > 0) { heldDown = e.getDownTime(); return true; }
+            if (slow > 0 && e.getAction() == KeyEvent.ACTION_UP && heldDown == e.getDownTime()) return true;
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 Log.i(TAG, "done: " + text);
                 Access.speak(this, L.t("Tamam", "Done"), true);

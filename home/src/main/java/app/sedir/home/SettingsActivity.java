@@ -603,8 +603,8 @@ public class SettingsActivity extends Activity {
 
     private void wordsChosen(String text, Reminders.Item edit) {
         if (edit == null) { reminderTime(text, null); return; }
-        Reminders.update(this, edit.id, text, edit.hour, edit.minute, edit.days);
-        toast(L.t("Hatırlatıcı değişti: " + edit.time() + " · " + text, "Reminder changed: " + edit.time() + " · " + text));
+        Reminders.update(this, edit.id, text, edit.hour, edit.minute, edit.days, false);
+        said(L.t("Hatırlatıcı değişti: " + edit.time() + " · " + text, "Reminder changed: " + edit.time() + " · " + text));
         build("rem:" + edit.id);
     }
 
@@ -615,21 +615,31 @@ public class SettingsActivity extends Activity {
     private void reminderTime(String text, Reminders.Item edit) {
         java.util.Calendar k = java.util.Calendar.getInstance();
         int startH = edit != null ? edit.hour : (k.get(java.util.Calendar.HOUR_OF_DAY) + 1) % 24;
-        int startM = edit != null ? edit.minute / 5 : 0;
+        final int[] minuteVals = Reminders.minuteChoices(edit != null ? edit.minute : -1);
+        int m0 = 0;
+        for (int i = 0; i < minuteVals.length; i++) if (edit != null && minuteVals[i] == edit.minute) m0 = i;
+        final int startM = m0;
         String[] hours = new String[24];
         for (int i = 0; i < 24; i++) hours[i] = String.format(java.util.Locale.ROOT, L.t("Saat %02d", "%02d o'clock"), i);
-        String[] mins = new String[12];
-        for (int i = 0; i < 12; i++) mins[i] = String.format(java.util.Locale.ROOT, L.t("%02d geçe", "%02d past"), i * 5);
+        String[] mins = new String[minuteVals.length];
+        for (int i = 0; i < mins.length; i++) mins[i] = String.format(java.util.Locale.ROOT, L.t("%02d geçe", "%02d past"), minuteVals[i])
+                + (edit != null && minuteVals[i] == edit.minute && minuteVals[i] % 5 != 0 ? L.t(" (şimdiki)", " (current)") : "");
         Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Saat kaçta?", "At what hour?"))
                 .setSingleChoiceItems(hours, startH, (d, h) -> {
                     d.dismiss();
                     Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                             .setTitle(String.format(java.util.Locale.ROOT, L.t("Saat %02d, kaç geçe?", "%02d, how many minutes past?"), h))
-                            .setSingleChoiceItems(mins, startM, (d2, mi) -> { d2.dismiss(); reminderDays(text, edit, h, mi * 5); })
+                            .setSingleChoiceItems(mins, startM, (d2, mi) -> { d2.dismiss(); reminderDays(text, edit, h, minuteVals[mi]); })
                             .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+    }
+
+    /** Shown and, with the voice guide on, said: a toast alone isn't heard. */
+    private void said(String msg) {
+        toast(msg);
+        if (Access.prefs(this).getBoolean(Access.SPEAK, false)) Access.speak(this, msg, true);
     }
 
     private void reminderDays(String text, Reminders.Item edit, int h, int m) {
@@ -642,15 +652,15 @@ public class SettingsActivity extends Activity {
                 .setSingleChoiceItems(names, cur, (d, w) -> {
                     d.dismiss();
                     if (edit != null) {
-                        Reminders.update(this, edit.id, text, h, m, masks[w]);
-                        toast(L.t("Hatırlatıcı değişti: ", "Reminder changed: ") + String.format(java.util.Locale.ROOT, "%02d:%02d", h, m) + " · " + text);
+                        Reminders.update(this, edit.id, text, h, m, masks[w], true);
+                        said(L.t("Hatırlatıcı değişti: ", "Reminder changed: ") + String.format(java.util.Locale.ROOT, "%02d:%02d", h, m) + " · " + text);
                         build("rem:" + edit.id);
                         return;
                     }
                     Reminders.Item it = new Reminders.Item();
                     it.text = text; it.hour = h; it.minute = m; it.days = masks[w];
                     Reminders.add(this, it);
-                    toast(L.t("Hatırlatıcı kuruldu: " + it.time() + " · " + text, "Reminder set: " + it.time() + " · " + text));
+                    said(L.t("Hatırlatıcı kuruldu: " + it.time() + " · " + text, "Reminder set: " + it.time() + " · " + text));
                     build("rem:new");
                 })
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
