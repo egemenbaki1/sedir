@@ -76,20 +76,21 @@ final class VoiceReminder {
         boolean[] used = new boolean[n];
 
         // days: "her gün", "hafta içi / içleri", "hafta sonu / sonları", "every day / weekday / weekend", "her sabah"
-        boolean weekdays = false, weekends = false, daily = false;
+        boolean weekdays = false, weekends = false, daily = false, everyDay = false;   // everyDay: "her gün" / "every day" said in so many words
         for (int i = 0; i < n; i++) {
             String w = fw.get(i), next = i + 1 < n ? fw.get(i + 1) : "";
             if (w.equals("hafta") && next.matches("ici\\w*|icleri\\w*")) { weekdays = true; used[i] = used[i + 1] = true; }
             else if (w.equals("hafta") && next.matches("sonu\\w*|sonlari\\w*")) { weekends = true; used[i] = used[i + 1] = true; }
             else if (w.matches("haftaici\\w*|weekdays?")) { weekdays = true; used[i] = true; }
             else if (w.matches("haftasonu\\w*|haftasonlari\\w*|weekends?")) { weekends = true; used[i] = true; }
-            else if (w.matches("hergun\\w*|daily|gunluk")) { daily = true; used[i] = true; }
+            else if (w.matches("hergun\\w*|daily|gunluk")) { daily = everyDay = true; used[i] = true; }
             else if (w.matches("sabahlari\\w*|aksamlari\\w*|geceleri\\w*|ogleleri\\w*|oglenleri\\w*|mornings|evenings|nights")) daily = true;   // "sabahları 8'de": every morning
-            else if (w.equals("her") && next.matches("gun\\w*|sabah|aksam|ogle\\w*|oglen\\w*|gece")) { daily = true; used[i] = true; if (next.startsWith("gun")) used[i + 1] = true; }
-            else if (w.matches("every|each") && next.matches("days?|morning|evening|night|afternoon")) { daily = true; used[i] = true; if (next.startsWith("day")) used[i + 1] = true; }
+            else if (w.equals("her") && next.matches("gun\\w*|sabah|aksam|ogle\\w*|oglen\\w*|gece")) { daily = true; used[i] = true; if (next.startsWith("gun")) { used[i + 1] = true; everyDay = true; } }
+            else if (w.matches("every|each") && next.matches("days?|morning|evening|night|afternoon")) { daily = true; used[i] = true; if (next.startsWith("day")) { used[i + 1] = true; everyDay = true; } }
             if ((w.equals("every") || w.equals("on")) && next.matches("weekdays?|weekends?")) used[i] = true;
         }
         if (weekdays && weekends) return no(UNSURE);
+        if (everyDay && (weekdays || weekends)) return no(UNSURE);   // "her gün, hafta sonları dahil / hariç / tatil": which days is not guessed
         int days = weekdays ? 0x1F : weekends ? 0x60 : daily ? 0x7F : 0;   // "hafta içi her sabah": weekdays, not every day
         if (weekdays || weekends) for (int i = 0; i < n; i++) if (fw.get(i).equals("her") || fw.get(i).matches("gun\\w*") && i > 0 && fw.get(i - 1).equals("her")) used[i] = true;
 
@@ -98,6 +99,10 @@ final class VoiceReminder {
         int h = -1, m = 0;
         if (later > 0) {
             if (later > 24 * 60) return no(UNSURE);
+            for (int i = 0; i < n; i++) {   // "yemekten yarım saat sonra", "uyandıktan 10 dakika sonra", "after dinner": from that, not from now
+                String w = fw.get(i);
+                if (!used[i] && (w.matches("\\w{2,}(dan|den|tan|ten)") || w.matches("\\w+(ince|inca|unca|unce)") || w.matches("after|before|when|once|until"))) return no(UNSURE);
+            }
             int at = (nowH * 60 + nowM + later) % (24 * 60);
             h = at / 60; m = at % 60; days = days == 0 ? 0 : -1;   // "every day in 10 minutes": not read
             if (days < 0) return no(UNSURE);
@@ -166,6 +171,7 @@ final class VoiceReminder {
             } else if (noon) {                                                                               // öğlen 2 → 14; öğlen 6 isn't noon
                 if (h >= 1 && h <= 5) h += 12; else if (h != 12 && !(h >= 13 && h <= 17)) return no(UNSURE);
             }
+            if (periods == 0 && days != 0 && h >= 1 && h <= 6) return no(UNSURE);   // "her gün saat 2": two at night or in the afternoon, not guessed
             if (periods == 0 && days == 0 && h >= 1 && h <= 11) {   // "saat 9", once: the next nine o'clock, whichever comes first
                 int now = nowH * 60 + nowM;
                 if (h * 60 + m <= now && (h + 12) * 60 + m > now) h += 12;
@@ -173,7 +179,10 @@ final class VoiceReminder {
         }
 
         boolean today = false;
-        for (int i = 0; i < n; i++) if (fw.get(i).matches("bugun\\w*|today")) { today = true; used[i] = true; }
+        for (int i = 0; i < n; i++) {
+            if (fw.get(i).matches("bugun\\w*|today")) { today = true; used[i] = true; }
+            if (fw.get(i).matches("bu|this") && i + 1 < n && fw.get(i + 1).matches("sabah\\w*|aksam\\w*|ogle\\w*|oglen\\w*|gece\\w*|morning|evening|afternoon|night")) { today = true; used[i] = true; }   // "bu sabah": today's
+        }
         if (today && (days != 0 || h * 60 + m <= nowH * 60 + nowM)) return no(UNSURE);   // "bugün sabah 9" at 10:00 would be tomorrow
         for (int i = 0; i < n; i++) if (!used[i] && TEMPORAL.matcher(fw.get(i)).matches()) return no(UNSURE);   // a word about time left unread
         return new VoiceReminder(OK, h, m, days, what(fw, ow, used));
@@ -289,7 +298,7 @@ final class VoiceReminder {
 
     /** Words that carry nothing to say at that time. */
     private static final Pattern FILLER = Pattern.compile("hatirlat\\w*|hatirlatma|hatirlatici\\w*|kur|ekle|remind|me|to|lutfen|bana|beni|bunu|icin|ki|ve|diye|tane|adet|bu|karsi|da|de|ta|te"
-            + "|misin|musun|misiniz|musunuz|mi|please|the|an|a|of|at|in|on|and|this|\\d{1,4}(:\\d\\d)?\\w*");
+            + "|misin|musun|misiniz|musunuz|mi|please|the|an|a|of|at|in|on|and|this|sadece|yalnizca|yalniz|only|just|gibi|civari\\w*|sularinda|around|about|\\d{1,4}(:\\d\\d)?\\w*");
 
     /** What to say at that time: the usual ones in their full words, otherwise the person's own words (letters and apostrophes kept). */
     private static final Pattern MEDICINE = Pattern.compile("ilac\\w*|hap\\w*|medicine\\w*|medication\\w*|pills?|al|almayi|almami|almamizi|alayim|ic|icmeyi|icmemi|kullan\\w*|take|my");
