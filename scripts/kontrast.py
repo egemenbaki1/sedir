@@ -6,7 +6,8 @@
 sky (optional): dawn, day, dusk or night, sent as the debug-only `skymode` extra, for themes whose sky follows the hour.
 
 Needs a debug build in front, with no panel open (themes are switched with the debug-only `themeid` extra; the theme in use is put back).
-For each theme it takes a screenshot and the window's text nodes (uiautomator), then estimates each text's contrast
+For each theme it takes a screenshot and the text Sedir lists (debug `dumptext`: TextViews, plus the words scenes paint
+themselves, caught by TextProbe), then estimates each text's contrast
 against what is behind it: the median of the box is the background, the pixels farthest from it are the letters.
 WCAG thresholds: 4.5:1, or 3:1 for large text (box at least 40 px tall on a 1080p screen). Wallpapers vary, so this is
 an estimate: a failing line is worth a look, a passing one is not proof.

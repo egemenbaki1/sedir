@@ -316,7 +316,7 @@ final class Reaktor {
                 stroke.setColor(Ui.lerpColor(0xAAEEF3F2, 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(0xAA9AA8A8, INK, t));
+            title.setColor(Ui.lerpColor(0xE09AA8A8, INK, t));   // was 67 % opaque: 3.85:1 (kontrast.py)
             c.drawText(shown, cx, 148, title);
             c.restore();
         }
@@ -384,7 +384,7 @@ final class Reaktor {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(0x999AA8A8, INK, t));
+            label.setColor(Ui.lerpColor(0xD09AA8A8, INK, t));   // was 60 % opaque: 3.2–3.9:1 (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }

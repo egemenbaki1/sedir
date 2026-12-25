@@ -1377,7 +1377,7 @@ final class Caz {
             c.restore();
             c.restore();
 
-            tNum.setColor(Ui.lerpColor(alpha(B3, .55f), B3, e));
+            tNum.setColor(Ui.lerpColor(alpha(B3, .64f), B3, e));   // ≥4.5:1 resting (kontrast.py)
             c.drawText(num, CX + 4, 22, tNum);
             tName.setColor(Ui.lerpColor(alpha(KREM, .6f), KREM, e));
             c.drawText(name, CX, 216, tName);
@@ -1422,7 +1422,7 @@ final class Caz {
             Ufuk.Glyph g = keyGlyph(id);
             if (g != null) glyph.set(g, 30);
             else if (Ufuk.glyph(id) != null) glyph.set(Ufuk.glyph(id), 24);
-            rest.setShader(new LinearGradient(0, 0, 0, H, new int[]{0xFF4A443B, 0xFF7A7163, 0xFF8A806E}, new float[]{0, .34f, 1}, Shader.TileMode.CLAMP));
+            rest.setShader(new LinearGradient(0, 0, 0, H, new int[]{0xFF4A443B, 0xFF82796B, 0xFF968C79}, new float[]{0, .34f, 1}, Shader.TileMode.CLAMP));
             lit.setShader(new LinearGradient(0, 0, 0, H, new int[]{0xFFC9BB9C, 0xFFF6EBD3, 0xFFFFF6E3}, new float[]{0, .26f, 1}, Shader.TileMode.CLAMP));
             topShade.setShader(new LinearGradient(0, 0, 0, 16, 0x8C5A3C14, 0x005A3C14, Shader.TileMode.CLAMP));
             shape.addRoundRect(new RectF(0, 0, W, H), new float[]{0, 0, 0, 0, 7, 7, 7, 7}, Path.Direction.CW);

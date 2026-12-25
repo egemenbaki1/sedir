@@ -614,7 +614,7 @@ final class Pikap {
                     pFill.setColor(alpha(lampColor, .25f));
                     c.drawCircle(cx, BOARD_Y + 34, 12f, pFill);
                 }
-                tpSub.setColor(focused ? ACCENT : alpha(BONE, .55f));
+                tpSub.setColor(focused ? ACCENT : alpha(BONE, .62f));   // ≥4.5:1 resting (kontrast.py)
                 String name = TextUtils.ellipsize(crateNames[i], tpSub, 175, TextUtils.TruncateAt.END).toString();
                 c.drawText(name, cx, BOARD_Y + 72, tpSub);
             }

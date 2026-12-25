@@ -162,6 +162,9 @@ final class ArtHud {
             title.setTypeface(font(c, st.labelFont, 500));
             title.setTextSize(19);
             title.setTextAlign(Paint.Align.CENTER);
+            // the app names sit on the theme's picture (Tekillik's bright plasma, Moai's sky): a dark halo keeps them
+            // readable on any part of it (kontrast.py measured 1.6–3.4:1 without it)
+            title.setShadowLayer(9, 0, 1, 0xF5000000);
             // the whole name under the card ("Tüm uygulamalar"): smaller type for a long one (down to 15), "…" only past that
             String name = label == null ? "" : label;
             float w = title.measureText(name);
@@ -214,7 +217,7 @@ final class ArtHud {
                 stroke.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(alpha(st.muted, .82f), st.ink, t));
+            title.setColor(Ui.lerpColor(alpha(st.ink, .88f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
             c.drawText(shown, cx, 148, title);
             c.restore();
         }
@@ -257,6 +260,7 @@ final class ArtHud {
             label.setTypeface(font(c, st.labelFont, 500));
             label.setTextSize(14);
             label.setTextAlign(Paint.Align.CENTER);
+            label.setShadowLayer(6, 0, 1, 0xE0000000);   // dock labels on the picture, as the app names
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();
@@ -284,7 +288,7 @@ final class ArtHud {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(alpha(st.muted, .76f), st.ink, t));
+            label.setColor(Ui.lerpColor(alpha(st.muted, .86f), st.ink, t));   // ≥4.5:1 resting (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }

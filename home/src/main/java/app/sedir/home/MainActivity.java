@@ -4126,6 +4126,12 @@ public class MainActivity extends Activity {
             if (!v.isShown() || v.getAlpha() <= 0.02f) continue;
             if (v instanceof android.webkit.WebView) continue;   // the YouTube window draws its own
             if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) q.add(((ViewGroup) v).getChildAt(i));
+            if (!(v instanceof TextView) && !(v instanceof ViewGroup) && !(v instanceof android.widget.ImageView)) {
+                // a scene that paints its own words: draw it once into a recording canvas (TextProbe)
+                for (TextProbe.Hit h : TextProbe.of(v))
+                    android.util.Log.i("SedirText", h.l + "," + h.t + "," + h.r + "," + h.b + "|" + h.text.replace('\n', ' '));
+                continue;
+            }
             if (!(v instanceof TextView) || v instanceof android.widget.EditText) continue;
             CharSequence t = ((TextView) v).getText();
             if (t == null || t.toString().trim().isEmpty() || !v.getGlobalVisibleRect(vis)) continue;

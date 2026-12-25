@@ -49,7 +49,7 @@ import java.util.function.BooleanSupplier;
 final class Lazer {
     private Lazer() { }
 
-    static final int BG = 0xFF020304, TEXT = 0xFFDCE6E2, TEXT2 = 0xFFB9C8C2, LABEL = 0xFF7F918B, SUB = 0xFF8FA19B,
+    static final int BG = 0xFF020304, TEXT = 0xFFDCE6E2, TEXT2 = 0xFFB9C8C2, LABEL = 0xFF8A9C96, SUB = 0xFF8FA19B,
             ICON = 0xFFAFC2BB, KEY_ICON = 0xFF9FB3AC, HOT = 0xFFEFFFF6, CORE = 0xFFE6FFF1;
 
     /** The colour the beams lock with now (variant or closing time); nodes, keys and the menu read it. */
@@ -753,7 +753,7 @@ final class Lazer {
                 stroke.setColor(Ui.lerpColor(alpha(ICON_C, .7f), HOT, t));
                 icon.draw(c, CX, CY, ICON, stroke);
             }
-            name.setAlpha(Math.round(255 * (.5f + .5f * t)));
+            name.setAlpha(Math.round(255 * (.6f + .4f * t)));
             c.drawText(shownName, CX, 146 + 22, name);
             c.restore();
         }
@@ -807,7 +807,7 @@ final class Lazer {
             } else {
                 c.save(); c.translate(cx - ICON / 2, iy - ICON / 2); fallback.draw(c); c.restore();
             }
-            text.setAlpha(Math.round(255 * (.5f + .5f * t)));
+            text.setAlpha(Math.round(255 * (.6f + .4f * t)));   // half opacity was 4.3:1 (kontrast.py)
             c.drawText(label, cx + 15 * .14f / 2, 76, text);
             c.restore();
         }

@@ -36,7 +36,7 @@ import java.util.function.BooleanSupplier;
 final class Depo {
     private Depo() { }
 
-    static final int PAINT = 0xFFD6D1C6, MUTED = 0xFF8E8A82, APP_DIM = 0xFF77736C,
+    static final int PAINT = 0xFFD6D1C6, MUTED = 0xFF8E8A82, APP_DIM = 0xFF84807A,
             STEEL_1 = 0xFF2A2D30, STEEL_2 = 0xFF34373A, STEEL_3 = 0xFF4A4E52,
             LIGHT = 0xFFF4EEE2, RED = 0xFFE0241B, ICON_DIM = 0xFF6E6A63,
             PAPER = 0xFF8D8980, PAPER_LIT = 0xFFEFEAE0, INK_DARK = 0xFF121212;
