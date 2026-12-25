@@ -259,6 +259,9 @@ final class Access {
 
         /** The shortcut for someone who cannot see the settings: Back held 3 s. Said aloud either way. */
         void toggleGuide() {
+            // a Back that closed this window (a panel, a dialog) never brings its release here: that is no hold, and
+            // the guide must not switch by itself three seconds later
+            if (!decor.isAttachedToWindow() || !decor.hasWindowFocus()) { Log.d(TAG, "guide shortcut: window gone, not a hold"); return; }
             backToggled = true;
             boolean on = !on(a, SPEAK);
             prefs(a).edit().putBoolean(SPEAK, on).apply();

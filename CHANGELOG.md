@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Fix: closing a panel with a short Back no longer switches the spoken guide on or off three seconds later (the hold timer never saw the release once the panel's window was gone).
 - Accessibility: with the spoken guide on, an arrow that finds nothing more says so ("Solda başka öğe yok"), so a blind user knows the press was heard and where the items end.
 - Voice reminders: "10 dakika sonra yine/tekrar hatırlat" (once more, in 10 minutes) is now set; repeat requests ("ara ara", "sık sık", "kalkana dek") are refused rather than set once; "yarım dakika" is no longer read as 30 minutes.
 - Şafak: every text on the sky now reaches 4.5:1 (WCAG AA) at every hour: a soft plate appears behind a word only when neither ink nor cream is enough, and daytime ink is fully opaque. Measured on the emulator in day, dawn, dusk and night skies: 0 texts below the threshold.
