@@ -220,4 +220,23 @@ public class VoiceReminderTest {
         assertEquals("03:00 0 Hatırlatma", r("gece 3'te hatırlat", 15, 30));
         assertEquals("UNSURE", r("bu hafta sonu saat 9'da hatırlat", 10, 0));
     }
+
+    @Test public void seventhVerifierCases() {
+        assertEquals("21:00 0 Yarım hap iç", r("saat 9'da yarım hap içmeyi hatırlat", 10, 0));
+        assertEquals("20:00 0 Yarım bardak su iç", r("akşam 8'de yarım bardak su içmeyi hatırlat", 10, 0));
+        assertEquals("08:00 7f Yarım hap ilacımı", r("her gün sabah 8'de yarım hap ilacımı hatırlat", 10, 0));
+        assertEquals("12:00 0 Yarım ekmek ye", r("öğlen yarım ekmek yemeyi hatırlat", 10, 0));
+        assertEquals("12:30 0 İlaç zamanı", r("öğlen yarımda ilacımı hatırlat", 10, 0));
+        assertEquals("21:30 0 Hatırlatma", r("saat 9 yarımda hatırlat", 10, 0));
+        assertEquals("OTHER_DAY", r("remind me on mondays at 9 to take my medicine", 10, 0));
+        assertEquals("OTHER_DAY", r("remind me on fridays at 9", 10, 0));
+        assertEquals("UNSURE", r("hafta sonu randevum var saat 10'da hatırlat", 8, 0));
+        assertEquals("UNSURE", r("remind me of my appointment at 10 on the weekend", 8, 0));
+        assertEquals("UNSURE", r("hafta içinde saat 9'da randevumu hatırlat", 8, 0));
+        assertEquals("10:00 60 Hatırlatma", r("her hafta sonu saat 10'da hatırlat", 8, 0));
+        assertEquals("10:00 60 Hatırlatma", r("hafta sonları saat 10'da hatırlat", 8, 0));
+        assertEquals("UNSURE", r("saat 12'de ilacımı hatırlat", 15, 30));
+        assertEquals("12:00 0 İlaç zamanı", r("saat 12'de ilacımı hatırlat", 10, 0));
+        assertFalse(VoiceReminder.asks("saat 9'da hatırlatma kurma"));
+    }
 }
