@@ -105,11 +105,14 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Boş söz yazılırsa sesli ve yazılı uyarı veriliyor.
     - Denenmedi: saat seçicide sesli rehberin ne okuduğu; Mi Box'ta saatinde çalma.
   - 2. denetçi ("kısmen") bulguları düzeltildi:
-    - Bir önceki dakikanın hatırlatıcısı yeniden gösterilmiyor (pencere kurulu dakikadan başlıyor; birim testli). Emülatörde tam saat izniyle 00:48 ve 00:49: "now: 00:48:00 Birinci", "now: 00:49:00 İkinci", tekrar yok. İzinsiz denemede alarm 1 dk 17 sn geç geldi, ikisi birlikte gösterildi; bu, beklenen davranış.
+    - Bir önceki dakikanın hatırlatıcısı yeniden gösterilmiyor (pencere kurulu dakikadan başlıyor; birim testli). Emülatörde tam saat izniyle 00:48 ve 00:49: loglar 00:48:00.007 "now: 00:48 Birinci" ve 00:49:00.030 "now: 00:49 İkinci", tekrar yok (saniyeler logcat damgasından). İzinsiz denemede alarm 1 dk 17 sn geç geldi, ikisi birlikte gösterildi; bu, beklenen davranış.
     - Kapatma ipucu ilk söyleyişte de var; ekrandaki yazı aynı sözle ("Kapatmak için bir tuşa basın").
-    - Ses kısılmışsa (mute) hatırlatmadan sonra yeniden kısılıyor; TV sesi sabitse dokunulmuyor ve loga yazılıyor.
+    - Ses kısılmışsa (mute) hatırlatmadan sonra yeniden kısılıyor; TV sesi sabitse dokunulmuyor ve loga yazılıyor. Yalnız kodla; cihazda denenmedi.
     - Geç alarm beklerken bir şey yeniden kurarsa (açılış, ayar, saat değişimi) kaçan hatırlatma önce gösteriliyor.
-    - Üste başka bir ekran gelince hatırlatma kapanmıyor; yalnız Home kapatıyor.
+  - 3. denetçi ("kısmen") bulguları düzeltildi:
+    - Kaçan hatırlatma en çok 30 dk geç gösteriliyor; daha eskisi bırakılıyor (ilaçta ikinci doz riski). Geç olan "Kaçırılan hatırlatma, saat HH:MM" diye söyleniyor ve yazılıyor. Birim testli: 7 saat kapalı kalan kutuda 13:00 bırakılıyor, 19:50 gösteriliyor. Emülatörde 10 dk önceki ve 2 saat önceki iki hatırlatıcı: yalnız "Kaçırılan hatırlatma, saat 00:43: On dakika önce. Kapatmak için bir tuşa basın." söylendi.
+    - Ekran görünmez olunca (Home ya da başka uygulama üstte) tekrar ve yanıp sönme duruyor; görünür olunca sürüyor. Emülatörde: Android ayarları üste açıldı, Geri ile hatırlatma yeniden önde (Reminders$Screen). Home'dan sonra 35 sn'de ikinci söyleyiş yok. Sedir'e dönünce MainActivity (singleTask) ekranı kapattı.
+    - Kısılmış seste düzey yeniden yazılmıyor (kısıkken 0 okunuyordu); yalnız yeniden kısılıyor. Cihazda denenmedi.
     - Açık: kurulu hatırlatıcı düzenlenemiyor (silip yeniden kurmak gerekiyor); tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor

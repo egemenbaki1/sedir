@@ -53,4 +53,12 @@ public class RemindersTest {
         assertEquals(1, d.size());
         assertEquals(1, d.get(0).minute);
     }
+
+    @Test public void hoursLateIsLetGo() {
+        java.util.List<Reminders.Item> l = java.util.Arrays.asList(item(13, 0, 0x7F), item(19, 50, 0x7F));
+        long armed = at(2026, 12, 25, 13, 0);   // the box was off from 12:59 to 20:00
+        java.util.List<Reminders.Item> d = Reminders.due(l, armed, at(2026, 12, 25, 20, 0));
+        assertEquals(1, d.size());   // 19:50 (10 min late) yes, 13:00 (7 h late) no
+        assertEquals(19, d.get(0).hour);
+    }
 }

@@ -35,6 +35,8 @@ final class Reminders {
     private static final String PREF = "reminders", TAG = "SedirReminder";
     private static final int REQ = 7601;
     private static final String ARMED = "rem_armed_at";
+    /** A reminder is shown at most this late (the box was off, or Android held the alarm): a medicine hours late could be a second dose. */
+    static final long LATE_MAX = 30 * 60_000L;
 
     static final class Item {
         int id, hour, minute, days;   // days: bit0 Monday … bit6 Sunday; 0 = once
@@ -110,7 +112,10 @@ final class Reminders {
      */
     static List<Item> due(List<Item> list, long armedAt, long now) {
         List<Item> out = new ArrayList<>();
-        for (Item i : list) { long t = next(i, armedAt - 1); if (t > 0 && t <= now) out.add(i); }   // from the armed minute on, not the one before
+        for (Item i : list) {   // from the armed minute on, not the one before; older than half an hour: let go
+            long t = next(i, Math.max(armedAt, now - LATE_MAX) - 1);
+            if (t > 0 && t <= now) out.add(i);
+        }
         return out;
     }
 
@@ -181,6 +186,9 @@ final class Reminders {
 
     /** Shows and says the due reminders, turns off the "once" ones and sets the next. */
     static void ring(Context app, List<Item> due) {
+        long now = System.currentTimeMillis();
+        long at = next(due.get(0), now - LATE_MAX - 1);
+        boolean late = at > 0 && now - at > 2 * 60_000L;   // said as late, with its time, so nobody takes it as "now"
         List<Item> list = all(app);
         for (Item d : due) if (d.days == 0) for (Item x : list) if (x.id == d.id) x.on = false;   // once: done
         prefs(app).edit().remove(ARMED).apply();   // these are handled: rearm must not show them again
@@ -190,10 +198,12 @@ final class Reminders {
         Log.i(TAG, "now: " + due.get(0).time() + " " + words.toString().replace('\n', '/'));
         louder(app);
         // said at once from here too: if Android keeps the screen from opening, the words are still heard
-        Access.speak(app, L.t("Hatırlatma: ", "Reminder: ") + words.toString().replace("\n", ". ") + CLOSE_SAID, true);
+        String head = late ? L.t("Kaçırılan hatırlatma, saat " + due.get(0).time() + ": ", "Missed reminder, " + due.get(0).time() + ": ")
+                : L.t("Hatırlatma: ", "Reminder: ");
+        Access.speak(app, head + words.toString().replace("\n", ". ") + CLOSE_SAID, true);
         try {
             app.startActivity(new Intent(app, Screen.class).putExtra("text", words.toString()).putExtra("time", due.get(0).time())
-                    .putExtra("spoken", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+                    .putExtra("late", late).putExtra("spoken", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         } catch (Exception e) { Log.w(TAG, "show: " + e); }
     }
 
@@ -213,7 +223,7 @@ final class Reminders {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
                     if (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) != want) return;   // changed meanwhile: theirs
-                    am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0);
+                    if (!muted) am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0);   // muted, the level reads 0: keep this one under the mute
                     if (muted) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, 0);   // muted before: muted again
                 } catch (Exception ignored) { }
             }, 95_000);
@@ -236,7 +246,9 @@ final class Reminders {
                 if (said >= 3) return;
                 said++;
                 if (said > 1 || !getIntent().getBooleanExtra("spoken", false))
-                    Access.speak(Screen.this, L.t("Hatırlatma: ", "Reminder: ") + text.replace("\n", ". ")
+                    Access.speak(Screen.this, (getIntent().getBooleanExtra("late", false)
+                            ? L.t("Kaçırılan hatırlatma, saat " + getIntent().getStringExtra("time") + ": ", "Missed reminder, " + getIntent().getStringExtra("time") + ": ")
+                            : L.t("Hatırlatma: ", "Reminder: ")) + text.replace("\n", ". ")
                             + CLOSE_SAID, true);
                 h.postDelayed(this, 30_000);
             }
@@ -268,7 +280,9 @@ final class Reminders {
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(Color.BLACK);
             TextView time = new TextView(this);
-            time.setText(L.t("Hatırlatma  ·  ", "Reminder  ·  ") + getIntent().getStringExtra("time"));
+            boolean late = getIntent().getBooleanExtra("late", false);
+            time.setText((late ? L.t("Kaçırılan hatırlatma  ·  saat ", "Missed reminder  ·  ") : L.t("Hatırlatma  ·  ", "Reminder  ·  "))
+                    + getIntent().getStringExtra("time"));
             time.setTextColor(0xFFFFC24D);
             time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(44));
             time.setGravity(Gravity.CENTER);
@@ -311,12 +325,26 @@ final class Reminders {
             return true;
         }
 
-        @Override protected void onUserLeaveHint() {   // the person pressed Home: it's been seen, stop talking
-            super.onUserLeaveHint();
-            h.removeCallbacksAndMessages(null);
-            finish();
+        private boolean stopped;
+
+        /** Out of sight (Home, another app on top): no talking to an empty room. The reminder stays, and goes on when seen again. */
+        @Override protected void onStop() {
+            super.onStop();
+            stopped = true;
+            h.removeCallbacks(sayAgain);
+            h.removeCallbacks(blink);
         }
 
+        @Override protected void onStart() {
+            super.onStart();
+            if (!stopped) return;
+            stopped = false;
+            if (said < 3) h.postDelayed(sayAgain, 1500);
+            if (flash) h.post(blink);
+        }
+
+        // Home needs no handling here: the screen opens in Sedir's task, and Home brings MainActivity (singleTask) back,
+        // which closes everything above it. A window from another app on top leaves the reminder in place.
         @Override protected void onDestroy() {
             h.removeCallbacksAndMessages(null);
             super.onDestroy();
