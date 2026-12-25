@@ -47,7 +47,7 @@ final class Access {
     private Access() { }
 
     static final String SPEAK = "a11y_speak", LENS = "a11y_lens", RING = "a11y_ring", SCAN = "a11y_scan",
-            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", RATE = "a11y_rate", TEXT = "a11y_text", ZOOM = "a11y_zoom";
+            SCAN_SEC = "a11y_scan_sec", SLOW = "a11y_slow", FLASH = "a11y_flash", CUE = "a11y_cue", RATE = "a11y_rate", TEXT = "a11y_text", ZOOM = "a11y_zoom";
     static final String TAG = "SedirAccess";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
@@ -58,7 +58,7 @@ final class Access {
     static boolean anyOn(Context c) {
         SharedPreferences p = prefs(c);
         return p.getBoolean(SPEAK, false) || p.getBoolean(LENS, false) || p.getBoolean(RING, false) || p.getBoolean(SCAN, false)
-                || p.getInt(SLOW, 0) > 0 || p.getBoolean(FLASH, false);
+                || p.getInt(SLOW, 0) > 0 || p.getBoolean(FLASH, false) || p.getBoolean(CUE, false);
     }
 
     static final int VISION = 0, MOTOR = 1, HEARING = 2;
@@ -356,8 +356,19 @@ final class Access {
             if (ring != null) { ring.setVisibility(ringOn ? View.VISIBLE : View.GONE); ring.invalidate(); }
             if (lensOn) showLens(now); else if (lens != null) lens.setVisibility(View.GONE);
             zoom(now);
+            if (now != null && on(a, CUE)) cueAt(now);
             h.removeCallbacks(speakNow);
             if (now != null) h.postDelayed(speakNow, 140);   // a fast run of key presses says only where it stops
+        }
+
+        private final int[] cueXY = new int[2];
+
+        /** The tone for where the focus is now: its centre across the screen. */
+        void cueAt(View v) {
+            v.getLocationOnScreen(cueXY);
+            int w = decor.getWidth(), hh = decor.getHeight();
+            if (w <= 0 || hh <= 0) return;
+            Cue.at((cueXY[0] + v.getWidth() / 2f) / w, (cueXY[1] + v.getHeight() / 2f) / hh);
         }
 
         String spoken = "";
@@ -383,6 +394,7 @@ final class Access {
                 // user knows the press was heard and where the items end (a silent press feels like a dead remote)
                 String edge = edge(arrow);
                 if (edge != null && on(a, SPEAK)) { Log.d(TAG, "edge: " + edge); say(a, edge, true); }
+                if (edge != null && on(a, CUE)) Cue.edge();
                 return;
             }
             String said = spoken;
