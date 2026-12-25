@@ -213,6 +213,16 @@ public class MainActivity extends Activity {
         if (debugBuild() && start != null && start.getExtras() != null) ui.post(() -> onNewIntent(start));
     }
 
+    private static long todayAt(String hm) {
+        String[] x = hm.split(":");
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(x[0]));
+        k.set(java.util.Calendar.MINUTE, Integer.parseInt(x[1]));
+        k.set(java.util.Calendar.SECOND, 0);
+        k.set(java.util.Calendar.MILLISECOND, 0);
+        return k.getTimeInMillis();
+    }
+
     @Override
     protected void onResume() {
         Chime.rearm(this);   // the setting may have just changed
@@ -1044,10 +1054,11 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("plextv")) { Plex.tv = intent.getStringExtra("plextv"); intent.removeExtra("plextv"); }   // adb: a stand-in plex.tv
-        if (intent != null && debugBuild() && intent.hasExtra("chimetest")) {   // adb: --es chimetest 14:02 runs the talking clock for that time
-            String[] hm = intent.getStringExtra("chimetest").split(":");
+        if (intent != null && debugBuild() && intent.hasExtra("chimetest")) {   // adb: runs the talking clock for a given slot
+            // --es chimetest "14:00 14:03": an alarm meant for 14:00 that came at 14:03 (today)
+            String[] p = intent.getStringExtra("chimetest").split(" ");
             intent.removeExtra("chimetest");
-            try { Chime.ring(this, Integer.parseInt(hm[0]), Integer.parseInt(hm[1])); } catch (Exception ignored) { }
+            try { Chime.ring(this, todayAt(p[0]), todayAt(p[1])); } catch (Exception ignored) { }
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("remindertest")) {   // adb: a reminder now

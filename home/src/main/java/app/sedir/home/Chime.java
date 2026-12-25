@@ -46,14 +46,36 @@ final class Chime {
         return L.t(String.format(java.util.Locale.ROOT, "Saat %d:%02d", hour, minute), String.format(java.util.Locale.ROOT, "It's %d:%02d", hour, minute));
     }
 
-    static void rearm(Context c) {
+    static final long LATE_MAX = 10 * 60_000L;
+
+    /**
+     * What to say for an alarm meant for {@code target} that came at {@code now}: that slot's time, said as it was
+     * meant; nothing when it is over ten minutes late (a wrong time is worse than none), at night, or already said.
+     * Pure: tested.
+     */
+    static String decide(long target, long now, long lastSaid) {
+        if (target <= 0 || target == lastSaid) return null;
+        if (now - target > LATE_MAX) return null;
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(target);
+        int h = k.get(Calendar.HOUR_OF_DAY);
+        if (quiet(h)) return null;
+        return words(h, k.get(Calendar.MINUTE));
+    }
+
+    private static final String LAST = "chime_last";
+
+    static void rearm(Context c) { rearm(c, System.currentTimeMillis()); }
+
+    /** Sets the alarm for the first slot after {@code after}; the slot's own time rides along in the intent. */
+    static void rearm(Context c, long after) {
         Context app = c.getApplicationContext();
         AlarmManager am = app.getSystemService(AlarmManager.class);
         if (am == null) return;
-        PendingIntent pi = PendingIntent.getBroadcast(app, REQ, new Intent(app, Fire.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         int every = Access.prefs(app).getInt(KEY, 0);
-        long at = next(System.currentTimeMillis(), every);
+        long at = next(after, every);
+        PendingIntent pi = PendingIntent.getBroadcast(app, REQ, new Intent(app, Fire.class).putExtra("at", at),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (at < 0) { am.cancel(pi); return; }
         try {
             if (android.os.Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -64,23 +86,20 @@ final class Chime {
     public static class Fire extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {
             Context app = context.getApplicationContext();
-            rearm(app);   // the next one first
+            long now = System.currentTimeMillis(), target = intent.getLongExtra("at", -1);
+            rearm(app, Math.max(now, target));   // the next one after this slot, even if this alarm came a few seconds early
             if (Access.prefs(app).getInt(KEY, 0) <= 0) return;
-            Calendar k = Calendar.getInstance();
-            ring(app, k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
+            ring(app, target, now);
         }
     }
 
-    /** Says the slot this hour and minute belong to, unless it's night or something is playing. Debug builds call it too. */
-    static void ring(Context app, int h, int m) {
-        {
-            // the alarm can come a little late: round to the slot it was for
-            int slot = m < 15 ? 0 : m < 45 ? 30 : 0;
-            if (m >= 45) h = (h + 1) % 24;
-            if (quiet(h)) { Log.i(TAG, "quiet hours: " + h + ":" + slot); return; }
-            AudioManager au = app.getSystemService(AudioManager.class);
-            if (au != null && au.isMusicActive() && !Access.talking()) { Log.i(TAG, "something is playing: not said"); return; }
-            Access.speak(app, words(h, slot), true);
-        }
+    /** Says the slot, unless it's late, night, already said, or something is playing. Debug builds call it too. */
+    static void ring(Context app, long target, long now) {
+        String w = decide(target, now, Access.prefs(app).getLong(LAST, 0));
+        if (w == null) { Log.i(TAG, "not said: late " + (now - target) / 1000 + " s, night, or said already"); return; }
+        AudioManager au = app.getSystemService(AudioManager.class);
+        if (au != null && au.isMusicActive() && !Access.talking()) { Log.i(TAG, "something is playing: not said"); return; }
+        Access.prefs(app).edit().putLong(LAST, target).apply();
+        Access.speak(app, w, false);   // queued: the guide's sentence is not cut off
     }
 }
