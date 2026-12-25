@@ -61,14 +61,24 @@ def contrast(img, box):
     data = crop.get_flattened_data() if hasattr(Image.Image, "get_flattened_data") else list(crop.getdata())
     lums = [lum(p) for p in data]
     step = max(12, int(h * 0.9))   # about two letters
+    # The ink is one colour for the whole line: taken once, from the pixels farthest from the line's median. A strip
+    # holding only the anti-aliased fringe of a thin letter would otherwise take that fringe for the ink (1.2:1 for
+    # light grey text that is really 8:1 on black).
+    srt = sorted(lums)
+    med = srt[len(srt) // 2]
+    k = max(0, int(len(srt) * 0.004))
+    lo, hi = srt[k], srt[len(srt) - 1 - k]
+    ink = lo if abs(med - lo) > abs(hi - med) else hi
     worst, strips, blank = None, 0, 0
     for sx in range(0, w, step):
         ex = min(w, sx + step)
         if ex - sx < 6: continue
         strips += 1
         strip = [lums[y * w + x] for y in range(h) for x in range(sx, ex)]
-        r = ratio(strip, 0.5)
-        if r < 1.15: blank += 1; continue   # no letters in this strip (or letters as bright as what is behind them)
+        bg = sorted(strip)[len(strip) // 2]
+        near = sum(1 for v in strip if abs(v - bg) > 0.6 * abs(ink - bg))
+        r = (max(ink, bg) + 0.05) / (min(ink, bg) + 0.05)
+        if near < 3 or r < 1.15: blank += 1; continue   # no letters in this strip (or letters as bright as what is behind them)
         worst = r if worst is None else min(worst, r)
     return (worst if worst is not None else ratio(lums)), blank / max(1, strips)
 
