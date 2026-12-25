@@ -22,6 +22,21 @@ final class TextProbe extends Canvas {
         Hit(int l, int t, int r, int b, String text) { this.l = l; this.t = t; this.r = r; this.b = b; this.text = text; }
     }
 
+    /** Share (0–1) of the box l,t,r,b that lies inside the cover cl,ct,cr,cb. */
+    static float coveredShare(int l, int t, int r, int b, int cl, int ct, int cr, int cb) {
+        long area = (long) Math.max(0, r - l) * Math.max(0, b - t);
+        if (area == 0) return 0f;
+        long w = Math.max(0, Math.min(r, cr) - Math.max(l, cl)), h = Math.max(0, Math.min(b, cb) - Math.max(t, ct));
+        return (float) (w * h) / area;
+    }
+
+    /** True when more than half of the word lies under one of the covers (a window drawn above the scene). */
+    static boolean covered(Hit h, List<android.graphics.Rect> covers) {
+        for (android.graphics.Rect c : covers)
+            if (coveredShare(h.l, h.t, h.r, h.b, c.left, c.top, c.right, c.bottom) > .5f) return true;
+        return false;
+    }
+
     private final int ox, oy;
     final List<Hit> hits = new ArrayList<>();
 

@@ -4121,6 +4121,18 @@ public class MainActivity extends Activity {
         q.add(getWindow().getDecorView());
         int[] at = new int[2];
         android.graphics.Rect vis = new android.graphics.Rect();
+        // the YouTube window sits above the scene: words a scene paints under it are not seen, so they are not listed
+        java.util.ArrayList<android.graphics.Rect> covers = new java.util.ArrayList<>();
+        java.util.ArrayDeque<View> scan = new java.util.ArrayDeque<>();
+        scan.add(getWindow().getDecorView());
+        while (!scan.isEmpty()) {
+            View v = scan.poll();
+            if (!v.isShown() || v.getAlpha() <= 0.02f) continue;
+            if (v instanceof android.webkit.WebView || v instanceof HomeTube) {
+                android.graphics.Rect r = new android.graphics.Rect();
+                if (v.getGlobalVisibleRect(r)) covers.add(r);
+            } else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) scan.add(((ViewGroup) v).getChildAt(i));
+        }
         while (!q.isEmpty()) {
             View v = q.poll();
             if (!v.isShown() || v.getAlpha() <= 0.02f) continue;
@@ -4129,7 +4141,7 @@ public class MainActivity extends Activity {
             if (!(v instanceof TextView) && !(v instanceof ViewGroup) && !(v instanceof android.widget.ImageView)) {
                 // a scene that paints its own words: draw it once into a recording canvas (TextProbe)
                 for (TextProbe.Hit h : TextProbe.of(v))
-                    android.util.Log.i("SedirText", h.l + "," + h.t + "," + h.r + "," + h.b + "|" + h.text.replace('\n', ' '));
+                    if (!TextProbe.covered(h, covers)) android.util.Log.i("SedirText", h.l + "," + h.t + "," + h.r + "," + h.b + "|" + h.text.replace('\n', ' '));
                 continue;
             }
             if (!(v instanceof TextView) || v instanceof android.widget.EditText) continue;

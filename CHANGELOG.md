@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Accessibility: Modüler stays readable at night (lighter night shade, half the dimming on unfocused modules, stronger small print, light labels on the dark weather panel); Flyer's NOW sticker, forecast label and focused dock word reach 4.5:1 in every palette. Night audit: 5 of 522 texts below the threshold.
 - Accessibility: text contrast is now measured on the themes that paint their own words, too (515 texts instead of 198). Dock labels and app names that were below 4.5:1 were brightened in Caz, Depo, Pikap, Lazer, Reaktor, and on the picture themes (Fragman, Teras, Moai, Tekillik) app names got a lighter colour and a dark halo; 23 of 515 remain, mostly in Flyer and Modüler.
 - Accessibility: still screen (Settings › Accessibility), for light sensitivity and dizziness. Moving backgrounds, particles and decor lights stop for good and the YouTube window no longer starts by itself. Measured on 20 themes with the new `scripts/hareket.py`.
 - Key shortcuts (Settings, top): give the remote's colour keys and 1–9 an app; on the home screen the key opens it, through the same child-lock check as its tile.

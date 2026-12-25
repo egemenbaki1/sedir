@@ -596,7 +596,7 @@ final class FlyerScene {
             textPaint.setTypeface(mono700);
             textPaint.setTextSize(Ui.px(15));
             textPaint.setLetterSpacing(0.1f);
-            textPaint.setColor(alpha(inkB, 0.65f));
+            textPaint.setColor(alpha(inkB, 0.8f));   // 0.65 was 4.2:1 (kontrast.py)
             canvas.drawText("3 GÜNLÜK TAHMİN", l + Ui.px(24), b - Ui.px(20), textPaint);
 
             canvas.restore();
@@ -928,16 +928,18 @@ final class FlyerScene {
                 canvas.translate(sx, sy);
                 canvas.rotate(stickerAngle);
                 canvas.scale(stScale, stScale);
-                fillPaint.setColor(inkA);
+                // dark ink disc with paper-coloured letters, the accent as its ring: accent letters on an accent
+                // disc read at 1.5–4.4:1 depending on the palette (kontrast.py)
+                fillPaint.setColor(inkB);
                 canvas.drawCircle(0, 0, Ui.px(34), fillPaint);
                 linePaint.setStrokeWidth(Math.max(1f, Ui.px(3)));
-                linePaint.setColor(inkB);
+                linePaint.setColor(inkA);
                 canvas.drawCircle(0, 0, Ui.px(34), linePaint);
                 textPaint.setTypeface(anton);
                 textPaint.setTextSize(Ui.px(20));
                 textPaint.setLetterSpacing(0.04f);
                 textPaint.setTextAlign(Paint.Align.CENTER);
-                textPaint.setColor(inkB);
+                textPaint.setColor(k[Flyer.PAPER2]);
                 canvas.drawText(L.t("ŞİMDİ", "NOW"), 0, Ui.px(7), textPaint);
                 textPaint.setTextAlign(Paint.Align.LEFT);
                 canvas.restore();
@@ -1074,7 +1076,7 @@ final class FlyerScene {
             stepAnim();
             int[] k = Flyer.pair(pairIdx);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(targetFocus ? k[Flyer.A] : k[Flyer.BAND_TEXT]);
+            textPaint.setColor(k[Flyer.BAND_TEXT]);   // the hand-drawn ring marks focus; accent letters on the band were 2.8:1 (kontrast.py)
             float baseY = getHeight() * 0.5f + Ui.px(10);
             canvas.drawText(label, getWidth() * 0.5f, baseY, textPaint);
 
