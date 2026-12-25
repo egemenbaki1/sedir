@@ -69,7 +69,9 @@ final class VoiceReminder {
         numbers(fw, ow);   // "on bir" → 11, "kırk beşte" → 45te, "dokuz otuzda" → 9 30da
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
-        if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*")) return no(UNSURE);
+        if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*") || (" " + o + " ").matches(".* geçe\\w* .*")) return no(UNSURE);   // "geçe" folds to "gece"
+        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|but|not|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
+            return no(UNSURE);   // "hafta sonu değil", "but not on weekends": a negation is never guessed, it would turn the days around
         int n = fw.size();
         boolean[] used = new boolean[n];
 
@@ -82,6 +84,7 @@ final class VoiceReminder {
             else if (w.matches("haftaici\\w*|weekdays?")) { weekdays = true; used[i] = true; }
             else if (w.matches("haftasonu\\w*|haftasonlari\\w*|weekends?")) { weekends = true; used[i] = true; }
             else if (w.matches("hergun\\w*|daily|gunluk")) { daily = true; used[i] = true; }
+            else if (w.matches("sabahlari\\w*|aksamlari\\w*|geceleri\\w*|ogleleri\\w*|oglenleri\\w*|mornings|evenings|nights")) daily = true;   // "sabahları 8'de": every morning
             else if (w.equals("her") && next.matches("gun\\w*|sabah|aksam|ogle\\w*|oglen\\w*|gece")) { daily = true; used[i] = true; if (next.startsWith("gun")) used[i + 1] = true; }
             else if (w.matches("every|each") && next.matches("days?|morning|evening|night|afternoon")) { daily = true; used[i] = true; if (next.startsWith("day")) used[i + 1] = true; }
             if ((w.equals("every") || w.equals("on")) && next.matches("weekdays?|weekends?")) used[i] = true;
@@ -129,21 +132,22 @@ final class VoiceReminder {
         }
 
         // the part of the day: marks its words, then moves the hour
-        boolean evening = false, pm = false, am = false, night = false, morning = false, noon = false;
+        boolean evening = false, afternoon = false, pm = false, am = false, night = false, morning = false, noon = false;
         for (int i = 0; i < n; i++) {
             String w = fw.get(i), next = i + 1 < n ? fw.get(i + 1) : "";
-            if (w.equals("ogleden") && next.startsWith("sonra")) { evening = true; used[i] = used[i + 1] = true; }
-            else if (w.matches("aksam\\w*|ikindi\\w*|evening|tonight")) { evening = true; used[i] = true; }
-            else if (w.matches("pm|afternoon")) { pm = true; used[i] = true; }
+            if (w.equals("ogleden") && next.startsWith("sonra")) { afternoon = true; used[i] = used[i + 1] = true; }
+            else if (w.matches("aksam\\w*|evening\\w*|tonight|nights")) { evening = true; used[i] = true; }
+            else if (w.matches("ikindi\\w*|afternoon\\w*")) { afternoon = true; used[i] = true; }
+            else if (w.equals("pm")) { pm = true; used[i] = true; }
             else if (w.equals("am")) { am = true; used[i] = true; }
             else if (w.matches("gece\\w*|night") && !used[i]) { night = true; used[i] = true; }
-            else if (w.matches("sabah\\w*|morning")) { morning = true; used[i] = true; }
+            else if (w.matches("sabah\\w*|mornings?")) { morning = true; used[i] = true; }
             else if (w.matches("oglen\\w*|ogle|ogleyin|noon")) { noon = true; used[i] = true; }
             if (w.equals("in") && next.equals("the") && i + 2 < n && fw.get(i + 2).matches("morning|afternoon|evening")) used[i] = used[i + 1] = true;
         }
         if (morning && am) morning = false;
         int periods = 0;
-        for (boolean b : new boolean[]{evening, pm, am, night, morning, noon}) if (b) periods++;
+        for (boolean b : new boolean[]{evening, afternoon, pm, am, night, morning, noon}) if (b) periods++;
         if (periods > 1) return no(UNSURE);
         if (later > 0) {
             if (periods > 0) return no(UNSURE);   // "akşam 10 dakika sonra": not read
@@ -153,7 +157,10 @@ final class VoiceReminder {
             if (h > 23 || m > 59) return no(UNSURE);
             if (morning || am) { if (h > 12) return no(UNSURE); if (am && h == 12) h = 0; }                 // "sabah 21": contradicts itself
             else if (pm) { if (h > 12) return no(UNSURE); if (h < 12) h += 12; }                            // 12 pm is noon
-            else if (evening) { if (h <= 12) h = h == 12 ? 0 : h + 12; else if (h < 17) return no(UNSURE); } // akşam 12 is midnight
+            else if (afternoon) { if (h >= 1 && h <= 6) h += 12; else if (h != 12 && !(h >= 13 && h <= 18)) return no(UNSURE); }   // "öğleden sonra 12" is noon; "11" isn't afternoon
+            else if (evening) {   // akşam 8 → 20, akşam 12 → 00:00; "akşam 1" / "tonight at 1" could be 01:00 or 13:00: not guessed
+                if (h >= 5 && h <= 11) h += 12; else if (h == 12) h = 0; else if (h < 5 || h < 17) return no(UNSURE);
+            }
             else if (night) {                                                                                // gece 11 → 23, gece 2 → 02
                 if (h == 12) h = 0; else if (h >= 9 && h <= 11) h += 12; else if (h >= 6 && h <= 8 || h > 12 && h < 21) return no(UNSURE);
             } else if (noon) {                                                                               // öğlen 2 → 14; öğlen 6 isn't noon
@@ -285,19 +292,33 @@ final class VoiceReminder {
             + "|misin|musun|misiniz|musunuz|mi|please|the|an|a|of|at|in|on|and|this|\\d{1,4}(:\\d\\d)?\\w*");
 
     /** What to say at that time: the usual ones in their full words, otherwise the person's own words (letters and apostrophes kept). */
+    private static final Pattern MEDICINE = Pattern.compile("ilac\\w*|hap\\w*|medicine\\w*|medication\\w*|pills?|al|almayi|almami|almamizi|alayim|ic|icmeyi|icmemi|kullan\\w*|take|my");
+    private static final Pattern WATER = Pattern.compile("su|suyu|suyumu|suyunu|water|ic|icmeyi|icmemi|icmek|icme|drink\\w*|bir|bardak\\w*|my");
+    private static final Pattern MEAL = Pattern.compile("yeme[kg]\\w*|ye|yemeyi|yememi|meal|lunch|dinner|eat\\w*|my|have");
+    private static final Pattern APPOINTMENT = Pattern.compile("randevu\\w*|var|appointment\\w*|my|have");
+
+    /**
+     * What to say at that time: "İlaç zamanı" and the like only when the sentence is about that alone ("ilacımı
+     * almayı"); otherwise the person's own words, letters and apostrophes kept ("Annemin ilacını ver").
+     */
     static String what(List<String> fw, List<String> ow, boolean[] used) {
-        String q = " " + String.join(" ", fw) + " ";
-        if (q.matches(".* (ilac\\w*|hap\\w*|medicine\\w*|medication\\w*|pills?) .*")) return L.t("İlaç zamanı", "Medicine time");
-        boolean drink = q.matches(".* (ic|icmeyi|icmemi|icmek|icecegim|icelim|drink\\w*) .*") || q.contains(" su icme");
-        if (drink && q.matches(".* (su|suyu|suyumu|suyunu|water) .*")) return L.t("Su içme zamanı", "Time to drink water");
-        if (q.matches(".* (yeme[kg]\\w*|meal|lunch|dinner) .*")) return L.t("Yemek zamanı", "Meal time");
-        if (q.matches(".* (randevu\\w*|appointment) .*")) return L.t("Randevu var", "You have an appointment");
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < fw.size(); i++) if (!used[i] && !fw.get(i).isEmpty() && !FILLER.matcher(fw.get(i)).matches()) b.append(b.length() > 0 ? " " : "").append(ow.get(i));
-        if (b.length() == 0) return L.t("Hatırlatma", "Reminder");
+        List<String> own = new ArrayList<>(), ownSaid = new ArrayList<>();
+        for (int i = 0; i < fw.size(); i++) if (!used[i] && !fw.get(i).isEmpty() && !FILLER.matcher(fw.get(i)).matches()) { own.add(fw.get(i)); ownSaid.add(ow.get(i)); }
+        if (only(own, MEDICINE, "ilac\\w*|hap\\w*|medicine\\w*|medication\\w*|pills?")) return L.t("İlaç zamanı", "Medicine time");
+        if (only(own, WATER, "su|suyu|suyumu|suyunu|water") && own.stream().anyMatch(w -> w.matches("ic|icmeyi|icmemi|icmek|icme|drink\\w*"))) return L.t("Su içme zamanı", "Time to drink water");
+        if (only(own, MEAL, "yeme[kg]\\w*|meal|lunch|dinner")) return L.t("Yemek zamanı", "Meal time");
+        if (only(own, APPOINTMENT, "randevu\\w*|appointment\\w*")) return L.t("Randevu var", "You have an appointment");
+        if (ownSaid.isEmpty()) return L.t("Hatırlatma", "Reminder");
         // "çöpü çıkarmayı (hatırlat)" → "Çöpü çıkar": the thing to do, as it should be said at that time
-        String said = b.toString().replaceAll("(?<=\\S)(mayı|meyi|mamı|memi|masını|mesini|mamızı|memizi)$", "");
+        String said = String.join(" ", ownSaid).replaceAll("(?<=\\S)(mayı|meyi|mamı|memi|masını|mesini|mamızı|memizi)$", "");
         return said.substring(0, 1).toUpperCase(new Locale("tr")) + said.substring(1);
+    }
+
+    /** Every word is one of {@code allowed} and at least one is the {@code key} word itself. */
+    private static boolean only(List<String> words, Pattern allowed, String key) {
+        boolean keyed = false;
+        for (String w : words) { if (!allowed.matcher(w).matches()) return false; if (w.matches(key)) keyed = true; }
+        return keyed;
     }
 
     static String fold(String s) {
