@@ -260,4 +260,14 @@ public class VoiceReminderTest {
         assertEquals("UNSURE", r("ilacımı saat 9'da hatırlatır mı", 8, 0));
         assertEquals("09:00 0 İlaç zamanı", r("ilacımı saat 9'da hatırlatır mısın", 8, 0));
     }
+
+    @Test public void ninthVerifierCases() {
+        for (String said : new String[] {"seneye saat 9'da hatırlat", "kurbanda saat 9'da hatırlat", "arifede saat 9'da hatırlat", "ramazanda saat 9'da hatırlat",
+                "on beşinde saat 9'da hatırlat", "okullar açılınca saat 9'da hatırlat", "emekli maaşı yattığında saat 9'da hatırlat", "dün saat 9'da hatırlat",
+                "yatarken saat 11'de hatırlat", "remind me at 9 on the fifth", "remind me at 9 in may", "remind me at 9 on new year's eve",
+                "saat 9'da hatırlat istemiyorum", "saat 9'da hatırlat neyse", "remind me at 9 forget it", "saat 9'da hatırlatacak mısın"})
+            assertTrue(said, r(said, 8, 0).equals("UNSURE") || r(said, 8, 0).equals("OTHER_DAY"));
+        assertEquals("09:00 0 İlaç zamanı", r("saat 9'da ilacımı hatırlat", 8, 0));
+        assertEquals("21:30 0 İlaç zamanı", r("akşam 9 buçukta ilacımı hatırlat", 8, 0));
+    }
 }

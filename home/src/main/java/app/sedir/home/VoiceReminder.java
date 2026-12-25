@@ -75,7 +75,7 @@ final class VoiceReminder {
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
         if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*") || (" " + o + " ").matches(".* geçe\\w* .*")) return no(UNSURE);   // "geçe" folds to "gece"
-        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|tatil\\w*|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
+        if (p.matches(".*\\b(degil\\w*|yok|olmadan|olmasin|olmayan\\w*|haric\\w*|disinda\\w*|ama|fakat|ancak|alma|kurma|ekleme|istemiyorum|istemem|neyse|unut\\w*|sakin|forget|scratch|hatirlatacak\\w*|tatil\\w*|vazgec\\w*|bosver\\w*|iptal\\w*|hayir|dur|yanlis\\w*|mi|mu|midnight|but|not|no|did|nevermind|cancel\\w*|dont|never|excluding|except\\w*|without|apart|other than)\\b.*"))
             return no(UNSURE);   // "hafta sonu değil", "but not on weekends": a negation is never guessed, it would turn the days around
         int n = fw.size();
         boolean[] used = new boolean[n];
@@ -199,6 +199,12 @@ final class VoiceReminder {
         }
         if (today && (days != 0 || h * 60 + m <= nowH * 60 + nowM)) return no(UNSURE);   // "bugün sabah 9" at 10:00 would be tomorrow
         for (int i = 0; i < n; i++) if (!used[i] && TEMPORAL.matcher(fw.get(i)).matches()) return no(UNSURE);   // a word about time left unread
+        boolean english = p.contains("remind");
+        for (int i = 0; i < n; i++) {   // "kurbanda", "on beşinde", "maaş yattığında", "yatarken": a when or where not understood; not guessed as today
+            String w = fw.get(i);
+            if (!used[i] && WHEN.matcher(w).matches()) return no(UNSURE);
+            if (!used[i] && w.matches("on|in|during|until|till|by|after|before|when|this|next|last") && english && i + 1 < n && !used[i + 1]) return no(UNSURE);   // "on the fifth", "in may"
+        }
         if (weekdays || weekends) {   // which days, said with anything more ("dahil", "da", "tatil", "hatırlatma", "too", "off"): not guessed
             for (int i = 0; i < n; i++) {
                 String w = fw.get(i);
@@ -321,6 +327,10 @@ final class VoiceReminder {
 
     /** All a weekday or weekend sentence may hold besides its time and the usual reminders: no "da", no "dahil", no "too". */
     private static final Pattern DAYS_OK = Pattern.compile("hatirlat|hatirlatir|hatirlatsana|hatirlatin|hatirlatiniz|hatirlatabilir\\w*|misin|musun|misiniz|musunuz|remind|me|to|lutfen|please|bana|beni|saat|at|the|an|a|of|on|in|every|her|kur|ekle|hatirlatici");
+
+    /** An unread word saying when or where: a locative, "-ken", "-ınca", "-dığında". */
+    private static final Pattern WHEN = Pattern.compile(".{2,}(da|de|ta|te|ken|inca|ince|unca|unce|dikce|dukce|tikce|digi\\w*|tigi\\w*|dugu\\w*|tugu\\w*|diginda|tiginda|dugunda|tugunda)|seneye|dun|yazin|kisin|dahaki|kurban\\w*|arife\\w*|ramazan\\w*|oruc\\w*"
+            + "|xmas|eid|ramadan|vacation|payday|sometime|someday|yesterday|summer|winter|spring|autumn|tues|thurs|fri|sat|new|year\\w*|fifth|second|third|fourth|tenth|twentieth|\\w+(teenth|tieth)");
 
     /** Words that carry nothing to say at that time. */
     private static final Pattern FILLER = Pattern.compile("hatirlat\\w*|hatirlatma|hatirlatici\\w*|kur|ekle|remind|me|to|lutfen|bana|beni|bunu|icin|ki|ve|diye|tane|adet|bu|karsi|da|de|ta|te"
