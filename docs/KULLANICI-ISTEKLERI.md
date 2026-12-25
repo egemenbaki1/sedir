@@ -126,6 +126,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Sınır: yeni seçimde dakika 5'in katları. Var olan 08:07 gibi bir dakika listede "07 geçe (şimdiki)" satırı olarak kalıyor ve seçili geliyor (denetçi bulgusu: önceden sessizce 05'e yuvarlanıyordu). Birim testli (minuteChoices). Emülatörde kapalı 08:07 hatırlatıcı: sözü değişince "Kapalı" kaldı; saat düzenlemesinde liste "Saat 08", "07 geçe (şimdiki)", "Her gün" ile başladı, OK'lerle 08:07 kaldı ve açıldı.
     - Kuruldu ya da değişti bilgisi sesli rehber açıksa söyleniyor (önceden yalnız yazı).
     - Tuş yavaşlatma artık hatırlatma ekranında da geçerli: açıkken basılı tutulan (tekrarlayan) tuş ekranı kapatmıyor, kısa basış kapatıyor; kapalıyken her basış kapatıyor. Emülatörde üç durum denendi.
+    - Denetçi (630cc7b): **"GENEL: karşılıyor"**. Bildirdiği küçük farklar: tekrar göndermeyen bir kumandada basılı tuşun bırakılışı ekranı kapatır; titremeyle gelen ikinci basış, ilk basış ekranı kapattıktan sonra alttaki ekrana gidebilir.
     - Açık: izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
