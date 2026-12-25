@@ -3064,6 +3064,15 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyUp(int code, KeyEvent e) {
+        // a colour or number key the user gave an app (Settings › Key shortcuts): open it, like choosing its tile
+        String keyApp = KeyShortcuts.pref(code) != null && !panelOpen() && drawer.getVisibility() != View.VISIBLE ? KeyShortcuts.app(this, code) : null;
+        if (keyApp != null) {
+            String label = keyApp;
+            try { label = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(keyApp, 0))); } catch (Exception ignored) { }
+            android.util.Log.i("SedirHome", "key shortcut " + KeyEvent.keyCodeToString(code) + " -> " + keyApp);
+            launchPkg(keyApp, label);
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_MENU && !panelOpen() && drawer.getVisibility() != View.VISIBLE) {
             openSettings();
             return true;

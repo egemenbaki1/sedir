@@ -101,6 +101,7 @@ public class SettingsActivity extends Activity {
 
         list.addView(homeKeyRow());   // the first thing a launcher must get right
         list.addView(startupRow());
+        list.addView(keysRow());
         try {
             JSONArray groups = Settings.schema(this, L.tr() ? "tr" : "en").getJSONArray("groups");
             for (int g = 0; g < groups.length(); g++) {
@@ -262,6 +263,64 @@ public class SettingsActivity extends Activity {
                     .show());
         });
         return r;
+    }
+
+    /** Launchable apps as {label, package}, sorted by label: for the pickers. */
+    private java.util.List<String[]> launchableApps() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        java.util.List<String[]> apps = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                String pk = ri.activityInfo.packageName;
+                if (pk.equals(getPackageName()) || !seen.add(pk)) continue;
+                apps.add(new String[]{String.valueOf(ri.loadLabel(pm)), pk});
+            }
+        final java.text.Collator col = java.text.Collator.getInstance(L.locale());
+        apps.sort((a, b) -> col.compare(a[0], b[0]));
+        return apps;
+    }
+
+    private String appLabel(String pkg) {
+        try { return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); }
+        catch (Exception e) { return pkg; }
+    }
+
+    /** Colour and number keys that open an app from the home screen. */
+    private View keysRow() {
+        int n = KeyShortcuts.count(this);
+        LinearLayout r = row("keys", L.t("Tuş kısayolları", "Key shortcuts"),
+                L.t("Kumandanın renkli tuşları ve 1–9 ana ekranda seçtiğiniz uygulamayı açar", "The remote's colour keys and 1–9 open the app you choose, from the home screen"),
+                n == 0 ? L.t("Kapalı", "Off") : n + L.t(" tuş", " keys"));
+        r.setOnClickListener(x -> pickKey());
+        return r;
+    }
+
+    private void pickKey() {
+        String[] names = new String[KeyShortcuts.KEYS.length];
+        for (int i = 0; i < names.length; i++) {
+            String app = KeyShortcuts.app(this, KeyShortcuts.KEYS[i]);
+            names[i] = KeyShortcuts.name(KeyShortcuts.KEYS[i]) + ": " + (app == null ? L.t("boş", "free") : appLabel(app));
+        }
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Tuş kısayolları", "Key shortcuts"))
+                .setItems(names, (d, which) -> pickKeyApp(KeyShortcuts.KEYS[which]))
+                .show());
+    }
+
+    private void pickKeyApp(int key) {
+        java.util.List<String[]> apps = launchableApps();
+        java.util.List<String> names = new java.util.ArrayList<>(), vals = new java.util.ArrayList<>();
+        names.add(L.t("Boş bırak", "Leave free")); vals.add("");
+        for (String[] a : apps) { names.add(a[0]); vals.add(a[1]); }
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(KeyShortcuts.name(key))
+                .setItems(names.toArray(new String[0]), (d, which) -> {
+                    KeyShortcuts.set(this, key, vals.get(which));
+                    android.util.Log.i("SedirHome", "key shortcut set " + KeyEvent.keyCodeToString(key) + " = " + vals.get(which));
+                    build("keys");
+                })
+                .show());
     }
 
     /** The apps child and business mode open without the PIN. */
