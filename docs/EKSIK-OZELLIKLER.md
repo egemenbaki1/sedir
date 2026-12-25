@@ -223,5 +223,5 @@ Sedir'de olup rakiplerde olmayanlar (karşılaştırma için): YouTube mini oyna
 
 - **#18 (25 Ara): Tuş kısayolları.** Ayarlar'ın en üstünde "Tuş kısayolları": kırmızı, yeşil, sarı, mavi tuşlar ve 1–9, ana ekrandayken seçilen uygulamayı açar (0 boş kalır). Uygulama, karosu seçilmiş gibi açılır: çocuk ya da işletme kilidi aynı şekilde PIN sorar. Panel ya da Tüm uygulamalar açıkken tuşlar karışmaz.
   - **Emülatörde, kumanda tuşlarıyla:** Ayarlar'da satıra inip OK › Kırmızı tuş › bir uygulama; satır "1 tuş" oldu. Ana ekranda kırmızı tuş (uinput KEY_RED) uygulamayı açtı; boş bırakılan 3 tuşu hiçbir şey açmadı. Sonra atama Ayarlar'dan "Boş bırak" ile kaldırıldı.
-  - **Denenmeyenler:** kilit açıkken PIN sorusu, panel açıkken tuşa basmak, gerçek kumandada renkli tuş (Mi Box kumandasında renkli tuş yok, rakam da yok; Philips kumandasında var).
+  - **Denenmeyenler:** kilit açıkken PIN sorusu, panel açıkken tuşa basmak, gerçek bir kumandanın renkli ya da rakam tuşu (hiçbir gerçek kumandada denenmedi).
   - **Test düzeneği notu:** bu emülatör o kadar yavaş ki uinput'un 60 ms'lik basışı 1,06 sn sürüyor ve tuş tekrarı yüzünden Ayarlar'da odak iki satır iniyordu; uygulama hatası değil (`input keyevent` ile her basış bir satır).
