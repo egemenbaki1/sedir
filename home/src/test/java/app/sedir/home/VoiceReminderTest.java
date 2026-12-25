@@ -99,4 +99,28 @@ public class VoiceReminderTest {
         assertEquals("UNSURE", r("saat 7 ile 8 arası hatırlat", 10, 0));
         assertEquals("UNSURE", r("sabah 6 ve akşam 6 ilacımı hatırlat", 10, 0));
     }
+
+    @Test public void secondVerifierCases() {
+        assertEquals("12:00 0 Hatırlatma", r("remind me at 12 pm", 10, 0).replace("Reminder", "Hatırlatma"));
+        assertEquals("00:00 0 Hatırlatma", r("remind me at 12 am", 10, 0).replace("Reminder", "Hatırlatma"));
+        assertEquals("14:00 0 Hatırlatma", r("remind me at 2 in the afternoon", 1, 0).replace("Reminder", "Hatırlatma"));
+        assertEquals("08:00 0 Hatırlatma", r("remind me at 8 in the morning", 10, 0).replace("Reminder", "Hatırlatma"));
+        assertEquals("07:00 1f İlaç zamanı", r("hafta içi her sabah 7'de ilaç hatırlat", 10, 0));
+        assertEquals("07:00 1f İlaç zamanı", r("hafta içi her gün saat 7'de ilaç hatırlat", 10, 0));
+        assertEquals("10:00 60 Hatırlatma", r("her gün hafta sonu 10'da hatırlat", 8, 0));
+        assertEquals("UNSURE", r("öğlen 6'da ilacımı hatırlat", 10, 0));
+        assertEquals("UNSURE", r("gece 6'da hatırlat", 10, 0));
+        assertEquals("UNSURE", r("sabah 21'de hatırlat", 10, 0));
+        assertEquals("UNSURE", r("10 dakika sonra saat 9'da hatırlat", 10, 0));
+        assertEquals("UNSURE", r("saat 9 10 dakika sonra hatırlat", 10, 0));
+        assertEquals("UNSURE", r("remind me in 3000000000 minutes", 10, 0));   // not read as a time: refused, no crash
+        assertEquals("23:00 0 Hatırlatma", r("bu gece 11'de hatırlat", 10, 0));
+        assertEquals("04:00 0 Hatırlatma", r("sabaha karşı 4'te hatırlat", 1, 0));
+        assertEquals("11:00 0 Hatırlatma", r("remind me in an hour", 10, 0).replace("Reminder", "Hatırlatma"));
+        assertEquals("10:30 0 Hatırlatma", r("remind me in half an hour", 10, 0).replace("Reminder", "Hatırlatma"));
+        assertTrue(VoiceReminder.asks("saat 8'de maçı izlemeyi hatırlat"));
+        assertTrue(VoiceReminder.asks("akşam 8'de dizimi izlemeyi hatırlat"));
+        assertTrue(VoiceReminder.asks("saat 5'te radyo dinlemeyi hatırlat"));
+        assertEquals("20:00 0 Maçı izle", r("saat 8'de maçı izlemeyi hatırlat", 10, 0));
+    }
 }

@@ -32,7 +32,7 @@ final class VoiceReminder {
      */
     static boolean asks(String said) {
         String p = " " + fold(said).replaceAll("['’]", "") + " ";
-        if (p.matches(".* (sarki\\w*|film\\w*|klip\\w*|dizi\\w*|album\\w*|video\\w*|izle\\w*|dinle\\w*|cal|song|movie|play) .*")) return false;
+        if (p.matches(".* (sarki\\w*|film\\w*|klip\\w*|album\\w*|cal|calsana|song|movie|play) .*")) return false;   // a title: "Bana Hatırlat şarkısı"
         return p.matches(".* hatirlat(ir|irsin|sana|in|iniz|abilir|abilirsin)? .*") || p.matches(".* (hatirlatma|hatirlatici) (kur|ekle)\\w* .*")
                 || p.contains(" remind me ");
     }
@@ -58,14 +58,20 @@ final class VoiceReminder {
         String p = String.join(" ", fw);
         if (OTHER_DAY_WORDS.matcher(p).matches()) return no(OTHER_DAY);   // a once-reminder rings today: never "tomorrow" set as today
         if (p.matches(".*\\b(ceyrek|kala|quarter|past)\\b.*")) return no(UNSURE);
-        int days = p.matches(".*\\b(her ?gun\\w*|her (sabah|aksam|ogle\\w*|oglen\\w*|gece)|every day|daily|every (morning|evening|night))\\b.*") ? 0x7F
-                : p.contains("hafta ici") || p.contains("weekdays") ? 0x1F
-                : p.contains("hafta sonu") || p.contains("weekends") ? 0x60 : 0;
+        boolean weekdays = p.contains("hafta ici") || p.contains("weekdays"), weekends = p.contains("hafta sonu") || p.contains("weekends");
+        if (weekdays && weekends) return no(UNSURE);
+        int days = weekdays ? 0x1F : weekends ? 0x60   // "hafta içi her sabah": weekdays, not every day
+                : p.matches(".*\\b(her ?gun\\w*|her (sabah|aksam|ogle\\w*|oglen\\w*|gece)|every day|daily|every (morning|evening|night))\\b.*") ? 0x7F : 0;
 
         int later = later(fw);
         if (later == -2) return no(UNSURE);
         if (later > 0) {
             if (later > 24 * 60) return no(UNSURE);
+            for (int i = 0; i < fw.size(); i++) {   // "10 dakika sonra saat 9'da": two times, not guessed
+                Matcher k = TOKEN.matcher(fw.get(i));
+                boolean amount = i + 1 < fw.size() && fw.get(i + 1).matches("dakika\\w*|dk|saat\\w*|bucuk\\w*|minutes?|min|hours?");   // "5 saat 30 dakika"
+                if (k.matches() && !amount && (k.group(2) != null || k.group(3) != null || i > 0 && fw.get(i - 1).matches("saat|at"))) return no(UNSURE);
+            }
             int at = (nowH * 60 + nowM + later) % (24 * 60);
             return new VoiceReminder(OK, at / 60, at % 60, 0, what(fw, ow));
         }
@@ -98,14 +104,18 @@ final class VoiceReminder {
         if (h > 23 || m > 59) return no(UNSURE);
 
         int periods = 0;
-        boolean evening = p.matches(".*\\b(aksam\\w*|ogleden sonra|ikindi\\w*|evening|pm|tonight)\\b.*"),
-                night = p.matches(".*\\b(gece\\w*|night)\\b.*"), morning = p.matches(".*\\b(sabah\\w*|morning|am)\\b.*");
-        for (boolean b : new boolean[]{evening, night, morning, noon}) if (b) periods++;
+        boolean evening = p.matches(".*\\b(aksam\\w*|ogleden sonra|ikindi\\w*|evening|tonight)\\b.*"),
+                pm = p.matches(".*\\b(pm|p m|afternoon)\\b.*"), am = p.matches(".*\\b(am|a m|in the morning)\\b.*"),
+                night = p.matches(".*\\b(gece\\w*|night)\\b.*"), morning = p.matches(".*\\b(sabah\\w*|morning)\\b.*") && !am;
+        for (boolean b : new boolean[]{evening, pm, am, night, morning, noon}) if (b) periods++;
         if (periods > 1) return no(UNSURE);
-        if (h <= 12) {
-            if (evening) h = h == 12 ? 0 : h + 12;
-            else if (night) h = h == 12 ? 0 : h >= 6 ? h + 12 : h;
-            else if (noon) h = h >= 1 && h <= 5 ? h + 12 : h;   // "öğlen 2" is 14:00
+        if (morning || am) { if (h > 12) return no(UNSURE); if (am && h == 12) h = 0; }                 // "sabah 21": contradicts itself
+        else if (pm) { if (h > 12) return no(UNSURE); if (h < 12) h += 12; }                            // 12 pm is noon
+        else if (evening) { if (h <= 12) h = h == 12 ? 0 : h + 12; else if (h < 17) return no(UNSURE); } // akşam 12 is midnight
+        else if (night) {                                                                                // gece 11 → 23, gece 2 → 02
+            if (h == 12) h = 0; else if (h >= 9 && h <= 11) h += 12; else if (h >= 6 && h <= 8 || h > 12 && h < 21) return no(UNSURE);
+        } else if (noon) {                                                                               // öğlen 2 → 14; öğlen 6 isn't noon
+            if (h >= 1 && h <= 5) h += 12; else if (h != 12 && !(h >= 13 && h <= 17)) return no(UNSURE);
         }
         if (periods == 0 && days == 0 && h >= 1 && h <= 11) {   // "saat 9", once: the next nine o'clock, whichever comes first
             int now = nowH * 60 + nowM;
@@ -120,7 +130,7 @@ final class VoiceReminder {
      */
     static int later(List<String> w) {
         String p = String.join(" ", w);
-        Matcher en = Pattern.compile("\\bin (\\d+|an|a|half an) (minute|min|hour)s?\\b").matcher(p);
+        Matcher en = Pattern.compile("\\bin (\\d{1,4}|an|a|half an) (minute|min|hour)s?\\b").matcher(p);
         if (en.find()) {
             String n = en.group(1);
             boolean hour = en.group(2).startsWith("hour");
@@ -201,7 +211,7 @@ final class VoiceReminder {
     }
 
     private static final Pattern DROP = Pattern.compile("hatirlat\\w*|hatirlatma|hatirlatici\\w*|kur|ekle|remind|me|to|in|lutfen|bana|beni|bunu|saat|sabah\\w*|aksam\\w*|gece\\w*|oglen\\w*|ogle|ogleyin|ogleden|ikindi\\w*|sonra|her|gun\\w*|hergun\\w*|hafta|ici|sonu|bucuk\\w*|dakika\\w*|dk|icin|ki|ve|diye|tane|adet"
-            + "|every|day|daily|at|morning|evening|night|tonight|noon|pm|am|minutes?|hours?|weekdays|weekends|yarim|\\d{1,4}(:\\d\\d)?\\w*");
+            + "|bu|karsi|sabaha|da|de|ta|te|every|day|daily|at|morning|evening|night|tonight|noon|afternoon|pm|am|the|an|a|half|of|oclock|minutes?|hours?|weekdays|weekends|yarim|\\d{1,4}(:\\d\\d)?\\w*");
 
     /** What to say at that time: the usual ones in their full words, otherwise the person's own words (letters and apostrophes kept). */
     static String what(List<String> fw, List<String> ow) {
