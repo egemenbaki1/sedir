@@ -86,6 +86,9 @@ final class UfukHome {
         return sky;
     }
 
+    /** WCAG AA for small text. */
+    static final double LEGIBLE = 4.5;
+
     /** Ink or cream, whichever is clearer against the worst of what is behind the word. */
     static boolean inkFor(int[] behind) {
         double ink = 99, cream = 99;
@@ -136,8 +139,16 @@ final class UfukHome {
             int[] behind = behind(cols, sun, t, top, bottom);   // the sky and the sun behind the word's corners and middle
             boolean ink = inkFor(behind);
             int sky = worst(behind, Gunes.CREAM);   // cream on the worst of it gets the soft shade
+            // mid-blue morning sky: neither ink nor cream reaches 4.5:1 (WCAG AA for small text); a soft plate behind the word lifts it
+            int hard = worst(behind, ink ? Gunes.INK : Gunes.CREAM);
+            if (t.getBackground() == null || t.getBackground() instanceof Ufuk.Veil) {
+                float a = Gunes.contrast(ink ? Gunes.INK : Gunes.CREAM, hard) >= LEGIBLE ? 0 : Math.min(.75f, Gunes.veil(hard, ink, LEGIBLE + .5) * 1.4f);
+                int c = a <= 0 ? 0 : (Math.round(a * 255) << 24) | ((ink ? Gunes.VEIL_LIGHT : Gunes.VEIL_SHADE) & 0xFFFFFF);
+                if (c == 0) { if (t.getBackground() != null) t.setBackground(null); }
+                else if (!(t.getBackground() instanceof Ufuk.Veil) || ((Ufuk.Veil) t.getBackground()).color() != c) t.setBackground(new Ufuk.Veil(c));
+            }
             if (ink) {
-                t.setTextColor(Math.max(0xD9, base >>> 24) << 24 | (Gunes.INK & 0xFFFFFF));
+                t.setTextColor(0xFF000000 | (Gunes.INK & 0xFFFFFF));   // full ink: thin, widely spaced capitals lose too much at 85%
                 t.setShadowLayer(Ui.px(10), 0, 0, 0x40FFFFFF);
             } else if (Gunes.contrast(Gunes.CREAM, sky) < 7) {   // any daylight blue (clouds and haze lighten it further): full cream and a soft shade
                 t.setTextColor(0xFF000000 | (base & 0xFFFFFF));
