@@ -90,7 +90,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
 - Ek (yenilik, 25 Ara): **Konuşan hatırlatıcılar** (Ayarlar › Konuşan hatırlatıcılar). "İlaç zamanı", "Su içme zamanı", "Yemek zamanı", "Randevu var" ya da kendi sözlerin; her gün, hafta içi, hafta sonu ya da bir kez. Saatinde tam ekranda çok büyük yazılıyor ve sesli rehber kapalı olsa da söyleniyor; cevap gelmezse 30 sn arayla 3 kez. Görsel alarm açıksa ekran yanıp sönüyor. Bir tuş kapatıyor.
   - Emülatörde kumandayla: + Yeni hatırlatıcı → "İlaç zamanı" → saat → "Her gün" → listede "03:00 Her gün · İlaç zamanı". Satır › "Şimdi dene" → tam ekran (r5s.png), "say: Hatırlatma: İlaç zamanı"; OK → "Tamam", ayarlara dönüş.
   - Saatinde kendiliğinden: 00:24'e kurulan deneme 00:24:53'te çaldı ve 30 sn sonra yeniden söyledi. Gecikme, emülatörde tam saat alarm izni olmadığı için. Deneme kaydı sonra silindi.
-  - Birim testi: RemindersTest (her gün, hafta içi/sonu, kapalı).
+  - Birim testi: RemindersTest, 8 test (her gün, hafta içi/sonu, kapalı, aynı dakika ve geç alarm, önceki dakika tekrar yok, saatlerce geç bırakılır, geç "bir kez" bırakılır, geç her öğe için ayrı).
   - Denenmedi: Mi Box'ta saatinde çalması ve TV uykudayken ekranı açması.
   - Denetçi ("kısmen") bulguları düzeltildi:
     - Aynı dakikadaki ya da alarm geç geldiği için kaçan hatırlatıcılar artık hepsi birlikte gösteriliyor ve söyleniyor (Reminders.due, birim testli). Emülatör: 00:32'ye iki hatırlatıcı → "now: İlaç zamanı/Su içme zamanı", ikisi tek ekranda (rf.png).
@@ -117,6 +117,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - 30 dk'dan geç kalan "bir kez" hatırlatıcı kapatılıyor, ertesi güne kurulmuyor (expiredOnce, birim testli). Yeniden kurma yolunda emülatörde iki saat önceki "bir kez" kaydı: log "let go (over 30 min late): 1", söylenmedi, sıradaki kurulmadı. 5. denetçi alarmın kendisi 30 dk'dan geç gelirse (Fire yolu) bunun çalışmadığını buldu; ortak letGoStale artık Fire'da da ARMED silinmeden önce çağrılıyor. Fire yolu yalnız kodla; emülatörde alıcı dışarıdan tetiklenemediği için denenmedi.
     - Geç olup olmadığı her hatırlatıcı için ayrı bakılıyor: zamanında olanlar önce, geç olan "(kaçırılan, saat HH:MM)" ekiyle söyleniyor; hepsi geçse başlık "Kaçırılan hatırlatma, saat <ilkinin saati>", saati farklı olan diğerleri kendi saat ekini alıyor. isLate birim testli; karışık durum cihazda denenmedi.
     - Emülatörde Sedir varsayılan ana ekran değil: Home stok ana ekrana gitti. Sedir'in Home olduğu Mi Box'ta Home tuşu yolu denenmedi.
+  - 6. denetçi (6726de2): **"GENEL: karşılıyor"**. Hepsi geç ve saatleri farklı durum da cihazda denenmedi.
     - Açık: kurulu hatırlatıcı düzenlenemiyor (silip yeniden kurmak gerekiyor); tuş yavaşlatma bu ekranda uygulanmıyor; izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor

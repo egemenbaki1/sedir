@@ -155,7 +155,6 @@ final class Reminders {
         return -1;
     }
 
-    /** Sets the one system alarm for the soonest reminder (again after each one, at boot and when the list changes). */
     /** Too late to say: a "once" reminder over half an hour late is turned off, never set for tomorrow. Every path calls this. */
     static void letGoStale(Context c, long armed, long now) {
         if (armed <= 0 || armed > now) return;
@@ -169,6 +168,7 @@ final class Reminders {
         Log.i(TAG, "let go (over 30 min late): " + gone.size());
     }
 
+    /** Sets the one system alarm for the soonest reminder (again after each one, at boot and when the list changes). */
     static void rearm(Context c) {
         long now = System.currentTimeMillis(), best = -1;
         long armed = prefs(c).getLong(ARMED, 0);
