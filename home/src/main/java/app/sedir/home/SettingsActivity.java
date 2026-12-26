@@ -77,7 +77,28 @@ public class SettingsActivity extends Activity {
         Access.resumed(this);
         if (editing != null || pinWait) return;   // the alarm editor keeps its own page; a locked screen waits for the PIN
         View f = getCurrentFocus();
+        // if that row is gone when the list comes back (a permission granted), the focus goes to its neighbour
+        java.util.List<String> tags = new java.util.ArrayList<>();
+        int at = -1;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View c = list.getChildAt(i);
+            if (!c.isFocusable() || !(c.getTag() instanceof String)) continue;
+            if (c == f) at = tags.size();
+            tags.add((String) c.getTag());
+        }
+        neighbours = around(tags, at);
         build(f == null ? null : (String) f.getTag());
+    }
+
+    private java.util.List<String> neighbours = java.util.Collections.emptyList();
+
+    /** The rows to fall back on if row {@code at} of {@code tags} goes away: the next ones down, then the ones above. */
+    static java.util.List<String> around(java.util.List<String> tags, int at) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (at < 0) return out;
+        for (int i = at + 1; i < Math.min(tags.size(), at + 4); i++) out.add(tags.get(i));
+        for (int i = at - 1; i >= Math.max(0, at - 3); i--) out.add(tags.get(i));
+        return out;
     }
 
     // ------------------------------------------------------------------ screen
@@ -152,6 +173,11 @@ public class SettingsActivity extends Activity {
         about();
 
         View f = focusTag == null ? null : list.findViewWithTag(focusTag);
+        if (f == null) for (String t : neighbours) {   // the focused row went away while we were out: its neighbour, not the top
+            f = list.findViewWithTag(t);
+            if (f != null) { android.util.Log.i("SedirSettings", "focused row gone, focus on its neighbour " + t); break; }
+        }
+        neighbours = java.util.Collections.emptyList();
         if (f == null) for (int i = 0; i < list.getChildCount() && f == null; i++) if (list.getChildAt(i).isFocusable()) f = list.getChildAt(i);
         if (f != null) f.requestFocus();
     }
