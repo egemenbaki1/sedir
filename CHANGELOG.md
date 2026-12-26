@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- New (themes): focus parallax now also in Reaktör, and on the photo wall (Kokpit, Sinaps, and a photo you picked yourself). The wall slides by moving its layer only, so no pixel of the photo is redrawn. Off with Still screen.
 - New (themes): focus parallax in Fragman, Teras, Moai and Tekillik. The scene is a window you look through: as the focus moves, the picture slides gently the other way and the dust, snow or shards in front slide further, with an exponential ease-out. It is off with Still screen or system animations off, and then the scene draws exactly as before.
 - New (accessibility, memory): the Kolay theme shows the part of the day in big words at the top left, "Now / afternoon", as day clocks for dementia do. The information key, "Say the time" and the voice "what time is it" now say it too ("It is 12:24, midday.").
 - Added (works without network debugging): in Maintenance, "Clear caches" opens the TV's Storage screen when there is no ADB; the Chromecast button opens Google Cast's app page (Disable/Enable). "Free up RAM" closes background apps with Android's own permission on Android 13 and older, never touching apps with a media session (playing or paused) or known players; on Android 14+ it says the TV manages memory itself. Both buttons now show in the Play build too. Fixed: opening Maintenance no longer puts a USB-debugging question on the TV (app sizes are read quietly). Emulator-checked; not yet tried on the Mi Box.

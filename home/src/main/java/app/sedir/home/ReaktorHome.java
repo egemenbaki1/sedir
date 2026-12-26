@@ -36,6 +36,8 @@ final class ReaktorHome {
         scene.setVariant(home.prefs.getInt("reaktor_variant", 0));
         scene.setActive(home.resumed);
         home.main.addView(scene, new FrameLayout.LayoutParams(-1, -1));
+        final Reaktor.Scene sc = scene;
+        ArtHud.Depth.follow(home, sc, sc::look);   // focus parallax
 
         // Top-right ☰
         List<View> nav = home.skRow();
@@ -138,6 +140,7 @@ final class ReaktorHome {
             Skeletons.link(home.skRows);
             View f = home.getCurrentFocus();
             if ((f == null || !home.skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            ArtHud.Depth.tell(home, home.getCurrentFocus(), sc::look);
         });
     }
 

@@ -31,7 +31,7 @@
 
 ## Yapıldı
 
-- **Odak paralaksı (26 Ara akşam; Fragman, Teras, Moai, Tekillik).** Rakip launcher'larda (Google TV, Projectivy, FLauncher) arka plan kumandayla gezinirken hiç kıpırdamıyor; Apple TV'de paralaks yalnızca simgede. Sedir'de sahnenin kendisi bir pencere: odağın tersine resim 18 px, öndeki parçacıklar 40 px kayıyor, üstel yavaşlamayla. Hareketsiz ekranda piksel farkı 0,0. Bağımsız inceleme her tuşta yeni bir çizim döngüsü başladığını buldu: düzeltildi, 21 tuştan sonra kare hızı 41'e karşı 40 fps. Açık kalan: Mi Box'ta kare süresi, vitrin ve Reaktör temaları.
+- **Odak paralaksı (26 Ara akşam; Fragman, Teras, Moai, Tekillik).** Rakip launcher'larda (Google TV, Projectivy, FLauncher) arka plan kumandayla gezinirken hiç kıpırdamıyor; Apple TV'de paralaks yalnızca simgede. Sedir'de sahnenin kendisi bir pencere: odağın tersine resim 18 px, öndeki parçacıklar 40 px kayıyor, üstel yavaşlamayla. Hareketsiz ekranda piksel farkı 0,0. Bağımsız inceleme her tuşta yeni bir çizim döngüsü başladığını buldu: düzeltildi, 21 tuştan sonra kare hızı 41'e karşı 40 fps. 26 Ara gece Reaktör ve fotoğraflı duvar (Kokpit, Sinaps, kullanıcının fotoğrafı) da eklendi; duvar yalnızca katman kaydırmayla. Açık kalan: Mi Box'ta kare süresi, video arka planlı Heykel ve Sinema.
 
 - **Devam et tuşu her dock'ta** (Oynatıcı'nın yanında, yeni RESUME simgesi). Stüdyo dock'ları dokuz tuşta kalıyor: önce Bakım, Ekran, Arka plan, Alarm düşüyor. Emülatörde tuş rafı açtı.
 

@@ -87,6 +87,35 @@ final class ArtHud {
             c.scale(g, g, ArtHud.W / 2f, ArtHud.H / 2f);
         }
 
+        /**
+         * Tells {@code look} where the focus is (−1..1 each way) whenever it moves in the home's window, for as long
+         * as {@code scene} stays attached; the listener goes away with the scene's view.
+         */
+        static void follow(android.app.Activity home, View scene, java.util.function.BiConsumer<Float, Float> look) {
+            final android.view.ViewTreeObserver.OnGlobalFocusChangeListener l = (was, now) -> tell(home, now, look);
+            home.getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(l);
+            scene.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) { }
+                @Override public void onViewDetachedFromWindow(View v) {
+                    android.view.ViewTreeObserver o = home.getWindow().getDecorView().getViewTreeObserver();
+                    if (o.isAlive()) o.removeOnGlobalFocusChangeListener(l);
+                    v.removeOnAttachStateChangeListener(this);
+                }
+            });
+        }
+
+        /** The focused view's centre on the screen, −1..1 each way. */
+        static void tell(android.app.Activity home, View f, java.util.function.BiConsumer<Float, Float> look) {
+            if (f == null || !f.isAttachedToWindow()) return;
+            int[] at = new int[2];
+            f.getLocationOnScreen(at);
+            View root = home.getWindow().getDecorView();
+            float w = Math.max(1, root.getWidth()), h = Math.max(1, root.getHeight());
+            float x = (at[0] + f.getWidth() / 2f) / w * 2f - 1f, y = (at[1] + f.getHeight() / 2f) / h * 2f - 1f;
+            look.accept(x, y);
+            if (BuildConfig.DEBUG) android.util.Log.d("SedirDepth", String.format(java.util.Locale.US, "look %.2f %.2f", x, y));
+        }
+
         /** The layer in front (call inside far): the extra shift that makes it nearer. */
         void near(Canvas c, boolean on) {
             c.save();

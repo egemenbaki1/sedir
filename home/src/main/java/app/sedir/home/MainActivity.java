@@ -110,6 +110,8 @@ public class MainActivity extends Activity {
     private Bitmap frontBitmap;
     private int shownWall = -1;
     private ValueAnimator drift;
+    private ValueAnimator wallLook;
+    private boolean wallFollowing;
 
     TextView hours, date, wallName;
     /** Kolay: "now: afternoon" in big words (day clocks for memory loss); null in other themes. */
@@ -424,11 +426,50 @@ public class MainActivity extends Activity {
      * Theme scene loops run only while the home is resumed and no screensaver or "asleep" prompt covers it
      * (on Android 9 both open as windows and the activity stays resumed).
      */
+    /**
+     * Focus parallax for the photo wall (Kokpit, Sinaps, the user's own photo): the picture, already drawn 40 px
+     * larger on every side, slides a little against the focus, as the art scenes do (ArtHud.Depth). Only the two
+     * wall layers move, by translation, so no pixel of the photo is redrawn. Still screen or animations off: at rest.
+     */
+    void wallLook(View f) {
+        if (wallA == null) return;
+        // a scene or the theme's video covers the wall: nothing to move (no animator, no frames)
+        boolean seen = wallA.getVisibility() == View.VISIBLE && (loopWall == null || loopWall.getVisibility() != View.VISIBLE);
+        boolean on = seen && Motion.on() && !stillScreen();
+        float tx = 0, ty = 0;
+        if (on && f != null && f.isAttachedToWindow()) {
+            int[] at = new int[2];
+            f.getLocationOnScreen(at);
+            float nx = Math.max(-1f, Math.min(1f, (at[0] + f.getWidth() / 2f) / Math.max(1, screenW) * 2f - 1f));
+            float ny = Math.max(-1f, Math.min(1f, (at[1] + f.getHeight() / 2f) / Math.max(1, screenH) * 2f - 1f));
+            tx = -nx * Ui.px(ArtHud.Depth.FAR);
+            ty = -ny * Ui.px(ArtHud.Depth.FAR) * .6f;
+        }
+        final float fx = wallA.getTranslationX(), fy = wallA.getTranslationY(), gx = tx, gy = ty;
+        if (BuildConfig.DEBUG) android.util.Log.d("SedirDepth", "wall " + Math.round(fx) + "," + Math.round(fy) + " -> " + Math.round(gx) + "," + Math.round(gy) + " " + (f == null ? "-" : f.getClass().getSimpleName()));
+        if (Math.abs(gx - fx) < .5f && Math.abs(gy - fy) < .5f) return;
+        if (wallLook != null) wallLook.cancel();
+        if (!on) { wallShift(gx, gy); return; }
+        wallLook = ValueAnimator.ofFloat(0f, 1f);
+        wallLook.setDuration(600);
+        wallLook.setInterpolator(Motion.OUT);
+        wallLook.addUpdateListener(a -> {
+            float k = (float) a.getAnimatedValue();
+            wallShift(fx + (gx - fx) * k, fy + (gy - fy) * k);
+        });
+        wallLook.start();
+    }
+
+    private void wallShift(float x, float y) {
+        for (ImageView w : new ImageView[]{wallA, wallB}) { w.setTranslationX(x); w.setTranslationY(y); }
+    }
+
     /** Accessibility "Still screen": the home's motion rests for good, not only after an idle while. */
     boolean stillScreen() { return prefs.getBoolean(MotionBudget.PREF_STILL, false); }
 
     void syncSceneMotion() {
         if (stillScreen() && !still) { still = true; android.util.Log.i("SedirHome", "still screen: motion paused"); }
+        if (stillScreen()) wallLook(null);   // the photo wall back to rest at once
         boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive() && !still;
         if (still || stillShown) {   // idle pause and its end also cover the motion onResume/onPause handle themselves
             if (drift != null) { if (on) drift.resume(); else drift.pause(); }
@@ -1386,6 +1427,10 @@ public class MainActivity extends Activity {
         }
         wallB.setAlpha(0f);
         wallFront = wallA;
+        if (!wallFollowing) {   // focus parallax for the photo wall: one listener for the activity's life
+            wallFollowing = true;
+            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> wallLook(now));
+        }
         // Not: Arka plan kayma animasyonu kaldırıldı (boşta sürekli kare çizip GPU'yu meşgul ediyordu).
         // Karartma da arka plan resmine bir kez işleniyor; ana ekran boştayken hiç kare çizilmiyor.
 
