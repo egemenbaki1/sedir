@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Scan keyboard: with capitals on, the spoken guide says "capital A" for a letter key (it said "a" while "A" was typed); the capitals announcement no longer doubles TalkBack.
 - Sleep timer: when the warning card turns the TV off, the timer's own late alarm is cancelled (a TV woken straight after could be put to sleep again); the warning also replaces an open "Still watching?" card instead of being skipped.
 - The home screen's silent YouTube window shows captions when the TV's captions setting is on (in the captions language, else the TV's language). Before, the silent preview always hid them.
 - The spoken guide now reads Sedir's short on-screen messages too ("Wrong PIN", "Couldn't open…", "Saved", status lines in panels): 53 messages were silent to it before.

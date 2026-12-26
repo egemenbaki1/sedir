@@ -98,8 +98,8 @@ final class ScanKeys extends LinearLayout {
         if (!digits) edit.key("⇧", L.t("Büyük harf", "Capitals"), () -> {
             caps = !caps;
             android.util.Log.i("SedirAccess", "scan keys capitals " + caps);
-            if (Access.on(getContext(), Access.SPEAK))   // an announcement, so the row's name read next doesn't cut it off
-                Access.speak(getContext(), caps ? L.t("Büyük harf açık", "Capitals on") : L.t("Büyük harf kapalı", "Capitals off"), true);
+            // an announcement, so the row's name read next doesn't cut it off; not with TalkBack (it reads the key itself)
+            Access.announce(getContext(), caps ? L.t("Büyük harf açık", "Capitals on") : L.t("Büyük harf kapalı", "Capitals off"));
             showCaps();
             post(this::toTop);
         });
@@ -132,10 +132,19 @@ final class ScanKeys extends LinearLayout {
             for (int j = 0; j < row.getChildCount(); j++) {
                 TextView k = (TextView) row.getChildAt(j);
                 String t = k.getText().toString();
-                if (t.length() == 1 && Character.isLetter(t.charAt(0))) k.setText(caps ? t.toUpperCase(loc) : t.toLowerCase(loc));
+                if (t.length() == 1 && Character.isLetter(t.charAt(0))) {
+                    String up = t.toUpperCase(loc), low = t.toLowerCase(loc);
+                    k.setText(caps ? up : low);
+                    k.setContentDescription(keyName(low, caps, up));   // a guide user hears what will be typed
+                }
                 else if (t.startsWith("⇧")) k.setText(caps ? "⇧ ABC" : "⇧");
             }
         }
+    }
+
+    /** What a letter key is called: "a", or "büyük A" while capitals are on. */
+    static String keyName(String small, boolean caps, String capital) {
+        return caps ? L.t("büyük ", "capital ") + capital : small;
     }
 
     private void type(String s) {
