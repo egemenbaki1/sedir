@@ -276,12 +276,43 @@ final class Alarms {
         long rang = prefs(app).getLong("alarm_rang_up", -1), now = android.os.SystemClock.uptimeMillis();
         if (rang < 0 || rang > now) { android.util.Log.i("SedirHome", "alarm tekrarı: TV yeniden başlamış, iptal"); return; }
         long last = -1;
-        try { last = AlarmPlan.lastActivity(AdbLocal.shell(app, "dumpsys power", 5555)); } catch (Exception e) { android.util.Log.w("SedirHome", "alarm tekrarı: etkinlik okunamadı", e); }
-        if (AlarmPlan.silenced(last, rang)) { android.util.Log.i("SedirHome", "alarm tekrarı: kumandaya dokunulmuş, susturuldu"); return; }
+        try { last = AlarmPlan.lastActivity(AdbLocal.shellQuiet(app, "dumpsys power", 5555)); } catch (Exception e) { android.util.Log.w("SedirHome", "alarm tekrarı: etkinlik okunamadı (ADB yok); Sedir'in kendi işaretlerine bakılıyor"); }
+        boolean screenOn = app.getSystemService(android.os.PowerManager.class).isInteractive();
+        boolean paused = musicPausedByHand(app);
+        if (AlarmPlan.awake(last, rang, lastKeyUp, screenOn, paused)) {
+            android.util.Log.i("SedirHome", "alarm tekrarı: susturuldu (kumanda " + (last > rang) + ", Sedir'de tuş " + (lastKeyUp > rang) + ", ekran açık " + screenOn + ", müzik duraklatıldı " + paused + ")");
+            return;
+        }
         android.util.Log.i("SedirHome", "alarm tekrarı: " + a.time() + " yeniden çalıyor, kalan " + (left - 1));
         final Alarm ring = a;
         new Handler(Looper.getMainLooper()).post(() -> ring(app, ring));
         scheduleAgain(app, a, left - 1);
+    }
+
+    /** Uptime of the last key Sedir's own window saw (MainActivity); -1 since the process started. */
+    static volatile long lastKeyUp = -1;
+
+    /** The alarm's player (YouTube, YouTube Music, Sedir's own) is paused and none of them plays: someone pressed pause. */
+    private static boolean musicPausedByHand(Context app) {
+        try {
+            boolean paused = false;
+            for (android.media.session.MediaController m : app.getSystemService(android.media.session.MediaSessionManager.class)
+                    .getActiveSessions(new android.content.ComponentName(app, MediaListener.class))) {
+                String pkg = m.getPackageName();
+                if (!YT.equals(pkg) && !YT_MUSIC.equals(pkg) && !app.getPackageName().equals(pkg)) continue;
+                android.media.session.PlaybackState st = m.getPlaybackState();
+                if (st == null) continue;
+                if (st.getState() == android.media.session.PlaybackState.STATE_PLAYING) return false;
+                if (st.getState() == android.media.session.PlaybackState.STATE_PAUSED) paused = true;
+            }
+            return paused;
+        } catch (RuntimeException noAccess) { return false; }   // no notification access: unknown, ring again
+    }
+
+    /** Debug builds (adb): runs a repeat of alarm id as if it rang secondsAgo seconds ago. */
+    static void testAgain(Context app, int id, int secondsAgo) {
+        prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis() - secondsAgo * 1000L).commit();
+        new Thread(() -> again(app, id, 1), "alarm-tekrar-deneme").start();
     }
 
     // ---------------------------------------------------------------- YouTube bağlantısı
@@ -354,7 +385,7 @@ final class Alarms {
         prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
         new Thread(() -> {
             try {
-                AdbLocal.shell(app, "input keyevent KEYCODE_WAKEUP", 5555);
+                AdbLocal.shellQuiet(app, "input keyevent KEYCODE_WAKEUP", 5555);
                 prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
             } catch (Exception ignored) { }
         }, "alarm-uyandir").start();
@@ -382,6 +413,7 @@ final class Alarms {
             try { app.startActivity(home); } catch (Exception ignored) { }
         };
         AlarmGuard.begin(app, a, target, open);
+        ui.postDelayed(() -> Access.flash(app, L.t("ALARM  ", "ALARM  ") + a.time()), 2500);   // visual alarm: over whatever the alarm opened
         if (fade) {   // 1'den hedefe yaklaşık 40 saniyede
             for (int k = 2; k <= target; k++) {
                 final int v = k;

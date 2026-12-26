@@ -596,7 +596,7 @@ final class FlyerScene {
             textPaint.setTypeface(mono700);
             textPaint.setTextSize(Ui.px(15));
             textPaint.setLetterSpacing(0.1f);
-            textPaint.setColor(alpha(inkB, 0.65f));
+            textPaint.setColor(alpha(inkB, 0.8f));   // 0.65 was 4.2:1 (kontrast.py)
             canvas.drawText("3 GÜNLÜK TAHMİN", l + Ui.px(24), b - Ui.px(20), textPaint);
 
             canvas.restore();
@@ -622,13 +622,17 @@ final class FlyerScene {
             canvas.drawRect(l, t, r, b, linePaint);
 
             // Reverse-print "KASET" tab
-            fillPaint.setColor(inkB);
-            canvas.drawRect(l + Ui.px(18), t - Ui.px(24), l + Ui.px(124), t, fillPaint);
+            // sized to its word (a fixed 106 px left the "B" outside it) and lifted clear of the YouTube window, which
+            // reaches a few px above the card
             textPaint.setTypeface(mono800);
             textPaint.setTextSize(Ui.px(17));
             textPaint.setLetterSpacing(0.12f);
+            String tab = L.t("KASET · B", "TAPE · B");
+            float tabW = textPaint.measureText(tab) + Ui.px(20);
+            fillPaint.setColor(inkB);
+            canvas.drawRect(l + Ui.px(18), t - Ui.px(30), l + Ui.px(18) + tabW, t - Ui.px(6), fillPaint);
             textPaint.setColor(paper2);
-            canvas.drawText(L.t("KASET · B", "TAPE · B"), l + Ui.px(28), t - Ui.px(5), textPaint);
+            canvas.drawText(tab, l + Ui.px(28), t - Ui.px(11), textPaint);
 
             tapePaint.setColor(alpha(inkA, 0.42f));
             drawTape(canvas, r - Ui.px(56), t, Ui.px(70), Ui.px(18), -18f, tapePaint);
@@ -928,16 +932,18 @@ final class FlyerScene {
                 canvas.translate(sx, sy);
                 canvas.rotate(stickerAngle);
                 canvas.scale(stScale, stScale);
-                fillPaint.setColor(inkA);
+                // dark ink disc with paper-coloured letters, the accent as its ring: accent letters on an accent
+                // disc read at 1.5–4.4:1 depending on the palette (kontrast.py)
+                fillPaint.setColor(inkB);
                 canvas.drawCircle(0, 0, Ui.px(34), fillPaint);
                 linePaint.setStrokeWidth(Math.max(1f, Ui.px(3)));
-                linePaint.setColor(inkB);
+                linePaint.setColor(inkA);
                 canvas.drawCircle(0, 0, Ui.px(34), linePaint);
                 textPaint.setTypeface(anton);
                 textPaint.setTextSize(Ui.px(20));
                 textPaint.setLetterSpacing(0.04f);
                 textPaint.setTextAlign(Paint.Align.CENTER);
-                textPaint.setColor(inkB);
+                textPaint.setColor(k[Flyer.PAPER2]);
                 canvas.drawText(L.t("ŞİMDİ", "NOW"), 0, Ui.px(7), textPaint);
                 textPaint.setTextAlign(Paint.Align.LEFT);
                 canvas.restore();
@@ -1074,7 +1080,7 @@ final class FlyerScene {
             stepAnim();
             int[] k = Flyer.pair(pairIdx);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(targetFocus ? k[Flyer.A] : k[Flyer.BAND_TEXT]);
+            textPaint.setColor(k[Flyer.BAND_TEXT]);   // the hand-drawn ring marks focus; accent letters on the band were 2.8:1 (kontrast.py)
             float baseY = getHeight() * 0.5f + Ui.px(10);
             canvas.drawText(label, getWidth() * 0.5f, baseY, textPaint);
 

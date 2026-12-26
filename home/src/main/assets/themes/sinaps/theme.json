@@ -22,7 +22,7 @@
   "background": {
     "type": "photos",
     "files": [
-      "media/portrait.png"
+      "media/portrait.webp"
     ],
     "dim": 0,
     "photoMotion": true

@@ -1,0 +1,9 @@
+# Önizleme yükü, emülatör (SedirGoogleTV, API 36, 4 çekirdek), 26 Ara
+# scripts/onizleme-yuk.py; bir çekirdeğin yüzdesi, 20 sn örnek, önizleme başladıktan ~20 sn sonra
+tema	sedir_acik	webview_acik	sedir_kapali	webview_kapali
+lazer	29.6	3.4	8.5	0.0
+moduler	24.9	3.5	0.6	0.0
+disko	30.3	4.1	9.4	0.0
+caz	21.0	3.0	2.5	0.0
+kolay	27.0	3.8	0.5	0.0
+# zaman çizelgesi (önizleme açık, 10 sn dilimler): kolay 24 25 28 23 | 6 1 1 1 1 ; moduler 27 28 29 27 | 7 1 0 1 1 (önizleme 40 sn sonra duruyor)

@@ -83,7 +83,7 @@ final class Teras {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.20f);
-            try (InputStream in = c.getAssets().open("themes/teras/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/teras/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -237,11 +237,12 @@ final class Teras {
             }
 
             // 6. Subtle editorial label
-            hudPaint.setColor(ArtHud.alpha(pal[4], .70f + .22f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[4], .94f + .06f * p));   // the pulse dipped to 3.8:1, then 4.46 at .86 (kontrast.py)
+            hudPaint.setShadowLayer(8, 0, 1, 0xF0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("TERAS", "TERRACE") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

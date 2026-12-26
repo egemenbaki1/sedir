@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "kolay",
+  "name": { "tr": "Kolay", "en": "Easy" },
+  "author": "Sedir",
+  "license": "CC BY 4.0",
+  "skeleton": "sakin",
+  "colors": { "text": "#FFFFFF", "muted": "#F2FFFFFF", "accent": "#FFE14D", "surface": "#F21A1A1A" },
+  "fonts": { "text": "manrope", "clock": "outfit", "clockWeight": 600 },
+  "background": { "type": "color", "color": "#000000" },
+  "cards": { "material": "solid", "radius": 24 },
+  "focus": { "effect": "scale", "color": "#FFE14D" },
+  "slots": {
+    "bar":    { "style": "dock" },
+    "scene":  { "style": "kolay" },
+    "clock":  { "style": "digital", "size": "xl" },
+    "apps":   { "style": "icon", "max": 5 }
+  }
+}

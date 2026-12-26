@@ -43,6 +43,11 @@ final class PackIcons {
 
     /** Populates an ImageView with the pack's custom app bitmap or falls back to the system icon (+ optional tint). */
     static void bindAppIcon(ImageView iv, Context c, ThemePack pack, String pkg) {
+        if (AppIcons.has(c, pkg)) {   // the user's own pick wins over the theme's icon pack
+            iv.clearColorFilter();
+            iv.setImageDrawable(AppIcons.icon(c, pkg));
+            return;
+        }
         Bitmap custom = appBitmap(c, pack, pkg);
         if (custom != null) {
             iv.clearColorFilter();

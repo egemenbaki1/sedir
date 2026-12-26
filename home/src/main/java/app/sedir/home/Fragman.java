@@ -40,7 +40,7 @@ final class Fragman {
 
     static ArtHud.Style style(ArtHud.LiveScene sc) {
         return new ArtHud.Style(
-                0xFFECEFF2, 0xFF909BA6,
+                0xFFECEFF2, 0xFFA3ADB7,   // muted a step lighter: the date measured 4.4:1 on the lit rock
                 0xC413181F, 0xF0202832, 0x2AECEFF2,
                 0xAA11161C, 0xEC202832, 0x24ECEFF2,
                 6f, 6f, true, false,
@@ -86,7 +86,7 @@ final class Fragman {
             hudPaint.setTypeface(ArtHud.font(c, "jetbrainsmono", 400));
             hudPaint.setTextSize(13);
             hudPaint.setLetterSpacing(.22f);
-            try (InputStream in = c.getAssets().open("themes/fragman/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/fragman/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -241,11 +241,12 @@ final class Fragman {
             }
 
             // 5. Left HUD header tag
-            hudPaint.setColor(ArtHud.alpha(pal[2], .60f + .28f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[2], .84f + .16f * p));
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

@@ -1383,6 +1383,9 @@ final class Kaset {
         TextPaint mk = text(marker(ctx), 30, ink, .01f);
         String[] lines = split(label, mk, 150);
         if (lines.length > 1 || mk.measureText(lines[0]) > 150) mk.setTextSize(27);
+        float widest = 0;   // a long word ("uygulamalar") drawn smaller (down to 21) before it would end in "…"
+        for (String l : lines) widest = Math.max(widest, mk.measureText(l));
+        if (widest > 152) mk.setTextSize(Math.max(21f, mk.getTextSize() * 152 / widest));
         float y = 272 - 14;
         for (int i = lines.length - 1; i >= 0; i--) {
             String s = TextUtils.ellipsize(lines[i], mk, 152, TextUtils.TruncateAt.END).toString();
@@ -1496,6 +1499,8 @@ final class Kaset {
 
         private static Bitmap tape(Context ctx, String name) {
             TextPaint t = text(marker(ctx), 29, MARKER, 0);
+            float nw = t.measureText(name);   // the whole name on the tape: smaller (down to 22) before "…"
+            if (nw > 250) t.setTextSize(Math.max(22f, 29f * 250 / nw));
             String s = TextUtils.ellipsize(name, t, 250, TextUtils.TruncateAt.END).toString();
             float w = t.measureText(s) + 44;
             Canvas[] cv = new Canvas[1];

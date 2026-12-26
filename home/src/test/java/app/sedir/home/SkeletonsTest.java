@@ -37,4 +37,10 @@ public class SkeletonsTest {
         assertEquals(0, Features.resolve(all, java.util.Collections.emptyList()).size());
         assertEquals(java.util.Arrays.asList("dim", "sleep"), Features.parseIds(" dim, ,sleep "));
     }
+
+    @Test public void panoWindowFillsTheMusicTileAt16by9() {
+        int[] t = Skeletons.zone("pano", "tile-4");
+        org.junit.Assert.assertArrayEquals(new int[]{138, 464, 444, 250}, Skeletons.fitIn(t));
+        org.junit.Assert.assertArrayEquals(new int[]{0, 10, 160, 90}, Skeletons.fitIn(new int[]{0, 0, 160, 110}));
+    }
 }

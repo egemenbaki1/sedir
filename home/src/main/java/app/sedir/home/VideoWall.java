@@ -36,6 +36,7 @@ final class VideoWall extends FrameLayout {
         if (name.equals(current) && player != null) { player.play(); return; }
         stop();
         current = name;
+        again = () -> play(name);
         setVisibility(View.VISIBLE);
         player = new ExoPlayer.Builder(getContext()).build();
         player.setVolume(0f);
@@ -52,6 +53,7 @@ final class VideoWall extends FrameLayout {
         if (key.equals(current) && player != null) { player.play(); return; }
         stop();
         current = key;
+        again = () -> playPack(clips, b, screenW, screenH);
         bgSpec = b;
         sw = screenW;
         sh = screenH;
@@ -126,15 +128,33 @@ final class VideoWall extends FrameLayout {
         }
     }
 
+    /** The last play call, so {@link #resume()} can build the loop again after {@link #pause()} let it go. */
+    private Runnable again;
+
     void stop() {
         current = "";
+        again = null;
         if (player != null) { player.release(); player = null; }
         surface.setLayoutParams(new LayoutParams(-1, -1));
         mask.clear();
         setVisibility(View.GONE);
     }
 
-    void pause() { if (player != null) player.pause(); }
+    /**
+     * The home screen left the front: let go of the player, not just pause it. A paused ExoPlayer keeps its
+     * hardware video decoder and ~50 MB of the Mi Box's video memory (CMA); YouTube started over Sedir then
+     * froze its picture while the sound went on, or skipped and closed videos. The poster stays underneath.
+     */
+    void pause() {
+        if (player == null) return;
+        Runnable a = again;
+        stop();
+        again = a;
+    }
 
-    void resume() { if (player != null) player.play(); }
+    void resume() {
+        if (player != null) { player.play(); return; }
+        Runnable a = again;
+        if (a != null) a.run();
+    }
 }

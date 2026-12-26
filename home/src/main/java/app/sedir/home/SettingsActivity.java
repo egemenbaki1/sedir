@@ -40,6 +40,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Back.claim(this);   // Back reaches onBackPressed() on every Android version
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Ui.sans500 == null) {
             int w = Math.max(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
@@ -56,17 +57,48 @@ public class SettingsActivity extends Activity {
         scroll.addView(list);
         root.addView(scroll, new FrameLayout.LayoutParams(Ui.px(1240), -1, Gravity.CENTER_HORIZONTAL));
         setContentView(root);
+        Access.attach(this);
         String req = getIntent().getStringExtra("alarm");   // the home screen's alarm panel (and adb: --es alarm new|<id>|menu:<id>|clone:<id>)
-        if (req == null) build(null);
+        if (Lock.locked(this)) {   // child or business mode: settings are the parent's / the owner's
+            pinWait = true;
+            Lock.ask(this, L.t("Ayarlar kilitli.", "Settings are locked."), () -> {
+                pinWait = false;
+                if (req == null) build(getIntent().getStringExtra("focus")); else openAlarmRequest(req);
+            }, this::finish);
+            return;
+        }
+        if (req == null) build(getIntent().getStringExtra("focus"));   // e.g. the control centre's Accessibility: its first row
         else openAlarmRequest(req);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (editing != null) return;   // the alarm editor keeps its own page
+        Access.resumed(this);
+        if (editing != null || pinWait) return;   // the alarm editor keeps its own page; a locked screen waits for the PIN
         View f = getCurrentFocus();
+        // if that row is gone when the list comes back (a permission granted), the focus goes to its neighbour
+        java.util.List<String> tags = new java.util.ArrayList<>();
+        int at = -1;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View c = list.getChildAt(i);
+            if (!c.isFocusable() || !(c.getTag() instanceof String)) continue;
+            if (c == f) at = tags.size();
+            tags.add((String) c.getTag());
+        }
+        neighbours = around(tags, at);
         build(f == null ? null : (String) f.getTag());
+    }
+
+    private java.util.List<String> neighbours = java.util.Collections.emptyList();
+
+    /** The rows to fall back on if row {@code at} of {@code tags} goes away: the next ones down, then the ones above. */
+    static java.util.List<String> around(java.util.List<String> tags, int at) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (at < 0) return out;
+        for (int i = at + 1; i < Math.min(tags.size(), at + 4); i++) out.add(tags.get(i));
+        for (int i = at - 1; i >= Math.max(0, at - 3); i--) out.add(tags.get(i));
+        return out;
     }
 
     // ------------------------------------------------------------------ screen
@@ -88,6 +120,9 @@ public class SettingsActivity extends Activity {
         sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
         list.addView(sub);
 
+        list.addView(homeKeyRow());   // the first thing a launcher must get right
+        list.addView(startupRow());
+        list.addView(keysRow());
         try {
             JSONArray groups = Settings.schema(this, L.tr() ? "tr" : "en").getJSONArray("groups");
             for (int g = 0; g < groups.length(); g++) {
@@ -96,15 +131,26 @@ public class SettingsActivity extends Activity {
                 JSONArray items = grp.getJSONArray("items");
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject entry = items.getJSONObject(i);
-                    if ("wall".equals(entry.optString("key"))) continue;
+                    if ("wall".equals(entry.optString("key")) || !shown(entry.optString("key"))) continue;
                     list.addView(item(entry));
+                    if (Access.SPEAK.equals(entry.optString("key"))) list.addView(tutorRow());
+                    if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());
+                    if (Power.PREF.equals(entry.optString("key"))) list.addView(backupRow());   // shared by both modes, kept beside them
                     if ("theme".equals(entry.optString("key"))) {
                         for (int a = 0; a < items.length(); a++) {
                             JSONObject other = items.getJSONObject(a);
                             if ("wall".equals(other.optString("key"))) list.addView(item(other));
                         }
-                        View send = row("theme-drop", L.t("Sedir Stüdyo", "Sedir Studio"),
-                                L.t("QR koduyla kendi temanı tasarla veya yükle.", "Scan to design or import your own theme."), "QR");
+                        View studio = row("studio", L.t("Sedir Stüdyo", "Sedir Studio"),
+                                L.t("Ana ekranı kumandayla burada tasarla: saat, tarih, font, menü.", "Design the home screen here with the remote: clock, date, fonts, dock."), "›");
+                        studio.setOnClickListener(v -> openHomeTool("studio"));
+                        View gallery = row("gallery", L.t("Tema Galerisi", "Theme Gallery"),
+                                L.t("Yeni temaları keşfet, beğen, tek tuşla kur; kendi temanı paylaş.", "Discover, like and install new themes in one press; share your own."), "›");
+                        gallery.setOnClickListener(v -> startActivityForResult(new Intent(this, GalleryActivity.class), 732));
+                        list.addView(gallery);
+                        list.addView(studio);
+                        View send = row("theme-drop", L.t("Stüdyo · Telefondan", "Studio · From a phone"),
+                                L.t("QR koduyla telefonda tasarla, fotoğraf ekle veya tema yükle.", "Scan to design on a phone, add a photo or import a theme."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
                         View setup = row("setup", L.t("Kurulum sihirbazı", "Setup wizard"),
@@ -114,6 +160,7 @@ public class SettingsActivity extends Activity {
                         View media = row("media", "YouTube", L.t("Kumandayla liste oluştur ve video izle.", "Build playlists and watch videos with the remote."), "›");
                         media.setOnClickListener(v -> openHomeTool("media"));
                         list.addView(media);
+                        if (YouTubeAccount.available()) list.addView(youtubeAccountRow());
                         addControls();
                         heading(L.t("Kişiselleştirme", "Personalisation"));
                     }
@@ -123,14 +170,254 @@ public class SettingsActivity extends Activity {
             android.util.Log.w("SedirHome", "settings schema", e);
         }
         alarms();
+        reminders();
         about();
 
         View f = focusTag == null ? null : list.findViewWithTag(focusTag);
+        if (f == null) for (String t : neighbours) {   // the focused row went away while we were out: its neighbour, not the top
+            f = list.findViewWithTag(t);
+            if (f != null) { android.util.Log.i("SedirSettings", "focused row gone, focus on its neighbour " + t); break; }
+        }
+        neighbours = java.util.Collections.emptyList();
         if (f == null) for (int i = 0; i < list.getChildCount() && f == null; i++) if (list.getChildAt(i).isFocusable()) f = list.getChildAt(i);
         if (f != null) f.requestFocus();
     }
 
-    private boolean pinsChanged;
+    private boolean pinsChanged, pinWait;
+
+    private boolean prefB(String key) { return getSharedPreferences("home", MODE_PRIVATE).getBoolean(key, false); }
+
+    /** Rows that belong to a switch show only while it is on: who does not use a feature does not see it. */
+    private boolean shown(String key) {
+        if (Prayer.PREF_MUTE.equals(key)) return prefB(Prayer.PREF);
+        if (Lock.LIMIT.equals(key) || Lock.BED.equals(key)) return prefB(Lock.KIDS);
+        if (Lock.OPEN.equals(key) || Lock.CLOSE.equals(key)) return prefB(Lock.BIZ);
+        return true;
+    }
+
+    /** Home key: is Sedir what Home opens, and how to fix it; always the way back to the TV's own home. */
+    private View homeKeyRow() {
+        HomeRole.State st = HomeRole.state(this);
+        LinearLayout r = row("home-key", L.t("Home tuşu", "Home key"),
+                st == HomeRole.State.DEFAULT ? L.t("Kumandadaki Home tuşu Sedir'i açıyor", "The remote's Home key opens Sedir")
+                        : st == HomeRole.State.HELPER ? L.t("Home tuşu, yardımcı sayesinde Sedir'i açıyor", "The Home key opens Sedir through the helper")
+                        : st == HomeRole.State.HELPER_STUCK ? L.t("Yardımcı açık görünüyor ama çalışmıyor; OK ile kapatıp yeniden açın", "The helper looks on but is not running; press OK, then turn it off and on")
+                        : L.t("Bu TV kendi ana ekranını tutuyor; OK ile düzeltin", "This TV keeps its own home screen; press OK to fix it"),
+                HomeRole.label(this));
+        r.setOnClickListener(v -> {
+            java.util.List<String> items = new java.util.ArrayList<>();
+            java.util.List<Runnable> acts = new java.util.ArrayList<>();
+            if (!HomeRole.homeKeyLocked(this)) {   // where the setting cannot move the Home key, it is not offered
+                items.add(L.t("Ana ekran uygulamasını seç", "Choose the home app"));
+                acts.add(() -> { if (!HomeRole.openHomeSettings(this)) HomeRole.disclose(this); });
+            }
+            items.add(HomeRole.helperOn(this) ? L.t("Home tuşu yardımcısı (açık)", "Home key helper (on)") : L.t("Home tuşu yardımcısını aç", "Turn on the Home key helper"));
+            acts.add(() -> HomeRole.disclose(this));
+            if (HomeRole.stockHome(this) != null) {
+                items.add(L.t("TV'nin kendi ana ekranını aç", "Open the TV's own home screen"));
+                acts.add(() -> HomeRole.openStockHome(this));
+            }
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Home tuşu", "Home key"))
+                    .setItems(items.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                    .show());
+        });
+        return r;
+    }
+
+    /** YouTube account: who is signed in, and the way out; signing in happens on the YouTube page, where the lists are. */
+    private View youtubeAccountRow() {
+        boolean in = YouTubeAccount.signedIn(this);
+        String who = YouTubeAccount.name(this);
+        LinearLayout r = row("youtube-account", L.t("YouTube hesabı", "YouTube account"),
+                in ? L.t("Kendi YouTube ve YouTube Music listelerin YouTube sayfasında. OK: çıkış", "Your own YouTube and YouTube Music playlists are on the YouTube page. OK: sign out")
+                   : L.t("Giriş yapınca kendi listelerin YouTube sayfasında görünür. OK: giriş", "Sign in to see your own playlists on the YouTube page. OK: sign in"),
+                in ? (who.isEmpty() ? L.t("Açık", "On") : who) : L.t("Giriş yok", "Not signed in"));
+        r.setOnClickListener(v -> {
+            if (!YouTubeAccount.signedIn(this)) { openHomeTool("media"); return; }
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("YouTube hesabı", "YouTube account"))
+                    .setMessage((who.isEmpty() ? "" : who + "\n\n") + L.t("Sedir yalnızca listelerini okuyabilir; hiçbir şeyi değiştiremez.", "Sedir can only read your playlists; it can't change anything."))
+                    .setPositiveButton(L.t("Çıkış yap", "Sign out"), (d, i) -> new Thread(() -> {
+                        YouTubeAccount.signOut(this);
+                        YouTubeLists.forget();
+                        runOnUiThread(this::recreate);
+                    }).start())
+                    .setNegativeButton(L.t("Kapat", "Close"), null).show())
+                    .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).requestFocus();   // a stray OK keeps the account
+        });
+        return r;
+    }
+
+    /** "Open at start-up": an app or a TV input that opens when the TV starts. */
+    private View startupRow() {
+        android.content.SharedPreferences p = getSharedPreferences("home", MODE_PRIVATE);
+        String v = p.getString(Startup.PREF, ""), t = Startup.target(v), now;
+        if (Startup.isApp(v)) {
+            String name = t;
+            try { name = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(t, 0))); } catch (Exception ignored) { }
+            now = name;
+        } else if (Startup.isInput(v)) {
+            String name = TvInputs.label(this, t);
+            now = name != null ? name : L.t("Giriş", "Input");
+        } else now = L.t("Kapalı", "Off");
+        LinearLayout r = row("startup", L.t("Açılışta aç", "Open at start-up"),
+                L.t("TV açılınca doğrudan bir uygulama ya da giriş açılır; Home ile ana ekrana dönülür", "When the TV starts, an app or an input opens straight away; Home brings you back"), now);
+        r.setOnClickListener(x -> {
+            java.util.List<String> names = new java.util.ArrayList<>(), vals = new java.util.ArrayList<>();
+            names.add(L.t("Kapalı", "Off")); vals.add("");
+            for (TvInputs.In in : TvInputs.list(this)) { names.add(in.label + L.t(" (giriş)", " (input)")); vals.add("input:" + in.id); }
+            android.content.pm.PackageManager pm = getPackageManager();
+            java.util.List<String[]> apps = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                    String pk = ri.activityInfo.packageName;
+                    if (pk.equals(getPackageName()) || !seen.add(pk)) continue;
+                    apps.add(new String[]{String.valueOf(ri.loadLabel(pm)), pk});
+                }
+            final java.text.Collator col = java.text.Collator.getInstance(L.locale());
+            apps.sort((a, b) -> col.compare(a[0], b[0]));
+            for (String[] a : apps) { names.add(a[0]); vals.add("app:" + a[1]); }
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Açılışta aç", "Open at start-up"))
+                    .setItems(names.toArray(new String[0]), (d, which) -> {
+                        int boot = android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0);
+                        // from the next start on: choosing it now does not open it now
+                        p.edit().putString(Startup.PREF, vals.get(which)).putInt(Startup.DONE, boot).apply();
+                        build("startup");
+                    })
+                    .show());
+        });
+        return r;
+    }
+
+    /** Launchable apps as {label, package}, sorted by label: for the pickers. */
+    private java.util.List<String[]> launchableApps() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        java.util.List<String[]> apps = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                String pk = ri.activityInfo.packageName;
+                if (pk.equals(getPackageName()) || !seen.add(pk)) continue;
+                apps.add(new String[]{String.valueOf(ri.loadLabel(pm)), pk});
+            }
+        final java.text.Collator col = java.text.Collator.getInstance(L.locale());
+        apps.sort((a, b) -> col.compare(a[0], b[0]));
+        return apps;
+    }
+
+    private String appLabel(String pkg) {
+        try { return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); }
+        catch (Exception e) { return pkg; }
+    }
+
+    /** Learn the remote: each key named and explained, doing nothing else (KeyTutor). */
+    private View tutorRow() {
+        LinearLayout r = row("key_tutor", L.t("Kumanda tuşlarını tanı", "Learn the remote's keys"),
+                L.t("Bastığınız her tuşun adını ve ne yaptığını büyük yazıyla ve sesli söyler; tuş başka bir şey yapmaz. Geri'ye iki kez basınca çıkar",
+                        "Says each key's name and what it does, aloud and in large type; the key does nothing else. Back twice leaves"), "›");
+        r.setOnClickListener(v -> startActivity(new Intent(this, KeyTutor.class)));
+        return r;
+    }
+
+    /** Colour and number keys that open an app from the home screen. */
+    private View keysRow() {
+        int n = KeyShortcuts.count(this);
+        LinearLayout r = row("keys", L.t("Tuş kısayolları", "Key shortcuts"),
+                L.t("Kumandanın renkli tuşları ve 1–9 ana ekranda seçtiğiniz uygulamayı açar", "The remote's colour keys and 1–9 open the app you choose, from the home screen"),
+                n == 0 ? L.t("Kapalı", "Off") : n + L.t(" tuş", " keys"));
+        r.setOnClickListener(x -> pickKey());
+        return r;
+    }
+
+    private void pickKey() {
+        String[] names = new String[KeyShortcuts.KEYS.length];
+        for (int i = 0; i < names.length; i++) {
+            String app = KeyShortcuts.app(this, KeyShortcuts.KEYS[i]);
+            names[i] = KeyShortcuts.name(KeyShortcuts.KEYS[i]) + ": " + (app == null ? L.t("boş", "free") : appLabel(app));
+        }
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Tuş kısayolları", "Key shortcuts"))
+                .setItems(names, (d, which) -> pickKeyApp(KeyShortcuts.KEYS[which]))
+                .show());
+    }
+
+    private void pickKeyApp(int key) {
+        java.util.List<String[]> apps = launchableApps();
+        java.util.List<String> names = new java.util.ArrayList<>(), vals = new java.util.ArrayList<>();
+        names.add(L.t("Boş bırak", "Leave free")); vals.add("");
+        for (String[] a : apps) { names.add(a[0]); vals.add(a[1]); }
+        Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(KeyShortcuts.name(key))
+                .setItems(names.toArray(new String[0]), (d, which) -> {
+                    KeyShortcuts.set(this, key, vals.get(which));
+                    android.util.Log.i("SedirHome", "key shortcut set " + KeyEvent.keyCodeToString(key) + " = " + vals.get(which));
+                    build("keys");
+                })
+                .show());
+    }
+
+    /** The apps child and business mode open without the PIN. */
+    /** Settings backup: write the settings to a file on the TV, or read them back. */
+    private View backupRow() {
+        java.io.File f = Backup.file(this);
+        LinearLayout r = row("backup", L.t("Ayar yedeği", "Settings backup"),
+                L.t("Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz", "Writes the settings to a file on the TV or reads them back; the PIN and keys are left out"),
+                f.exists() ? new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(f.lastModified())) : L.t("Yok", "None"));
+        r.setOnClickListener(v -> Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Ayar yedeği", "Settings backup"))
+                .setItems(new String[]{L.t("Şimdi yedekle", "Back up now"), L.t("Yedekten geri yükle", "Restore from backup")}, (d, which) -> {
+                    try {
+                        if (which == 0) {
+                            int n = Backup.export(this);
+                            Access.toast(this, n + L.t(" ayar yedeklendi", " settings backed up"), android.widget.Toast.LENGTH_SHORT);
+                        } else {
+                            int n = Backup.restore(this);
+                            Access.toast(this, n + L.t(" ayar geri yüklendi", " settings restored"), android.widget.Toast.LENGTH_SHORT);
+                            MainActivity m = MainActivity.live();
+                            if (m != null) m.recreate();   // the home screen takes the restored theme and keys
+                        }
+                        recreate();
+                    } catch (Exception e) {
+                        Access.toast(this, L.t("Yedek bulunamadı ya da okunamadı", "No backup, or it could not be read"), android.widget.Toast.LENGTH_SHORT);
+                    }
+                }).show()));
+        return r;
+    }
+
+    private View allowedAppsRow() {
+        List<String> on = Lock.apps(this);
+        LinearLayout r = row("lock-apps", L.t("İzinli uygulamalar", "Allowed apps"),
+                L.t("Kilit açıkken PIN'siz açılanlar", "Opened without the PIN while locked"), on.size() + L.t(" uygulama", " apps"));
+        r.setOnClickListener(v -> {
+            android.content.pm.PackageManager pm = getPackageManager();
+            java.util.TreeMap<String, String> apps = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (!pkg.equals(getPackageName()) && !apps.containsValue(pkg)) apps.put(String.valueOf(ri.loadLabel(pm)) + "\u0000" + pkg, pkg);
+                }
+            final String[] pkgs = apps.values().toArray(new String[0]);
+            final String[] names = new String[pkgs.length];
+            final boolean[] picked = new boolean[pkgs.length];
+            int k = 0;
+            for (String key : apps.keySet()) { names[k] = key.substring(0, key.indexOf('\u0000')); picked[k] = Lock.apps(this).contains(pkgs[k]); k++; }
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("İzinli uygulamalar", "Allowed apps"))
+                    .setMultiChoiceItems(names, picked, (d, which, is) -> picked[which] = is)
+                    .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
+                        List<String> out = new java.util.ArrayList<>();
+                        for (int i = 0; i < pkgs.length; i++) if (picked[i]) out.add(pkgs[i]);
+                        Lock.setApps(this, out);
+                        valueOf(r).setText(out.size() + L.t(" uygulama", " apps"));
+                    })
+                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+                    .show());
+        });
+        return r;
+    }
 
     private void openHomeTool(String id) {
         setResult(RESULT_OK, new Intent().putExtra("action", id).putExtra("pinsChanged", pinsChanged));
@@ -235,7 +522,13 @@ public class SettingsActivity extends Activity {
                 final boolean[] on = {it.optBoolean("value")};
                 LinearLayout r = row(key, label, hint, onOff(on[0]));
                 r.setOnClickListener(v -> {
-                    if (Settings.set(this, key, !on[0])) { on[0] = !on[0]; valueOf(r).setText(onOff(on[0])); }
+                    if (Settings.set(this, key, !on[0])) {
+                        on[0] = !on[0];
+                        valueOf(r).setText(onOff(on[0]));
+                        if (Prayer.PREF.equals(key) || Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) build(key);   // its own rows appear or go
+                        if (on[0] && (Lock.KIDS.equals(key) || Lock.BIZ.equals(key)) && !Lock.hasPin(this))
+                            toast(L.t("Kilit için önce bir PIN belirle", "Set a PIN first for the lock to work"));
+                    }
                 });
                 return r;
             }
@@ -271,14 +564,20 @@ public class SettingsActivity extends Activity {
                     r.setOnClickListener(v -> openHomeTool(key));
                     return r;
                 }
+                if (Settings.SYS_A11Y.equals(key)) {   // a door to the TV's own settings, not a value
+                    valueOf(r).setText("›");
+                    r.setOnClickListener(v -> { if (!HomeRole.openAccessibilitySettings(this)) toast(L.t("Bu TV'de açılamadı", "Couldn't open on this TV")); });
+                    return r;
+                }
                 final int fsel = sel;
-                r.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                // through Access: the spoken guide, scanning, lens and colour filter work in the list too
+                r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(label)
                         .setSingleChoiceItems(names, fsel, (d, w) -> {
                             d.dismiss();
                             if (Settings.set(this, key, opts.optJSONObject(w).opt("value"))) valueOf(r).setText(names[w]);
 
-                        }).show());
+                        }).show()));
                 return r;
             }
             default: {
@@ -302,7 +601,15 @@ public class SettingsActivity extends Activity {
 
     private static String onOff(boolean on) { return on ? L.t("Açık", "On") : L.t("Kapalı", "Off"); }
 
-    private static String fmt(int v, String unit) { return "%".equals(unit) ? "%" + v : v + (unit.isEmpty() ? "" : " " + unit); }
+    private static String fmt(int v, String unit) {
+        if ("h0".equals(unit) && v == 0) return L.t("Yok", "None");
+        if (unit.startsWith("h")) return String.format(java.util.Locale.ROOT, "%02d:00", v);   // an hour of the day
+        if (unit.endsWith("0") && (unit.startsWith("dk") || unit.startsWith("min"))) {   // "dk0": 0 means off, not "no limit"
+            return v == 0 ? L.t("Kapalı", "Off") : v + " " + unit.substring(0, unit.length() - 1);
+        }
+        if (v == 0 && ("dk".equals(unit) || "min".equals(unit))) return L.t("Sınırsız", "No limit");
+        return "%".equals(unit) ? "%" + v : v + (unit.isEmpty() ? "" : " " + unit);
+    }
 
     // ------------------------------------------------------------------ alarms
     private void alarms() {
@@ -338,6 +645,131 @@ public class SettingsActivity extends Activity {
         list.addView(add);
     }
 
+    // ------------------------------------------------------------------ talking reminders
+    private void reminders() {
+        heading(L.t("Konuşan hatırlatıcılar", "Talking reminders"));
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                !getSystemService(android.app.AlarmManager.class).canScheduleExactAlarms()) {
+            View exact = row("rem-exact", L.t("Tam saatinde hatırlatma izni", "Exact reminder access"),
+                    L.t("İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir.", "Without it Android may delay a reminder by a few minutes."), "›");
+            exact.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) { toast(L.t("TV ayarlarında alarm izinlerini kontrol et.", "Check alarm access in TV settings.")); }
+            });
+            list.addView(exact);
+        }
+        for (Reminders.Item it : Reminders.all(this)) {
+            LinearLayout r = row("rem:" + it.id, it.time() + "   " + it.daysText(), it.text, onOff(it.on));
+            r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(it.time() + "   ·   " + it.text)
+                    .setItems(new String[]{it.on ? L.t("Kapat", "Turn off") : L.t("Aç", "Turn on"), L.t("Saatini ve günlerini değiştir", "Change time and days"),
+                            L.t("Sözünü değiştir", "Change the words"), L.t("Şimdi dene", "Try it now"), L.t("Sil", "Delete")}, (d, w) -> {
+                        if (w == 0) { Reminders.toggle(this, it.id, !it.on); build("rem:" + it.id); }
+                        else if (w == 1) reminderTime(it.text, it);
+                        else if (w == 2) reminderWords(it);
+                        else if (w == 3) Reminders.show(this, it);
+                        else confirm(L.t("Bu hatırlatıcı silinsin mi?", "Delete this reminder?"), () -> { Reminders.remove(this, it.id); build("rem:new"); });
+                    }).show()));
+            list.addView(r);
+        }
+        LinearLayout add = row("rem:new", L.t("+  Yeni hatırlatıcı", "+  New reminder"),
+                L.t("Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu", "At the set time it is shown very large and said aloud: medicine, water, an appointment"), "");
+        add.setOnClickListener(v -> newReminder());
+        list.addView(add);
+    }
+
+    private void newReminder() { reminderWords(null); }
+
+    /** Picks the words: for a new reminder, then the time; for an existing one, just the words. */
+    private void reminderWords(Reminders.Item edit) {
+        final String[] words = {L.t("İlaç zamanı", "Time for your medicine"), L.t("Su içme zamanı", "Time to drink water"),
+                L.t("Yemek zamanı", "Time to eat"), L.t("Randevu var", "You have an appointment"), L.t("Kendi sözlerim…", "My own words…")};
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Ne hatırlatılsın?", "What should it say?"))
+                .setItems(words, (d, w) -> {
+                    if (w < words.length - 1) { wordsChosen(words[w], edit); return; }
+                    final android.widget.EditText in = new android.widget.EditText(this);
+                    in.setSingleLine(true);
+                    in.setHint(L.t("ör. Annemi ara", "e.g. Call mum"));
+                    if (edit != null) { in.setText(edit.text); in.setSelection(edit.text.length()); }
+                    Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle(L.t("Hatırlatma sözleri", "The reminder's words"))
+                            .setView(ScanKeys.wrap(this, in, in, false))
+                            .setPositiveButton(L.t("İleri", "Next"), (d2, w2) -> {
+                                String t = in.getText().toString().trim();
+                                if (!t.isEmpty()) wordsChosen(t, edit);
+                                else { toast(L.t("Söz yazılmadı", "No words were typed")); Access.speak(this, L.t("Söz yazılmadı", "No words were typed"), true); }
+                            })
+                            .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+                }).show());
+    }
+
+    private void wordsChosen(String text, Reminders.Item edit) {
+        if (edit == null) { reminderTime(text, null); return; }
+        Reminders.update(this, edit.id, text, edit.hour, edit.minute, edit.days, false);
+        said(L.t("Hatırlatıcı değişti: " + edit.time() + " · " + text, "Reminder changed: " + edit.time() + " · " + text));
+        build("rem:" + edit.id);
+    }
+
+    /**
+     * Time as two big lists (hour, then minute) instead of the clock-face picker: every line is read by the voice guide,
+     * scanned like the rest of Sedir and moved through with ▲▼. Then the days.
+     */
+    private void reminderTime(String text, Reminders.Item edit) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int startH = edit != null ? edit.hour : (k.get(java.util.Calendar.HOUR_OF_DAY) + 1) % 24;
+        final int[] minuteVals = Reminders.minuteChoices(edit != null ? edit.minute : -1);
+        int m0 = 0;
+        for (int i = 0; i < minuteVals.length; i++) if (edit != null && minuteVals[i] == edit.minute) m0 = i;
+        final int startM = m0;
+        String[] hours = new String[24];
+        for (int i = 0; i < 24; i++) hours[i] = String.format(java.util.Locale.ROOT, L.t("Saat %02d", "%02d o'clock"), i);
+        String[] mins = new String[minuteVals.length];
+        for (int i = 0; i < mins.length; i++) mins[i] = String.format(java.util.Locale.ROOT, L.t("%02d geçe", "%02d past"), minuteVals[i])
+                + (edit != null && minuteVals[i] == edit.minute && minuteVals[i] % 5 != 0 ? L.t(" (şimdiki)", " (current)") : "");
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Saat kaçta?", "At what hour?"))
+                .setSingleChoiceItems(hours, startH, (d, h) -> {
+                    d.dismiss();
+                    Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle(String.format(java.util.Locale.ROOT, L.t("Saat %02d, kaç geçe?", "%02d, how many minutes past?"), h))
+                            .setSingleChoiceItems(mins, startM, (d2, mi) -> { d2.dismiss(); reminderDays(text, edit, h, minuteVals[mi]); })
+                            .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+    }
+
+    /** Shown and, with the voice guide on, said: a toast alone isn't heard. */
+    private void said(String msg) {
+        toast(msg);
+        if (Access.prefs(this).getBoolean(Access.SPEAK, false)) Access.speak(this, msg, true);
+    }
+
+    private void reminderDays(String text, Reminders.Item edit, int h, int m) {
+        final int[] masks = {0x7F, 0x1F, 0x60, 0};
+        String[] names = {L.t("Her gün", "Every day"), L.t("Hafta içi", "Weekdays"), L.t("Hafta sonu", "Weekends"), L.t("Bir kez", "Once")};
+        int cur = 0;
+        if (edit != null) for (int i = 0; i < masks.length; i++) if (masks[i] == edit.days) cur = i;
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Hangi günler?", "Which days?"))
+                .setSingleChoiceItems(names, cur, (d, w) -> {
+                    d.dismiss();
+                    if (edit != null) {
+                        Reminders.update(this, edit.id, text, h, m, masks[w], true);
+                        said(L.t("Hatırlatıcı değişti: ", "Reminder changed: ") + String.format(java.util.Locale.ROOT, "%02d:%02d", h, m) + " · " + text);
+                        build("rem:" + edit.id);
+                        return;
+                    }
+                    Reminders.Item it = new Reminders.Item();
+                    it.text = text; it.hour = h; it.minute = m; it.days = masks[w];
+                    Reminders.add(this, it);
+                    said(L.t("Hatırlatıcı kuruldu: " + it.time() + " · " + text, "Reminder set: " + it.time() + " · " + text));
+                    build("rem:new");
+                })
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
+    }
+
     /** Extra "alarm": new (the alarm panel's button), an alarm id (edit), menu:id or clone:id. adb also: "afocus" row tag. */
     private void openAlarmRequest(String req) {
         Alarms.Alarm a = null;
@@ -360,14 +792,14 @@ public class SettingsActivity extends Activity {
     private void actions(Alarms.Alarm a) {
         String[] items = {a.enabled ? L.t("Alarmı kapat", "Turn off") : L.t("Alarmı aç", "Turn on"),
                 L.t("Düzenle", "Edit"), L.t("Klonla", "Clone"), L.t("Sil", "Delete")};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.time() + "   ·   " + a.daysText())
                 .setItems(items, (d, w) -> {
                     if (w == 0) { Alarms.toggle(this, a.id, !a.enabled); build("alarm:" + a.id); }
                     else if (w == 1) editor(a.copy(), false);
                     else if (w == 2) cloneAsk(a);
                     else confirm(L.t("Bu alarm silinsin mi?", "Delete this alarm?"), () -> { Alarms.remove(this, a.id); build("alarm:new"); });
-                }).show();
+                }).show());
     }
 
     // ------------------------------------------------------------------ clone
@@ -392,7 +824,7 @@ public class SettingsActivity extends Activity {
             int n = Alarms.clonePreview(this, a, end, steps[i]);
             names[i] = L.t(steps[i] + " dakikada bir   ·   " + n + " kopya", "Every " + steps[i] + " min   ·   " + n + (n == 1 ? " copy" : " copies"));
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t(a.time() + " – " + hm(end) + " arası, aynı ayarlarla", a.time() + " – " + hm(end) + ", same settings"))
                 .setItems(names, (d, w) -> {
                     int n = Alarms.cloneRange(this, a.id, end, steps[w]);
@@ -403,7 +835,7 @@ public class SettingsActivity extends Activity {
                             : L.t(n + " kopya eklendi", n + (n == 1 ? " copy added" : " copies added")));
                     build("alarm:" + a.id);
                 })
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
     // ------------------------------------------------------------------ alarm editor
@@ -463,7 +895,7 @@ public class SettingsActivity extends Activity {
                     L.t("Cuma", "Friday"), L.t("Cumartesi", "Saturday"), L.t("Pazar", "Sunday")};
             boolean[] picked = new boolean[7];
             for (int i = 0; i < 7; i++) picked[i] = (x.days & (1 << i)) != 0;
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Hangi günler?", "Which days?"))
                     .setMultiChoiceItems(names, picked, (d, w, on) -> picked[w] = on)
                     .setPositiveButton(L.t("Tamam", "OK"), (d, w) -> {
@@ -471,7 +903,7 @@ public class SettingsActivity extends Activity {
                         for (int i = 0; i < 7; i++) if (picked[i]) x.days |= 1 << i;
                         showEditor("edit:days");
                     })
-                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                    .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
         });
         list.addView(days);
 
@@ -487,13 +919,13 @@ public class SettingsActivity extends Activity {
         src.setOnClickListener(v -> {
             int n = lists.isEmpty() ? 2 : 3;
             String[] names = java.util.Arrays.copyOf(srcNames, n);
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("Ne ile uyanmak istersiniz?", "Wake up to?"))
                     .setSingleChoiceItems(names, Math.min(editSrc, n - 1), (d, w) -> {
                         d.dismiss();
                         setSource(w, lists);
                         showEditor(w == 2 ? "edit:list" : "edit:search");
-                    }).show();
+                    }).show());
         });
         list.addView(src);
 
@@ -507,14 +939,14 @@ public class SettingsActivity extends Activity {
             pick.setOnClickListener(v -> {
                 String[] names = new String[lists.size()];
                 for (int i = 0; i < names.length; i++) names[i] = lists.get(i).title;
-                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(L.t("Hangi liste?", "Which list?"))
                         .setSingleChoiceItems(names, fcur, (d, w) -> {
                             d.dismiss();
                             x.url = lists.get(w).url;
                             x.title = lists.get(w).title;
                             showEditor("edit:list");
-                        }).show();
+                        }).show());
             });
             list.addView(pick);
         } else {
@@ -669,10 +1101,10 @@ public class SettingsActivity extends Activity {
         JSONArray keys = f.names();
         String[] titles = new String[keys.length()];
         for (int i = 0; i < titles.length; i++) titles[i] = f.optString(keys.optString(i));
-        audioDialog(L.t("Favorilerim", "Favorites")).setItems(titles, (d,i) -> {
+        Access.dialog(audioDialog(L.t("Favorilerim", "Favorites")).setItems(titles, (d,i) -> {
             String url = keys.optString(i);
             chooseSong(url, titles[i].equals(url) ? "" : titles[i], url.contains("music.youtube.com"));
-        }).show();
+        }).show());
     }
 
     private void chooseSong(String url, String title, boolean music) {
@@ -707,7 +1139,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == 731) {
+        if (code == 731 || code == 732) {
             if (result == RESULT_OK) finish();
             return;
         }
@@ -723,7 +1155,7 @@ public class SettingsActivity extends Activity {
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         AlertDialog.Builder b = audioDialog(editSrc == 1 ? "YouTube Music" : "YouTube");
         if (!help.isEmpty()) b.setMessage(help);
-        AlertDialog dialog = b.setView(input).setPositiveButton(L.t("Ara", "Search"), (d,w) -> searchSongs(input.getText().toString()))
+        AlertDialog dialog = b.setView(ScanKeys.wrap(this, input, input, false)).setPositiveButton(L.t("Ara", "Search"), (d,w) -> searchSongs(input.getText().toString()))
                 .setNegativeButton(android.R.string.cancel,null).create();
         input.setOnEditorActionListener((v, action, event) -> {
             if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
@@ -731,7 +1163,7 @@ public class SettingsActivity extends Activity {
             searchSongs(input.getText().toString());
             return true;
         });
-        dialog.show();
+        dialog.show(); Access.dialog(dialog);
         input.requestFocus();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
     }
@@ -741,8 +1173,8 @@ public class SettingsActivity extends Activity {
         if (q.isEmpty()) { toast(L.t("Arama sözcüğü girin", "Enter a search term")); return; }
         final Alarms.Alarm draft = editing;
         final boolean music = editSrc == 1;
-        AlertDialog progress = audioDialog(L.t("Aranıyor…", "Searching…")).setMessage(q)
-                .setNegativeButton(android.R.string.cancel,null).show();
+        AlertDialog progress = Access.dialog(audioDialog(L.t("Aranıyor…", "Searching…")).setMessage(q)
+                .setNegativeButton(android.R.string.cancel,null).show());
         new Thread(() -> {
             java.util.ArrayList<Yt.Track> results = new java.util.ArrayList<>();
             boolean failed = false;
@@ -757,10 +1189,10 @@ public class SettingsActivity extends Activity {
                 if (isFinishing() || isDestroyed() || !progress.isShowing() || editing != draft) return;
                 progress.dismiss();
                 if (results.isEmpty()) {
-                    audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
+                    Access.dialog(audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
                         .setMessage(L.t("Başka bir arama deneyin.", "Try another search."))
                         .setPositiveButton(L.t("Tekrar ara", "Search again"), (d,i) -> queryBox(""))
-                        .setNegativeButton(L.t("Kapat", "Close"), null).show();
+                        .setNegativeButton(L.t("Kapat", "Close"), null).show());
                     return;
                 }
                 String[] options = new String[results.size()];
@@ -768,10 +1200,10 @@ public class SettingsActivity extends Activity {
                     Yt.Track t = results.get(i);
                     options[i] = t.title + (t.artist.isEmpty() ? "" : "  ·  " + t.artist);
                 }
-                audioDialog(q).setItems(options, (d,i) -> {
+                Access.dialog(audioDialog(q).setItems(options, (d,i) -> {
                     Yt.Track t = results.get(i);
                     chooseSong(t.url, t.title, music);
-                }).show();
+                }).show());
             });
         }, "alarm-search").start();
     }
@@ -866,6 +1298,7 @@ public class SettingsActivity extends Activity {
         LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir",
                 "Beta · Licence and source (GPL-3.0) · github.com/egemenbaki1/sedir"), "");
         list.addView(r);
+        list.addView(diagRow());
         document("privacy", L.t("Gizlilik", "Privacy"));
         document("terms", L.t("Kullanım koşulları", "Terms of use"));
         document("licenses", L.t("Lisanslar", "Licenses"));
@@ -874,6 +1307,49 @@ public class SettingsActivity extends Activity {
             try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
         });
         list.addView(sys);
+    }
+
+    /** Diagnostics for a problem report: the text and a QR code for the phone. Nothing is sent. */
+    private View diagRow() {
+        long at = Diag.lastCrashAt(this);
+        LinearLayout r = row("diag", L.t("Tanılama bilgisi", "Diagnostics"),
+                L.t("Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılmaz, hiçbir şey gönderilmez",
+                        "For a problem report: version, device, memory and the last crash; scan the QR with a phone. No account or network details, nothing is sent"),
+                at == 0 ? L.t("Çökme yok", "No crash") : new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(at)));
+        r.setOnClickListener(v -> {
+            String text = Diag.report(this);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.HORIZONTAL);
+            page.setPadding(Ui.px(36), Ui.px(18), Ui.px(36), Ui.px(24));
+            android.widget.ImageView qr = new android.widget.ImageView(this);
+            int side = Ui.px(380);
+            try {
+                java.util.Map<com.google.zxing.EncodeHintType, Object> hints = new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);
+                hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
+                hints.put(com.google.zxing.EncodeHintType.MARGIN, 2);   // a thin quiet zone: the code itself fills the square
+                // one pixel per module, then scaled up unfiltered: whole-pixel scaling inside zxing would leave a wide white border
+                com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter().encode(Diag.forQr(text), com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, hints);
+                int n = m.getWidth();
+                int[] px = new int[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = m.get(x, y) ? 0xff000000 : 0xffffffff;
+                qr.setImageBitmap(android.graphics.Bitmap.createScaledBitmap(android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888), side, side, false));
+            } catch (Exception ex) {
+                android.util.Log.w("SedirHome", "diagnostics QR", ex);
+            }
+            page.addView(qr, new LinearLayout.LayoutParams(side, side));
+            TextView body = Ui.text(this, Ui.sans500, 17, 0xFFF9F9F9);
+            body.setText(text);
+            body.setTypeface(android.graphics.Typeface.MONOSPACE);
+            body.setPadding(Ui.px(30), 0, 0, 0);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(body);
+            scroll.setFocusable(true);
+            page.addView(scroll, new LinearLayout.LayoutParams(0, Ui.px(560), 1f));
+            Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(L.t("Tanılama bilgisi", "Diagnostics")).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show());
+            scroll.requestFocus();
+        });
+        return r;
     }
 
     private void document(String id, String title) {
@@ -891,8 +1367,8 @@ public class SettingsActivity extends Activity {
                 android.widget.ScrollView page = new android.widget.ScrollView(this);
                 page.addView(body);
                 page.setFocusable(true);
-                AlertDialog dlg = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle(title).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show();
+                AlertDialog dlg = Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(title).setView(page).setPositiveButton(L.t("Kapat", "Close"), null).show());
                 page.requestFocus();
             } catch (java.io.IOException ex) {
                 android.util.Log.e("SedirHome", "Missing document " + file, ex);
@@ -907,25 +1383,26 @@ public class SettingsActivity extends Activity {
     private void ask(String title, String hint, String value, boolean secret, Got got) {
         EditText in = new EditText(this);
         in.setSingleLine(true);
+        in.setHint(title);
         in.setInputType(secret ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (value != null) { in.setText(value); in.setSelection(value.length()); }
         FrameLayout box = new FrameLayout(this);
         box.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
         box.addView(in);
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(box)
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(ScanKeys.wrap(this, box, in, false))
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> got.text(in.getText().toString().trim()))
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null);
         if (hint != null && !hint.isEmpty()) b.setMessage(hint);
-        b.show();
+        Access.dialog(b.show());
     }
 
     private void confirm(String q, Runnable yes) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(q)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(q)
                 .setPositiveButton(L.t("Sil", "Delete"), (d, w) -> yes.run())
-                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show();
+                .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(String s) { Access.toast(this, s, Toast.LENGTH_SHORT); }
 
     @Override
     public void onBackPressed() {
@@ -941,5 +1418,10 @@ public class SettingsActivity extends Activity {
             if (f != null && f.isLongClickable()) return f.performLongClick();
         }
         return super.onKeyDown(code, e);
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (Access.key(this, e)) return true;
+        return super.dispatchKeyEvent(e);
     }
 }

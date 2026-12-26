@@ -39,6 +39,30 @@ public class ThemeDropTest {
         return call("POST " + uri.getPath(), "Origin: " + origin + "\r\nContent-Type: application/octet-stream\r\nContent-Length: " + length + "\r\n", bytes);
     }
 
+    private String photo(String origin, String type, byte[] bytes) throws Exception {
+        return call("POST " + uri.getPath() + "/album", "Origin: " + origin + "\r\nContent-Type: " + type + "\r\nContent-Length: " + bytes.length + "\r\n", bytes);
+    }
+
+    @Test public void albumPhotosKeepTheSessionOpen() throws Exception {
+        java.util.List<byte[]> got = new java.util.ArrayList<>();
+        drop.album = data -> { if (data.length < 3) return -1; got.add(data); return got.size(); };
+        String self = "http://" + uri.getAuthority();
+        byte[] jpg = new byte[]{-1, -40, -1, 1, 2, 3};
+        assertTrue(photo(self, "image/jpeg", jpg).contains("{\"count\":1}"));
+        assertTrue(photo(self, "image/jpeg", jpg).contains("{\"count\":2}"));
+        assertTrue(photo(self, "image/jpeg", new byte[]{1}).contains("415"));
+        assertTrue(photo("http://evil.example", "image/jpeg", jpg).contains("403"));
+        assertTrue(photo(self, "text/html", jpg).contains("403"));
+        assertEquals(2, got.size());
+        assertArrayEquals(jpg, got.get(0));
+        assertFalse(transfer.isDone());   // still waiting for a theme
+        assertTrue(call("GET " + uri.getPath(), "", new byte[0]).contains("200 OK"));
+    }
+
+    @Test public void albumIsClosedUntilTheTvOffersIt() throws Exception {
+        assertTrue(photo("http://" + uri.getAuthority(), "image/jpeg", new byte[]{-1, -40, -1}).contains("403"));
+    }
+
     @Test public void acceptsOneBinaryUploadAndCloses() throws Exception {
         assertTrue(call("GET " + uri.getPath(), "", new byte[0]).contains("TV’ye gönder"));
         byte[] bytes = new byte[]{80,75,0,-1,13,10,0};

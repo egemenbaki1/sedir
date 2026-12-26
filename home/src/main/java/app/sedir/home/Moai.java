@@ -78,7 +78,7 @@ final class Moai {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.24f);
-            try (InputStream in = c.getAssets().open("themes/moai/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/moai/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -216,11 +216,12 @@ final class Moai {
             }
 
             // 5. Left HUD header tag
-            hudPaint.setColor(ArtHud.alpha(pal[4], .68f + .24f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[4], .86f + .14f * p));
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("MOAİ", "MOAI") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

@@ -227,11 +227,11 @@ final class Reaktor {
             }
 
             // 6. Subtle left HUD telemetry label
-            hudPaint.setColor(alpha(pal[3], .55f + .3f * p));
+            hudPaint.setColor(alpha(pal[3], .80f + .2f * p));   // the pulse dipped to 3.9:1 (kontrast.py)
             c.drawText(play ? L.t("REAKTÖR // AKTİF", "REACTOR // ACTIVE") : L.t("REAKTÖR // BEKLEME", "REACTOR // STANDBY"), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
 
         private void drawFlare(Canvas c, float cx, float cy, float halfW, int col, float a) {
@@ -316,7 +316,7 @@ final class Reaktor {
                 stroke.setColor(Ui.lerpColor(0xAAEEF3F2, 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(0xAA9AA8A8, INK, t));
+            title.setColor(Ui.lerpColor(0xE09AA8A8, INK, t));   // was 67 % opaque: 3.85:1 (kontrast.py)
             c.drawText(shown, cx, 148, title);
             c.restore();
         }
@@ -384,7 +384,7 @@ final class Reaktor {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(0x999AA8A8, INK, t));
+            label.setColor(Ui.lerpColor(0xD09AA8A8, INK, t));   // was 60 % opaque: 3.2–3.9:1 (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }
@@ -454,7 +454,7 @@ final class Reaktor {
                 col.setOrientation(HORIZONTAL);
                 day[i] = Ui.text(c, font(c, "jetbrainsmono", 400), 14, MUTED);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, "spacegrotesk", 500), 16, INK);
                 val[i].setText(" --°");
                 col.addView(val[i]);

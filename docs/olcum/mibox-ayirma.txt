@@ -1,0 +1,36 @@
+# Sedir ölçümü mibox-ayirma
+cihaz: MIBOX4 · Android 12
+sürüm: versionName=1.1.0-beta17
+
+## Home'a dönüş (sıcak, am start), ms: Ayarlar açılır, HOME niyeti; 5 kez. Android 12+'da 0 = süre verilmedi, alttaki ölçüme bakın
+değerler: 811 0 0 0 0
+ortanca: 0 ms
+
+## Home tuşu → Sedir'in ilk karesi, ms: Ayarlar açılır, sanal kumandayla Home'a basılır; 5 kez
+(x: Home Sedir'i açmadı; ?: tuş okunamadı)
+değerler:     
+
+## Home'dan hemen gezinme: Home, 0,7 sn, 12 ok tuşu 250 ms arayla (scripts/uinput/home-gez.json); 3 kez
+Janky frames: 20 (12.90%) 90th: 31ms 99th: 61ms 
+Janky frames: 27 (17.09%) 90th: 32ms 99th: 57ms 
+Janky frames: 19 (12.42%) 90th: 32ms 99th: 48ms 
+
+## Bellek, KB: PSS ve kirli (sistemin yazmadan geri alamadığı) bellek; önde ve 20 sn arka planda
+önde: PSS 79659 · kirli 67406 · native 40336
+arka planda: PSS 84677 · kirli 72311 · native 40348 · oom_adj cur=100
+
+## Boştayken işlemci, Sedir önde, dokunulmuyor (%; 4 çekirdek = %400)
+Sedir + YouTube penceresinin WebView süreci. Sessiz önizleme 40 sn oynar, sonra durur.
+önizleme oynarken (ilk 12 sn): 22.8 24.5 26.5 25 26 25.5 
+dinlenirken (1 dk sonra): 23.5 26.5 25.5 27.5 26.5 26.5 
+
+## Kaydırma: 40 kumanda tuşu (sağ ×20, sol ×20), kare istatistiği
+Total frames rendered: 209
+Janky frames: 12 (5.74%)
+Janky frames (legacy): 8 (3.83%)
+50th percentile: 10ms
+90th percentile: 14ms
+95th percentile: 22ms
+
+## Soğuk açılış, ms: süreç kapatılır, Home'a basılır; 3 kez
+değerler: 1495 1478 1348

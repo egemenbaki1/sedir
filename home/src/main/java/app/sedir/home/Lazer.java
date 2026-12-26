@@ -49,7 +49,7 @@ import java.util.function.BooleanSupplier;
 final class Lazer {
     private Lazer() { }
 
-    static final int BG = 0xFF020304, TEXT = 0xFFDCE6E2, TEXT2 = 0xFFB9C8C2, LABEL = 0xFF7F918B, SUB = 0xFF8FA19B,
+    static final int BG = 0xFF020304, TEXT = 0xFFDCE6E2, TEXT2 = 0xFFB9C8C2, LABEL = 0xFF8A9C96, SUB = 0xFF8FA19B,
             ICON = 0xFFAFC2BB, KEY_ICON = 0xFF9FB3AC, HOT = 0xFFEFFFF6, CORE = 0xFFE6FFF1;
 
     /** The colour the beams lock with now (variant or closing time); nodes, keys and the menu read it. */
@@ -74,7 +74,7 @@ final class Lazer {
     static TextView text(Context c, String font, int weight, float size, int color, float spacing) {
         TextView t = new TextView(c);
         t.setTypeface(font(c, font, weight));
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(size));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(size));
         t.setTextColor(color);
         t.setLetterSpacing(spacing);
         t.setSingleLine(true);
@@ -549,7 +549,7 @@ final class Lazer {
                 drawScope(c, now, p[1], play, beat, master);
             }
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);   // ≤ 30 fps
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));   // ≤ 30 fps
         }
 
         /** One beam from (x0, y0) to (x1, y1), only its part [t0, t1]: a wide soft glow and a thin hot core. */
@@ -586,6 +586,13 @@ final class Lazer {
             dst.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
             c.drawBitmap(glow, null, dst, add);
             add.setColorFilter(null);
+        }
+
+        /** The words this scene paints itself (the vector clock and the date under it), in design px: the YouTube
+         *  window keeps clear of them like it does of real text. */
+        static float[] wordsBox() {
+            float half = 604 * CLK_S / 2;
+            return new float[]{960 - half - CLK_PAD, CLK_TOP - CLK_PAD, 960 + half + CLK_PAD, 458 + 30};
         }
 
         private void drawClock(Canvas c) {
@@ -746,7 +753,7 @@ final class Lazer {
                 stroke.setColor(Ui.lerpColor(alpha(ICON_C, .7f), HOT, t));
                 icon.draw(c, CX, CY, ICON, stroke);
             }
-            name.setAlpha(Math.round(255 * (.5f + .5f * t)));
+            name.setAlpha(Math.round(255 * (.6f + .4f * t)));
             c.drawText(shownName, CX, 146 + 22, name);
             c.restore();
         }
@@ -800,7 +807,7 @@ final class Lazer {
             } else {
                 c.save(); c.translate(cx - ICON / 2, iy - ICON / 2); fallback.draw(c); c.restore();
             }
-            text.setAlpha(Math.round(255 * (.5f + .5f * t)));
+            text.setAlpha(Math.round(255 * (.6f + .4f * t)));   // half opacity was 4.3:1 (kontrast.py)
             c.drawText(label, cx + 15 * .14f / 2, 76, text);
             c.restore();
         }
@@ -877,9 +884,9 @@ final class Lazer {
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(VERTICAL);
                 col.setGravity(Gravity.END);
-                day[i] = text(c, "jetbrainsmono", 300, 16, LABEL, .12f);
+                day[i] = text(c, "jetbrainsmono", 400, 16, SUB, .12f);   // LABEL at weight 300 measured 4.4:1 in the haze
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = text(c, "spacegrotesk", 400, 26, TEXT, 0);
                 val[i].setText("--°");
                 LayoutParams vl = new LayoutParams(-2, -2);

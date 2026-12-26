@@ -1,0 +1,3 @@
+• Odaktaki düğmeler artık kesilmiyor; Modüler'de güç tuşu rafın GÜÇ modülünde.
+• Şafak temasında yazılar duvar kağıdı üzerinde daha okunaklı.
+• Tema renklerinde okunabilirlik düzeltmeleri.

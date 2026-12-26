@@ -78,7 +78,7 @@ final class Tekillik {
             hudPaint.setTypeface(ArtHud.font(c, "jetbrainsmono", 400));
             hudPaint.setTextSize(13);
             hudPaint.setLetterSpacing(.22f);
-            try (InputStream in = c.getAssets().open("themes/tekillik/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/tekillik/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -203,11 +203,12 @@ final class Tekillik {
             }
 
             // 7. Scientific HUD telemetry header
-            hudPaint.setColor(ArtHud.alpha(pal[2], .62f + .28f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[2], .84f + .16f * p));
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("TEKİLLİK", "SINGULARITY") + " // " + tag(variant) + " · Rs = 2GM/c²", 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

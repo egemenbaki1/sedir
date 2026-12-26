@@ -12,10 +12,22 @@ android {
     defaultConfig {
         applicationId 'app.sedir.home'
         minSdk 26
-        targetSdk 34
+        targetSdk 36
         versionCode rootProject.ext.sedirVersionCode
         versionName rootProject.ext.sedirVersionName
+        // Self-ADB (the box's own network debugging) runs the advanced buttons: restart, free RAM, clear caches.
+        // Play's device-abuse policy rejects it, so the "store" build leaves it out; GitHub builds keep it.
+        buildConfigField 'boolean', 'SELF_ADB', 'true'
+        // Sedir's Google client ("TV and limited-input devices") for YouTube sign-in. It lives in local.properties,
+        // never in git: sedir.yt.clientId=… and sedir.yt.secret=…. Without it the build has no YouTube sign-in.
+        def lp = new Properties()
+        def lpf = rootProject.file('local.properties')
+        if (lpf.exists()) lpf.withInputStream { lp.load(it) }
+        buildConfigField 'String', 'YT_CLIENT_ID', '"' + lp.getProperty('sedir.yt.clientId', '') + '"'
+        buildConfigField 'String', 'YT_SECRET', '"' + lp.getProperty('sedir.yt.secret', '') + '"'
     }
+
+    buildFeatures { buildConfig true }
 
     sourceSets { main { assets.srcDirs += [rootProject.file('legal')] } }
 
@@ -23,6 +35,18 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // Google Play build: release without self-ADB. ./gradlew :home:assembleStore :home:bundleStore
+        store {
+            initWith release
+            matchingFallbacks = ['release']
+            buildConfigField 'boolean', 'SELF_ADB', 'false'
+        }
+        // The QA build goes through R8 as well: unshrunk, NewPipeExtractor's Java records point at
+        // com.android.tools.r8.RecordTag, which plain dexing never defines, and the first song crashed the launcher.
+        debug {
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

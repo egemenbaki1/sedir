@@ -66,6 +66,8 @@ final class Weather {
                 }
                 if (ok || want.isEmpty()) resolvedFor = want;   // yer arama ağ yüzünden düştüyse sonraki seferde yeniden dener
             }
+            if (app != null) app.getSharedPreferences("home", android.content.Context.MODE_PRIVATE).edit()
+                    .putFloat("place_lat", (float) lat).putFloat("place_lon", (float) lon).apply();   // prayer times work offline from here on
             JSONObject w = new JSONObject(get(String.format(Locale.US,
                     "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&timezone=auto", lat, lon)));
             JSONObject cur = w.getJSONObject("current");

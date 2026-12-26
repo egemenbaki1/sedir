@@ -288,8 +288,8 @@ final class Anadolu {
             }
             if (kilim != null) c.drawBitmap(kilim, 0, 828, null);
             c.restore();
-            if (fading && running()) postOnAnimationDelayed(frame, 33);
-            else if (breathe) postOnAnimationDelayed(frame, 100);   // a slow breath: 10 fps is enough
+            if (fading && running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
+            else if (breathe) postOnAnimationDelayed(frame, Motion.frameMs(100));   // a slow breath: 10 fps is enough
         }
 
         private static Bitmap makeGround(int v, boolean night) {
@@ -547,6 +547,8 @@ final class Anadolu {
         private final String[] dn = {"", "", ""}, dv = {"", "", ""};
         private boolean sunOnly;
         private float dotX, d2X;
+        /** Room for the YouTube mini screen on the right: the condition without the town, two days. */
+        boolean narrow;
 
         Hava(Context c) {
             super(c);
@@ -602,17 +604,17 @@ final class Anadolu {
             c.drawText(temp, 122, 96, big);
             desc.setColor(col(KREM));
             c.drawText(d1, 0, 161, desc);
-            if (!d2.isEmpty()) {
+            if (!d2.isEmpty() && !narrow) {
                 desc.setColor(col(HARDAL));
                 c.drawText("·", dotX, 161, desc);
                 desc.setColor(col(KREM));
                 c.drawText(d2, d2X, 161, desc);
             }
             rule.setColor(mix(col(HARDAL), col(ZEMIN), .45f));
-            c.drawRect(0, 189, 430, 191, rule);
+            c.drawRect(0, 189, narrow ? 250 : 430, 191, rule);
             dayP.setColor(alpha(col(KREM), .62f));
             dayV.setColor(col(KREM));
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < (narrow ? 2 : 3); i++) {
                 float cx = i * 143.3f;
                 c.drawText(dn[i], cx, 233, dayP);
                 c.drawText(dv[i], cx, 284, dayV);
@@ -1024,7 +1026,7 @@ final class Anadolu {
             name.setColor(mix(col(KREM), alpha(col(KREM), .62f), e));
             c.drawText(shown, CX, nameBase, name);
             c.restore();
-            if (spinning) postOnAnimationDelayed(frame, 50);   // 4.5°/s at 20 fps
+            if (spinning) postOnAnimationDelayed(frame, Motion.frameMs(50));   // 4.5°/s at 20 fps
         }
 
         /** The draft's own line icons for the five shelf apps, in a ±32 box. */
@@ -1177,6 +1179,13 @@ final class Anadolu {
                     s.addRoundRect(new RectF(5, 8, 35, 35), 2, 2, Path.Direction.CW);
                     Ufuk.Svg.append(s, "M5 15h30M13 4v7M27 4v7");
                     Ufuk.Svg.append(f, "M20 19 L25 25 L20 31 L15 25Z");
+                    return true;
+                case "tube":
+                    s.addRoundRect(new RectF(4, 9, 36, 31), 5, 5, Path.Direction.CW);
+                    Ufuk.Svg.append(f, "M17 14 L26 20 L17 26Z");
+                    return true;
+                case "power":
+                    Ufuk.Svg.append(s, "M12 11 A13 13 0 1 0 28 11M20 5v14");
                     return true;
                 case "menu":
                     Ufuk.Svg.append(s, "M5 10h30M5 20h30M5 30h30");

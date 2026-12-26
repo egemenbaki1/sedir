@@ -81,7 +81,8 @@ final class Thumbs {
         if (hit != null) { iv.setImageBitmap(hit); return; }
         iv.setImageDrawable(null);
         POOL.execute(() -> {
-            Bitmap b = fetch(url, wantW);
+            Bitmap first = fetch(url, wantW);
+            final Bitmap b = first != null ? first : fetch(url, wantW);   // once more: a pooled connection the server already closed fails the first try
             if (b == null) { android.util.Log.w("SedirHome", "görsel alınamadı: " + url); return; }
             CACHE.put(url, b);
             UI.post(() -> {
@@ -94,33 +95,64 @@ final class Thumbs {
         });
     }
 
+    /** Set by callers that show pictures from other apps (content:// and android.resource:// links). */
+    static volatile android.content.Context app;
+
     private static Bitmap fetch(String url, int wantW) {
+        if (!url.startsWith("http")) return local(url, wantW);
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(10000);
             c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) SedirHome");
+            String tok = MediaTokens.forUrl(url);
+            if (tok != null) c.setRequestProperty("X-Plex-Token", tok);
+            String auth = MediaTokens.authForUrl(url);
+            if (auth != null) c.setRequestProperty("Authorization", auth);
             if (c.getResponseCode() != 200) return null;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
                 byte[] buf = new byte[16384];
                 for (int n; (n = in.read(buf)) > 0; ) { out.write(buf, 0, n); if (out.size() > 4_000_000) return null; }
             }
-            byte[] data = out.toByteArray();
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            int s = 1;
-            while (o.outWidth / (s * 2) >= wantW) s *= 2;
-            o.inJustDecodeBounds = false;
-            o.inSampleSize = s;
-            o.inPreferredConfig = Bitmap.Config.RGB_565;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            return decode(out.toByteArray(), wantW);
         } catch (Exception e) {
             return null;
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /** A picture another app shares through its provider or resources. */
+    private static Bitmap local(String url, int wantW) {
+        android.content.Context a = app;
+        if (a == null) return null;
+        android.net.Uri u = android.net.Uri.parse(url);
+        String scheme = u.getScheme(), auth = u.getAuthority();
+        // only what another app shares: never a file path, never Sedir's own provider or resources
+        if (!"content".equals(scheme) && !"android.resource".equals(scheme)) return null;
+        if (auth == null || auth.startsWith(a.getPackageName())) return null;
+        try (InputStream in = a.getContentResolver().openInputStream(u)) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            for (int n; (n = in.read(buf)) > 0; ) { out.write(buf, 0, n); if (out.size() > 4_000_000) return null; }
+            return decode(out.toByteArray(), wantW);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Bitmap decode(byte[] data, int wantW) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        int s = 1;
+        while (o.outWidth / (s * 2) >= wantW) s *= 2;
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = s;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeByteArray(data, 0, data.length, o);
     }
 }

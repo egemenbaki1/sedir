@@ -162,7 +162,14 @@ final class ArtHud {
             title.setTypeface(font(c, st.labelFont, 500));
             title.setTextSize(19);
             title.setTextAlign(Paint.Align.CENTER);
-            shown = TextUtils.ellipsize(label, title, W + 24, TextUtils.TruncateAt.END).toString();
+            // the app names sit on the theme's picture (Tekillik's bright plasma, Moai's sky): a dark halo keeps them
+            // readable on any part of it (kontrast.py measured 1.6–3.4:1 without it)
+            title.setShadowLayer(12, 0, 1, 0xFA000000);   // Moai's brightest sky still read 3.5:1 at 9 px
+            // the whole name under the card ("Tüm uygulamalar"): smaller type for a long one (down to 15), "…" only past that
+            String name = label == null ? "" : label;
+            float w = title.measureText(name);
+            if (w > W + 24) title.setTextSize(Math.max(15f, 19f * (W + 24) / w));
+            shown = TextUtils.ellipsize(name, title, W + 24, TextUtils.TruncateAt.END).toString();
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();
@@ -210,8 +217,9 @@ final class ArtHud {
                 stroke.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(alpha(st.muted, .82f), st.ink, t));
+            title.setColor(Ui.lerpColor(alpha(st.ink, .94f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
             c.drawText(shown, cx, 148, title);
+            c.drawText(shown, cx, 148, title);   // twice: the halo doubles where one pass read 3.7:1 on Moai's sunset glow (kontrast.py)
             c.restore();
         }
     }
@@ -253,6 +261,7 @@ final class ArtHud {
             label.setTypeface(font(c, st.labelFont, 500));
             label.setTextSize(14);
             label.setTextAlign(Paint.Align.CENTER);
+            label.setShadowLayer(6, 0, 1, 0xE0000000);   // dock labels on the picture, as the app names
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();
@@ -280,7 +289,7 @@ final class ArtHud {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(alpha(st.muted, .76f), st.ink, t));
+            label.setColor(Ui.lerpColor(alpha(st.muted, .86f), st.ink, t));   // ≥4.5:1 resting (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }
@@ -351,9 +360,11 @@ final class ArtHud {
             for (int i = 0; i < 3; i++) {
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(HORIZONTAL);
-                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, st.muted);
+                // 14 px on the picture: half way to the ink and a dark halo (muted grey read 2.7–2.8:1 on Fragman's rock)
+                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, Ui.lerpColor(st.muted, st.ink, .45f));
+                day[i].setShadowLayer(6, 0, 1, 0xE0000000);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, st.labelFont, 500), 16, st.ink);
                 val[i].setText(" --°");
                 col.addView(val[i]);

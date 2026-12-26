@@ -620,7 +620,7 @@ final class Disko {
                 mode = new MotionBudget().currentMode(getContext());
                 last = 0;
                 kick();
-            } else removeCallbacks(loop);
+            } else { removeCallbacks(loop); scheduled = false; }   // else a later kick() would wait for a frame that never comes
         }
 
         @Override public void onWindowFocusChanged(boolean has) {
@@ -676,7 +676,7 @@ final class Disko {
             if (beat && onBeat != null) onBeat.run();
             if (run && (moving || changed)) {
                 scheduled = true;
-                postOnAnimationDelayed(loop, 33);   // ≤ 30 fps
+                postOnAnimationDelayed(loop, Motion.frameMs(33));   // ≤ 30 fps
             }
         }
 
@@ -977,6 +977,8 @@ final class Disko {
             case "sleep": return new Ufuk.Glyph().d("M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z");
             case "alarm": return new Ufuk.Glyph().circle(12, 13, 7.5f).d("M12 9v4.2l2.6 2M4.5 4.2L2.8 6M19.5 4.2L21.2 6");
             case "today": return new Ufuk.Glyph().rrect(3.5f, 5, 17, 15.5f, 4).d("M3.5 10h17M8.5 3v4M15.5 3v4");
+            case "tube": return new Ufuk.Glyph().rrect(2.5f, 5.5f, 19, 13, 4.5f).d("M10 9.2l5 2.8-5 2.8z");
+            case "power": return new Ufuk.Glyph().d("M7.2 6.6A7.8 7.8 0 1 0 16.8 6.6M12 2.6v8.6");
             case "music": return new Ufuk.Glyph().d("M9 17.5V5.5l11-2v12").circle(6.2f, 17.5f, 2.9f).circle(17.2f, 15.5f, 2.9f);
             case "clean": return new Ufuk.Glyph().d("M14.6 5.2a4.2 4.2 0 0 0-5.4 5.4L3.8 16a2.2 2.2 0 0 0 3.1 3.1l5.4-5.4a4.2 4.2 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z");
             case "wall": return new Ufuk.Glyph().d("M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0");   // a three-band rainbow
