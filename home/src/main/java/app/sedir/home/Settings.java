@@ -43,7 +43,7 @@ final class Settings {
     }
 
     static final String NAV_SOUND = "nav_sound";
-    static final String NOTIF_HOME = "notif_home";
+    static final String NOTIF_HOME = "notif_home", NOTIF_SPEAK = "notif_speak";
 
     private static final Group[] GROUPS = {
             new Group("access", "Erişilebilirlik", "Accessibility",
@@ -58,6 +58,7 @@ final class Settings {
                     new Item(Access.SCAN_SEC, "int", 2, "Tarama hızı", "Scanning speed", "Bir öğeden ötekine geçiş süresi", "Time on each item before moving on").range(1, 8, 1, "sn|s"),
                     new Item(Access.SLOW, "int", 0, "Tuş yavaşlatma", "Key slowdown", "Bu süre içinde aynı tuşa yeniden basılırsa ve basılı tutulursa yok sayılır (el titremesi); 0: kapalı", "A repeat press of the same key within this time, and holding a key, are ignored (hand tremor); 0: off").range(0, 2000, 250, "ms|ms"),
                     new Item(Chime.KEY, "int", 0, "Saati sesli söyle", "Say the time aloud", "Her saat ya da yarım saatte saati söyler; 22:00–08:00 arası ve bir şey oynarken susar; 10 dk'dan geç kalırsa söylemez. Yeni TV'lerde Konuşan hatırlatıcılar bölümündeki 'Tam saatinde hatırlatma izni' gerekir; 0: kapalı", "Says the time every hour or half hour; quiet 22:00–08:00 and while something plays; says nothing if over 10 min late. Newer TVs need 'Exact reminder access' in Talking reminders; 0: off").range(0, 60, 30, "dk0|min0"),
+                    b(NOTIF_SPEAK, true, "Yeni bildirimi sesli söyle", "Say new notifications", "Sesli rehber açıkken ana ekrandayken gelen bildirimin uygulamasını ve başlığını söyler (metnini değil; bazı uygulamalarda başlık içeriğin kendisidir). Gece, Rahatsız Etmeyin'de ve bir şey çalarken susar. Ana ekranda bildirimler açık olmalı", "With the spoken guide on, says the app and title of a notification that comes while you are on the home screen (not its text; for some apps the title is the content). Quiet at night, with Do Not Disturb and while something plays. Needs notifications on the home screen"),
                     b(MotionBudget.PREF_STILL, false, "Hareketsiz ekran", "Still screen", "Işığa duyarlılık ve baş dönmesi için: hareketli arka planlar, parçacıklar ve yanıp sönen dekor ışıkları durur", "For light sensitivity and dizziness: moving backgrounds, particles and flashing decor lights stop").apply(RELOAD),
                     new Item(ColorAid.PREF, "choice", 0, "Renk filtresi", "Colour filter", "Sedir'in ekranlarında: gri, yüksek karşıtlık, ters renk ya da renk körlüğüne göre ayırt edilen renkler. Başka uygulamalara uygulanmaz", "On Sedir's screens: grey, high contrast, inverted, or colours shifted for colour blindness. Not applied to other apps"),
                     b(Access.FLASH, false, "Görsel alarm", "Visual alarm", "Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur", "When an alarm rings the screen flashes with a large message; any key stops it")),

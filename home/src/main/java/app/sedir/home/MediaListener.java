@@ -33,7 +33,8 @@ public class MediaListener extends NotificationListenerService {
             Notification n = sbn.getNotification();
             if (n == null || !MainActivity.shown) return;
             Context c = getApplicationContext();
-            if (!Access.on(c, Access.SPEAK) || !Access.prefs(c).getBoolean(Settings.NOTIF_HOME, false)) return;
+            if (!Access.on(c, Access.SPEAK) || !Access.prefs(c).getBoolean(Settings.NOTIF_HOME, false)
+                    || !Access.prefs(c).getBoolean(Settings.NOTIF_SPEAK, true)) return;
             CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
             boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
             boolean status = sbn.isOngoing() || !sbn.isClearable() || (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0;

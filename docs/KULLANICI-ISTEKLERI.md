@@ -180,6 +180,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
   - Renk filtresi artık ekran koruyucu, hatırlatma, yedek alarm, flaş alarm, Kumanda tuşlarını tanı ve uyku kartında da var (yalnız hatırlatma ekranı emülatörde ölçüldü; ekran koruyucu root gerektirdiği için çalıştırılamadı).
   - Yeni bildirim sesli: sesli rehber ve "Ana ekranda bildirimler" açıkken, ana ekran öndeyken gelen mesaj "Yeni bildirim, <uygulama>: <başlık>" diye söyleniyor (metin okunmuyor). Emülatörde kabuk bildirimiyle ölçüldü.
 - **26 Ara, yeni bildirim sesli: doğrulayıcı bulguları.** Gece (22:00–08:00), Rahatsız Etmeyin, düşük önemli kanal, "bir kez uyar" güncellemeleri, bir şey çalarken, uyku sorusu ya da ekran koruyucu üstünde ve çocuk modunda söylenmiyor. Art arda gelen mesajlar birbirini kesmiyor: biri söyleniyor, 10 sn içinde gelenler "N bildirim daha" diye tek satır. Emülatörde ölçüldü: 4 bildirim → bir satır + "3 bildirim daha"; Rahatsız Etmeyin açıkken ve saat 22:50'de söylenmedi. Denenmeyen: düşük önemli kanal, bir-kez-uyar, ses çalarken, çocuk modu. Gizlilik notu düzeltildi: metin söylenmez ama bazı uygulamalarda başlığın kendisi içeriktir (e-posta konusu gibi).
+- **26 Ara, "Yeni bildirimi sesli söyle" anahtarı** (Erişilebilirlik, varsayılan açık): bildirimleri kontrol merkezinden kaldırmadan yalnız sesi kapatmak için. Emülatörde: kapalı → söylenmedi; varsayılan → söylendi. Satır TV ekranında gözle görülmedi.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 
