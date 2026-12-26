@@ -396,6 +396,7 @@ public class MainActivity extends Activity {
         resumed = false;
         shown = false;
         if (Dim.dark(this)) Dim.lift(this);   // the dark veil covers every app: another one in front must be seen
+        if (edgeMark != null) edgeMark.clear();
         ui.removeCallbacks(stayedUp);
         if (tube != null) tube.leaveHome();
         rememberFocus();
@@ -1510,7 +1511,7 @@ public class MainActivity extends Activity {
         wallFront = wallA;
         if (!wallFollowing) {   // focus parallax for the photo wall: one listener for the activity's life
             wallFollowing = true;
-            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> { wallLook(now); lightFor(now); });
+            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> { wallLook(now); lightFor(now); if (edgeMark != null) edgeMark.clear(); });
         }
         // Not: Arka plan kayma animasyonu kaldırıldı (boşta sürekli kare çizip GPU'yu meşgul ediyordu).
         // Karartma da arka plan resmine bir kez işleniyor; ana ekran boştayken hiç kare çizilmiyor.
@@ -1531,6 +1532,8 @@ public class MainActivity extends Activity {
         main = new FrameLayout(this);
         main.setClipChildren(false);
         root.addView(main, new FrameLayout.LayoutParams(-1, -1));
+        edgeMark = new EdgeMark(this);   // above every layer of the home (the app drawer too): on the window's own frame
+        ((ViewGroup) getWindow().getDecorView()).addView(edgeMark, new FrameLayout.LayoutParams(-1, -1));
 
         buildMain();
 
@@ -5956,18 +5959,53 @@ public class MainActivity extends Activity {
             if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)
                 tube.keyPressed();
         }
-        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0)
-            return super.dispatchKeyEvent(e);
+        View edgeFrom = e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 ? getCurrentFocus() : null;
+        if (edgeFrom != null && edgeMark != null && !isArrowAt(e.getKeyCode(), edgeFrom)) edgeMark.clear();   // any other key: the old bar goes
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            boolean r = super.dispatchKeyEvent(e);
+            if (edgeFrom != null && !r) edgeWatch(e.getKeyCode(), edgeFrom);
+            return r;
+        }
         int c = e.getKeyCode();
         boolean arrow = c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT || c == KeyEvent.KEYCODE_DPAD_CENTER;
         View before = arrow ? getCurrentFocus() : null;
         boolean r = super.dispatchKeyEvent(e);
+        if (edgeFrom != null && !r) edgeWatch(c, edgeFrom);
         if (arrow) {
             android.util.Log.i("NAVKEY", (e.getAction() == KeyEvent.ACTION_DOWN ? "down " : "up ") + KeyEvent.keyCodeToString(c) + " rep=" + e.getRepeatCount()
                     + " src=0x" + Integer.toHexString(e.getSource()) + " handled=" + r + " from=" + navDesc(before) + " now=" + navDesc(getCurrentFocus()));
             if (e.getAction() == KeyEvent.ACTION_DOWN) ui.postDelayed(() -> android.util.Log.i("NAVKEY", "   +400ms " + navDesc(getCurrentFocus())), 400);
         }
         return r;
+    }
+
+    private EdgeMark edgeMark;
+    private final int[] edgeAt = new int[2], edgeNow = new int[2];
+
+    /**
+     * After an arrow on the home screen that no view took for itself (a player's own keys, a value that changed):
+     * if the focus is still on the same item, in the same place, a moment later, the arrow found nothing that way and
+     * the edge mark shows. Not in panels and settings and not with the setting off.
+     */
+    private void edgeWatch(int code, View before) {
+        if (edgeMark == null || (code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT
+                && code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_DOWN)) return;
+        if (before == null || panelOpen() || !prefs.getBoolean(EdgeMark.PREF, true)) return;
+        before.getLocationOnScreen(edgeAt);
+        final int x = edgeAt[0], y = edgeAt[1];
+        ui.postDelayed(() -> {
+            View now = getCurrentFocus();
+            if (now != before || !now.isAttachedToWindow() || panelOpen() || !hasWindowFocus()) { edgeMark.clear(); return; }
+            now.getLocationOnScreen(edgeNow);
+            if (Math.abs(edgeNow[0] - x) > 2 || Math.abs(edgeNow[1] - y) > 2) { edgeMark.clear(); return; }   // the row scrolled: not an edge
+            if (BuildConfig.DEBUG) android.util.Log.d("SedirEdge", KeyEvent.keyCodeToString(code) + " " + navDesc(now) + " still=" + stillScreen() + " motion=" + Motion.on());
+            edgeMark.show(now, code, stillScreen(), Access.on(this, Access.RING));
+        }, 90);
+    }
+
+    /** The same arrow again on the item that has the bar: it stays up (no blinking); anything else clears it. */
+    private boolean isArrowAt(int code, View focus) {
+        return edgeMark.showing(focus, code);
     }
 
     private static String navDesc(View v) {
