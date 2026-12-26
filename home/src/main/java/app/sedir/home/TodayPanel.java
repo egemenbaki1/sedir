@@ -145,8 +145,8 @@ final class TodayPanel {
             if (t[i] != minute || i == 1) continue;   // sunrise is not a prayer time
             prayerNoted = minute;
             boolean hushed = home.prefs.getBoolean(Prayer.PREF_MUTE, true) && home.tube != null && home.tube.quiet();
-            if (home.resumed) Toast.makeText(home, L.t(Prayer.name(i) + " vakti · " + Prayer.hhmm(t[i]), Prayer.name(i) + " · " + Prayer.hhmm(t[i]))
-                    + (hushed ? L.t("  ·  YouTube sessize alındı", "  ·  YouTube muted") : ""), Toast.LENGTH_LONG).show();
+            if (home.resumed) Access.toast(home, L.t(Prayer.name(i) + " vakti · " + Prayer.hhmm(t[i]), Prayer.name(i) + " · " + Prayer.hhmm(t[i]))
+                    + (hushed ? L.t("  ·  YouTube sessize alındı", "  ·  YouTube muted") : ""), Toast.LENGTH_LONG);
             android.util.Log.i("SedirHome", "prayer " + i + " " + Prayer.hhmm(t[i]) + (hushed ? " hushed" : ""));
         }
     }

@@ -207,7 +207,7 @@ public final class ThemeDropActivity extends Activity {
     }
 
     private void end(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        Access.toast(this, message, Toast.LENGTH_LONG);
         finish();
     }
 

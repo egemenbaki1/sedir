@@ -113,6 +113,16 @@ final class Access {
         talk(c, text, flush);
     }
 
+    /**
+     * A short message on the screen ("Wrong PIN", "Couldn't open…"), also read to the end by the spoken guide: Android's
+     * own toast is silent to it, so a guide user never heard these. With TalkBack on, TalkBack reads the toast itself.
+     */
+    static void toast(Context c, CharSequence text, int length) {
+        android.widget.Toast.makeText(c, text, length).show();
+        Log.i(TAG, "toast: " + text);
+        announce(c, String.valueOf(text));
+    }
+
     /** An announcement for guide users: read to the end, the focus names that follow wait for it. */
     static void announce(Context c, String text) {
         if (!on(c, SPEAK) || talkBack(c) || TextUtils.isEmpty(text)) return;

@@ -1042,7 +1042,7 @@ public class MainActivity extends Activity {
             if (idx >= 0) commitTheme(idx);
             else {
                 android.util.Log.w("SedirHome", "unknown themeid: " + reqId);
-                Toast.makeText(this, L.t("Tema bulunamadı", "Theme not found"), Toast.LENGTH_SHORT).show();
+                Access.toast(this, L.t("Tema bulunamadı", "Theme not found"), Toast.LENGTH_SHORT);
             }
             return;
         }
@@ -1271,7 +1271,7 @@ public class MainActivity extends Activity {
             a.url = intent.getStringExtra("alarmtest");
             a.title = "Deneme alarmı";
             Alarms.add(this, a);
-            Toast.makeText(this, L.t("Deneme alarmı ", "Test alarm ") + a.time() + L.t(" için kuruldu", " is set"), Toast.LENGTH_LONG).show();
+            Access.toast(this, L.t("Deneme alarmı ", "Test alarm ") + a.time() + L.t(" için kuruldu", " is set"), Toast.LENGTH_LONG);
             return;
         }
         if (intent != null && intent.hasExtra("alarmset")) {   // adb: --es alarmset 07:15
@@ -2139,7 +2139,7 @@ public class MainActivity extends Activity {
             Set<String> h = hidden();
             h.add(pkg);
             prefs.edit().putStringSet("hidden", h).apply();
-            Toast.makeText(this, L.t("Tüm uygulamalar'dan geri ekleyebilirsiniz", "You can add it back from All apps"), Toast.LENGTH_SHORT).show();
+            Access.toast(this, L.t("Tüm uygulamalar'dan geri ekleyebilirsiniz", "You can add it back from All apps"), Toast.LENGTH_SHORT);
             recreate();
         });
         items.add(L.t("Yeniden adlandır", "Rename")); acts.add(() -> renameApp(pkg, label));
@@ -2182,7 +2182,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (!Lock.hasPin(this)) {
-            Toast.makeText(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG).show();
+            Access.toast(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG);
             openSettings();
             return;
         }
@@ -2197,11 +2197,11 @@ public class MainActivity extends Activity {
             Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(title)
                     .setItems(items.toArray(new String[0]), (d, which) -> {
-                        if (which >= mins.length) { Lock.endSession(this); Toast.makeText(this, L.t("Süre bitirildi", "Timer ended"), Toast.LENGTH_SHORT).show(); return; }
+                        if (which >= mins.length) { Lock.endSession(this); Access.toast(this, L.t("Süre bitirildi", "Timer ended"), Toast.LENGTH_SHORT); return; }
                         Lock.startSession(this, mins[which]);
                         String end = new java.text.SimpleDateFormat("HH:mm", L.locale()).format(new java.util.Date(Lock.sessionUntil(this)));
                         android.util.Log.i("SedirHome", "timed watching: " + mins[which] + " min, until " + end);
-                        Toast.makeText(this, mins[which] + L.t(" dakika; ekran ", " minutes; the screen turns off at ") + end + L.t("'de kapanır", ""), Toast.LENGTH_LONG).show();
+                        Access.toast(this, mins[which] + L.t(" dakika; ekran ", " minutes; the screen turns off at ") + end + L.t("'de kapanır", ""), Toast.LENGTH_LONG);
                     })
                     .show());
         }, null);
@@ -2213,7 +2213,7 @@ public class MainActivity extends Activity {
      */
     private void openGuest() {
         if (!Lock.hasPin(this)) {
-            Toast.makeText(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG).show();
+            Access.toast(this, L.t("Önce Ayarlar › Kilit'ten bir PIN belirleyin", "First set a PIN in Settings › Lock"), Toast.LENGTH_LONG);
             openSettings();
             return;
         }
@@ -2222,7 +2222,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putBoolean(Lock.GUEST, false).apply();
                 Lock.relock();
                 android.util.Log.i("SedirHome", "guest mode: off");
-                Toast.makeText(this, L.t("Misafir modu kapandı", "Guest mode is off"), Toast.LENGTH_SHORT).show();
+                Access.toast(this, L.t("Misafir modu kapandı", "Guest mode is off"), Toast.LENGTH_SHORT);
                 recreate();
             }, null);
             return;
@@ -2247,11 +2247,11 @@ public class MainActivity extends Activity {
                     .setPositiveButton(L.t("Başlat", "Start"), (d, w) -> {
                         List<String> pick = new ArrayList<>();
                         for (int i = 0; i < on.length; i++) if (on[i]) pick.add(pkgs.get(i));
-                        if (pick.isEmpty()) { Toast.makeText(this, L.t("En az bir uygulama seçin", "Pick at least one app"), Toast.LENGTH_SHORT).show(); return; }
+                        if (pick.isEmpty()) { Access.toast(this, L.t("En az bir uygulama seçin", "Pick at least one app"), Toast.LENGTH_SHORT); return; }
                         prefs.edit().putString(Lock.GUEST_APPS, String.join(",", pick)).putBoolean(Lock.GUEST, true).apply();
                         Lock.relock();   // the PIN just typed must not leave settings open for the guest
                         android.util.Log.i("SedirHome", "guest mode: on, " + String.join(",", pick));
-                        Toast.makeText(this, L.t("Misafir modu açık. Çıkmak için: Misafir modu › PIN", "Guest mode is on. To leave: Guest mode › PIN"), Toast.LENGTH_LONG).show();
+                        Access.toast(this, L.t("Misafir modu açık. Çıkmak için: Misafir modu › PIN", "Guest mode is on. To leave: Guest mode › PIN"), Toast.LENGTH_LONG);
                         recreate();
                     })
                     .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
@@ -2271,7 +2271,7 @@ public class MainActivity extends Activity {
                             "To see notifications here, give Sedir notification access: Settings › Apps › Special app access › Notification access › Sedir. They are only shown on this screen; nothing is stored or sent off the TV."))
                     .setPositiveButton(L.t("Ayarları aç", "Open settings"), (d, w) -> {
                         try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                        catch (Exception e) { Toast.makeText(this, L.t("Bu TV'de o ekran yok: Ayarlar › Uygulamalar'a bakın", "This TV has no such screen: look in Settings › Apps"), Toast.LENGTH_LONG).show(); }
+                        catch (Exception e) { Access.toast(this, L.t("Bu TV'de o ekran yok: Ayarlar › Uygulamalar'a bakın", "This TV has no such screen: look in Settings › Apps"), Toast.LENGTH_LONG); }
                     })
                     .setNegativeButton(L.t("Kapat", "Close"), null)
                     .show());
@@ -2317,7 +2317,7 @@ public class MainActivity extends Activity {
     /** The TV's inputs: one press to HDMI 1, the console, the set-top box. */
     private void openInputs() {
         List<TvInputs.In> ins = TvInputs.list(this);
-        if (ins.isEmpty()) { Toast.makeText(this, L.t("Bu cihazda TV girişi yok", "This device has no TV inputs"), Toast.LENGTH_SHORT).show(); return; }
+        if (ins.isEmpty()) { Access.toast(this, L.t("Bu cihazda TV girişi yok", "This device has no TV inputs"), Toast.LENGTH_SHORT); return; }
         String[] names = new String[ins.size()];
         for (int i = 0; i < names.length; i++) names[i] = ins.get(i).label;
         Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -2326,7 +2326,7 @@ public class MainActivity extends Activity {
                     TvInputs.In in = ins.get(which);
                     android.util.Log.i("SedirHome", "input: " + in.id);
                     if (!Lock.allowed(this, "input:" + in.id)) { Lock.ask(this, in.label + L.t(" kilitli.", " is locked."), () -> TvInputs.open(this, in.id), null); return; }
-                    if (!TvInputs.open(this, in.id)) Toast.makeText(this, L.t("Giriş açılamadı: ", "Couldn't open the input: ") + in.label, Toast.LENGTH_SHORT).show();
+                    if (!TvInputs.open(this, in.id)) Access.toast(this, L.t("Giriş açılamadı: ", "Couldn't open the input: ") + in.label, Toast.LENGTH_SHORT);
                 })
                 .show());
     }
@@ -2341,7 +2341,7 @@ public class MainActivity extends Activity {
         android.util.Log.i("SedirHome", "start-up open: " + v + " (boot " + boot + ")");
         ui.postDelayed(() -> {
             if (Startup.isApp(v)) launchPkg(t, t);
-            else if (!TvInputs.open(this, t)) Toast.makeText(this, L.t("Açılış girişi açılamadı", "Couldn't open the start-up input"), Toast.LENGTH_SHORT).show();
+            else if (!TvInputs.open(this, t)) Access.toast(this, L.t("Açılış girişi açılamadı", "Couldn't open the start-up input"), Toast.LENGTH_SHORT);
         }, 1200);
     }
 
@@ -2940,7 +2940,7 @@ public class MainActivity extends Activity {
                     ((android.graphics.drawable.GradientDrawable) x.getBackground()).setStroke(Math.max(on ? 2 : 1, Ui.px(on ? 2 : 1)), on ? Ui.FOCUS : Ui.LINE);
                 }
             }
-            Toast.makeText(this, L.t("Kaydedildi", "Saved"), Toast.LENGTH_SHORT).show();
+            Access.toast(this, L.t("Kaydedildi", "Saved"), Toast.LENGTH_SHORT);
         });
         c.setOnKeyListener((v, code, e) -> {
             if (code == KeyEvent.KEYCODE_BACK) { if (e.getAction() == KeyEvent.ACTION_UP) closeWallPanel(); return true; }
@@ -2973,7 +2973,7 @@ public class MainActivity extends Activity {
                 new Intent("android.intent.action.VOICE_ASSIST")}) {
             try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { }
         }
-        Toast.makeText(this, L.t("Sesli arama bulunamadı", "No voice search on this TV"), Toast.LENGTH_SHORT).show();
+        Access.toast(this, L.t("Sesli arama bulunamadı", "No voice search on this TV"), Toast.LENGTH_SHORT);
     }
 
     /** Full screen: the interface fades out and only the background stays; any key brings it back. */
@@ -4000,8 +4000,8 @@ public class MainActivity extends Activity {
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     android.net.Uri.parse("package:" + getPackageName())));
         } catch (android.content.ActivityNotFoundException unavailable) {
-            Toast.makeText(this, L.t("Android ayarlarından diğer uygulamalar üzerinde gösterme iznini açın.",
-                    "Allow display over other apps in Android settings."), Toast.LENGTH_LONG).show();
+            Access.toast(this, L.t("Android ayarlarından diğer uygulamalar üzerinde gösterme iznini açın.",
+                    "Allow display over other apps in Android settings."), Toast.LENGTH_LONG);
         }
     }
 
@@ -4367,8 +4367,8 @@ public class MainActivity extends Activity {
      * The home screen no longer has a label for every action (Chromecast, sleep), so most land as toasts.
      */
     void say(TextView label, String text) {
-        if (label != null && label.isAttachedToWindow()) label.setText(text);
-        else Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+        if (label != null && label.isAttachedToWindow()) { label.setText(text); Access.announce(this, text); }   // the guide reads it too
+        else Access.toast(this, text, Toast.LENGTH_SHORT);
     }
 
     // ------------------------------------------------------------------ Chromecast aç / kapat
@@ -4848,10 +4848,10 @@ public class MainActivity extends Activity {
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
-        if (i == null) { Toast.makeText(this, label + L.t(" bulunamadı", " not found"), Toast.LENGTH_SHORT).show(); return; }
+        if (i == null) { Access.toast(this, label + L.t(" bulunamadı", " not found"), Toast.LENGTH_SHORT); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); lastAppPkg = pkg; lastAppLabel = label; lastAppAt = android.os.SystemClock.elapsedRealtime(); }
-        catch (Exception e) { Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT).show(); }
+        catch (Exception e) { Access.toast(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT); }
     }
 
 
@@ -4863,7 +4863,7 @@ public class MainActivity extends Activity {
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(a.pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(a.pkg);
-        if (i == null) { Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + a.label, Toast.LENGTH_SHORT).show(); return; }
+        if (i == null) { Access.toast(this, L.t("Açılamadı: ", "Couldn't open: ") + a.label, Toast.LENGTH_SHORT); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (a.pkg.startsWith("com.google.android.youtube")) {
             // YouTube eski görevi (ör. bir alarmın açtığı canlı yayın) geri getirmesin: temiz görev, ana sayfa
@@ -4879,7 +4879,7 @@ public class MainActivity extends Activity {
             startActivity(i);
             prefs.edit().putInt("cnt_" + a.pkg, count(a.pkg) + 1).apply();
         } catch (Exception e) {
-            Toast.makeText(this, L.t("Açılamadı: ", "Couldn't open: ") + a.label, Toast.LENGTH_SHORT).show();
+            Access.toast(this, L.t("Açılamadı: ", "Couldn't open: ") + a.label, Toast.LENGTH_SHORT);
         }
     }
 
@@ -4915,7 +4915,7 @@ public class MainActivity extends Activity {
                         resortApps();
                         rebuildShelf(true);
                         if (drawer != null && drawer.getVisibility() == View.VISIBLE) skAppsStale = true; else recreate();
-                        Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
+                        Access.toast(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT);
                     } else if (which == 4) renameApp(a.pkg, a.label);
                     else if (which == 5) folderMenu(a);
                     else if (which == 6) changeIcon(a.pkg, a.label);
@@ -4929,7 +4929,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
             try { startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-            catch (Exception ignored) { Toast.makeText(this, L.t("Ayarlar açılamadı", "Couldn't open Settings"), Toast.LENGTH_SHORT).show(); }
+            catch (Exception ignored) { Access.toast(this, L.t("Ayarlar açılamadı", "Couldn't open Settings"), Toast.LENGTH_SHORT); }
         }
     }
 
@@ -5146,7 +5146,7 @@ public class MainActivity extends Activity {
             saveFolders(Folders.put(stored, a.pkg, null));
             rebuildGrid();
             if (openFolder != null) focusFirstTile(); else focusGridTag(a.pkg);
-            Toast.makeText(this, L.t("Klasörden çıkarıldı", "Taken out of the folder"), Toast.LENGTH_SHORT).show();
+            Access.toast(this, L.t("Klasörden çıkarıldı", "Taken out of the folder"), Toast.LENGTH_SHORT);
             return;
         }
         final List<String> names = new ArrayList<>(folders.keySet());
@@ -5166,7 +5166,7 @@ public class MainActivity extends Activity {
         saveFolders(Folders.put(prefs.getString(Folders.PREF, ""), a.pkg, folder));
         rebuildGrid();
         focusGridTag("folder:" + folder);
-        Toast.makeText(this, folder + L.t(" klasöründe", ": in the folder"), Toast.LENGTH_SHORT).show();
+        Access.toast(this, folder + L.t(" klasöründe", ": in the folder"), Toast.LENGTH_SHORT);
     }
 
     /** Long press on a folder: rename it or break it up (its apps go back to All apps). */
@@ -5194,7 +5194,7 @@ public class MainActivity extends Activity {
                             for (String[] t : skAppList(99)) row.add(t[0]);
                             row.add(0, Folders.ROW + name);
                             setRow(row);
-                            Toast.makeText(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT).show();
+                            Access.toast(this, L.t("Rafın başında", "First on the row"), Toast.LENGTH_SHORT);
                         }
                         skAppsStale = true;   // the theme's row is rebuilt when All apps closes
                     }
@@ -5376,7 +5376,7 @@ public class MainActivity extends Activity {
                 postUi(() -> showStudioEditor(theme, fonts, folder, exists));
             } catch (Exception e) {
                 android.util.Log.w("SedirHome", "studio editor failed to open", e);
-                postUi(() -> Toast.makeText(this, L.t("Stüdyo açılamadı", "Studio could not open"), Toast.LENGTH_SHORT).show());
+                postUi(() -> Access.toast(this, L.t("Stüdyo açılamadı", "Studio could not open"), Toast.LENGTH_SHORT));
             }
         });
     }
@@ -5486,11 +5486,11 @@ public class MainActivity extends Activity {
                     studioRoot = new java.io.File(p.root);
                     studioExists = true;
                     studioEd.saved();
-                    Toast.makeText(this, L.t("Tasarım kaydedildi", "Design saved"), Toast.LENGTH_SHORT).show();
+                    Access.toast(this, L.t("Tasarım kaydedildi", "Design saved"), Toast.LENGTH_SHORT);
                 });
             } catch (ThemePack.ThemeError e) {
                 android.util.Log.w("SedirHome", "studio save failed: " + e.getMessage());
-                postUi(() -> Toast.makeText(this, L.t("Kaydedilemedi: ", "Not saved: ") + e.getMessage(), Toast.LENGTH_LONG).show());
+                postUi(() -> Access.toast(this, L.t("Kaydedilemedi: ", "Not saved: ") + e.getMessage(), Toast.LENGTH_LONG));
             }
         });
     }

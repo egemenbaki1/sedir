@@ -197,7 +197,7 @@ final class Lock {
                     done[0] = true;
                     if (check(a, in.getText().toString())) ok.run();
                     else {
-                        android.widget.Toast.makeText(a, L.t("PIN yanlış", "Wrong PIN"), android.widget.Toast.LENGTH_SHORT).show();
+                        Access.toast(a, L.t("PIN yanlış", "Wrong PIN"), android.widget.Toast.LENGTH_SHORT);
                         if (cancel != null) cancel.run();
                     }
                 })

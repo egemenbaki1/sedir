@@ -362,16 +362,16 @@ public class SettingsActivity extends Activity {
                     try {
                         if (which == 0) {
                             int n = Backup.export(this);
-                            android.widget.Toast.makeText(this, n + L.t(" ayar yedeklendi", " settings backed up"), android.widget.Toast.LENGTH_SHORT).show();
+                            Access.toast(this, n + L.t(" ayar yedeklendi", " settings backed up"), android.widget.Toast.LENGTH_SHORT);
                         } else {
                             int n = Backup.restore(this);
-                            android.widget.Toast.makeText(this, n + L.t(" ayar geri yüklendi", " settings restored"), android.widget.Toast.LENGTH_SHORT).show();
+                            Access.toast(this, n + L.t(" ayar geri yüklendi", " settings restored"), android.widget.Toast.LENGTH_SHORT);
                             MainActivity m = MainActivity.live();
                             if (m != null) m.recreate();   // the home screen takes the restored theme and keys
                         }
                         recreate();
                     } catch (Exception e) {
-                        android.widget.Toast.makeText(this, L.t("Yedek bulunamadı ya da okunamadı", "No backup, or it could not be read"), android.widget.Toast.LENGTH_SHORT).show();
+                        Access.toast(this, L.t("Yedek bulunamadı ya da okunamadı", "No backup, or it could not be read"), android.widget.Toast.LENGTH_SHORT);
                     }
                 }).show());
         return r;
@@ -1386,7 +1386,7 @@ public class SettingsActivity extends Activity {
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null).show());
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(String s) { Access.toast(this, s, Toast.LENGTH_SHORT); }
 
     @Override
     public void onBackPressed() {

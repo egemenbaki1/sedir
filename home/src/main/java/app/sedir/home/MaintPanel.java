@@ -167,11 +167,11 @@ final class MaintPanel {
     }
 
     void trimCaches() {
-        Toast.makeText(home, L.t("Önbellekler temizleniyor…", "Clearing caches…"), Toast.LENGTH_SHORT).show();
+        Access.toast(home, L.t("Önbellekler temizleniyor…", "Clearing caches…"), Toast.LENGTH_SHORT);
         home.runBg(() -> {
             long freed = Maint.trimCaches(home);
             home.postUi(() -> {
-                Toast.makeText(home, freed < 0 ? L.t("Temizlenemedi (TV'de hata ayıklama izni gerekebilir)", "Couldn't clear (the TV may need to allow debugging)") : Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG).show();
+                Access.toast(home, freed < 0 ? L.t("Temizlenemedi (TV'de hata ayıklama izni gerekebilir)", "Couldn't clear (the TV may need to allow debugging)") : Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG);
                 fill();
             });
         });

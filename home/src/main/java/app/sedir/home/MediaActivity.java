@@ -449,7 +449,7 @@ public final class MediaActivity extends Activity {
         });
     }
 
-    private void message(String s) { Toast.makeText(this,s,Toast.LENGTH_SHORT).show(); }
+    private void message(String s) { Access.toast(this, s, Toast.LENGTH_SHORT); }
     /** A pick plays on the home screen's one player (the mini window when it is on, else the music card), not on this page: the page closes. */
     private void start(Group g,Video v) {
         if (v==null) return;

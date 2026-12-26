@@ -205,7 +205,7 @@ public class MusicService extends Service {
         if (!last.isEmpty()) { request(last); return; }
         java.util.List<MusicLists.Item> mine = MusicLists.all(this);
         if (!mine.isEmpty()) { request(mine.get(0).url); return; }
-        android.widget.Toast.makeText(this, L.t("Önce ≡ ile bir liste seçin (Ayarlar › Müzik listeleri)", "Pick a list with ≡ first (Settings › Music lists)"), android.widget.Toast.LENGTH_LONG).show();
+        Access.toast(this, L.t("Önce ≡ ile bir liste seçin (Ayarlar › Müzik listeleri)", "Pick a list with ≡ first (Settings › Music lists)"), android.widget.Toast.LENGTH_LONG);
     }
 
     private String listName(String url) {

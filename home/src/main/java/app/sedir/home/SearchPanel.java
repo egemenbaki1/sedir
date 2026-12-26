@@ -141,7 +141,7 @@ final class SearchPanel {
             home.startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_PROMPT, L.t("Ne arıyorsun?", "What are you looking for?")), REQ_VOICE);
-        } catch (Exception e) { Toast.makeText(home, L.t("Sesli arama açılamadı", "Voice search is unavailable"), Toast.LENGTH_SHORT).show(); }
+        } catch (Exception e) { Access.toast(home, L.t("Sesli arama açılamadı", "Voice search is unavailable"), Toast.LENGTH_SHORT); }
     }
 
     /** Debug: put words in the field as if typed. */
@@ -360,19 +360,19 @@ final class SearchPanel {
         try { home.startActivity(new Intent(Intent.ACTION_SEARCH).setPackage(YOUTUBE).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
         catch (RuntimeException ignored) { }
         try { home.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q))).setPackage(YOUTUBE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (RuntimeException e) { Toast.makeText(home, L.t("YouTube açılamadı", "Couldn't open YouTube"), Toast.LENGTH_SHORT).show(); }
+        catch (RuntimeException e) { Access.toast(home, L.t("YouTube açılamadı", "Couldn't open YouTube"), Toast.LENGTH_SHORT); }
     }
 
     private void music(String q) {
         close();
         if (home.tubeShown() && HomeTube.windowOn(home)) {   // one player: the home screen's window
-            Toast.makeText(home, L.t("Aranıyor: ", "Finding: ") + q, Toast.LENGTH_SHORT).show();
+            Access.toast(home, L.t("Aranıyor: ", "Finding: ") + q, Toast.LENGTH_SHORT);
             home.runBg(() -> {
                 VideoLibrary.Group g = new VideoLibrary.Group("“" + q + "”");
                 try { for (Yt.Track t : Yt.search(q)) { String id = Yt.idOf(t.url); if (id != null) try { g.add(new VideoLibrary.Video(id, t.title, false)); } catch (IllegalArgumentException ignored) { } } }
                 catch (Exception e) { android.util.Log.w("SedirHome", "ara: YouTube araması", e); }
                 home.ui.post(() -> {
-                    if (g.items.isEmpty()) { Toast.makeText(home, L.t("Bulunamadı: ", "Not found: ") + q, Toast.LENGTH_SHORT).show(); return; }
+                    if (g.items.isEmpty()) { Access.toast(home, L.t("Bulunamadı: ", "Not found: ") + q, Toast.LENGTH_SHORT); return; }
                     if (home.tube == null) return;
                     HomeTube.playWhenHome(g, 0);
                     home.tube.backHome();
@@ -383,7 +383,7 @@ final class SearchPanel {
         }
         MusicService.send(home, MusicService.A_REQUEST, q);
         android.util.Log.i("SedirHome", "ara: müzik çalara gönderildi");
-        Toast.makeText(home, L.t("Müzik çalarda aranıyor: ", "Finding on the music player: ") + q, Toast.LENGTH_SHORT).show();
+        Access.toast(home, L.t("Müzik çalarda aranıyor: ", "Finding on the music player: ") + q, Toast.LENGTH_SHORT);
     }
 
     void close() {

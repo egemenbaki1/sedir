@@ -75,7 +75,7 @@ final class TubePanel {
     /** A chip whose label follows the window; {@code needsWindow} chips are dimmed while it is closed. */
     void chip(LinearLayout row, java.util.function.Supplier<String> label, boolean needsWindow, Runnable run) {
         TextView c = (TextView) home.todayChip(label.get(), v -> {
-            if (needsWindow && !home.tubeShown()) { Toast.makeText(home, L.t("Önce pencereyi aç", "Open the window first"), Toast.LENGTH_SHORT).show(); return; }
+            if (needsWindow && !home.tubeShown()) { Access.toast(home, L.t("Önce pencereyi aç", "Open the window first"), Toast.LENGTH_SHORT); return; }
             run.run();
             home.ui.postDelayed(this::refresh, 600);   // the player answers a moment later
         });
@@ -129,7 +129,7 @@ final class TubePanel {
                 .setView(ScanKeys.wrap(home, wrap, in, false))
                 .setPositiveButton(L.t("Oynat", "Play"), (d, w) -> {
                     VideoLibrary.Video v = VideoLibrary.parse(in.getText().toString().trim(), L.t("Bağlantı", "Link"));
-                    if (v == null) { Toast.makeText(home, L.t("Bu bir YouTube bağlantısı değil", "That is not a YouTube link"), Toast.LENGTH_LONG).show(); return; }
+                    if (v == null) { Access.toast(home, L.t("Bu bir YouTube bağlantısı değil", "That is not a YouTube link"), Toast.LENGTH_LONG); return; }
                     VideoLibrary.Group g = new VideoLibrary.Group(L.t("Bağlantı", "Link"));
                     g.add(v);
                     if (home.tubeShown()) { home.tube.play(g, 0); home.ui.postDelayed(this::refresh, 1500); }

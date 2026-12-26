@@ -180,11 +180,11 @@ final class BulbPanel {
         if (on) {
             scene("white", 0, 0, 80);
             if (!Dim.apply(home, 80)) home.grantOverlay();
-            Toast.makeText(home, L.t("Film modu: ışık loş, ekran hafif kısık", "Movie mode: dim light, screen slightly dimmed"), Toast.LENGTH_SHORT).show();
+            Access.toast(home, L.t("Film modu: ışık loş, ekran hafif kısık", "Movie mode: dim light, screen slightly dimmed"), Toast.LENGTH_SHORT);
         } else {
             scene("white", 500, 0, 1000);
             Dim.apply(home, 100);
-            Toast.makeText(home, L.t("Normal: ışık ve ekran eski haline döndü", "Normal: light and screen are back as they were"), Toast.LENGTH_SHORT).show();
+            Access.toast(home, L.t("Normal: ışık ve ekran eski haline döndü", "Normal: light and screen are back as they were"), Toast.LENGTH_SHORT);
         }
     }
 
@@ -258,8 +258,8 @@ final class BulbPanel {
             boolean on = !NightReceiver.enabled(home);
             NightReceiver.set(home, on);
             nightChip[0].setText(nightLabel());
-            Toast.makeText(home, on ? L.t("Gece modu açık: her gece 22:30'da ekran kısılır, ışık sıcaklaşır; 07:00'de geri döner", "Night mode on: every night at 22:30 the screen dims and the light warms; back at 07:00")
-                    : L.t("Gece modu kapandı", "Night mode off"), Toast.LENGTH_LONG).show();
+            Access.toast(home, on ? L.t("Gece modu açık: her gece 22:30'da ekran kısılır, ışık sıcaklaşır; 07:00'de geri döner", "Night mode on: every night at 22:30 the screen dims and the light warms; back at 07:00")
+                    : L.t("Gece modu kapandı", "Night mode off"), Toast.LENGTH_LONG);
         });
         r0.addView(nightChip[0]);
         LinearLayout r5 = lightRow(L.t("Senaryolar", "Scenes"));

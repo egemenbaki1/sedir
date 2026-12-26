@@ -429,8 +429,8 @@ final class HomeTube extends FrameLayout {
         if (full) shrink();
         stop();
         prefs.edit().putBoolean(SHOW, false).apply();
-        android.widget.Toast.makeText(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: menüde YouTube ya da Ayarlar › Bölümler",
-                "YouTube window closed. To bring it back: YouTube in the menu, or Settings › Sections"), android.widget.Toast.LENGTH_LONG).show();
+        Access.toast(getContext(), L.t("YouTube penceresi kapandı. Geri açmak için: menüde YouTube ya da Ayarlar › Bölümler",
+                "YouTube window closed. To bring it back: YouTube in the menu, or Settings › Sections"), android.widget.Toast.LENGTH_LONG);
         if (onHidden != null) onHidden.run();
     }
 

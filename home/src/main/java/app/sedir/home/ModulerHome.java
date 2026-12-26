@@ -167,7 +167,7 @@ final class ModulerHome {
         for (ModulerScene.AppSlot s : appSlots) s.setFinish(finish);
         for (ModulerScene.StepKey k : keys) k.setFinish(finish);
         if (music != null) music.tint(ModulerScene.ink(finish), ModulerScene.inkDim(finish));
-        Toast.makeText(home, ModulerScene.finishName(finish), Toast.LENGTH_SHORT).show();
+        Access.toast(home, ModulerScene.finishName(finish), Toast.LENGTH_SHORT);
     }
 
     void updateClock() {
