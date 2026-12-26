@@ -233,7 +233,7 @@ final class UfukHome {
         fl.topMargin = Ui.px(18);
         wx.addView(foreRow, fl);
         wx.setPadding(Ui.px(90), Ui.px(30), Ui.px(90), Ui.px(30));   // room for the veil to fade out (60 left the last forecast at its edge)
-        veilWords.add(new Object[]{wx, 250f, 6.0});
+        veilWords.add(new Object[]{wx, 250f, 7.5});   // 6.0 measured 4.1:1 at dusk: the glow lightens the drawn sky
         home.main.addView(wx, home.at(TR, 0, 150 - 12 - 30, 110 - 90, 0));
         foreAt = 0;
         if (!home.weatherText.isEmpty()) weatherFill();

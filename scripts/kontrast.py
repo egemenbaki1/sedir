@@ -45,7 +45,7 @@ def ratio(px, edge=2.0):
     a, b = max(fg, bg), min(fg, bg)
     return (a + 0.05) / (b + 0.05)
 
-def contrast(img, box):
+def contrast(img, box, color=None):
     """Worst readable strip of the text box, at full resolution.
 
     The box is cut into vertical strips about one letter-pair wide; each strip gets its own background (its median).
@@ -70,6 +70,10 @@ def contrast(img, box):
     k = max(0, int(len(srt) * 0.004))
     lo, hi = srt[k], srt[len(srt) - 1 - k]
     ink = lo if abs(med - lo) > abs(hi - med) else hi
+    rgb = None
+    if color is not None:   # the colour Sedir says it draws in (#AARRGGBB): blended over each strip's background
+        ca, cr, cg, cb = (color >> 24) & 255, (color >> 16) & 255, (color >> 8) & 255, color & 255
+        rgb = (ca / 255.0, (cr, cg, cb))
     worst, strips, blank = None, 0, 0
     for sx in range(0, w, step):
         ex = min(w, sx + step)
@@ -79,7 +83,15 @@ def contrast(img, box):
         bg = sorted(strip)[len(strip) // 2]
         near = sum(1 for v in strip if abs(v - bg) > 0.6 * abs(ink - bg))
         r = (max(ink, bg) + 0.05) / (min(ink, bg) + 0.05)
-        if near < 3 or r < 1.15: blank += 1; continue   # no letters in this strip (or letters as bright as what is behind them)
+        if near < 3 or r < 1.15: blank += 1; continue
+        if rgb is not None:   # the known colour, not the pixel guess: a sun or halo in the box is not taken for the letters
+            order = sorted(range(len(strip)), key=lambda i: strip[i])
+            mi = order[len(order) // 2]
+            bx, by = sx + mi % (ex - sx), mi // (ex - sx)
+            bgc = data[by * w + bx][:3]
+            al, c3 = rgb
+            eff = tuple(al * c3[i] + (1 - al) * bgc[i] for i in range(3))
+            r = (max(lum(eff), bg) + 0.05) / (min(lum(eff), bg) + 0.05)   # no letters in this strip (or letters as bright as what is behind them)
         worst = r if worst is None else min(worst, r)
     return (worst if worst is not None else ratio(lums)), blank / max(1, strips)
 
@@ -97,12 +109,15 @@ os.makedirs(OUT, exist_ok=True)
 rows, worst, checks = [], {}, []
 for t in THEMES:
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", t, *(["--es", "skymode", SKY] if SKY else []))
+    adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "themeid", t)   # the theme switch returns before other extras are read
     for _ in range(30):   # wait until Sedir says it drew this theme: a screenshot of the previous one would be measured against this one's text
         if re.search(r"theme: " + re.escape(t) + r"\b", adb("logcat", "-d", "-s", "SedirHome:I")): break
         time.sleep(1)
     else:
         print("skip", t, "(theme did not load)"); continue
+    if SKY:   # its own intent, after the theme is drawn
+        adb("shell", "am", "start", "-n", PKG + "/.MainActivity", "--es", "skymode", SKY)
+        time.sleep(2)
     time.sleep(2)   # entrance animations
     for _ in range(2): adb("shell", "input", "keyevent", "BACK"); time.sleep(0.6)   # an open panel would cover the home
     time.sleep(1.5)
@@ -116,17 +131,17 @@ for t in THEMES:
             time.sleep(0.5)
         else: return None
         out = []
-        for m in re.finditer(r"SedirText: (-?\d+),(-?\d+),(-?\d+),(-?\d+)\|(.*)", log):
-            out.append((tuple(int(m.group(i)) for i in range(1, 5)), m.group(5).strip()))
+        for m in re.finditer(r"SedirText: (-?\d+),(-?\d+),(-?\d+),(-?\d+)\|(.*?)(?:\|#([0-9A-F]{8}))?\s*$", log, re.M):
+            out.append((tuple(int(m.group(i)) for i in range(1, 5)), m.group(5).strip(), int(m.group(6), 16) if m.group(6) else None))
         return out
     found = texts()
     if found is None: print("skip", t, "(no text list)"); continue
     img = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True)))   # right after the list: the same frame
     scale = 1080.0 / img.height
     n = bad = 0
-    for box, text in found:
+    for box, text, color in found:
         box = (max(0, box[0]), max(0, box[1]), min(img.width, box[2]), min(img.height, box[3]))
-        c, blankfrac = contrast(img, box)
+        c, blankfrac = contrast(img, box, color)
         if c is None or c < 1.15: continue   # nothing drawn there: a hidden view (alpha 0), not a faint one
         large = (box[3] - box[1]) * scale >= 40
         need = 3.0 if large else 4.5

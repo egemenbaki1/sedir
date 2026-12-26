@@ -1512,7 +1512,13 @@ public class MainActivity extends Activity {
             tag.setMaxWidth(Ui.px(325));
             tag.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tag.setShadowLayer(Ui.px(4), 0, 1, 0xFF000000);
-            main.addView(tag, at(Gravity.BOTTOM | Gravity.START, 56, 0, 0, 24));
+            // on a light theme (Modüler's grey rack) the name alone was 2.8:1: a small dark capsule keeps it readable anywhere
+            android.graphics.drawable.GradientDrawable chip = new android.graphics.drawable.GradientDrawable();
+            chip.setColor(0x8C000000);
+            chip.setCornerRadius(Ui.px(14));
+            tag.setBackground(chip);
+            tag.setPadding(Ui.px(12), Ui.px(3), Ui.px(12), Ui.px(4));
+            main.addView(tag, at(Gravity.BOTTOM | Gravity.START, 44, 0, 0, 21));
         }
         if (wallName.getParent() == null) main.addView(wallName, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 18));
         if (!prefs.getBoolean("show_credit", true)) wallName.setVisibility(View.GONE);
@@ -4219,7 +4225,13 @@ public class MainActivity extends Activity {
                 int lineLeft = (int) l.getLineLeft(0);
                 left += lineLeft; right += lineLeft;
             }
-            android.util.Log.i("SedirText", left + "," + top + "," + right + "," + bottom + "|" + t.toString().replace('\n', ' '));
+            // the colour it is drawn in, with the alpha of the view and its parents, so the measurement needs no guess at the ink
+            float alpha = 1f;
+            for (View p = v; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) alpha *= p.getAlpha();
+            int col = ((TextView) v).getCurrentTextColor();
+            int a = Math.round(((col >>> 24) & 0xFF) * alpha);
+            android.util.Log.i("SedirText", left + "," + top + "," + right + "," + bottom + "|" + t.toString().replace('\n', ' ')
+                    + "|#" + String.format(java.util.Locale.ROOT, "%08X", (a << 24) | (col & 0xFFFFFF)));
         }
         android.util.Log.i("SedirText", "end");
     }
