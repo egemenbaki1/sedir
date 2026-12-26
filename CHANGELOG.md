@@ -2,6 +2,8 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- An update of Sedir (or a clock change) no longer cancels a running sleep timer or countdown: both are set again for the same moment. A countdown that ended during the update rings at once if under 10 minutes late.
+- Sleep timer: a minute before the TV turns off, a large card counts down (said aloud with the spoken guide); any key gives 15 more minutes. Before, the TV turned off with no warning. The "Still watching?" card's text is larger too.
 - Settings: when the focused row goes away while you are out (an alarm permission granted), the focus lands on its neighbour instead of jumping to the top of the list.
 - One-key scanning keyboard: a capitals key (letter keys show small or capital letters), and two-field forms (Emby sign-in) get a row that picks the field being typed into.
 - Countdown timer in the alarm panel (1–90 min): when it ends it is said aloud and shown in large type on a full screen (flashing with the visual alarm), on the second while Sedir runs.

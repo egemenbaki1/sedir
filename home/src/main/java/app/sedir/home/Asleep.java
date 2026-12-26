@@ -112,16 +112,32 @@ final class Asleep {
     };
 
     /** Soruyu gösterir. test: süre dolunca hiçbir şey yapmadan kapanır. */
-    static void show(Context c, boolean test) {
+    static void show(Context c, boolean test) { show(c, test, 0); }
+
+    /**
+     * The sleep timer's last minute: the same card, counting {@code seconds} down; any key gives 15 more minutes,
+     * otherwise the TV sleeps (only the TV, as the timer always did: no pause, no light).
+     */
+    static void showTimer(Context c, int seconds) { show(c, false, Math.max(1, seconds)); }
+
+    private static void show(Context c, boolean test, int timerSec) {
         if (prompt != null) return;
         final Context a = c.getApplicationContext();
         if (!Dim.allowed(a)) return;
         if (Ui.theme == null) Ui.init(a, a.getResources().getDisplayMetrics().widthPixels);
         WindowManager wm = (WindowManager) a.getSystemService(Context.WINDOW_SERVICE);
-        final int[] left = {60};
+        final boolean timer = timerSec > 0;
+        final int[] left = {timer ? timerSec : 60};
         FrameLayout root = new FrameLayout(a) {
             @Override public boolean dispatchKeyEvent(KeyEvent e) {
-                if (e.getAction() == KeyEvent.ACTION_UP) close(a);   // herhangi bir tuş: uyanığım
+                if (e.getAction() == KeyEvent.ACTION_UP) {   // herhangi bir tuş: uyanığım
+                    close(a);
+                    if (timer) {
+                        SleepReceiver.schedule(a, SleepReceiver.MORE_MIN);
+                        android.util.Log.i("SedirHome", "sleep timer: " + SleepReceiver.MORE_MIN + " more minutes");
+                        Access.say(a, L.t("Uyku zamanlayıcısı " + SleepReceiver.MORE_MIN + " dakika uzadı", "Sleep timer: " + SleepReceiver.MORE_MIN + " more minutes"), true);
+                    }
+                }
                 return true;
             }
         };
@@ -138,26 +154,28 @@ final class Asleep {
         moon.setGravity(Gravity.CENTER);
         card.addView(moon);
         TextView t = Ui.text(a, Ui.head != null ? Ui.head : Ui.sans700, 48, 0xFFFFFFFF);
-        t.setText(L.t("Uyuyakaldınız mı?", "Still watching?"));
+        t.setText(timer ? L.t("TV birazdan kapanacak", "The TV is about to turn off") : L.t("Uyuyakaldınız mı?", "Still watching?"));
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
         tl.topMargin = Ui.px(12);
         card.addView(t, tl);
-        TextView d = Ui.text(a, Ui.sans500, 22, 0xCCFFFFFF);
+        TextView d = Ui.text(a, Ui.sans500, 28, 0xE6FFFFFF);   // read from the sofa, by tired or weak eyes
         d.setGravity(Gravity.CENTER);
         d.setLineSpacing(Ui.px(4), 1f);
         d.setText(minutes(a) + L.t(" dakikadır kumandaya dokunulmadı.\nBir tuşa basmazsanız video duraklatılacak, ışık kapanacak ve TV uyuyacak.", " minutes without a key press.\nIf you don't press a key, the video will pause, the light will turn off and the TV will sleep."));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
         dl.topMargin = Ui.px(16);
+        if (timer) d.setText(L.t("Uyku zamanlayıcısı doluyor.\nBir tuşa basarsanız " + SleepReceiver.MORE_MIN + " dakika uzar.",
+                "The sleep timer is ending.\nPress a key for " + SleepReceiver.MORE_MIN + " more minutes."));
         card.addView(d, dl);
         final TextView n = Ui.text(a, Ui.clockBold != null ? Ui.clockBold : Ui.sans700, 96, 0xFFFFC46B);
-        n.setText("60");
+        n.setText(String.valueOf(left[0]));
         n.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
         nl.topMargin = Ui.px(24);
         card.addView(n, nl);
-        TextView k = Ui.text(a, Ui.sans600, 20, 0x99FFFFFF);
-        k.setText(L.t("Devam etmek için herhangi bir tuşa basın", "Press any key to keep watching"));
+        TextView k = Ui.text(a, Ui.sans600, 26, 0xCCFFFFFF);
+        k.setText(timer ? L.t("Uzatmak için herhangi bir tuşa basın", "Press any key for more time") : L.t("Devam etmek için herhangi bir tuşa basın", "Press any key to keep watching"));
         k.setGravity(Gravity.CENTER);
         card.addView(k);
         root.addView(card, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
@@ -169,10 +187,19 @@ final class Asleep {
         prompt = root;
         notifyState();
         root.requestFocus();
+        if (timer) Access.say(a, L.t("TV " + left[0] + " saniye sonra kapanacak. Uzatmak için bir tuşa basın.",
+                "The TV turns off in " + left[0] + " seconds. Press a key for more time."), true);
         UI.post(new Runnable() {
             @Override public void run() {
                 if (prompt != root) return;
-                if (left[0] <= 0) { close(a); if (!test) sleepNow(a); return; }
+                if (left[0] <= 0) {
+                    close(a);
+                    if (timer) {   // the timer's own alarm sleeps the TV too; KEYCODE_SLEEP twice is harmless
+                        android.util.Log.i("SedirHome", "sleep timer: no key, sleeping");
+                        new Thread(() -> { try { Power.sleepNow(a); } catch (Exception ignored) { } }, "uyku").start();
+                    } else if (!test) sleepNow(a);
+                    return;
+                }
                 n.setText(String.valueOf(left[0]--));
                 UI.postDelayed(this, 1000);
             }

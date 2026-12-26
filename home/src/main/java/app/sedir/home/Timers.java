@@ -29,6 +29,23 @@ final class Timers {
     static void startSeconds(Context c, int seconds) {
         long end = System.currentTimeMillis() + seconds * 1000L;
         prefs(c).edit().putLong(END, end).putInt(LEN, seconds).apply();
+        arm(c, end);
+        Log.i(TAG, "set: " + seconds + " s");
+    }
+
+    /**
+     * After Sedir is updated, the clock changes or the box starts: Android dropped the alarm, so it is set again for
+     * the same end. One that ended meanwhile rings now if it is under 10 minutes late (a cake in the oven), else is dropped.
+     */
+    static void rearm(Context c) {
+        long end = prefs(c).getLong(END, 0), now = System.currentTimeMillis();
+        if (end <= 0) return;
+        if (end > now) { arm(c, end); Log.i(TAG, "rearmed: " + (end - now) / 1000 + " s left"); }
+        else if (now - end <= 10 * 60_000L) { Log.i(TAG, "rearm: ended " + (now - end) / 1000 + " s ago, ringing now"); fire(c.getApplicationContext()); }
+        else { prefs(c).edit().remove(END).remove(LEN).apply(); Log.i(TAG, "rearm: ended long ago, dropped"); }
+    }
+
+    private static void arm(Context c, long end) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         PendingIntent pi = pi(c);
         am.cancel(pi);
@@ -42,8 +59,7 @@ final class Timers {
         // (emulator, 26 Dec): while Sedir runs, its own clock rings on the second; the alarm stays as the fallback
         final Context app = c.getApplicationContext();
         ui().removeCallbacksAndMessages(TOKEN);
-        ui().postAtTime(() -> fire(app), TOKEN, android.os.SystemClock.uptimeMillis() + seconds * 1000L);
-        Log.i(TAG, "set: " + seconds + " s");
+        ui().postAtTime(() -> fire(app), TOKEN, android.os.SystemClock.uptimeMillis() + Math.max(0, end - System.currentTimeMillis()));
     }
 
     private static android.os.Handler ui;
