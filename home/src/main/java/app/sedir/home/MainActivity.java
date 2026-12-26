@@ -439,6 +439,15 @@ public class MainActivity extends Activity {
         boolean seen = wallA.getVisibility() == View.VISIBLE;
         boolean on = seen && Motion.on() && !stillScreen();
         float tx = 0, ty = 0;
+        if (on && f != null && f.isAttachedToWindow() && f.getWidth() == 0) {   // not placed yet (it would read 0,0)
+            f.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    v.removeOnLayoutChangeListener(this);
+                    v.post(() -> wallLook(getCurrentFocus()));
+                }
+            });
+            return;
+        }
         if (on && f != null && f.isAttachedToWindow()) {
             int[] at = new int[2];
             f.getLocationOnScreen(at);
@@ -462,6 +471,75 @@ public class MainActivity extends Activity {
         wallLook.start();
     }
 
+    private FocusLight focusLight;
+    /** The wall shows a photo or a video (a theme's own, a built-in wall, the user's photo): set by showWallpaper. */
+    private boolean lightRoom;
+    /** A shelf scrolled under the lit tile: the light follows once the scroll settles. */
+    private final Runnable relight = () -> lightFor(getCurrentFocus());
+    private final android.view.ViewTreeObserver.OnScrollChangedListener lightScrolled = () -> {
+        if (this.lightTile == null) return;
+        root.removeCallbacks(relight);
+        root.postDelayed(relight, 160);
+    };
+    private boolean lightScrollWatched;
+    private int lightRetry;
+    /** The tile the light is on: a row rebuilt around it (the Continue tile arriving) moves the light with it. */
+    private View lightTile;
+    private final View.OnLayoutChangeListener lightMoved = (v, l, t, r, b, ol, ot, or, ob) -> {
+        // after the layout pass (the whole row placed, positions on screen final)
+        if (l != ol || t != ot || r != or || b != ob) v.post(() -> { wallLook(getCurrentFocus()); lightFor(getCurrentFocus()); });
+    };
+
+    private void lightOn(View tile) {
+        if (tile == lightTile) return;
+        if (lightTile != null) lightTile.removeOnLayoutChangeListener(lightMoved);
+        lightTile = tile;
+        if (tile != null) tile.addOnLayoutChangeListener(lightMoved);
+        if (tile != null && !lightScrollWatched) {
+            lightScrollWatched = true;
+            getWindow().getDecorView().getViewTreeObserver().addOnScrollChangedListener(lightScrolled);
+        }
+    }
+
+    /**
+     * Focus light (FocusLight): on a photo or video background with light text, the focused app's colour glows in
+     * the room behind its tile; on anything that isn't an app (dock, clock) the room goes dark again. Off for good
+     * with Still screen and with animations off (it would flash on and off at each key), and on colour and scene
+     * themes (Kolay among them), which keep their own light.
+     */
+    void lightFor(View f) {
+        if (focusLight == null) return;
+        ThemePack p = Ui.pack;
+        boolean fits = lightRoom && p != null && FocusLight.suits(p.text) && !stillScreen() && Motion.on();
+        if (!fits) { lightRetry = 0; lightOn(null); focusLight.clear(); return; }
+        View tile = null;
+        String pkg = null;
+        for (View v = f; v != null && v != root; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            // Heykel/vitrin tiles and the classic shelf's cards carry it themselves, the other homes as a tag
+            Object t = v instanceof Heykel.Tile ? ((Heykel.Tile) v).pkg
+                    : v instanceof Card ? (((Card) v).app == null ? null : ((Card) v).app.pkg) : v.getTag(R.id.sedir_pkg);
+            if (t instanceof String) { pkg = (String) t; tile = v; break; }
+        }
+        AppItem app = null;
+        if (pkg != null) for (AppItem a : apps) if (a.pkg.equals(pkg)) { app = a; break; }
+        // seen on the emulator at start (Sinaps): the focus callback names a tile of the row being replaced, already
+        // off the window; the new row's tile takes the focus without a callback. Look again shortly, a few times.
+        if (app != null && !tile.isAttachedToWindow() && lightRetry++ < 5) {
+            root.removeCallbacks(relight);
+            root.postDelayed(relight, 120);
+            return;
+        }
+        lightRetry = 0;
+        if (app == null || !tile.isAttachedToWindow()) { lightOn(null); focusLight.off(); return; }
+        lightOn(tile);
+        if (tile.getWidth() == 0) return;   // not placed yet: its first layout calls back here (lightMoved)
+        int[] at = new int[2];
+        tile.getLocationOnScreen(at);
+        float cx = at[0] + tile.getWidth() / 2f, cy = at[1] + tile.getHeight() / 2f;
+        if (BuildConfig.DEBUG) android.util.Log.d("SedirLight", pkg + " " + Integer.toHexString(FocusLight.tone(app.color)) + " @" + Math.round(cx) + "," + Math.round(cy));
+        focusLight.show(app.color, cx, cy);
+    }
+
     private void wallShift(float x, float y) {
         for (ImageView w : new ImageView[]{wallA, wallB}) { w.setTranslationX(x); w.setTranslationY(y); }
         if (loopWall != null) loopWall.shift(x, y);
@@ -472,7 +550,7 @@ public class MainActivity extends Activity {
 
     void syncSceneMotion() {
         if (stillScreen() && !still) { still = true; android.util.Log.i("SedirHome", "still screen: motion paused"); }
-        if (stillScreen()) wallLook(null);   // the photo wall back to rest at once
+        if (stillScreen()) { wallLook(null); if (focusLight != null) focusLight.clear(); }   // the photo wall back to rest, the focus light off
         boolean on = resumed && !Asleep.isShowing() && !Screensaver.isActive() && !still;
         if (still || stillShown) {   // idle pause and its end also cover the motion onResume/onPause handle themselves
             if (drift != null) { if (on) drift.resume(); else drift.pause(); }
@@ -1432,7 +1510,7 @@ public class MainActivity extends Activity {
         wallFront = wallA;
         if (!wallFollowing) {   // focus parallax for the photo wall: one listener for the activity's life
             wallFollowing = true;
-            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> wallLook(now));
+            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> { wallLook(now); lightFor(now); });
         }
         // Not: Arka plan kayma animasyonu kaldırıldı (boşta sürekli kare çizip GPU'yu meşgul ediyordu).
         // Karartma da arka plan resmine bir kez işleniyor; ana ekran boştayken hiç kare çizilmiyor.
@@ -1447,6 +1525,8 @@ public class MainActivity extends Activity {
         root.addView(particleView, new FrameLayout.LayoutParams(-1, -1));
 
         effectsHost = new EffectsHost(this, decorLayer, particleView);
+
+        focusLight = new FocusLight(this, root, root.getChildCount());   // above the wall and its effects, below the home
 
         main = new FrameLayout(this);
         main.setClipChildren(false);
@@ -1492,6 +1572,8 @@ public class MainActivity extends Activity {
         if (hub != null) hub.stop();
         ui.removeCallbacks(heroRunnable);
         lastCard = null; lastDock = null; shelfScroll = null; actionRow = null; heroBlock = null; dock = null; skDockRow = null;
+        lightOn(null);   // the lit tile goes with the old row; the light follows the focus into the new one
+        if (focusLight != null) { root.removeCallbacks(relight); root.post(relight); }
         ufSky = null; uf = null;
         dp = null;
         ad = null;
@@ -3309,9 +3391,9 @@ public class MainActivity extends Activity {
             try { src = decodeForScreen(p, media, w, h); }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme image " + media, e); }
             if (src != null) {
-                // a video's poster is placed as its video is (over the edges), so the video starts exactly over it
-                float[] r = b.type.equals("video") ? Skeletons.placeOver(screenW, screenH, src.getWidth(), src.getHeight(), b, VideoWall.over())
-                        : Skeletons.place(screenW, screenH, src.getWidth(), src.getHeight(), b);
+                // placed over the edges, so the wall can slide with the focus (wallLook) without its edge showing; a
+                // video's poster exactly as its video, so the video starts over it
+                float[] r = Skeletons.placeOver(screenW, screenH, src.getWidth(), src.getHeight(), b, VideoWall.over());
                 c.drawBitmap(src, null, new android.graphics.RectF(r[0] + pad, r[1] + pad, r[0] + pad + r[2], r[1] + pad + r[3]), paint);
                 if (b.cropBottom > 0) {
                     float cut = r[1] + pad + r[3] * (1 - b.cropBottom), edge = r[3] * .06f;
@@ -5688,6 +5770,8 @@ public class MainActivity extends Activity {
                 (previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0));
         if (effectsHost != null) effectsHost.setPhotoMotion(autoPhoto, wallA, wallB);
         for (ImageView w : new ImageView[]{wallA, wallB}) w.setVisibility(sky ? View.INVISIBLE : View.VISIBLE);
+        lightRoom = !sky && (!original || (Ui.pack != null && ("video".equals(Ui.pack.bg.type) || "photos".equals(Ui.pack.bg.type))));
+        if (focusLight != null) { focusLight.clear(); lightFor(getCurrentFocus()); }   // a new wall: its own rule
         if (sky) {   // Şafak / Depo / Modüler / Flyer draw their own full-screen canvas: no photo or video under them
             if (effectsHost != null) effectsHost.bind(Ui.pack, screenW, screenH, bg);
             if (loopWall != null) loopWall.stop();
