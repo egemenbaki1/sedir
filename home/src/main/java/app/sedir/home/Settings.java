@@ -59,6 +59,7 @@ final class Settings {
                     new Item(Access.SLOW, "int", 0, "Tuş yavaşlatma", "Key slowdown", "Bu süre içinde aynı tuşa yeniden basılırsa ve basılı tutulursa yok sayılır (el titremesi); 0: kapalı", "A repeat press of the same key within this time, and holding a key, are ignored (hand tremor); 0: off").range(0, 2000, 250, "ms|ms"),
                     new Item(Chime.KEY, "int", 0, "Saati sesli söyle", "Say the time aloud", "Her saat ya da yarım saatte saati söyler; 22:00–08:00 arası ve bir şey oynarken susar; 10 dk'dan geç kalırsa söylemez. Yeni TV'lerde Konuşan hatırlatıcılar bölümündeki 'Tam saatinde hatırlatma izni' gerekir; 0: kapalı", "Says the time every hour or half hour; quiet 22:00–08:00 and while something plays; says nothing if over 10 min late. Newer TVs need 'Exact reminder access' in Talking reminders; 0: off").range(0, 60, 30, "dk0|min0"),
                     b(MotionBudget.PREF_STILL, false, "Hareketsiz ekran", "Still screen", "Işığa duyarlılık ve baş dönmesi için: hareketli arka planlar, parçacıklar ve yanıp sönen dekor ışıkları durur", "For light sensitivity and dizziness: moving backgrounds, particles and flashing decor lights stop").apply(RELOAD),
+                    new Item(ColorAid.PREF, "choice", 0, "Renk filtresi", "Colour filter", "Sedir'in ekranlarında: gri, yüksek karşıtlık, ters renk ya da renk körlüğüne göre ayırt edilen renkler. Başka uygulamalara uygulanmaz", "On Sedir's screens: grey, high contrast, inverted, or colours shifted for colour blindness. Not applied to other apps"),
                     b(Access.FLASH, false, "Görsel alarm", "Visual alarm", "Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur", "When an alarm rings the screen flashes with a large message; any key stops it")),
             new Group("look", "Görünüm", "Look",
                     new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
@@ -158,6 +159,9 @@ final class Settings {
         if ("theme".equals(key)) {
             java.util.List<ThemePack> packs = ThemePacks.all(c);
             for (int k = 0; k < packs.size(); k++) a.put(new JSONObject().put("value", k).put("label", en ? packs.get(k).nameEn : packs.get(k).nameTr));
+        } else if (ColorAid.PREF.equals(key)) {
+            String[] n = ColorAid.names();
+            for (int k = 0; k < n.length; k++) a.put(new JSONObject().put("value", k).put("label", n[k]));
         } else if ("wall".equals(key)) {
             a.put(new JSONObject().put("value", -1).put("label", en ? "Theme background" : "Temanın arka planı"));
             for (int k = 0; k < Walls.NAMES.length; k++) a.put(new JSONObject().put("value", k).put("label", Walls.NAMES[k]));
@@ -190,6 +194,11 @@ final class Settings {
                 case "choice": {
                     int v = (int) Math.round(Double.parseDouble(String.valueOf(raw)));
                     MainActivity a = MainActivity.live();
+                    if (ColorAid.PREF.equals(key)) {
+                        if (v < 0 || v > ColorAid.TRITAN) return false;
+                        ColorAid.set(c, v);
+                        return true;
+                    }
                     if ("theme".equals(key)) {
                         java.util.List<ThemePack> packs = ThemePacks.all(c);
                         if (v < 0 || v >= packs.size()) return false;

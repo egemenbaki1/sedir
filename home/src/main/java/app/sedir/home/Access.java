@@ -254,6 +254,7 @@ final class Access {
         View focus;
         long lastAt;
         int lastCode = -1, eatUp = -1;
+        int filterGen;   // the ColorAid.gen this window last drew with
         long scanPauseUntil, okDownAt;
         boolean okLong, okDown;
         final Runnable speakNow = this::speakFocus;
@@ -607,7 +608,9 @@ final class Access {
         ViewTreeObserver vto = s.decor.getViewTreeObserver();
         vto.addOnGlobalFocusChangeListener((was, now) -> { if (was != now) s.focusMoved(now); });
         vto.addOnGlobalLayoutListener(s::scaleText);   // new rows (a rebuilt settings list) get the large text too
+        s.filterGen = ColorAid.gen - 1;   // the first draw puts the colour filter on
         vto.addOnPreDrawListener(() -> {
+            if (s.filterGen != ColorAid.gen) { s.filterGen = ColorAid.gen; ColorAid.put(s.decor, ColorAid.mode(s.a)); }
             s.zoom(s.focus);   // a list that scrolls after the focus moved: the magnifier follows it
             if (s.ring != null && s.ring.getVisibility() == View.VISIBLE) s.ring.track(s.focus);
             return true;
