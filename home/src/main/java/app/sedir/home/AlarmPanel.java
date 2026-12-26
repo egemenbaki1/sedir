@@ -57,6 +57,7 @@ final class AlarmPanel {
 
     void fill() {
         rows.removeAllViews();
+        rows.addView(timerRow());
         List<Alarms.Alarm> list = Alarms.all(home);
         if (list.isEmpty()) { rows.addView(home.todayNote(L.t("Kurulu alarm yok.", "No alarms set."))); return; }
         for (Alarms.Alarm a : list) {
@@ -89,6 +90,48 @@ final class AlarmPanel {
     }
 
     TextView label;
+    private TextView timerLeft;
+    private final Runnable tick = new Runnable() {   // the countdown on the timer row, once a second while the panel is open
+        @Override public void run() {
+            if (panel == null || timerLeft == null) return;
+            long left = Timers.left(home);
+            if (left < 0) { fill(); return; }
+            timerLeft.setText(Timers.leftText(left));
+            timerLeft.postDelayed(this, 1000);
+        }
+    };
+
+    /** Countdown timer: said aloud and shown in large type when it ends (Timers). */
+    private View timerRow() {
+        LinearLayout row = new LinearLayout(home);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Ui.px(8), 0, Ui.px(16));
+        LinearLayout col = new LinearLayout(home);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView ti = Ui.text(home, Ui.sans600, 24, Ui.INK);
+        ti.setText(L.t("Zamanlayıcı", "Timer"));
+        col.addView(ti);
+        timerLeft = Ui.text(home, Ui.sans500, 18, Ui.INK_DIM);
+        long left = Timers.left(home);
+        timerLeft.setText(left >= 0 ? Timers.leftText(left) : L.t("Bitince sesli ve büyük yazıyla uyarır.", "When it ends it speaks and shows large text."));
+        col.addView(timerLeft);
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (left >= 0) {
+            row.addView(chip(L.t("İptal", "Cancel"), v -> { Timers.cancel(home); fill(); }));
+            timerLeft.removeCallbacks(tick);
+            timerLeft.postDelayed(tick, 1000);
+        } else row.addView(chip(L.t("Başlat", "Start"), v -> pickTimer()));
+        return row;
+    }
+
+    private void pickTimer() {
+        String[] names = new String[Timers.CHOICES.length];
+        for (int i = 0; i < names.length; i++) { int m = Timers.CHOICES[i]; names[i] = L.t(m + " dakika", m + (m == 1 ? " minute" : " minutes")); }
+        Access.dialog(new android.app.AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(L.t("Zamanlayıcı", "Timer"))
+                .setItems(names, (d, w) -> { Timers.start(home, Timers.CHOICES[w]); fill(); if (rows.getChildCount() > 0) rows.getChildAt(0).requestFocus(); })
+                .show());
+    }
 
     void refreshLabel() { if (label != null) label.setText(home.alarmText()); }
 

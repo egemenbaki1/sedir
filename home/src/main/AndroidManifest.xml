@@ -149,6 +149,7 @@
         <receiver android:name=".Alarms$Fire" android:exported="false" />
         <!-- Talking reminders (Erişilebilirlik): said aloud and shown very large until a key -->
         <receiver android:name=".Reminders$Fire" android:exported="false" />
+        <receiver android:name=".Timers$Fire" android:exported="false" />
         <receiver android:name=".Chime$Fire" android:exported="false" />
         <activity android:name=".Reminders$Screen" android:exported="false" android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />

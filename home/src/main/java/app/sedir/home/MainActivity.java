@@ -1085,6 +1085,11 @@ public class MainActivity extends Activity {
                 android.util.Log.i("SedirHome", "a11ypref " + kv[0] + "=" + kv[1]);
             }
         }
+        if (intent != null && debugBuild() && intent.hasExtra("timer")) {   // adb: a countdown of this many seconds
+            int sec = intent.getIntExtra("timer", 0);
+            intent.removeExtra("timer");
+            if (sec > 0) Timers.startSeconds(this, sec); else Timers.cancel(this);
+        }
         if (intent != null && debugBuild() && intent.hasExtra("opensearch")) { intent.removeExtra("opensearch"); if (!panelOpen()) sr.open(); return; }
         if (intent != null && debugBuild() && intent.hasExtra("voicetest")) {   // adb: what the voice search would have heard
             String said = intent.getStringExtra("voicetest");

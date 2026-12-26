@@ -312,7 +312,7 @@ final class Reminders {
                 if (said > 1 || !getIntent().getBooleanExtra("spoken", false))
                     Access.speak(Screen.this, (getIntent().getBooleanExtra("late", false)
                             ? L.t("Kaçırılan hatırlatma, saat " + getIntent().getStringExtra("time") + ": ", "Missed reminder, " + getIntent().getStringExtra("time") + ": ")
-                            : L.t("Hatırlatma: ", "Reminder: ")) + text.replace("\n", ". ")
+                            : getIntent().hasExtra("kind") ? getIntent().getStringExtra("kind") + ": " : L.t("Hatırlatma: ", "Reminder: ")) + text.replace("\n", ". ")
                             + CLOSE_SAID, true);
                 h.postDelayed(this, 30_000);
             }
@@ -345,7 +345,8 @@ final class Reminders {
             box.setBackgroundColor(Color.BLACK);
             TextView time = new TextView(this);
             boolean late = getIntent().getBooleanExtra("late", false);
-            time.setText((late ? L.t("Kaçırılan hatırlatma  ·  saat ", "Missed reminder  ·  ") : L.t("Hatırlatma  ·  ", "Reminder  ·  "))
+            String kind = getIntent().getStringExtra("kind");   // another sender's name for the screen (Timers: "Zamanlayıcı")
+            time.setText((late ? L.t("Kaçırılan hatırlatma  ·  saat ", "Missed reminder  ·  ") : kind != null ? kind + "  ·  " : L.t("Hatırlatma  ·  ", "Reminder  ·  "))
                     + getIntent().getStringExtra("time"));
             time.setTextColor(0xFFFFC24D);
             time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(44));
