@@ -170,7 +170,7 @@ final class Lock {
 
     static void wake(Context c) {
         Alarms.PendingResultHolder.wake(c);
-        new Thread(() -> { try { AdbLocal.shell(c, "input keyevent KEYCODE_WAKEUP", 5555); } catch (Exception ignored) { } }, "lock-wake").start();
+        new Thread(() -> { try { AdbLocal.shellQuiet(c, "input keyevent KEYCODE_WAKEUP", 5555); } catch (Exception ignored) { } }, "lock-wake").start();
         c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     }
 

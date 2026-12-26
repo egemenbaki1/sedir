@@ -63,7 +63,16 @@ final class AdbLocal {
     static Boolean lastProbe() { return open; }
 
     /** Komutu çalıştırır ve çıktısını döndürür. */
-    static String shell(Context c, String command, int port) throws Exception {
+    static String shell(Context c, String command, int port) throws Exception { return shell(c, command, port, true); }
+
+    /**
+     * For work nobody asked for at that moment (alarm repeat, the "asleep?" check, waking for an alarm or the lock):
+     * runs only when this box already trusts Sedir's key. Never puts the approval question on the TV and never waits
+     * for it: throws {@link NeedsApproval} at once instead.
+     */
+    static String shellQuiet(Context c, String command, int port) throws Exception { return shell(c, command, port, false); }
+
+    private static String shell(Context c, String command, int port, boolean mayAsk) throws Exception {
         if (!ON) throw new UnsupportedOperationException("self-ADB is not in this build");
         KeyPair kp = keys(c);
         try (Socket s = new Socket()) {
@@ -80,6 +89,8 @@ final class AdbLocal {
                 if (!sentSig) {
                     send(out, AUTH, 2, 0, sign(kp.getPrivate(), m.data));   // imzalı jeton: önceden onaylandıysa bağlanır
                     sentSig = true;
+                } else if (!mayAsk) {
+                    throw new NeedsApproval();   // the key is not trusted yet: no question on the TV for background work
                 } else if (!sentKey) {
                     send(out, AUTH, 3, 0, publicKey((RSAPublicKey) kp.getPublic()));   // TV'de onay sorusu çıkar
                     sentKey = true;

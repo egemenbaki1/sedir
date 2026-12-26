@@ -98,7 +98,7 @@ final class Asleep {
             }
             new Thread(() -> {
                 try {
-                    String d = AdbLocal.shell(app, "dumpsys power", 5555);
+                    String d = AdbLocal.shellQuiet(app, "dumpsys power", 5555);
                     if (!d.contains("mWakefulness=Awake")) return;
                     Matcher m = LAST.matcher(d);
                     if (!m.find()) return;

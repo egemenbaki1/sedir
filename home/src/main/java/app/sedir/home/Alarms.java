@@ -276,7 +276,7 @@ final class Alarms {
         long rang = prefs(app).getLong("alarm_rang_up", -1), now = android.os.SystemClock.uptimeMillis();
         if (rang < 0 || rang > now) { android.util.Log.i("SedirHome", "alarm tekrarı: TV yeniden başlamış, iptal"); return; }
         long last = -1;
-        try { last = AlarmPlan.lastActivity(AdbLocal.shell(app, "dumpsys power", 5555)); } catch (Exception e) { android.util.Log.w("SedirHome", "alarm tekrarı: etkinlik okunamadı (ADB yok); Sedir'in kendi işaretlerine bakılıyor"); }
+        try { last = AlarmPlan.lastActivity(AdbLocal.shellQuiet(app, "dumpsys power", 5555)); } catch (Exception e) { android.util.Log.w("SedirHome", "alarm tekrarı: etkinlik okunamadı (ADB yok); Sedir'in kendi işaretlerine bakılıyor"); }
         boolean screenOn = app.getSystemService(android.os.PowerManager.class).isInteractive();
         boolean paused = musicPausedByHand(app);
         if (AlarmPlan.awake(last, rang, lastKeyUp, screenOn, paused)) {
@@ -385,7 +385,7 @@ final class Alarms {
         prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
         new Thread(() -> {
             try {
-                AdbLocal.shell(app, "input keyevent KEYCODE_WAKEUP", 5555);
+                AdbLocal.shellQuiet(app, "input keyevent KEYCODE_WAKEUP", 5555);
                 prefs(app).edit().putLong("alarm_rang_up", android.os.SystemClock.uptimeMillis()).apply();
             } catch (Exception ignored) { }
         }, "alarm-uyandir").start();
