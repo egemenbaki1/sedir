@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Accessibility: with the spoken guide on, opening an app from the dock or the shelf now says "<app> açılıyor" ("<app> opening"), so a blind user knows the press was taken while a slow app shows a black screen. Stays quiet when TalkBack is on. Measured on the emulator (dock, Zapla TV: said and spoken by the TTS engine); the shelf path uses the same call but was not run.
 - Fixed: 11 dialogs (the settings choice lists, app and folder long-press menus, settings backup, YouTube account, alarm-song search and others) were not connected to the accessibility layer, so the spoken guide, one-key scanning, the focus lens and the colour filter did not work in them.
 - New: **Colour filter** (Settings › Accessibility): greyscale, high contrast, inverted colours, and colour-blind help for deuteranopia, protanopia and tritanopia (daltonisation with the Machado 2009 matrices). It covers the home screen (every theme and photo, and the YouTube mini window), Settings and Sedir's dialogs; not other apps, the screensaver or full-screen alerts. The tritanopia help is weaker than the red-green ones.
 - New: **Learn the remote's keys** (Settings › Accessibility): every key pressed is named and explained, aloud and in very large type, and does nothing else (shortcut keys say their app). Back twice leaves (with one-key scanning, OK held a second also counts as Back). With TalkBack the key's name and explanation are announced together on every press. For blind users and anyone new to the remote.

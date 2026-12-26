@@ -176,6 +176,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
     - Tuş yavaşlatma artık hatırlatma ekranında da geçerli: açıkken basılı tutulan (tekrarlayan) tuş ekranı kapatmıyor, kısa basış kapatıyor; kapalıyken her basış kapatıyor. Emülatörde üç durum denendi.
     - Denetçi (630cc7b): **"GENEL: karşılıyor"**. Bildirdiği küçük farklar: tekrar göndermeyen bir kumandada basılı tuşun bırakılışı ekranı kapatır; titremeyle gelen ikinci basış, ilk basış ekranı kapattıktan sonra alttaki ekrana gidebilir.
     - ~~Açık: izin verildikten sonra izin satırı sayfa yenilenene kadar kalıyor.~~ 26 Ara gecesi ölçüldü: artık kalmıyor (Ayarlar her dönüşte listeyi yeniden kuruyor). Emülatörde kumandayla: izin satırı › OK › sistemin "Alarmlar ve hatırlatıcılar" ekranı › izin › Geri; satır kalktı. Ölçerken bir kusur bulundu ve düzeltildi: odaktaki satır silinince odak listenin ilk satırına düşecekti (kod böyle; eski sürümle kumandayla ölçülmedi). Şimdi silinen satırın komşusuna gidiyor: "+ Yeni hatırlatıcı" (rehber okudu, 6 sn yerinde kaldı). İzin verilmeden dönülünce odak izin satırında kalıyor. Birim testi SettingsFocusTest. Test düzeneği notu: önceki bir testten kalan tarama modu ilk iki ölçümü bozdu (odak 2 sn'de bir ilerliyordu). Tarama kapatılınca ölçüm temiz.
+  - Uygulama açılırken sesli rehber "<uygulama> açılıyor" diyor (dock yolu emülatörde ölçüldü: TTS konuştu; raf yolu aynı çağrı, çalıştırılmadı).
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

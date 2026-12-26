@@ -4850,7 +4850,7 @@ public class MainActivity extends Activity {
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) { Access.toast(this, label + L.t(" bulunamadı", " not found"), Toast.LENGTH_SHORT); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); lastAppPkg = pkg; lastAppLabel = label; lastAppAt = android.os.SystemClock.elapsedRealtime(); }
+        try { startActivity(i); lastAppPkg = pkg; lastAppLabel = label; lastAppAt = android.os.SystemClock.elapsedRealtime(); Access.announce(this, label + L.t(" açılıyor", " opening")); }
         catch (Exception e) { Access.toast(this, L.t("Açılamadı: ", "Couldn't open: ") + label, Toast.LENGTH_SHORT); }
     }
 
@@ -4878,6 +4878,9 @@ public class MainActivity extends Activity {
         try {
             startActivity(i);
             prefs.edit().putInt("cnt_" + a.pkg, count(a.pkg) + 1).apply();
+            // the spoken guide says it: a slow app can show a black screen for seconds, and a blind user would not
+            // know the press was taken (TalkBack says the new window itself, so announce stays quiet then)
+            Access.announce(this, a.label + L.t(" açılıyor", " opening"));
         } catch (Exception e) {
             Access.toast(this, L.t("Açılamadı: ", "Couldn't open: ") + a.label, Toast.LENGTH_SHORT);
         }
