@@ -86,7 +86,10 @@ public class MediaListener extends NotificationListenerService {
         if (now - lastSaid < NotifRule.GAP_MS) {
             if (missed++ == 0) ui.postDelayed(() -> {
                 int m = missed; missed = 0;
-                if (m > 0 && MainActivity.shown) { lastSaid = android.os.SystemClock.elapsedRealtime(); Access.announce(c, NotifRule.more(m, L.t("tr", "en").equals("tr"))); }
+                int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+                boolean dnd = live != null && live.getCurrentInterruptionFilter() > INTERRUPTION_FILTER_ALL;
+                // the ten seconds may have crossed into the night, Do Not Disturb, the sleep question or the screensaver
+                if (m > 0 && MainActivity.shown && !Chime.quiet(h) && !dnd && !Asleep.isShowing() && !Screensaver.isActive()) { lastSaid = android.os.SystemClock.elapsedRealtime(); Access.announce(c, NotifRule.more(m, L.t("tr", "en").equals("tr"))); }
             }, NotifRule.GAP_MS - (now - lastSaid));
             android.util.Log.i("SedirHome", "notification counted: " + missed);
             return;

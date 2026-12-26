@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Fixed (accessibility): the "N more notifications" line checks night, Do Not Disturb, the sleep question and the screensaver again when it is due. Emulator: 3 posts, DND on within the 10 s → only the first was said.
 - Fixed (accessibility, Şafak theme): the sunrise/sunset times under the sun arc were 2.2:1 on the daytime sky and unfocused app names 4.4:1. The times now sit on a soft dark capsule in a heavier weight, and unfocused names are drawn at 65% instead of 55%. Measured on the emulator with scripts/kontrast.py: 5 of 28 texts below the threshold → 0 of 29. Dawn and dusk skies were not measured this time.
 - New (accessibility): **The TV's accessibility settings** row in Sedir's Accessibility group opens the TV's own page (TalkBack, caption style, system text size, colour correction). Emulator: OK opened com.android.tv.settings AccessibilitySettingsActivity, Back came back to Sedir's settings. On the phone/web remote the row has no options.
 - New (accessibility): a separate switch **Say new notifications** (Accessibility, on by default), so the speech can be stopped without hiding notifications from the control centre. Emulator: off → not said; default → said. The row itself was not seen on the TV screen.
