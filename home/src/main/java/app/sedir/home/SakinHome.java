@@ -458,6 +458,22 @@ final class SakinHome {
             t.setTypeface(Ui.sans600);
         }
         home.main.addView(wx, home.at(TC, 0, 306, 0, 0));
+        // the part of the day in words, top left (as day clocks for memory loss do): "Şimdi / öğleden sonra"
+        LinearLayout dp = new LinearLayout(home);
+        dp.setOrientation(LinearLayout.VERTICAL);
+        TextView now = home.skText(36, 0xFFFFFFFF, Ui.sans600);
+        now.setText(L.t("Şimdi", "Now"));
+        now.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        dp.addView(now, new LinearLayout.LayoutParams(-2, -2));
+        TextView part = home.skText(66, 0xFFFFE14D, Ui.sans700);
+        part.setSingleLine(false);   // skText makes one scrolling line; a long translation wraps instead
+        part.setMaxLines(2);
+        part.setMaxWidth(Ui.px(600));
+        part.setLineSpacing(0, .9f);
+        part.setShadowLayer(0, 0, 0, 0);
+        dp.addView(part, new LinearLayout.LayoutParams(-2, -2));
+        home.dayPart = part;
+        home.main.addView(dp, home.at(TL, 120, 84, 0, 0));
         List<String[]> list = home.skAppList(5);
         list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
         List<View> top = new ArrayList<>(), bottom = new ArrayList<>();

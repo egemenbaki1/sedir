@@ -112,6 +112,8 @@ public class MainActivity extends Activity {
     private ValueAnimator drift;
 
     TextView hours, date, wallName;
+    /** Kolay: "now: afternoon" in big words (day clocks for memory loss); null in other themes. */
+    TextView dayPart;
     private HorizontalScrollView shelfScroll;
     LinearLayout shelf, dock;
     private Card lastCard;
@@ -878,6 +880,12 @@ public class MainActivity extends Activity {
     }
 
     private void updateDate() {
+        if (dayPart != null) {
+            Calendar k = Calendar.getInstance();
+            String part = DayPart.local(DayPart.of(k.get(Calendar.HOUR_OF_DAY)));
+            if (!part.contentEquals(dayPart.getText())) dayPart.setText(part);
+            dayPart.setContentDescription(L.t("Şimdi ", "Now: ") + part);
+        }
         if (date == null) return;
         Calendar c = Calendar.getInstance();
         int dow = c.get(Calendar.DAY_OF_WEEK) - 1, day = c.get(Calendar.DAY_OF_MONTH), mon = c.get(Calendar.MONTH);
@@ -1448,6 +1456,7 @@ public class MainActivity extends Activity {
         rk = null;
         ar = null;
         greetBig = heroTitle = heroSrc = heroTag = wxBig = wxSmall = ratesBox = null;
+        dayPart = null;
         castLabel = cleanLabel = sleepLabel = null;
         al.label = null;
         shelfSignature = "";
@@ -1600,6 +1609,7 @@ public class MainActivity extends Activity {
         skStops.clear();
         hkTemp = hkDesc = hkCity = null;
         hkWx = null;
+        dayPart = null;
         hkFore = hkDetail = null;
         hkForeAt = 0;
         shelf = new LinearLayout(this);   // v2 has no v1 shelf; apps live in actionRow

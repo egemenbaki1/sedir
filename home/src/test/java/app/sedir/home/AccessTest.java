@@ -13,6 +13,13 @@ public class AccessTest {
         assertTrue(s, s.contains("11"));
     }
 
+    @Test public void whereAmISaysThePartOfTheDay() {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.set(java.util.Calendar.HOUR_OF_DAY, 15);
+        String s = Access.whereAmI(null, "", k);
+        assertTrue(s, s.contains(", " + DayPart.local(DayPart.AFTERNOON) + "."));
+    }
+
     @Test public void noWeatherNoWeatherSentence() {
         String s = Access.whereAmI(null, "");
         assertTrue(s.endsWith("."));

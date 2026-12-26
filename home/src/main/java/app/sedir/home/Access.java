@@ -185,11 +185,14 @@ final class Access {
     }
 
     /** What a blind user wants to know on the home screen: where they are, the time, the date and the weather. */
-    static String whereAmI(Context c, String weather) {
-        java.util.Calendar k = java.util.Calendar.getInstance();
+    static String whereAmI(Context c, String weather) { return whereAmI(c, weather, java.util.Calendar.getInstance()); }
+
+    static String whereAmI(Context c, String weather, java.util.Calendar k) {
         String time = String.format(L.locale(), "%02d:%02d", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
         String date = new java.text.SimpleDateFormat("EEEE d MMMM", L.locale()).format(k.getTime());
-        StringBuilder s = new StringBuilder(L.t("Ana ekran. Saat ", "Home screen. It is ")).append(time).append(". ").append(date).append('.');
+        // the part of the day too: "12:19" alone does not say lunch time to someone who has lost track of the day
+        StringBuilder s = new StringBuilder(L.t("Ana ekran. Saat ", "Home screen. It is ")).append(time).append(", ")
+                .append(DayPart.local(DayPart.of(k.get(java.util.Calendar.HOUR_OF_DAY)))).append(". ").append(date).append('.');
         if (weather != null && !weather.trim().isEmpty()) s.append(' ').append(L.t("Hava: ", "Weather: ")).append(weather.replace("°", L.t(" derece", " degrees")).replace(" · ", ", ").replace("·", ",").trim()).append('.');
         return s.toString();
     }

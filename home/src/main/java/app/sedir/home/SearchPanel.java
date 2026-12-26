@@ -170,7 +170,8 @@ final class SearchPanel {
         switch (c.kind) {
             case VoiceCommand.TIME: {
                 java.util.Calendar k = java.util.Calendar.getInstance();
-                answer(String.format(L.locale(), L.t("Saat %02d:%02d", "It is %02d:%02d"), k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE)));
+                answer(String.format(L.locale(), L.t("Saat %02d:%02d", "It is %02d:%02d"), k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE))
+                        + ", " + DayPart.local(DayPart.of(k.get(java.util.Calendar.HOUR_OF_DAY))));
                 return true;
             }
             case VoiceCommand.WEATHER:
