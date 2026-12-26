@@ -39,7 +39,9 @@ public class SleepReceiver extends BroadcastReceiver {
         am.cancel(pi(c));
         am.cancel(warnPi(c));
         long now = System.currentTimeMillis(), at = seconds > 0 ? now + seconds * 1000L : 0;
-        c.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putLong("sleep_at", at).apply();
+        c.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putLong("sleep_at", at)
+                .putLong("sleep_at_el", seconds > 0 ? android.os.SystemClock.elapsedRealtime() + seconds * 1000L : 0)
+                .putInt("sleep_boot", Timers.bootCount(c)).apply();
         if (seconds <= 0) return;
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c));   // kept as it was: the TV sleeps even if no warning can show
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, warnAt(now, at), warnPi(c));
@@ -53,6 +55,12 @@ public class SleepReceiver extends BroadcastReceiver {
     static void rearm(Context c, boolean boot) {
         long at = c.getSharedPreferences("home", Context.MODE_PRIVATE).getLong("sleep_at", 0), left = at - System.currentTimeMillis();
         if (at <= 0) return;
+        if (!boot) {   // the clock moved (TIME_SET): the timer is a length of time, kept on the box's own clock
+            android.content.SharedPreferences p = c.getSharedPreferences("home", Context.MODE_PRIVATE);
+            long fixed = Timers.wallEnd(at, p.getLong("sleep_at_el", 0), p.getInt("sleep_boot", -1), Timers.bootCount(c),
+                    System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime());
+            left = fixed - System.currentTimeMillis();
+        }
         if (boot || left <= 0) { c.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putLong("sleep_at", 0).apply(); return; }
         scheduleSeconds(c, (int) Math.ceil(left / 1000.0));
         android.util.Log.i("SedirHome", "sleep timer rearmed, " + left / 1000 + " s left");

@@ -15,7 +15,7 @@ import android.util.Log;
  * The sleep timer is a different thing: it turns the TV off.
  */
 final class Timers {
-    private static final String TAG = "SedirTimer", END = "timer_end", LEN = "timer_len";
+    private static final String TAG = "SedirTimer", END = "timer_end", LEN = "timer_len", END_EL = "timer_end_el", BOOT = "timer_boot";
     private static final int REQ = 7701;
     /** Minutes offered in the alarm panel. */
     static final int[] CHOICES = {1, 3, 5, 10, 15, 20, 30, 45, 60, 90};
@@ -28,7 +28,8 @@ final class Timers {
 
     static void startSeconds(Context c, int seconds) {
         long end = System.currentTimeMillis() + seconds * 1000L;
-        prefs(c).edit().putLong(END, end).putInt(LEN, seconds).apply();
+        prefs(c).edit().putLong(END, end).putInt(LEN, seconds)
+                .putLong(END_EL, android.os.SystemClock.elapsedRealtime() + seconds * 1000L).putInt(BOOT, bootCount(c)).apply();
         arm(c, end);
         Log.i(TAG, "set: " + seconds + " s");
     }
@@ -40,9 +41,28 @@ final class Timers {
     static void rearm(Context c) {
         long end = prefs(c).getLong(END, 0), now = System.currentTimeMillis();
         if (end <= 0) return;
+        long fixed = wallEnd(end, prefs(c).getLong(END_EL, 0), prefs(c).getInt(BOOT, -1), bootCount(c), now, android.os.SystemClock.elapsedRealtime());
+        if (fixed != end) { Log.i(TAG, "clock moved " + (end - fixed) / 1000 + " s: end kept on the box's own clock"); end = fixed; prefs(c).edit().putLong(END, end).apply(); }
         if (end > now) { arm(c, end); Log.i(TAG, "rearmed: " + (end - now) / 1000 + " s left"); }
         else if (now - end <= 10 * 60_000L) { Log.i(TAG, "rearm: ended " + (now - end) / 1000 + " s ago, ringing now"); fire(c.getApplicationContext()); }
         else { prefs(c).edit().remove(END).remove(LEN).apply(); Log.i(TAG, "rearm: ended long ago, dropped"); }
+    }
+
+    /**
+     * A countdown is a length of time, not a time of day: when the wall clock moves (the box sets its clock from the
+     * network after starting, or the user changes it) the end follows the box's own running clock, as long as the box
+     * has not restarted since. Otherwise the stored wall-clock end. A clock set forward silently dropped a running
+     * timer; set back, it rang late by the jump.
+     */
+    static long wallEnd(long storedEnd, long endElapsed, int bootThen, int bootNow, long now, long elapsedNow) {
+        if (endElapsed <= 0 || bootThen < 0 || bootThen != bootNow) return storedEnd;
+        return now + (endElapsed - elapsedNow);
+    }
+
+    /** How many times the box has started (-1 if unknown): the elapsed clock is only good within one start. */
+    static int bootCount(Context c) {
+        try { return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT); }
+        catch (Exception e) { return -1; }
     }
 
     private static void arm(Context c, long end) {
@@ -71,7 +91,7 @@ final class Timers {
     private static final Object TOKEN = new Object();
 
     static void cancel(Context c) {
-        prefs(c).edit().remove(END).remove(LEN).apply();
+        prefs(c).edit().remove(END).remove(LEN).remove(END_EL).remove(BOOT).apply();
         ui().removeCallbacksAndMessages(TOKEN);
         c.getSystemService(AlarmManager.class).cancel(pi(c));
         Log.i(TAG, "cancelled");
@@ -111,8 +131,9 @@ final class Timers {
             long end = prefs(app).getLong(END, 0);
             int len = prefs(app).getInt(LEN, 0);
             long now = System.currentTimeMillis();
+            if (end > 0) end = wallEnd(end, prefs(app).getLong(END_EL, 0), prefs(app).getInt(BOOT, -1), bootCount(app), now, android.os.SystemClock.elapsedRealtime());
             if (end <= 0 || now < end - 5000) return;   // cancelled, or not yet (a stale alarm)
-            prefs(app).edit().remove(END).remove(LEN).apply();
+            prefs(app).edit().remove(END).remove(LEN).remove(END_EL).remove(BOOT).apply();
             boolean late = now - end > Reminders.LATE_MAX;
             String text = doneText(len) + (late ? L.t(" (geç)", " (late)") : "");
             Log.i(TAG, "done: " + text);
