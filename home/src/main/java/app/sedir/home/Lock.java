@@ -192,7 +192,7 @@ final class Lock {
         android.app.AlertDialog d = new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("PIN", "PIN"))
                 .setMessage(why)
-                .setView(wrap)
+                .setView(ScanKeys.wrap(a, wrap, in, true))
                 .setPositiveButton(L.t("Aç", "Unlock"), (x, w) -> {
                     done[0] = true;
                     if (check(a, in.getText().toString())) ok.run();

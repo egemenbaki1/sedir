@@ -850,7 +850,7 @@ public class MainActivity extends Activity {
         Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Ev adı", "Home name"))
                 .setMessage(L.t("Ana ekranda görünür. Boş bırakırsan gizlenir.", "Shown on the home screen. Leave it empty to hide it."))
-                .setView(wrap)
+                .setView(ScanKeys.wrap(this, wrap, in, false))
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
                     prefs.edit().putString("home_name", in.getText().toString().trim()).apply();
                     rebuildAll();
@@ -3695,7 +3695,7 @@ public class MainActivity extends Activity {
         Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Yeniden adlandır", "Rename"))
                 .setMessage(L.t("Boş bırakılırsa uygulamanın kendi adı döner: ", "Leave it empty for the app's own name: ") + own)
-                .setView(box)
+                .setView(ScanKeys.wrap(this, box, in, false))
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
                     String name = AppNames.clean(in.getText().toString(), own);
                     prefs.edit().putString(AppNames.PREF, AppNames.put(prefs.getString(AppNames.PREF, ""), pkg, name)).putString("focus_pkg", pkg).apply();
@@ -5218,7 +5218,7 @@ public class MainActivity extends Activity {
         box.addView(in);
         Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(title)
-                .setView(box)
+                .setView(ScanKeys.wrap(this, box, in, false))
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> {
                     String name = Folders.cleanName(in.getText().toString());
                     if (name != null) then.accept(name);

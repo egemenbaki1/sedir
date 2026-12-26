@@ -401,7 +401,7 @@ public final class MediaActivity extends Activity {
         e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});
         e.setText(preset);
         e.selectAll();
-        AlertDialog d = new AlertDialog.Builder(this).setTitle(heading).setView(e)
+        AlertDialog d = new AlertDialog.Builder(this).setTitle(heading).setView(ScanKeys.wrap(this, e, e, false))
             .setPositiveButton(t("Tamam","OK"),(dialog,i)->{
                 String text = e.getText().toString().trim();
                 if (!text.isEmpty()) action.accept(text);

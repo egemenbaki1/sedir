@@ -126,7 +126,7 @@ final class TubePanel {
         Access.dialog(new android.app.AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Bağlantı aç", "Open a link"))
                 .setMessage(L.t("YouTube video ya da liste bağlantısı; pencerede çalar.", "A YouTube video or list link; it plays in the window."))
-                .setView(wrap)
+                .setView(ScanKeys.wrap(home, wrap, in, false))
                 .setPositiveButton(L.t("Oynat", "Play"), (d, w) -> {
                     VideoLibrary.Video v = VideoLibrary.parse(in.getText().toString().trim(), L.t("Bağlantı", "Link"));
                     if (v == null) { Toast.makeText(home, L.t("Bu bir YouTube bağlantısı değil", "That is not a YouTube link"), Toast.LENGTH_LONG).show(); return; }

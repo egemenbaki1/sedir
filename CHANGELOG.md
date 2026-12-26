@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- The scanning keyboard also appears in Sedir's other text questions (PIN with digits only, home name, renaming, settings, song search, YouTube link) and has a punctuation row.
 - One-key scanning can type: with scanning on, Search shows Sedir's own row-column keyboard (the system keyboard's window cannot be scanned).
 - Text fields in questions (PIN, home name, settings inputs) say what they are for when empty, so a screen reader no longer reads them as nothing.
 - Screen-reader names checked on all 20 themes (none unnamed); the all-apps tile is now read as "All apps" everywhere.

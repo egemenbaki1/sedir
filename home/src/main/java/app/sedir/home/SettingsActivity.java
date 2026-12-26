@@ -653,7 +653,7 @@ public class SettingsActivity extends Activity {
                     if (edit != null) { in.setText(edit.text); in.setSelection(edit.text.length()); }
                     Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                             .setTitle(L.t("Hatırlatma sözleri", "The reminder's words"))
-                            .setView(in)
+                            .setView(ScanKeys.wrap(this, in, in, false))
                             .setPositiveButton(L.t("İleri", "Next"), (d2, w2) -> {
                                 String t = in.getText().toString().trim();
                                 if (!t.isEmpty()) wordsChosen(t, edit);
@@ -1113,7 +1113,7 @@ public class SettingsActivity extends Activity {
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         AlertDialog.Builder b = audioDialog(editSrc == 1 ? "YouTube Music" : "YouTube");
         if (!help.isEmpty()) b.setMessage(help);
-        AlertDialog dialog = b.setView(input).setPositiveButton(L.t("Ara", "Search"), (d,w) -> searchSongs(input.getText().toString()))
+        AlertDialog dialog = b.setView(ScanKeys.wrap(this, input, input, false)).setPositiveButton(L.t("Ara", "Search"), (d,w) -> searchSongs(input.getText().toString()))
                 .setNegativeButton(android.R.string.cancel,null).create();
         input.setOnEditorActionListener((v, action, event) -> {
             if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
@@ -1347,7 +1347,7 @@ public class SettingsActivity extends Activity {
         FrameLayout box = new FrameLayout(this);
         box.setPadding(Ui.px(40), Ui.px(10), Ui.px(40), 0);
         box.addView(in);
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(box)
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(ScanKeys.wrap(this, box, in, false))
                 .setPositiveButton(L.t("Kaydet", "Save"), (d, w) -> got.text(in.getText().toString().trim()))
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), null);
         if (hint != null && !hint.isEmpty()) b.setMessage(hint);

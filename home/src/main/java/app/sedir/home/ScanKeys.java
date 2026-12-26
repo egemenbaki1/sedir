@@ -21,27 +21,48 @@ final class ScanKeys extends LinearLayout {
     private final EditText field;
     private final Done search;
 
-    ScanKeys(Context c, EditText field, Done search) {
+    ScanKeys(Context c, EditText field, Done search) { this(c, field, search, false); }
+
+    /**
+     * {@code view} as a question shows it, with Sedir's keyboard under it while one-key scanning is on (the field then
+     * takes no system keyboard). {@code digits}: numbers only, for a PIN.
+     */
+    static View wrap(Context c, View view, EditText field, boolean digits) {
+        if (!Access.on(c, Access.SCAN)) return view;
+        field.setShowSoftInputOnFocus(false);
+        field.setFocusable(false);
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(VERTICAL);
+        col.addView(view);
+        ScanKeys keys = new ScanKeys(c, field, null, digits);
+        keys.setPadding(Ui.px(40), 0, Ui.px(40), 0);
+        col.addView(keys, new LayoutParams(Ui.px(900), -2));
+        return col;
+    }
+
+    ScanKeys(Context c, EditText field, Done search, boolean digits) {
         super(c);
         this.field = field;
         this.search = search;
         setOrientation(VERTICAL);
         boolean tr = L.tr();
-        String[][] rows = tr
+        String[][] rows = digits ? new String[][]{{"1", "2", "3", "4", "5"}, {"6", "7", "8", "9", "0"}} : tr
                 ? new String[][]{{"A", "B", "C", "Ç", "D", "E", "F", "G", "Ğ", "H"}, {"I", "İ", "J", "K", "L", "M", "N", "O", "Ö", "P"},
-                                 {"R", "S", "Ş", "T", "U", "Ü", "V", "Y", "Z"}, {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}}
+                                 {"R", "S", "Ş", "T", "U", "Ü", "V", "Y", "Z"}, {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+                                 {".", ",", "-", "_", "/", ":", "?", "=", "&", "@"}}
                 : new String[][]{{"A", "B", "C", "D", "E", "F", "G", "H", "I"}, {"J", "K", "L", "M", "N", "O", "P", "Q", "R"},
-                                 {"S", "T", "U", "V", "W", "X", "Y", "Z"}, {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}};
+                                 {"S", "T", "U", "V", "W", "X", "Y", "Z"}, {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+                                 {".", ",", "-", "_", "/", ":", "?", "=", "&", "@"}};
         for (String[] r : rows) {
             Row row = new Row(c, r[0] + " – " + r[r.length - 1]);
             for (String k : r) row.key(k, k, () -> { type(k); post(this::toTop); });   // the walk starts over at the first row
             add(row);
         }
-        Row edit = new Row(c, L.t("Boşluk, sil, ara", "Space, delete, search"));
-        edit.key("␣", L.t("Boşluk", "Space"), () -> { type(" "); post(this::toTop); });
+        Row edit = new Row(c, digits ? L.t("Sil, temizle", "Delete, clear") : search != null ? L.t("Boşluk, sil, ara", "Space, delete, search") : L.t("Boşluk, sil", "Space, delete"));
+        if (!digits) edit.key("␣", L.t("Boşluk", "Space"), () -> { type(" "); post(this::toTop); });
         edit.key("⌫", L.t("Sil", "Delete"), this::delete);
         edit.key(L.t("Temizle", "Clear"), L.t("Temizle", "Clear"), () -> field.setText(""));
-        edit.key(L.t("Ara  ›", "Search  ›"), L.t("Ara", "Search"), () -> post(search::run));   // after the row has closed: the results take the focus
+        if (search != null) edit.key(L.t("Ara  ›", "Search  ›"), L.t("Ara", "Search"), () -> post(search::run));   // after the row has closed: the results take the focus
         add(edit);
     }
 
