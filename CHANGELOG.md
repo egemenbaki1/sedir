@@ -3,7 +3,7 @@
 ## Unreleased (next: 1.1.0-beta18)
 
 - New: **Colour filter** (Settings › Accessibility): greyscale, high contrast, inverted colours, and colour-blind help for deuteranopia, protanopia and tritanopia (daltonisation with the Machado 2009 matrices). It covers every Sedir screen, theme, photo, dialog and the YouTube mini window; not other apps.
-- New: **Learn the remote's keys** (Settings › Accessibility): every key pressed is named and explained, aloud and in very large type, and does nothing else (shortcut keys say their app). Back twice leaves. For blind users and anyone new to the remote.
+- New: **Learn the remote's keys** (Settings › Accessibility): every key pressed is named and explained, aloud and in very large type, and does nothing else (shortcut keys say their app). Back twice leaves (with one-key scanning, OK held a second also counts as Back). With TalkBack the key's name and explanation are announced together on every press. For blind users and anyone new to the remote.
 - Countdown and sleep timers keep their length when the TV's clock moves (the box setting its time from the network after starting): a clock set forward silently dropped a running countdown before.
 - Scan keyboard: with capitals on, the spoken guide says "capital A" for a letter key (it said "a" while "A" was typed); the capitals announcement no longer doubles TalkBack.
 - Sleep timer: when the warning card turns the TV off, the timer's own late alarm is cancelled (a TV woken straight after could be put to sleep again); the warning also replaces an open "Still watching?" card instead of being skipped.

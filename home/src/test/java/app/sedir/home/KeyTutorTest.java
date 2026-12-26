@@ -18,6 +18,10 @@ public class KeyTutorTest {
         }
     }
 
+    @Test public void assistantKeyIsNotSedirSearch() {
+        assertNotEquals(KeyTutor.describe(KeyEvent.KEYCODE_SEARCH, null)[0], KeyTutor.describe(KeyEvent.KEYCODE_VOICE_ASSIST, null)[0]);
+    }
+
     @Test public void aShortcutKeySaysItsApp() {
         assertTrue(KeyTutor.describe(KeyEvent.KEYCODE_PROG_RED, "Netflix")[1].contains("Netflix"));
         assertNotEquals(KeyTutor.describe(KeyEvent.KEYCODE_PROG_RED, "Netflix")[1], KeyTutor.describe(KeyEvent.KEYCODE_PROG_RED, null)[1]);
