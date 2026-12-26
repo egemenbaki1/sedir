@@ -1076,6 +1076,16 @@ public class MainActivity extends Activity {
             Reminders.show(this, it);
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("a11ypref")) {   // adb: one of Sedir's own helpers on or off, "a11y_scan=true"
+            String[] kv = String.valueOf(intent.getStringExtra("a11ypref")).split("=", 2);
+            intent.removeExtra("a11ypref");
+            if (kv.length == 2 && kv[0].startsWith("a11y_")) {
+                if (kv[1].matches("\\d+")) Access.prefs(this).edit().putInt(kv[0], Integer.parseInt(kv[1])).apply();
+                else Access.prefs(this).edit().putBoolean(kv[0], Boolean.parseBoolean(kv[1])).apply();
+                android.util.Log.i("SedirHome", "a11ypref " + kv[0] + "=" + kv[1]);
+            }
+        }
+        if (intent != null && debugBuild() && intent.hasExtra("opensearch")) { intent.removeExtra("opensearch"); if (!panelOpen()) sr.open(); return; }
         if (intent != null && debugBuild() && intent.hasExtra("voicetest")) {   // adb: what the voice search would have heard
             String said = intent.getStringExtra("voicetest");
             intent.removeExtra("voicetest");

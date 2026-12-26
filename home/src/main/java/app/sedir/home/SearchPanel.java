@@ -35,9 +35,15 @@ final class SearchPanel {
 
     LinearLayout panel;
     private EditText field;
+    private ScanKeys keys;   // Sedir's keyboard, while one-key scanning is on
     private LinearLayout results, actions;
     private TextView hint;
     private List<AppItem> apps = new ArrayList<>();
+
+    /** What the line under the field says while nothing is typed. */
+    private String emptyHint() {
+        return keys != null ? L.t("Satırı OK ile aç, harfi OK ile yaz.", "OK opens a row, OK types a letter.") : L.t("Yaz ya da sesle söyle; OK ile aç.", "Type or speak; OK opens.");
+    }
 
     void open() {
         if (panel != null) return;
@@ -76,8 +82,17 @@ final class SearchPanel {
             top.addView(mic);
         }
 
+        final boolean scanning = Access.on(home, Access.SCAN);
+        if (scanning) {   // one-key scanning cannot reach the system keyboard's window: Sedir's own keyboard instead
+            field.setShowSoftInputOnFocus(false);
+            field.setFocusable(false);
+            keys = new ScanKeys(home, field, () -> field.onEditorAction(EditorInfo.IME_ACTION_SEARCH));
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, -2);
+            kl.topMargin = Ui.px(10);
+            panel.addView(keys, kl);
+        }
         hint = Ui.text(home, Ui.sans500, 17, Ui.INK_DIM);
-        hint.setText(L.t("Yaz ya da sesle söyle; OK ile aç.", "Type or speak; OK opens."));
+        hint.setText(emptyHint());
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
         hl.topMargin = Ui.px(14);
         panel.addView(hint, hl);
@@ -110,7 +125,7 @@ final class SearchPanel {
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.px(1120), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         pl.topMargin = Ui.px(48);   // the on-screen keyboard takes the lower half: the results stay above it
         home.presentPanel(panel, pl, null);
-        field.requestFocus();
+        if (keys != null) keys.toTop(); else field.requestFocus();
         home.runBg(() -> {
             List<AppItem> l = home.scanApps();
             home.ui.post(() -> { if (panel == null) return; apps = l; show(field.getText().toString()); });
@@ -261,7 +276,7 @@ final class SearchPanel {
         actions.removeAllViews();
         String query = q.trim();
         if (query.isEmpty()) {   // a spoken answer stays on screen until something is typed
-            hint.setText(lastAnswer != null ? lastAnswer : L.t("Yaz ya da sesle söyle; OK ile aç.", "Type or speak; OK opens."));
+            hint.setText(lastAnswer != null ? lastAnswer : emptyHint());
             return;
         }
         if (lastAnswer != null) {
@@ -378,6 +393,7 @@ final class SearchPanel {
         home.root.removeView(panel);
         panel = null;
         field = null;
+        keys = null;
         results = actions = null;
         home.main.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         home.focusBack();

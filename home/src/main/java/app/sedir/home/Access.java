@@ -521,6 +521,8 @@ final class Access {
             List<View> all = targets(decor);
             if (all.isEmpty()) return;
             View cur = decor.findFocus();
+            ScanKeys.Row row = ScanKeys.openRow(cur);
+            if (row != null) all = row.keys();   // an open keyboard row: its keys only, until one is chosen
             if (cur instanceof android.widget.AbsListView) {   // a list's rows are walked one by one before moving on
                 android.widget.AbsListView lv = (android.widget.AbsListView) cur;
                 int p = lv.getSelectedItemPosition();
