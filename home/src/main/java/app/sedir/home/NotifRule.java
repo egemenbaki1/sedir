@@ -26,6 +26,24 @@ final class NotifRule {
         return t.isEmpty() || t.equalsIgnoreCase(app) ? head + app : head + app + ": " + t;
     }
 
+    /** Seconds after one spoken notification in which the next ones are only counted, then said as one line. */
+    static final long GAP_MS = 10_000;
+
+    /**
+     * Whether a new notification may be said now. Not at night (the clock's quiet hours), not with Do Not Disturb,
+     * not for a quiet (low importance) channel, not for an update the app itself marks as alerting only once, not
+     * while something plays (over a film or the mini window), not over the sleep question or the screensaver, and
+     * not in kids mode (a child would hear titles of grown-ups' apps).
+     */
+    static boolean speakNow(int hour, boolean dnd, boolean quietChannel, boolean alertOnceUpdate, boolean playing, boolean covered, boolean kids) {
+        return !Chime.quiet(hour) && !dnd && !quietChannel && !alertOnceUpdate && !playing && !covered && !kids;
+    }
+
+    /** The line for the notifications counted while another was being said. */
+    static String more(int n, boolean tr) {
+        return n == 1 ? (tr ? "Bir bildirim daha" : "One more notification") : (tr ? n + " bildirim daha" : n + " more notifications");
+    }
+
     /** "now", "5 min", "3 h", "2 d" style age. */
     static String age(long when, long now, boolean tr) {
         long m = Math.max(0, (now - when) / 60_000L);

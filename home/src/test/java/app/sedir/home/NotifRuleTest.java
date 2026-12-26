@@ -35,4 +35,22 @@ public class NotifRuleTest {
         org.junit.Assert.assertEquals("Yeni bildirim, Takvim", NotifRule.spoken("Takvim", "  ", true));
         org.junit.Assert.assertTrue(NotifRule.spoken("X", new String(new char[200]).replace('\0', 'a'), true).length() < 110);
     }
+
+    @Test public void speakNowOnlyWhenNothingStandsAgainst() {
+        assertTrue(NotifRule.speakNow(14, false, false, false, false, false, false));
+        assertFalse(NotifRule.speakNow(3, false, false, false, false, false, false));    // night
+        assertFalse(NotifRule.speakNow(22, false, false, false, false, false, false));
+        assertFalse(NotifRule.speakNow(14, true, false, false, false, false, false));    // Do Not Disturb
+        assertFalse(NotifRule.speakNow(14, false, true, false, false, false, false));    // quiet channel
+        assertFalse(NotifRule.speakNow(14, false, false, true, false, false, false));    // progress-style update
+        assertFalse(NotifRule.speakNow(14, false, false, false, true, false, false));    // something playing
+        assertFalse(NotifRule.speakNow(14, false, false, false, false, true, false));    // sleep question, screensaver
+        assertFalse(NotifRule.speakNow(14, false, false, false, false, false, true));    // kids mode
+    }
+
+    @Test public void moreLine() {
+        assertEquals("Bir bildirim daha", NotifRule.more(1, true));
+        assertEquals("4 bildirim daha", NotifRule.more(4, true));
+        assertEquals("4 more notifications", NotifRule.more(4, false));
+    }
 }

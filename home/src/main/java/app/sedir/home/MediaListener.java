@@ -41,17 +41,57 @@ public class MediaListener extends NotificationListenerService {
             if (!Lock.shows(c, sbn.getPackageName())) return;
             CharSequence x = n.extras.getCharSequence(Notification.EXTRA_TEXT);
             String key = sbn.getKey() + "|" + t + "|" + x;
+            boolean seenKey;
             synchronized (said) {
                 if (!said.add(key)) return;
                 if (said.size() > 40) { java.util.Iterator<String> it = said.iterator(); it.next(); it.remove(); }
+                seenKey = !keys.add(sbn.getKey());
+                if (keys.size() > 40) { java.util.Iterator<String> it = keys.iterator(); it.next(); it.remove(); }
+            }
+            Ranking r = new Ranking();
+            boolean quietChannel = getCurrentRanking() != null && getCurrentRanking().getRanking(sbn.getKey(), r)
+                    && r.getImportance() > 0 && r.getImportance() < android.app.NotificationManager.IMPORTANCE_DEFAULT;
+            boolean dnd = getCurrentInterruptionFilter() > INTERRUPTION_FILTER_ALL;
+            boolean alertOnceUpdate = seenKey && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0;
+            android.media.AudioManager au = (android.media.AudioManager) c.getSystemService(AUDIO_SERVICE);
+            boolean playing = au != null && au.isMusicActive() && !Access.talking();
+            boolean covered = Asleep.isShowing() || Screensaver.isActive();
+            int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            if (!NotifRule.speakNow(hour, dnd, quietChannel, alertOnceUpdate, playing, covered, Lock.kids(c))) {
+                android.util.Log.i("SedirHome", "notification not said (hour " + hour + ", dnd " + dnd + ", quiet " + quietChannel
+                        + ", once " + alertOnceUpdate + ", playing " + playing + ", covered " + covered + ")");
+                return;
             }
             String app = sbn.getPackageName();
             try { app = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app, 0))); } catch (Exception ignored) { }
             final String line = NotifRule.spoken(app, t.toString(), L.t("tr", "en").equals("tr"));
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> Access.announce(c, line));
+            ui.post(() -> say(c, line));
         } catch (Exception e) {
             android.util.Log.w("SedirHome", "notification speech: " + e);
         }
+    }
+
+    private static final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+    private static long lastSaid;
+    private static int missed;
+
+    /**
+     * Says one notification; ones that come while it is fresh are counted and said as one "N more" line, so a busy
+     * group chat does not cut every line off and keep the guide from naming what is focused.
+     */
+    private static void say(Context c, String line) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastSaid < NotifRule.GAP_MS) {
+            if (missed++ == 0) ui.postDelayed(() -> {
+                int m = missed; missed = 0;
+                if (m > 0 && MainActivity.shown) { lastSaid = android.os.SystemClock.elapsedRealtime(); Access.announce(c, NotifRule.more(m, L.t("tr", "en").equals("tr"))); }
+            }, NotifRule.GAP_MS - (now - lastSaid));
+            android.util.Log.i("SedirHome", "notification counted: " + missed);
+            return;
+        }
+        lastSaid = now;
+        Access.announce(c, line);
     }
 
     /** The system has notification access bound to Sedir right now. */
