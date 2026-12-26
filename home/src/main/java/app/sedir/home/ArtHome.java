@@ -37,6 +37,18 @@ final class ArtHome {
         live.setVariant(home.prefs.getInt(prefKey, 0));
         live.setActive(home.resumed);
         home.main.addView(live.view(), new FrameLayout.LayoutParams(-1, -1));
+        // focus parallax: the scene learns where the focus is; the listener goes with the scene's view
+        final android.view.ViewTreeObserver.OnGlobalFocusChangeListener follow = (was, now) -> lookAt(now);
+        final android.view.ViewTreeObserver vto = home.getWindow().getDecorView().getViewTreeObserver();
+        vto.addOnGlobalFocusChangeListener(follow);
+        live.view().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) {
+                android.view.ViewTreeObserver o = home.getWindow().getDecorView().getViewTreeObserver();
+                if (o.isAlive()) o.removeOnGlobalFocusChangeListener(follow);
+                v.removeOnAttachStateChangeListener(this);
+            }
+        });
 
         // Top-right ☰
         List<View> nav = home.skRow();
@@ -144,7 +156,20 @@ final class ArtHome {
             Skeletons.link(home.skRows);
             View f = home.getCurrentFocus();
             if ((f == null || !home.skStops.contains(f)) && !apps.isEmpty()) apps.get(0).requestFocus();
+            lookAt(home.getCurrentFocus());
         });
+    }
+
+    /** The focused view's centre on the screen, −1..1 each way, given to the scene. */
+    void lookAt(View f) {
+        if (f == null || live == null || !f.isAttachedToWindow()) return;
+        int[] at = new int[2];
+        f.getLocationOnScreen(at);
+        View root = home.getWindow().getDecorView();
+        float w = Math.max(1, root.getWidth()), h = Math.max(1, root.getHeight());
+        float x = (at[0] + f.getWidth() / 2f) / w * 2f - 1f, y = (at[1] + f.getHeight() / 2f) / h * 2f - 1f;
+        live.look(x, y);
+        if (BuildConfig.DEBUG) android.util.Log.d("SedirDepth", String.format(java.util.Locale.US, "look %.2f %.2f", x, y));
     }
 
     void weatherFill() {

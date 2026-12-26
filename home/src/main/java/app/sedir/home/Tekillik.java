@@ -99,6 +99,8 @@ final class Tekillik {
         }
 
         @Override public View view() { return this; }
+        private final ArtHud.Depth depth = new ArtHud.Depth();
+        @Override public void look(float x, float y) { depth.look(x, y); }   // the running frame loop picks it up
         @Override public int variantCount() { return VARIANTS.length; }
         @Override public int accent() { return VARIANTS[Math.max(0, variant)][2]; }
         @Override public void setPlaying(BooleanSupplier p) { playing = p != null ? p : () -> false; }
@@ -151,6 +153,9 @@ final class Tekillik {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
+            boolean deep = running();   // focus parallax: the picture and what is pinned to it shift together
+            depth.step(deep);
+            depth.far(c, deep);
             if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
 
             double now = SystemClock.uptimeMillis();
@@ -202,12 +207,14 @@ final class Tekillik {
                 c.drawCircle(px, py, infall[i][4] * (1.1f - prog * 0.4f), dotPaint);
             }
 
+            c.restore();   // end of the far layer: the label stays put
             // 7. Scientific HUD telemetry header
             hudPaint.setColor(ArtHud.alpha(pal[2], .84f + .16f * p));
             hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("TEKİLLİK", "SINGULARITY") + " // " + tag(variant) + " · Rs = 2GM/c²", 96, 52, hudPaint);
 
             c.restore();
+            removeCallbacks(frame);   // one frame loop only, however often something else redraws the scene
             if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }

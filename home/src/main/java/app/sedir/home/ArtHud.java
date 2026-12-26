@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -37,6 +38,60 @@ final class ArtHud {
         void setActive(boolean on);
         void setPlaying(BooleanSupplier p);
         int accent();
+        /** Where the focus is on the screen, −1..1 on each axis (0 = centre): the scene's layers shift for depth. */
+        default void look(float x, float y) { }
+    }
+
+    /**
+     * Focus parallax: the scene is a window you look through. When the focus moves right the eye follows it, so the
+     * picture slides a little the other way, and what floats in front of it (dust, snow, sparks) slides more. The far
+     * layer is enlarged just enough that its edges never show. Exponential ease-out (about 0.4 s to settle), and
+     * none at all when the scene is still (Still screen, animations off): then it draws exactly as before.
+     */
+    static final class Depth {
+        /** Largest shift of the picture and of the front layer, in 1920×1080 design px (vertical is 60 % of it). */
+        static final float FAR = 18f, NEAR = 40f;
+        private static final float GROW = 2f * (FAR + 4f) / 1920f;
+        /** How much of the depth is in (0..1): eases in and out too, so the slight enlargement never pops. */
+        private float tx, ty, x, y, w;
+        private long last;
+
+        void look(float nx, float ny) {
+            tx = Math.max(-1f, Math.min(1f, nx));
+            ty = Math.max(-1f, Math.min(1f, ny));
+        }
+
+        /**
+         * Eases toward the focus; call once per frame. {@code running}: the scene animates now (a paused scene, under
+         * a dialog or before the window has focus, keeps where it was). Animations off or Still screen: the resting
+         * picture at once.
+         */
+        void step(boolean running) {
+            long now = SystemClock.uptimeMillis();
+            if (!Motion.on()) { x = y = w = 0; last = 0; return; }
+            if (!running) { last = 0; return; }
+            float dt = last == 0 ? 0 : Math.min(100, now - last) / 1000f;
+            last = now;
+            float k = 1f - (float) Math.exp(-dt * 7.5f);
+            x += (tx - x) * k;
+            y += (ty - y) * k;
+            w += (1f - w) * k;
+        }
+
+        /** The picture and everything pinned to it: shifted and enlarged together, so overlays stay on their spot. */
+        void far(Canvas c, boolean on) {
+            c.save();
+            if (w <= 0f) return;
+            c.translate(-x * FAR, -y * FAR * .6f);
+            float g = 1f + GROW * w;
+            c.scale(g, g, ArtHud.W / 2f, ArtHud.H / 2f);
+        }
+
+        /** The layer in front (call inside far): the extra shift that makes it nearer. */
+        void near(Canvas c, boolean on) {
+            c.save();
+            if (w > 0f) c.translate(-x * (NEAR - FAR), -y * (NEAR - FAR) * .6f);
+        }
     }
 
     static final class Style {

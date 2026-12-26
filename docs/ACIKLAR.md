@@ -31,6 +31,8 @@
 
 ## Yapıldı
 
+- **Odak paralaksı (26 Ara akşam; Fragman, Teras, Moai, Tekillik).** Rakip launcher'larda (Google TV, Projectivy, FLauncher) arka plan kumandayla gezinirken hiç kıpırdamıyor; Apple TV'de paralaks yalnızca simgede. Sedir'de sahnenin kendisi bir pencere: odağın tersine resim 18 px, öndeki parçacıklar 40 px kayıyor, üstel yavaşlamayla. Hareketsiz ekranda piksel farkı 0,0. Bağımsız inceleme her tuşta yeni bir çizim döngüsü başladığını buldu: düzeltildi, 21 tuştan sonra kare hızı 41'e karşı 40 fps. Açık kalan: Mi Box'ta kare süresi, vitrin ve Reaktör temaları.
+
 - **Devam et tuşu her dock'ta** (Oynatıcı'nın yanında, yeni RESUME simgesi). Stüdyo dock'ları dokuz tuşta kalıyor: önce Bakım, Ekran, Arka plan, Alarm düşüyor. Emülatörde tuş rafı açtı.
 
 - **İzlemeye devam paneli (#6).** `WatchNext.java`: `READ_TV_LISTINGS` ile TvProvider başka paketlerin `searchable=1` (varsayılan) Watch Next satırlarını veriyor (AOSP TvProvider `createSqlParams`; seçim ve sıralama gönderilmiyor, sağlayıcı reddediyor). Resimli kartlar, uygulama simgesi, ilerleme çizgisi, kalan süre; Zapla öğeleri arkadan. Kartın bağlantısı yalnızca yayımlayan uygulamayı açabiliyor (resolveActivity paketi = yayımlayan, exported, FLAG_GRANT_* düşürülüyor); resimler yalnızca content/android.resource ve Sedir'in kendi sağlayıcısı dışından. Google TV 16 emülatöründe: izin kartı → Android izin penceresi → `com.android.shell`'in eklediği satır kart olarak göründü. Aynı turda: Oynatıcı menüsünden açılan tam ekranda Geri çalışmıyordu (odak dock'ta kalıyordu), düzeltildi.

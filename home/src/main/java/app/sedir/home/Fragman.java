@@ -109,6 +109,8 @@ final class Fragman {
         }
 
         @Override public View view() { return this; }
+        private final ArtHud.Depth depth = new ArtHud.Depth();
+        @Override public void look(float x, float y) { depth.look(x, y); }   // the running frame loop picks it up
         @Override public int variantCount() { return VARIANTS.length; }
         @Override public int accent() { return VARIANTS[Math.max(0, variant)][2]; }
         @Override public void setPlaying(BooleanSupplier p) { playing = p != null ? p : () -> false; }
@@ -169,6 +171,9 @@ final class Fragman {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
+            boolean deep = running();   // focus parallax: the picture and what is pinned to it shift together
+            depth.step(deep);
+            depth.far(c, deep);
             if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
             if (figure != null) {
                 // Full-bleed artwork, no colour layer under the photograph.
@@ -224,6 +229,7 @@ final class Fragman {
                 c.drawRect(nodes[i][0] - sz, nodes[i][1] - sz, nodes[i][0] + sz, nodes[i][1] + sz, fillPaint);
             }
 
+            depth.near(c, deep);   // in front of the picture: shifts more
             // 4. Floating basalt shards & digital dust drifting upward-left
             for (int i = 0; i < shards.length; i++) {
                 float prog = (float) ((shards[i][2] + elapsed * 0.00014 * shards[i][3] * (play ? 1.5f : 1f)) % 1.0);
@@ -240,12 +246,15 @@ final class Fragman {
                 }
             }
 
+            c.restore();   // end of the front layer
+            c.restore();   // end of the far layer: the label stays put
             // 5. Left HUD header tag
             hudPaint.setColor(ArtHud.alpha(pal[2], .84f + .16f * p));
             hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("FRAGMAN", "TRAILER") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
+            removeCallbacks(frame);   // one frame loop only, however often something else redraws the scene
             if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
