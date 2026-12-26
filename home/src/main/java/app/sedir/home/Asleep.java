@@ -31,6 +31,7 @@ final class Asleep {
     private static final long CHECK_MS = 5 * 60_000L;
     private static final Pattern LAST = Pattern.compile("mLastUserActivityTime=(\\d+)");
     private static View prompt;
+    private static boolean promptTimer;   // the card on screen is the sleep timer's (not "Still watching?")
     private static Context app;
     private static volatile Runnable stateListener;
 
@@ -121,8 +122,11 @@ final class Asleep {
     static void showTimer(Context c, int seconds) { show(c, false, Math.max(1, seconds)); }
 
     private static void show(Context c, boolean test, int timerSec) {
-        if (prompt != null) return;
         final Context a = c.getApplicationContext();
+        // "Still watching?" already up when the sleep timer's last minute comes: the timer's card takes its place, or
+        // the TV turned off with no warning and a key on the old card did not extend the timer
+        if (prompt != null && timerSec > 0 && !promptTimer) close(a);
+        if (prompt != null) return;
         if (!Dim.allowed(a)) return;
         if (Ui.theme == null) Ui.init(a, a.getResources().getDisplayMetrics().widthPixels);
         WindowManager wm = (WindowManager) a.getSystemService(Context.WINDOW_SERVICE);
@@ -185,6 +189,7 @@ final class Asleep {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         try { wm.addView(root, lp); } catch (Exception e) { return; }
         prompt = root;
+        promptTimer = timer;
         notifyState();
         root.requestFocus();
         if (timer) Access.say(a, L.t("TV " + left[0] + " saniye sonra kapanacak. Uzatmak için bir tuşa basın.",
@@ -194,7 +199,10 @@ final class Asleep {
                 if (prompt != root) return;
                 if (left[0] <= 0) {
                     close(a);
-                    if (timer) {   // the timer's own alarm sleeps the TV too; KEYCODE_SLEEP twice is harmless
+                    if (timer) {
+                        // the timer's own alarm comes late (inexact, 5–26 s measured): cancel it, or a TV woken
+                        // straight after would be put to sleep again
+                        SleepReceiver.schedule(a, 0);
                         android.util.Log.i("SedirHome", "sleep timer: no key, sleeping");
                         new Thread(() -> { try { Power.sleepNow(a); } catch (Exception ignored) { } }, "uyku").start();
                     } else if (!test) sleepNow(a);
@@ -206,10 +214,14 @@ final class Asleep {
         });
     }
 
+    /** The timer's own alarm came first: its card goes with it. */
+    static void closeTimer(Context a) { if (promptTimer) UI.post(() -> { if (promptTimer) close(a.getApplicationContext()); }); }
+
     private static void close(Context a) {
         if (prompt == null) return;
         try { ((WindowManager) a.getSystemService(Context.WINDOW_SERVICE)).removeView(prompt); } catch (Exception ignored) { }
         prompt = null;
+        promptTimer = false;
         notifyState();
     }
 

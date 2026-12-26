@@ -91,13 +91,16 @@ final class AlarmPanel {
 
     TextView label;
     private TextView timerLeft;
+    // one chain on the panel's own handler: removeCallbacks on a new, not yet attached row reached nothing, so each
+    // refresh while a timer ran added another chain (and each called fill() again at the end)
+    private final android.os.Handler tickH = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable tick = new Runnable() {   // the countdown on the timer row, once a second while the panel is open
         @Override public void run() {
             if (panel == null || timerLeft == null) return;
             long left = Timers.left(home);
             if (left < 0) { fill(); return; }
             timerLeft.setText(Timers.leftText(left));
-            timerLeft.postDelayed(this, 1000);
+            tickH.postDelayed(this, 1000);
         }
     };
 
@@ -118,8 +121,8 @@ final class AlarmPanel {
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
         if (left >= 0) {
             row.addView(chip(L.t("İptal", "Cancel"), v -> { Timers.cancel(home); fill(); }));
-            timerLeft.removeCallbacks(tick);
-            timerLeft.postDelayed(tick, 1000);
+            tickH.removeCallbacks(tick);
+            tickH.postDelayed(tick, 1000);
         } else row.addView(chip(L.t("Başlat", "Start"), v -> pickTimer()));
         return row;
     }

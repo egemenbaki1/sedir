@@ -75,6 +75,7 @@ public class SleepReceiver extends BroadcastReceiver {
             return;
         }
         app.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putLong("sleep_at", 0).apply();
+        Asleep.closeTimer(app);
         final PendingResult r = goAsync();
         new Thread(() -> {
             try { Power.sleepNow(app); }
