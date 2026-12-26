@@ -234,6 +234,8 @@ public class MainActivity extends Activity {
         Access.resumed(this);
         dm.resumed();
         resumed = true;
+        flashAway = false;
+        flashLive = new java.lang.ref.WeakReference<>(this);
         shown = true;
         startupOpen();
         String stopWhy = Lock.stopReason(this);   // time ran out while another app was in front
@@ -394,6 +396,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        flashAway = true;
         shown = false;
         if (Dim.dark(this)) Dim.lift(this);   // the dark veil covers every app: another one in front must be seen
         if (edgeMark != null) edgeMark.clear();
@@ -3300,6 +3303,71 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- the theme's own background
     private String shownPackKey = "";
+    private static final java.util.concurrent.ExecutorService FLASH = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "sedir-flash");
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+    // Shared by every MainActivity (recreate() makes a new one): what is being scanned, what could not finish this run,
+    // which themes were already explained, and the instance to tell when a scan ends (weak: a scan never keeps it).
+    private static final Set<String> FLASH_BUSY = java.util.concurrent.ConcurrentHashMap.newKeySet(),
+            FLASH_TRIED = java.util.concurrent.ConcurrentHashMap.newKeySet(), FLASH_TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile String flashWanted;   // the theme whose scan is wanted now; another one's is dropped
+    private static volatile boolean flashAway = true;   // Sedir is not in front: scans stop (and run again on return)
+    private static java.lang.ref.WeakReference<MainActivity> flashLive = new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Flash guard (Settings › Accessibility, on by default): a video theme someone imported is checked once for
+     * flashing (more than three flashes in a second, {@link FlashCheck}) before it plays. Until the check is done the
+     * theme's first frame shows; a video that flashes stays on that frame, and the screen says why once. Built-in
+     * themes were chosen by hand and are not scanned. A video the software decoder can't read plays as before; so does
+     * one whose scan could not finish this run (it is scanned again on the next start). {@code scan} are the theme's
+     * own clips, not their 4K twins: the same picture, far quicker to read, and the answer stands for both.
+     */
+    private boolean flashHeld(ThemePack p, java.util.List<java.io.File> scan) {
+        if (p.builtIn || scan.isEmpty() || !prefs.getBoolean(FlashScan.PREF, true)) return false;
+        final String key = FlashScan.key(scan);
+        Integer k = FlashScan.known(prefs, key);
+        if (k != null) {
+            if (k < 0 || !FlashCheck.fails(k)) return false;
+            if (FLASH_TOLD.add(p.id)) {
+                android.util.Log.i("SedirFlash", "held: " + p.id);
+                Access.toast(this, L.t("Tema videosu hızlı yanıp sönüyor; ışığa duyarlılık için durduruldu.",
+                        "The theme video flashes fast; paused for light sensitivity."), android.widget.Toast.LENGTH_LONG);
+            }
+            return true;
+        }
+        if (FLASH_TRIED.contains(key)) return false;
+        flashWanted = p.id;
+        if (!resumed) return true;   // onResume's showWallpaper starts the scan
+        if (FLASH_BUSY.add(key)) {
+            final String id = p.id;
+            final SharedPreferences sp = getApplicationContext().getSharedPreferences("home", MODE_PRIVATE);
+            FLASH.execute(() -> {
+                try {
+                    if (FlashScan.known(sp, key) != null) return;
+                    int r = FlashScan.scan(scan, () -> flashAway || !id.equals(flashWanted));
+                    if (r >= 0 || r == FlashScan.UNKNOWN) FlashScan.keep(sp, key, scan.get(0), r);
+                    else if (r == FlashScan.RETRY) { FLASH_TRIED.add(key); FlashScan.failed(sp, key, scan.get(0)); }
+                } finally {
+                    FLASH_BUSY.remove(key);
+                    new Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        MainActivity a = flashLive.get();
+                        if (a != null) a.flashChecked(id);
+                    });
+                }
+            });
+        }
+        return true;
+    }
+
+    /**
+     * A scan ended: play the video, or keep the frame. Only in front: away, a player would hold the hardware decoder
+     * the app in front needs (onResume's showWallpaper checks again).
+     */
+    private void flashChecked(String id) {
+        if (resumed && !isFinishing() && !isDestroyed() && Ui.pack != null && id.equals(Ui.pack.id)) { showPackWallpaper(false); syncSceneMotion(); }
+    }
 
     private void showPackWallpaper(boolean fade) {
         final ThemePack p = Ui.pack;
@@ -3312,7 +3380,13 @@ public class MainActivity extends Activity {
                 java.util.List<java.io.File> clips = new java.util.ArrayList<>();
                 clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, b.file)));
                 for (String extra : b.files) clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
-                loopWall.playPack(clips, b, screenW, screenH);
+                java.util.List<java.io.File> scan = new java.util.ArrayList<>();
+                if (!p.builtIn) {
+                    scan.add(ThemePacks.file(this, p, b.file));
+                    for (String extra : b.files) scan.add(ThemePacks.file(this, p, extra));
+                }
+                if (flashHeld(p, scan)) loopWall.stop();   // flashing (or still being checked): the poster stays
+                else loopWall.playPack(clips, b, screenW, screenH);
             }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme video", e); loopWall.stop(); }
             wallName.setText("");

@@ -147,7 +147,12 @@ final class Backup {
 
     private static boolean oldSet(String k) { for (String s : OLD_SETS) if (s.equals(k)) return true; return false; }
 
-    private static boolean secret(String k) { for (String s : SECRET) if (s.equals(k)) return true; return false; }
+    /** Secrets, and per-device notes that mean nothing elsewhere (flash-check results, keyed by this TV's file paths). */
+    private static boolean secret(String k) {
+        if (k.startsWith(FlashScan.KEY)) return true;
+        for (String s : SECRET) if (s.equals(k)) return true;
+        return false;
+    }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
 }
