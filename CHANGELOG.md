@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Screen-reader names checked on all 20 themes (none unnamed); the all-apps tile is now read as "All apps" everywhere.
 - Background work (alarm repeats, the "asleep?" check, waking for an alarm) no longer puts the network-debugging approval question on the TV; only features you press can ask for it.
 - Alarm repeats stay quiet without network debugging too: a key on Sedir after the alarm, the screen turned off or the alarm's music paused counts as awake.
 - Contrast: Moai's app names keep a denser halo over the sunset glow, Teras's theme name is brighter, Modüler's Ivory finish uses darker ink; all measured above 4.5:1.

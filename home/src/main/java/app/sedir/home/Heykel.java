@@ -710,13 +710,13 @@ final class Heykel {
     }
 
     static Tile allApps(Context c) {
-        Tile t = new Tile(c, null, L.t("Tüm Uygulamalar", "All apps"), 0);
+        Tile t = new Tile(c, null, L.t("Tüm uygulamalar", "All apps"), 0);
         View g = PackIcons.dockIcon(c, Ui.pack, "apps", GRID, INK);
         FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(Ui.px(40), Ui.px(40), android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.TOP);
         gl.topMargin = Ui.px(28);
         t.addView(g, gl);
         TextView l = Ui.text(c, Ui.sans500, 19, INK);
-        l.setText(L.t("Tüm Uygulamalar", "All apps"));
+        l.setText(L.t("Tüm uygulamalar", "All apps"));
         FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM);
         ll.bottomMargin = Ui.px(26);
         t.addView(l, ll);

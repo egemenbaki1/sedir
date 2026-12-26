@@ -1093,6 +1093,22 @@ public class MainActivity extends Activity {
             RemoteService.start(this);
             return;
         }
+        if (intent != null && debugBuild() && intent.hasExtra("namecheck")) {   // adb: every item the scan (and a screen reader) visits, with what it is called
+            intent.removeExtra("namecheck");
+            ui.postDelayed(() -> {
+                java.util.List<View> items = Access.targets((ViewGroup) getWindow().getDecorView());
+                int unnamed = 0;
+                for (View v : items) {
+                    String l = Access.label(v);
+                    int[] p = new int[2];
+                    v.getLocationOnScreen(p);
+                    if (l.isEmpty()) unnamed++;
+                    android.util.Log.i("SedirName", (l.isEmpty() ? "ADSIZ " : "ok ") + v.getClass().getSimpleName() + " " + p[0] + "," + p[1] + " " + v.getWidth() + "x" + v.getHeight() + " | " + l.replace('\n', ' '));
+                }
+                android.util.Log.i("SedirName", "SUM " + Ui.pack.id + " items " + items.size() + " unnamed " + unnamed);
+            }, 1500);
+            return;
+        }
         if (intent != null && debugBuild() && intent.hasExtra("alarmagain")) {   // adb: --ei alarmagain SECONDS_AGO (repeat of a test alarm, ADB-less silencing)
             int ago = intent.getIntExtra("alarmagain", 60);
             intent.removeExtra("alarmagain");
@@ -1873,7 +1889,10 @@ public class MainActivity extends Activity {
                     FrameLayout.LayoutParams cell = (FrameLayout.LayoutParams) child.getLayoutParams();
                     if (child instanceof android.widget.TextView) {
                         android.widget.TextView label = (android.widget.TextView) child;
-                        if (t.pkg == null) label.setText(L.t("Tümü", "All apps"));
+                        if (t.pkg == null) {
+                            label.setText(L.t("Tümü", "All apps"));   // a narrow tile shows the short word…
+                            t.setContentDescription(L.t("Tüm uygulamalar", "All apps"));   // …a screen reader says what it opens (adlar.py)
+                        }
                         else if ("com.google.android.youtube.tvmusic".equals(t.pkg)) label.setText("YT Music");
                         label.setSingleLine(true);
                         label.setEllipsize(android.text.TextUtils.TruncateAt.END);

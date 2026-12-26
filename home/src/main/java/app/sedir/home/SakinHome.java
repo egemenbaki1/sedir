@@ -142,7 +142,7 @@ final class SakinHome {
         home.actionRow.setClipChildren(false);
         home.actionRow.setClipToPadding(false);
         List<String[]> list = home.skAppList(max > 0 ? max : 5);
-        list.add(new String[]{null, L.t("Tüm Uygulamalar", "All apps")});
+        list.add(new String[]{null, L.t("Tüm uygulamalar", "All apps")});
         for (int j = 0; j < list.size(); j++) {
             final String pkg = list.get(j)[0], label = list.get(j)[1];
             View item = buildBespokeAppItem(style, pkg, label);
