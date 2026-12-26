@@ -18,6 +18,14 @@ final class NotifRule {
         return true;
     }
 
+    /** What the spoken guide says for a new message: its app and title, never its text. */
+    static String spoken(String app, String title, boolean tr) {
+        String t = title == null ? "" : title.trim();
+        if (t.length() > 80) t = t.substring(0, 80);
+        String head = tr ? "Yeni bildirim, " : "New notification, ";
+        return t.isEmpty() || t.equalsIgnoreCase(app) ? head + app : head + app + ": " + t;
+    }
+
     /** "now", "5 min", "3 h", "2 d" style age. */
     static String age(long when, long now, boolean tr) {
         long m = Math.max(0, (now - when) / 60_000L);

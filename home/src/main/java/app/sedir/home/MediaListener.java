@@ -20,6 +20,40 @@ public class MediaListener extends NotificationListenerService {
 
     @Override public void onListenerDisconnected() { live = null; }
 
+    /** What was last said, so an update of the same notification (a progress tick, a re-post) is not said again. */
+    private static final java.util.LinkedHashSet<String> said = new java.util.LinkedHashSet<>();
+
+    /**
+     * A new message while the home screen is in front and the spoken guide is on: its app and title are said
+     * ("Yeni bildirim, WhatsApp: Ayşe"), not its text, which stays on the screen in Notifications (a room may hear it).
+     * Only when the user let the home show notifications (the promise above), and not for apps a guest can't see.
+     */
+    @Override public void onNotificationPosted(StatusBarNotification sbn) {
+        try {
+            Notification n = sbn.getNotification();
+            if (n == null || !MainActivity.shown) return;
+            Context c = getApplicationContext();
+            if (!Access.on(c, Access.SPEAK) || !Access.prefs(c).getBoolean(Settings.NOTIF_HOME, false)) return;
+            CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+            boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+            boolean status = sbn.isOngoing() || !sbn.isClearable() || (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0;
+            if (!NotifRule.keep(status, summary, sbn.getPackageName(), c.getPackageName(), t == null ? null : t.toString(), n.category)) return;
+            if (!Lock.shows(c, sbn.getPackageName())) return;
+            CharSequence x = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            String key = sbn.getKey() + "|" + t + "|" + x;
+            synchronized (said) {
+                if (!said.add(key)) return;
+                if (said.size() > 40) { java.util.Iterator<String> it = said.iterator(); it.next(); it.remove(); }
+            }
+            String app = sbn.getPackageName();
+            try { app = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app, 0))); } catch (Exception ignored) { }
+            final String line = NotifRule.spoken(app, t.toString(), L.t("tr", "en").equals("tr"));
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> Access.announce(c, line));
+        } catch (Exception e) {
+            android.util.Log.w("SedirHome", "notification speech: " + e);
+        }
+    }
+
     /** The system has notification access bound to Sedir right now. */
     static boolean connected() { return live != null; }
 

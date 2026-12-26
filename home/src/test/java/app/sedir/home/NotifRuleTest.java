@@ -28,4 +28,11 @@ public class NotifRuleTest {
         assertEquals("3 h", NotifRule.age(0, 3 * 3_600_000L, false));
         assertEquals("2 gün", NotifRule.age(0, 2 * 86_400_000L, true));
     }
+
+    @Test public void spokenSaysAppAndTitleOnly() {
+        org.junit.Assert.assertEquals("Yeni bildirim, WhatsApp: Ayşe", NotifRule.spoken("WhatsApp", "Ayşe", true));
+        org.junit.Assert.assertEquals("New notification, Mail", NotifRule.spoken("Mail", "Mail", false));
+        org.junit.Assert.assertEquals("Yeni bildirim, Takvim", NotifRule.spoken("Takvim", "  ", true));
+        org.junit.Assert.assertTrue(NotifRule.spoken("X", new String(new char[200]).replace('\0', 'a'), true).length() < 110);
+    }
 }
