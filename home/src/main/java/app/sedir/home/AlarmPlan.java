@@ -78,6 +78,17 @@ final class AlarmPlan {
         return lastActivity >= 0 && lastActivity > rang + GRACE_MS;
     }
 
+    /**
+     * Is the viewer up, so the alarm's repeat should stay quiet? Without network ADB the remote's activity cannot be read
+     * (shellActivity -1), so Sedir also counts what it can see itself: a key in its own window after the alarm
+     * (sedirKey, uptime ms, -1 unknown), the screen turned off, or the alarm's music paused by hand.
+     */
+    static boolean awake(long shellActivity, long rang, long sedirKey, boolean screenOn, boolean userPaused) {
+        if (silenced(shellActivity, rang)) return true;
+        if (sedirKey >= 0 && sedirKey > rang + GRACE_MS) return true;
+        return !screenOn || userPaused;
+    }
+
     private static final Pattern VIDEO = Pattern.compile("(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\\.be/)([A-Za-z0-9_-]{11})");
     private static final Pattern LIST = Pattern.compile("[?&]list=([A-Za-z0-9_-]+)");
 

@@ -505,6 +505,7 @@ public class MainActivity extends Activity {
     /** Any key: count from now, and bring the motion back if it rested. */
     private void inputSeen() {
         lastInputAt = android.os.SystemClock.uptimeMillis();
+        Alarms.lastKeyUp = lastInputAt;   // an alarm's repeat stays quiet once someone is at the remote, ADB or not
         setCalm(false);
         if (!still || stillScreen()) return;
         still = false;
@@ -1090,6 +1091,19 @@ public class MainActivity extends Activity {
             getSharedPreferences("home", MODE_PRIVATE).edit().putLong(Lock.SESSION, System.currentTimeMillis() + intent.getIntExtra("timedsec", 60) * 1000L).apply();
             intent.removeExtra("timedsec");
             RemoteService.start(this);
+            return;
+        }
+        if (intent != null && debugBuild() && intent.hasExtra("alarmagain")) {   // adb: --ei alarmagain SECONDS_AGO (repeat of a test alarm, ADB-less silencing)
+            int ago = intent.getIntExtra("alarmagain", 60);
+            intent.removeExtra("alarmagain");
+            Alarms.Alarm t = null;
+            for (Alarms.Alarm x : Alarms.all(this)) if ("Tekrar denemesi".equals(x.title)) t = x;
+            if (t == null) {
+                t = new Alarms.Alarm();
+                t.title = "Tekrar denemesi"; t.hour = 4; t.minute = 4; t.enabled = false; t.repeatCount = 1; t.repeatEvery = 5; t.brief = false;
+                t = Alarms.add(this, t);
+            }
+            Alarms.testAgain(getApplicationContext(), t.id, ago);
             return;
         }
         if (intent != null && debugBuild() && intent.hasExtra("modfinish")) {   // adb: Modüler's surface (0 aluminium, 1 black, 2 ivory), for kontrast.py
