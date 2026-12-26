@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- Accessibility: the colour filter now also covers the screensaver, the reminder and timer screen, the backup alarm screen, the flash alarm, "Learn the remote's keys" and the sleep-timer card. Measured on the emulator for the reminder screen only (grey: 0 coloured sample pixels, against 36 with the filter off; invert: mean brightness 2 → 253). The screensaver could not be started on the emulator (needs root), so it was not run.
 - Accessibility: with the spoken guide on, opening an app from the dock or the shelf now says "<app> açılıyor" ("<app> opening"), so a blind user knows the press was taken while a slow app shows a black screen. Stays quiet when TalkBack is on. Measured on the emulator (dock, Zapla TV: said and spoken by the TTS engine); the shelf path uses the same call but was not run.
 - Fixed: 11 dialogs (the settings choice lists, app and folder long-press menus, settings backup, YouTube account, alarm-song search and others) were not connected to the accessibility layer, so the spoken guide, one-key scanning, the focus lens and the colour filter did not work in them.
 - New: **Colour filter** (Settings › Accessibility): greyscale, high contrast, inverted colours, and colour-blind help for deuteranopia, protanopia and tritanopia (daltonisation with the Machado 2009 matrices). It covers the home screen (every theme and photo, and the YouTube mini window), Settings and Sedir's dialogs; not other apps, the screensaver or full-screen alerts. The tritanopia help is weaker than the red-green ones.

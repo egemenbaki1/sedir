@@ -176,6 +176,7 @@ final class AlarmGuard {
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(0xff100f12);
             setContentView(box);
+            ColorAid.cover(getWindow().getDecorView());
             TextView title = new TextView(this);
             title.setText(L.t("Sedir  \u00b7  Yedek alarm", "Sedir  \u00b7  Backup alarm"));
             title.setTextColor(0xffffc483);

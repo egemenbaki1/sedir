@@ -824,6 +824,7 @@ final class Access {
             box.addView(msg, new FrameLayout.LayoutParams(-1, -1));
             box.setFocusable(true);
             setContentView(box);
+            ColorAid.cover(getWindow().getDecorView());
             box.requestFocus();
             Log.i(TAG, "flash: alarm on screen");
             h.post(blink);

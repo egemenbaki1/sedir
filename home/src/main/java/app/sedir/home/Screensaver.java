@@ -79,6 +79,7 @@ public class Screensaver extends DreamService {
         bp.setMargins(Ui.px(110), 0, 0, Ui.px(110));
         root.addView(block, bp);
         setContentView(root);
+        ColorAid.cover(root);   // the colour filter, as on the home screen
 
         album = Album.photos(this);
         art = album.isEmpty() && Art.on(this);

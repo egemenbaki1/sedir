@@ -133,6 +133,18 @@ final class ColorAid {
         }
     }
 
+    /** For a window Access.hook does not cover (screensaver, alarm and reminder screens, the asleep card):
+     *  the filter now, and again whenever the setting changes while it is up. */
+    static void cover(View root) {
+        final Context c = root.getContext();
+        final int[] drawn = {gen - 1};
+        watch(root);
+        root.getViewTreeObserver().addOnPreDrawListener(() -> {
+            if (drawn[0] != gen) { drawn[0] = gen; put(root, mode(c)); }
+            return true;
+        });
+    }
+
     /** Puts the current filter on a window's root view (or takes it off). */
     static void put(View decor, int mode) {
         float[] m = matrix(mode);

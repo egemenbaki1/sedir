@@ -56,6 +56,7 @@ public class KeyTutor extends Activity {
         col.addView(keyWhat, wl);
         root.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         setContentView(root);
+        ColorAid.cover(getWindow().getDecorView());
         root.requestFocus();
         show(L.t("Bir tuşa basın", "Press a key"), L.t("Her tuşun adını ve ne yaptığını söylerim; tuş başka bir şey yapmaz.\nÇıkmak için Geri'ye iki kez basın.",
                 "I say each key's name and what it does; the key does nothing else.\nPress Back twice to leave.")

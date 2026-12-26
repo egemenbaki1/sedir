@@ -371,6 +371,7 @@ final class Reminders {
             box.addView(hint);
             hintV = hint;
             setContentView(box);
+            ColorAid.cover(getWindow().getDecorView());
             box.setContentDescription(text);
             h.postDelayed(sayAgain, 600);
             if (flash) h.post(blink);
