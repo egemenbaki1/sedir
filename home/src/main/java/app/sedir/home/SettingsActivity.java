@@ -133,6 +133,7 @@ public class SettingsActivity extends Activity {
                     JSONObject entry = items.getJSONObject(i);
                     if ("wall".equals(entry.optString("key")) || !shown(entry.optString("key"))) continue;
                     list.addView(item(entry));
+                    if (Access.SPEAK.equals(entry.optString("key"))) list.addView(tutorRow());
                     if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());
                     if (Power.PREF.equals(entry.optString("key"))) list.addView(backupRow());   // shared by both modes, kept beside them
                     if ("theme".equals(entry.optString("key"))) {
@@ -310,6 +311,15 @@ public class SettingsActivity extends Activity {
     private String appLabel(String pkg) {
         try { return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); }
         catch (Exception e) { return pkg; }
+    }
+
+    /** Learn the remote: each key named and explained, doing nothing else (KeyTutor). */
+    private View tutorRow() {
+        LinearLayout r = row("key_tutor", L.t("Kumanda tuşlarını tanı", "Learn the remote's keys"),
+                L.t("Bastığınız her tuşun adını ve ne yaptığını büyük yazıyla ve sesli söyler; tuş başka bir şey yapmaz. Geri'ye iki kez basınca çıkar",
+                        "Says each key's name and what it does, aloud and in large type; the key does nothing else. Back twice leaves"), "›");
+        r.setOnClickListener(v -> startActivity(new Intent(this, KeyTutor.class)));
+        return r;
     }
 
     /** Colour and number keys that open an app from the home screen. */

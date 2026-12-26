@@ -144,6 +144,9 @@
         <activity android:name=".Access$FlashScreen" android:exported="false"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <!-- Picture test patterns (control centre: "Picture test") -->
+        <!-- Learn the remote: every key named and explained, aloud and large (Erişilebilirlik) -->
+        <activity android:name=".KeyTutor" android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <activity android:name=".PatternActivity" android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <receiver android:name=".Alarms$Fire" android:exported="false" />
