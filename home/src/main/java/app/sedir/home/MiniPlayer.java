@@ -37,6 +37,29 @@ final class MiniPlayer {
 
     void load(Video v) { load(v, false); }
 
+    static boolean captionsOn(android.content.Context c) {
+        android.view.accessibility.CaptioningManager cm = (android.view.accessibility.CaptioningManager) c.getSystemService(android.content.Context.CAPTIONING_SERVICE);
+        return cm != null && cm.isEnabled();
+    }
+
+    /** The captions language the TV asks for, else the TV's own language: "tr", "en"… */
+    static String captionLang(android.content.Context c) {
+        android.view.accessibility.CaptioningManager cm = (android.view.accessibility.CaptioningManager) c.getSystemService(android.content.Context.CAPTIONING_SERVICE);
+        java.util.Locale l = cm == null ? null : cm.getLocale();
+        if (l == null) l = c.getResources().getConfiguration().getLocales().get(0);
+        return l.getLanguage().replaceAll("[^a-z]", "");
+    }
+
+    /** Player options for captions in the bare window: on in the asked language, or kept off. */
+    static String captionVars(boolean on, String lang) {
+        return on ? "cc_load_policy:1,cc_lang_pref:'" + lang.replaceAll("[^a-z]", "") + "'," : "cc_load_policy:0,";
+    }
+
+    /** With captions off the caption modules are taken out once it plays (YouTube may show them anyway); on, left alone. */
+    static String captionScript(boolean on) {
+        return on ? "" : ";if(e.data==1&&p.unloadModule){p.unloadModule('captions');p.unloadModule('cc')}";
+    }
+
     /** {@code muted}: the home screen's mini screen starts silent; {@link #unmute()} turns the sound on. */
     @SuppressLint("SetJavaScriptEnabled")
     void load(Video v, boolean muted) {
@@ -80,13 +103,18 @@ final class MiniPlayer {
             String origin = "https://" + host.getPackageName();
             String source = v.playlist ? "listType:'playlist',list:'"+v.id+"'" : "";
             String id = v.playlist ? "" : "videoId:'"+v.id+"',";
+            // The TV's captions setting (Settings › Accessibility › Captions): someone who cannot hear reads the silent
+            // preview too. Off, the preview stays clean as before.
+            boolean cc = captionsOn(host);
+            String ccLang = captionLang(host);
+            if (cc) android.util.Log.i("SedirTube", "mini window with captions, " + ccLang);
             String doc = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<style>body,html,#player{margin:0;width:100%;height:100%;background:black;border:0}</style>"
                 + "<div id=player></div><script>var state='loading',p;"
                 + "function onYouTubeIframeAPIReady(){p=new YT.Player('player',{"+id
-                + "playerVars:{autoplay:1,playsinline:1,fs:0,"+(muted?"mute:1,":"")+(muted||bare?"controls:0,disablekb:1,cc_load_policy:0,iv_load_policy:3,rel:0,":"")+"origin:'"+origin+"',"+source+"},"
+                + "playerVars:{autoplay:1,playsinline:1,fs:0,"+(muted?"mute:1,":"")+(muted||bare?"controls:0,disablekb:1,"+captionVars(cc,ccLang)+"iv_load_policy:3,rel:0,":"")+"origin:'"+origin+"',"+source+"},"
                 + "events:{onReady:function(){p.playVideo()},onAutoplayBlocked:function(){state='blocked'},"
-                + "onStateChange:function(e){state=String(e.data)"+(muted||bare?";if(e.data==1&&p.unloadModule){p.unloadModule('captions');p.unloadModule('cc')}":"")+"},onError:function(e){state='error'+e.data}}})}"
+                + "onStateChange:function(e){state=String(e.data)"+(muted||bare?captionScript(cc):"")+"},onError:function(e){state='error'+e.data}}})}"
                 + "</script><script src='https://www.youtube.com/iframe_api'></script>";
             w.loadDataWithBaseURL(origin+"/",doc,"text/html","UTF-8",null);
             last = "";

@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- The home screen's silent YouTube window shows captions when the TV's captions setting is on (in the captions language, else the video's own). Before, the silent preview always hid them.
 - The spoken guide now reads Sedir's short on-screen messages too ("Wrong PIN", "Couldn't open…", "Saved", status lines in panels): 53 messages were silent to it before.
 - An update of Sedir (or a clock change) no longer cancels a running sleep timer or countdown: both are set again for the same moment. A countdown that ended during the update rings at once if under 10 minutes late.
 - Sleep timer: a minute before the TV turns off, a large card counts down (said aloud with the spoken guide); any key gives 15 more minutes. Before, the TV turned off with no warning. The "Still watching?" card's text is larger too.
