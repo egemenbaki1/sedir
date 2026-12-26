@@ -840,6 +840,7 @@ public class MainActivity extends Activity {
     private void editHomeName() {
         final android.widget.EditText in = new android.widget.EditText(this);
         in.setSingleLine(true);
+        in.setHint(L.t("Ev adı", "Home name"));
         in.setText(homeName());
         in.setSelectAllOnFocus(true);
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});

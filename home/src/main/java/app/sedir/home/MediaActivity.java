@@ -397,6 +397,7 @@ public final class MediaActivity extends Activity {
     private void input(String heading,String preset,int max,Consumer<String> action) {
         EditText e = new EditText(this);
         e.setSingleLine();
+        e.setHint(heading);
         e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});
         e.setText(preset);
         e.selectAll();

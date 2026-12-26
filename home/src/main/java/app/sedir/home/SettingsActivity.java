@@ -1341,6 +1341,7 @@ public class SettingsActivity extends Activity {
     private void ask(String title, String hint, String value, boolean secret, Got got) {
         EditText in = new EditText(this);
         in.setSingleLine(true);
+        in.setHint(title);
         in.setInputType(secret ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (value != null) { in.setText(value); in.setSelection(value.length()); }
         FrameLayout box = new FrameLayout(this);

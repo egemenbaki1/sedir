@@ -182,6 +182,7 @@ final class Lock {
     static void ask(android.app.Activity a, String why, Runnable ok, Runnable cancel) {
         final android.widget.EditText in = new android.widget.EditText(a);
         in.setSingleLine(true);
+        in.setHint(L.t("PIN", "PIN"));   // an empty field says what it is for (a screen reader read nothing: adlar-ekran.py)
         in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
