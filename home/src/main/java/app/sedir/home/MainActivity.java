@@ -427,14 +427,16 @@ public class MainActivity extends Activity {
      * (on Android 9 both open as windows and the activity stays resumed).
      */
     /**
-     * Focus parallax for the photo wall (Kokpit, Sinaps, the user's own photo): the picture, already drawn 40 px
-     * larger on every side, slides a little against the focus, as the art scenes do (ArtHud.Depth). Only the two
-     * wall layers move, by translation, so no pixel of the photo is redrawn. Still screen or animations off: at rest.
+     * Focus parallax for the photo wall (Kokpit, Sinaps, the user's own photo) and for a theme's video with its
+     * poster (Heykel, Sinema): the picture, already drawn 40 px larger on every side (the video Ui.px(22)), slides a
+     * little against the focus, as the art scenes do (ArtHud.Depth). Only the wall layers, the video's surface and
+     * its mask move, by translation, so no pixel is redrawn. Still screen or animations off: at rest.
      */
     void wallLook(View f) {
         if (wallA == null) return;
-        // a scene or the theme's video covers the wall: nothing to move (no animator, no frames)
-        boolean seen = wallA.getVisibility() == View.VISIBLE && (loopWall == null || loopWall.getVisibility() != View.VISIBLE);
+        // a scene covers the wall: nothing to move (no animator, no frames). A theme's video (Heykel, Sinema) moves
+        // with its poster (VideoWall.shift).
+        boolean seen = wallA.getVisibility() == View.VISIBLE;
         boolean on = seen && Motion.on() && !stillScreen();
         float tx = 0, ty = 0;
         if (on && f != null && f.isAttachedToWindow()) {
@@ -462,6 +464,7 @@ public class MainActivity extends Activity {
 
     private void wallShift(float x, float y) {
         for (ImageView w : new ImageView[]{wallA, wallB}) { w.setTranslationX(x); w.setTranslationY(y); }
+        if (loopWall != null) loopWall.shift(x, y);
     }
 
     /** Accessibility "Still screen": the home's motion rests for good, not only after an idle while. */
@@ -3306,7 +3309,9 @@ public class MainActivity extends Activity {
             try { src = decodeForScreen(p, media, w, h); }
             catch (Exception e) { android.util.Log.w("SedirHome", "theme image " + media, e); }
             if (src != null) {
-                float[] r = Skeletons.place(screenW, screenH, src.getWidth(), src.getHeight(), b);
+                // a video's poster is placed as its video is (over the edges), so the video starts exactly over it
+                float[] r = b.type.equals("video") ? Skeletons.placeOver(screenW, screenH, src.getWidth(), src.getHeight(), b, VideoWall.over())
+                        : Skeletons.place(screenW, screenH, src.getWidth(), src.getHeight(), b);
                 c.drawBitmap(src, null, new android.graphics.RectF(r[0] + pad, r[1] + pad, r[0] + pad + r[2], r[1] + pad + r[3]), paint);
                 if (b.cropBottom > 0) {
                     float cut = r[1] + pad + r[3] * (1 - b.cropBottom), edge = r[3] * .06f;

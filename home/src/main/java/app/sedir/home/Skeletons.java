@@ -377,6 +377,21 @@ final class Skeletons {
     // ------------------------------------------------------------------ background media
 
     /**
+     * {@link #place} on a frame {@code over} px wider on each side and as much taller in proportion (the screen's
+     * shape kept, so the media is enlarged evenly, about 2.3 % for 22 px on 1920), in screen coordinates. Wherever
+     * the plain placement covers the screen, this covers it with {@code over} px to spare sideways and
+     * {@code over}·H/W up and down, room for the focus parallax (18 and 10.8 px in design px). A theme's video and its
+     * poster use the same, so the video starts exactly over its poster.
+     */
+    static float[] placeOver(int screenW, int screenH, int mediaW, int mediaH, ThemePack.Background b, int over) {
+        float overY = over * screenH / (float) screenW;
+        float[] r = place(screenW + 2 * over, Math.round(screenH + 2 * overY), mediaW, mediaH, b);
+        r[0] -= over;
+        r[1] -= Math.round(screenH + 2 * overY) / 2f - screenH / 2f;
+        return r;
+    }
+
+    /**
      * Where the media goes on screen: {left, top, width, height}. The media is scaled to cover the screen
      * (times bg.scale) and moved so its point (focusX, focusY) sits at the screen centre. It isn't clamped:
      * a gap shows the theme's background colour, which lets a theme push part of a video off screen.
