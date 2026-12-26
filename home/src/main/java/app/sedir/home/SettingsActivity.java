@@ -564,6 +564,11 @@ public class SettingsActivity extends Activity {
                     r.setOnClickListener(v -> openHomeTool(key));
                     return r;
                 }
+                if (Settings.SYS_A11Y.equals(key)) {   // a door to the TV's own settings, not a value
+                    valueOf(r).setText("›");
+                    r.setOnClickListener(v -> { if (!HomeRole.openAccessibilitySettings(this)) toast(L.t("Bu TV'de açılamadı", "Couldn't open on this TV")); });
+                    return r;
+                }
                 final int fsel = sel;
                 // through Access: the spoken guide, scanning, lens and colour filter work in the list too
                 r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)

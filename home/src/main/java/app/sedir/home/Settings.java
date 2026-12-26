@@ -43,7 +43,7 @@ final class Settings {
     }
 
     static final String NAV_SOUND = "nav_sound";
-    static final String NOTIF_HOME = "notif_home", NOTIF_SPEAK = "notif_speak";
+    static final String NOTIF_HOME = "notif_home", NOTIF_SPEAK = "notif_speak", SYS_A11Y = "sys_a11y";
 
     private static final Group[] GROUPS = {
             new Group("access", "Erişilebilirlik", "Accessibility",
@@ -61,6 +61,7 @@ final class Settings {
                     b(NOTIF_SPEAK, true, "Yeni bildirimi sesli söyle", "Say new notifications", "Sesli rehber açıkken ana ekrandayken gelen bildirimin uygulamasını ve başlığını söyler (metnini değil; bazı uygulamalarda başlık içeriğin kendisidir). Gece, Rahatsız Etmeyin'de ve bir şey çalarken susar. Ana ekranda bildirimler açık olmalı", "With the spoken guide on, says the app and title of a notification that comes while you are on the home screen (not its text; for some apps the title is the content). Quiet at night, with Do Not Disturb and while something plays. Needs notifications on the home screen"),
                     b(MotionBudget.PREF_STILL, false, "Hareketsiz ekran", "Still screen", "Işığa duyarlılık ve baş dönmesi için: hareketli arka planlar, parçacıklar ve yanıp sönen dekor ışıkları durur", "For light sensitivity and dizziness: moving backgrounds, particles and flashing decor lights stop").apply(RELOAD),
                     new Item(ColorAid.PREF, "choice", 0, "Renk filtresi", "Colour filter", "Sedir'in ekranlarında: gri, yüksek karşıtlık, ters renk ya da renk körlüğüne göre ayırt edilen renkler. Başka uygulamalara uygulanmaz", "On Sedir's screens: grey, high contrast, inverted, or colours shifted for colour blindness. Not applied to other apps"),
+                    new Item(SYS_A11Y, "choice", 0, "TV'nin erişilebilirlik ayarları", "The TV's accessibility settings", "TV'nin kendi ayarları: TalkBack, altyazı görünümü, sistem yazı boyu, renk düzeltme. Sedir'in buradaki yardımları onlarsız da çalışır", "The TV's own settings: TalkBack, caption style, system text size, colour correction. Sedir's helpers here work without them").apply(CUSTOM),
                     b(Access.FLASH, false, "Görsel alarm", "Visual alarm", "Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur", "When an alarm rings the screen flashes with a large message; any key stops it")),
             new Group("look", "Görünüm", "Look",
                     new Item("theme", "choice", 0, "Tema", "Theme", "Canlı önizleme ile seç", "Choose with a live preview").apply(CUSTOM),
