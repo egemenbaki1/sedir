@@ -187,7 +187,7 @@ final class Asleep {
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-        ColorAid.cover(root);
+        ColorAid.cover(card);   // the card only: the root is a see-through veil over the video, which Invert would turn white
         try { wm.addView(root, lp); } catch (Exception e) { return; }
         prompt = root;
         promptTimer = timer;

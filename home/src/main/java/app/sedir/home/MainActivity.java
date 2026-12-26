@@ -2340,7 +2340,7 @@ public class MainActivity extends Activity {
         String t = Startup.target(v);
         android.util.Log.i("SedirHome", "start-up open: " + v + " (boot " + boot + ")");
         ui.postDelayed(() -> {
-            if (Startup.isApp(v)) launchPkg(t, t);
+            if (Startup.isApp(v)) launchPkg(t, appLabel(t));   // the app's name, said by the guide, not its package
             else if (!TvInputs.open(this, t)) Access.toast(this, L.t("Açılış girişi açılamadı", "Couldn't open the start-up input"), Toast.LENGTH_SHORT);
         }, 1200);
     }
