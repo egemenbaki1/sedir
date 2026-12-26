@@ -74,7 +74,8 @@ final class MediaLinks {
         dlg[0] = Access.dialog(new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Emby'ye bağlan", "Connect to Emby"))
                 .setMessage(L.t("Şifre yalnızca Emby sunucunuza gider, Sedir saklamaz.", "The password goes only to your Emby server; Sedir doesn't keep it."))
-                .setView(box)
+                .setView(ScanKeys.wrap(home, box, new android.widget.EditText[]{user, pass},
+                        new String[]{L.t("Kullanıcı adı", "User name"), L.t("Şifre", "Password")}))
                 .setPositiveButton(L.t("Bağlan", "Connect"), (d, w) -> {
                     final String u = user.getText().toString().trim(), p = pass.getText().toString();
                     if (u.isEmpty()) return;

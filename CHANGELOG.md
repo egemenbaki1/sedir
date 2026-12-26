@@ -2,6 +2,7 @@
 
 ## Unreleased (next: 1.1.0-beta18)
 
+- One-key scanning keyboard: a capitals key (letter keys show small or capital letters), and two-field forms (Emby sign-in) get a row that picks the field being typed into.
 - Countdown timer in the alarm panel (1–90 min): when it ends it is said aloud and shown in large type on a full screen (flashing with the visual alarm), on the second while Sedir runs.
 - The scanning keyboard also appears in Sedir's other text questions (PIN with digits only, home name, renaming, settings, song search, YouTube link) and has a punctuation row.
 - One-key scanning can type: with scanning on, Search shows Sedir's own row-column keyboard (the system keyboard's window cannot be scanned).

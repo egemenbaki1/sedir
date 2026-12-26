@@ -18,7 +18,7 @@ import android.widget.TextView;
 final class ScanKeys extends LinearLayout {
     interface Done { void run(); }
 
-    private final EditText field;
+    private EditText field;   // the field the keys type into; a form with two fields switches it (wrap with names)
     private final Done search;
 
     ScanKeys(Context c, EditText field, Done search) { this(c, field, search, false); }
@@ -40,6 +40,41 @@ final class ScanKeys extends LinearLayout {
         return col;
     }
 
+    /**
+     * A form with several fields (user name and password): a first row picks the field the keys type into, said aloud
+     * and shown by dimming the others, so a one-key user can fill each of them.
+     */
+    static View wrap(Context c, View view, EditText[] fields, String[] names) {
+        if (!Access.on(c, Access.SCAN)) return view;
+        for (EditText f : fields) { f.setShowSoftInputOnFocus(false); f.setFocusable(false); }
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(VERTICAL);
+        col.addView(view);
+        ScanKeys keys = new ScanKeys(c, fields[0], null, false);
+        Row pick = new Row(c, L.t("Yazılan alan: ", "Typing into: ") + names[0]);
+        for (int i = 0; i < fields.length; i++) {
+            final int n = i;
+            pick.key((i == 0 ? "✓ " : "") + names[i], names[i], () -> {
+                keys.target(fields, n);
+                for (int j = 0; j < fields.length; j++) ((TextView) pick.getChildAt(j)).setText((j == n ? "✓ " : "") + names[j]);
+                pick.setContentDescription(L.t("Yazılan alan: ", "Typing into: ") + names[n]);
+                keys.post(keys::toTop);   // back on this row: the spoken guide reads its new name
+            });
+        }
+        keys.add(pick, 0);
+        keys.target(fields, 0);
+        keys.setPadding(Ui.px(40), 0, Ui.px(40), 0);
+        col.addView(keys, new LayoutParams(Ui.px(900), -2));
+        return col;
+    }
+
+    /** Points the keys at {@code fields[n]}; the other fields are dimmed so the one being typed into stands out. */
+    void target(EditText[] fields, int n) {
+        field = fields[n];
+        for (int i = 0; i < fields.length; i++) fields[i].setAlpha(i == n ? 1f : 0.45f);
+        android.util.Log.i("SedirAccess", "scan keys type into field " + n);
+    }
+
     ScanKeys(Context c, EditText field, Done search, boolean digits) {
         super(c);
         this.field = field;
@@ -58,25 +93,54 @@ final class ScanKeys extends LinearLayout {
             for (String k : r) row.key(k, k, () -> { type(k); post(this::toTop); });   // the walk starts over at the first row
             add(row);
         }
-        Row edit = new Row(c, digits ? L.t("Sil, temizle", "Delete, clear") : search != null ? L.t("Boşluk, sil, ara", "Space, delete, search") : L.t("Boşluk, sil", "Space, delete"));
+        Row edit = new Row(c, digits ? L.t("Sil, temizle", "Delete, clear") : search != null ? L.t("Boşluk, büyük harf, sil, ara", "Space, capitals, delete, search") : L.t("Boşluk, büyük harf, sil", "Space, capitals, delete"));
         if (!digits) edit.key("␣", L.t("Boşluk", "Space"), () -> { type(" "); post(this::toTop); });
+        if (!digits) edit.key("⇧", L.t("Büyük harf", "Capitals"), () -> {
+            caps = !caps;
+            android.util.Log.i("SedirAccess", "scan keys capitals " + caps);
+            if (Access.on(getContext(), Access.SPEAK))   // an announcement, so the row's name read next doesn't cut it off
+                Access.speak(getContext(), caps ? L.t("Büyük harf açık", "Capitals on") : L.t("Büyük harf kapalı", "Capitals off"), true);
+            showCaps();
+            post(this::toTop);
+        });
         edit.key("⌫", L.t("Sil", "Delete"), this::delete);
         edit.key(L.t("Temizle", "Clear"), L.t("Temizle", "Clear"), () -> field.setText(""));
         if (search != null) edit.key(L.t("Ara  ›", "Search  ›"), L.t("Ara", "Search"), () -> post(search::run));   // after the row has closed: the results take the focus
         add(edit);
+        showCaps();   // small letters until the capitals key is chosen
     }
 
-    private void add(Row row) {
+    private void add(Row row) { add(row, -1); }
+
+    private void add(Row row, int at) {
         row.key("✕", L.t("Satırı kapat", "Close row"), () -> { });   // every row can be left without typing
         LayoutParams lp = new LayoutParams(-1, Ui.px(64));
         lp.topMargin = Ui.px(8);
-        addView(row, lp);
+        addView(row, at, lp);
     }
 
     void toTop() { if (getChildCount() > 0) getChildAt(0).requestFocus(); }
 
+    private boolean caps;   // capital letters, for a password with capitals
+
+    /** The letter keys show what they will type: capitals or small letters. */
+    private void showCaps() {
+        java.util.Locale loc = L.tr() ? new java.util.Locale("tr") : java.util.Locale.ROOT;
+        for (int i = 0; i < getChildCount(); i++) {
+            if (!(getChildAt(i) instanceof Row)) continue;
+            Row row = (Row) getChildAt(i);
+            for (int j = 0; j < row.getChildCount(); j++) {
+                TextView k = (TextView) row.getChildAt(j);
+                String t = k.getText().toString();
+                if (t.length() == 1 && Character.isLetter(t.charAt(0))) k.setText(caps ? t.toUpperCase(loc) : t.toLowerCase(loc));
+                else if (t.startsWith("⇧")) k.setText(caps ? "⇧ ABC" : "⇧");
+            }
+        }
+    }
+
     private void type(String s) {
-        field.append(L.tr() ? s.toLowerCase(new java.util.Locale("tr")) : s.toLowerCase(java.util.Locale.ROOT));
+        java.util.Locale loc = L.tr() ? new java.util.Locale("tr") : java.util.Locale.ROOT;
+        field.append(caps ? s.toUpperCase(loc) : s.toLowerCase(loc));
         field.setSelection(field.length());
     }
 

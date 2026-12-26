@@ -1090,6 +1090,7 @@ public class MainActivity extends Activity {
             intent.removeExtra("timer");
             if (sec > 0) Timers.startSeconds(this, sec); else Timers.cancel(this);
         }
+        if (intent != null && debugBuild() && intent.hasExtra("openemby")) { intent.removeExtra("openemby"); ml.emby(); return; }
         if (intent != null && debugBuild() && intent.hasExtra("opensearch")) { intent.removeExtra("opensearch"); if (!panelOpen()) sr.open(); return; }
         if (intent != null && debugBuild() && intent.hasExtra("voicetest")) {   // adb: what the voice search would have heard
             String said = intent.getStringExtra("voicetest");
