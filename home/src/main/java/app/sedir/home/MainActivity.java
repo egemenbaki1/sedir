@@ -5123,9 +5123,11 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setClipToPadding(false);
+        sv.setClipChildren(false);   // with col and the grid: a focused tile in the first or last column is not cut
         sv.setPadding(Ui.px(120), Ui.px(100), Ui.px(120), Ui.px(80));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);   // a focused tile grows past the grid's edge (first and last column)
         LinearLayout title = new LinearLayout(this);
         TextView t1 = Ui.text(this, Ui.serifLight, 68, Ui.INK);
         t1.setText(L.t("Tüm ", "All "));
