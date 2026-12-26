@@ -72,12 +72,12 @@ public final class MediaActivity extends Activity {
             String who = YouTubeAccount.name(this);
             button(header,signed?t("Hesap: ","Account: ")+(who.isEmpty()?"YouTube":who):t("YouTube hesabınla giriş yap","Sign in with YouTube"),
                 ()->{ if (signed) account(); else signIn(); });
-        } else button(header,t("Hesap ve giriş","Account & sign-in"),()->new AlertDialog.Builder(this)
+        } else button(header,t("Hesap ve giriş","Account & sign-in"),()->Access.dialog(new AlertDialog.Builder(this)
             .setTitle(t("YouTube hesabı","YouTube account"))
             .setMessage(t("YouTube uygulamasında profil simgesinden oturum açabilirsin. Sedir bu hesaba erişmez. Buradaki listeler yalnızca bu TV’de saklanır.",
               "Sign in from the profile icon in the YouTube app. Sedir has no access to the account. These playlists stay on this TV."))
             .setPositiveButton(t("YouTube’u aç","Open YouTube"),(d,i)->external(null,true))
-            .setNegativeButton(t("Kapat","Close"),null).show());
+            .setNegativeButton(t("Kapat","Close"),null).show()));
         LinearLayout body = bar(root,888);
         LinearLayout left = column();
         body.addView(left,new LinearLayout.LayoutParams(px(636),-1));
@@ -198,14 +198,14 @@ public final class MediaActivity extends Activity {
 
     private void account() {
         String who = YouTubeAccount.name(this);
-        new AlertDialog.Builder(this).setTitle(t("YouTube hesabı","YouTube account"))
+        Access.dialog(new AlertDialog.Builder(this).setTitle(t("YouTube hesabı","YouTube account"))
             .setMessage((who.isEmpty()?"":who+"\n\n")+t("Sedir yalnızca listelerini okuyabilir; hiçbir şeyi değiştiremez.","Sedir can only read your playlists; it can't change anything."))
             .setPositiveButton(t("Çıkış yap","Sign out"),(d,i)->new Thread(()->{
                 YouTubeAccount.signOut(this);
                 YouTubeLists.forget();
                 runOnUiThread(this::recreate);
             }).start())
-            .setNegativeButton(t("Kapat","Close"),null).show()
+            .setNegativeButton(t("Kapat","Close"),null).show())
                     .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).requestFocus();   // a stray OK keeps the account
     }
 

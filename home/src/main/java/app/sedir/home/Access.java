@@ -609,6 +609,7 @@ final class Access {
         vto.addOnGlobalFocusChangeListener((was, now) -> { if (was != now) s.focusMoved(now); });
         vto.addOnGlobalLayoutListener(s::scaleText);   // new rows (a rebuilt settings list) get the large text too
         s.filterGen = ColorAid.gen - 1;   // the first draw puts the colour filter on
+        ColorAid.watch(s.decor);
         vto.addOnPreDrawListener(() -> {
             if (s.filterGen != ColorAid.gen) { s.filterGen = ColorAid.gen; ColorAid.put(s.decor, ColorAid.mode(s.a)); }
             s.zoom(s.focus);   // a list that scrolls after the focus moved: the magnifier follows it

@@ -167,11 +167,11 @@ final class MediaLinks {
             try { code = Jellyfin.start(home); }
             catch (Exception e) {
                 android.util.Log.i("SedirHome", "jellyfin quick connect: " + e);
-                home.postUi(() -> new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                home.postUi(() -> Access.dialog(new AlertDialog.Builder(home, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle("Jellyfin")
                         .setMessage(L.t("Sunucuya ulaşılamadı ya da Hızlı Bağlan kapalı. Adresi Ayarlar › Medya sunucusu'ndan kontrol edin; Hızlı Bağlan'ı Jellyfin'in Pano › Genel ayarlarından açabilirsiniz.",
                                 "Couldn't reach the server, or Quick Connect is off. Check the address in Settings › Media server; Quick Connect is turned on in Jellyfin's Dashboard › General."))
-                        .setPositiveButton(L.t("Tamam", "OK"), null).show());
+                        .setPositiveButton(L.t("Tamam", "OK"), null).show()));
                 return;
             }
             final boolean[] open = {true};

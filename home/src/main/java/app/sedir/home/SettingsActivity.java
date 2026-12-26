@@ -235,7 +235,7 @@ public class SettingsActivity extends Activity {
                 in ? (who.isEmpty() ? L.t("Açık", "On") : who) : L.t("Giriş yok", "Not signed in"));
         r.setOnClickListener(v -> {
             if (!YouTubeAccount.signedIn(this)) { openHomeTool("media"); return; }
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle(L.t("YouTube hesabı", "YouTube account"))
                     .setMessage((who.isEmpty() ? "" : who + "\n\n") + L.t("Sedir yalnızca listelerini okuyabilir; hiçbir şeyi değiştiremez.", "Sedir can only read your playlists; it can't change anything."))
                     .setPositiveButton(L.t("Çıkış yap", "Sign out"), (d, i) -> new Thread(() -> {
@@ -243,7 +243,7 @@ public class SettingsActivity extends Activity {
                         YouTubeLists.forget();
                         runOnUiThread(this::recreate);
                     }).start())
-                    .setNegativeButton(L.t("Kapat", "Close"), null).show()
+                    .setNegativeButton(L.t("Kapat", "Close"), null).show())
                     .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).requestFocus();   // a stray OK keeps the account
         });
         return r;
@@ -366,7 +366,7 @@ public class SettingsActivity extends Activity {
         LinearLayout r = row("backup", L.t("Ayar yedeği", "Settings backup"),
                 L.t("Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz", "Writes the settings to a file on the TV or reads them back; the PIN and keys are left out"),
                 f.exists() ? new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(f.lastModified())) : L.t("Yok", "None"));
-        r.setOnClickListener(v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        r.setOnClickListener(v -> Access.dialog(new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(L.t("Ayar yedeği", "Settings backup"))
                 .setItems(new String[]{L.t("Şimdi yedekle", "Back up now"), L.t("Yedekten geri yükle", "Restore from backup")}, (d, which) -> {
                     try {
@@ -383,7 +383,7 @@ public class SettingsActivity extends Activity {
                     } catch (Exception e) {
                         Access.toast(this, L.t("Yedek bulunamadı ya da okunamadı", "No backup, or it could not be read"), android.widget.Toast.LENGTH_SHORT);
                     }
-                }).show());
+                }).show()));
         return r;
     }
 
@@ -565,13 +565,14 @@ public class SettingsActivity extends Activity {
                     return r;
                 }
                 final int fsel = sel;
-                r.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                // through Access: the spoken guide, scanning, lens and colour filter work in the list too
+                r.setOnClickListener(v -> Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(label)
                         .setSingleChoiceItems(names, fsel, (d, w) -> {
                             d.dismiss();
                             if (Settings.set(this, key, opts.optJSONObject(w).opt("value"))) valueOf(r).setText(names[w]);
 
-                        }).show());
+                        }).show()));
                 return r;
             }
             default: {
@@ -1095,10 +1096,10 @@ public class SettingsActivity extends Activity {
         JSONArray keys = f.names();
         String[] titles = new String[keys.length()];
         for (int i = 0; i < titles.length; i++) titles[i] = f.optString(keys.optString(i));
-        audioDialog(L.t("Favorilerim", "Favorites")).setItems(titles, (d,i) -> {
+        Access.dialog(audioDialog(L.t("Favorilerim", "Favorites")).setItems(titles, (d,i) -> {
             String url = keys.optString(i);
             chooseSong(url, titles[i].equals(url) ? "" : titles[i], url.contains("music.youtube.com"));
-        }).show();
+        }).show());
     }
 
     private void chooseSong(String url, String title, boolean music) {
@@ -1167,8 +1168,8 @@ public class SettingsActivity extends Activity {
         if (q.isEmpty()) { toast(L.t("Arama sözcüğü girin", "Enter a search term")); return; }
         final Alarms.Alarm draft = editing;
         final boolean music = editSrc == 1;
-        AlertDialog progress = audioDialog(L.t("Aranıyor…", "Searching…")).setMessage(q)
-                .setNegativeButton(android.R.string.cancel,null).show();
+        AlertDialog progress = Access.dialog(audioDialog(L.t("Aranıyor…", "Searching…")).setMessage(q)
+                .setNegativeButton(android.R.string.cancel,null).show());
         new Thread(() -> {
             java.util.ArrayList<Yt.Track> results = new java.util.ArrayList<>();
             boolean failed = false;
@@ -1183,10 +1184,10 @@ public class SettingsActivity extends Activity {
                 if (isFinishing() || isDestroyed() || !progress.isShowing() || editing != draft) return;
                 progress.dismiss();
                 if (results.isEmpty()) {
-                    audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
+                    Access.dialog(audioDialog(error ? L.t("Arama yapılamadı", "Search unavailable") : L.t("Sonuç yok", "No results"))
                         .setMessage(L.t("Başka bir arama deneyin.", "Try another search."))
                         .setPositiveButton(L.t("Tekrar ara", "Search again"), (d,i) -> queryBox(""))
-                        .setNegativeButton(L.t("Kapat", "Close"), null).show();
+                        .setNegativeButton(L.t("Kapat", "Close"), null).show());
                     return;
                 }
                 String[] options = new String[results.size()];
@@ -1194,10 +1195,10 @@ public class SettingsActivity extends Activity {
                     Yt.Track t = results.get(i);
                     options[i] = t.title + (t.artist.isEmpty() ? "" : "  ·  " + t.artist);
                 }
-                audioDialog(q).setItems(options, (d,i) -> {
+                Access.dialog(audioDialog(q).setItems(options, (d,i) -> {
                     Yt.Track t = results.get(i);
                     chooseSong(t.url, t.title, music);
-                }).show();
+                }).show());
             });
         }, "alarm-search").start();
     }

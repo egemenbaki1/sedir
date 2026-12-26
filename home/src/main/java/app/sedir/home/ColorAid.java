@@ -34,7 +34,7 @@ final class ColorAid {
     static int mode(Context c) {
         android.content.SharedPreferences sp = c.getSharedPreferences("home", Context.MODE_PRIVATE);
         if (listener == null) {
-            listener = (p, k) -> { if (PREF.equals(k)) gen++; };
+            listener = (p, k) -> { if (PREF.equals(k)) { gen++; redraw(); } };
             sp.registerOnSharedPreferenceChangeListener(listener);
         }
         int m = sp.getInt(PREF, OFF);
@@ -46,7 +46,8 @@ final class ColorAid {
         c.getSharedPreferences("home", Context.MODE_PRIVATE).edit().putInt(PREF, Math.max(OFF, Math.min(TRITAN, m))).apply();
     }
 
-    // Machado, Oliveira & Fernandes (2009), severity 1.0, linear RGB rows
+    // Machado, Oliveira & Fernandes (2009), severity 1.0. They are defined for linear RGB; a ColorMatrix works on
+    // gamma-encoded values, so here they are an approximation. The tritan help is weaker than the red-green ones.
     private static final float[] SIM_DEUTAN = {0.367322f, 0.860646f, -0.227968f, 0.280085f, 0.672501f, 0.047413f, -0.011820f, 0.042940f, 0.968881f};
     private static final float[] SIM_PROTAN = {0.152286f, 1.052583f, -0.204868f, 0.114503f, 0.786281f, 0.099216f, -0.003882f, -0.048116f, 1.051998f};
     private static final float[] SIM_TRITAN = {1.255528f, -0.076749f, -0.178779f, -0.078411f, 0.930809f, 0.147602f, 0.004733f, 0.691367f, 0.303900f};
@@ -114,6 +115,22 @@ final class ColorAid {
             out[i] = Math.max(0, Math.min(255, Math.round(v)));
         }
         return out;
+    }
+
+    /** Windows that carry the filter, so a change redraws them at once even when nothing on them moves. */
+    private static final java.util.List<java.lang.ref.WeakReference<View>> WATCHED = new java.util.ArrayList<>();
+
+    static void watch(View decor) {
+        synchronized (WATCHED) {
+            for (java.util.Iterator<java.lang.ref.WeakReference<View>> it = WATCHED.iterator(); it.hasNext(); ) if (it.next().get() == null) it.remove();
+            WATCHED.add(new java.lang.ref.WeakReference<>(decor));
+        }
+    }
+
+    private static void redraw() {
+        synchronized (WATCHED) {
+            for (java.lang.ref.WeakReference<View> r : WATCHED) { View v = r.get(); if (v != null) v.postInvalidate(); }
+        }
     }
 
     /** Puts the current filter on a window's root view (or takes it off). */

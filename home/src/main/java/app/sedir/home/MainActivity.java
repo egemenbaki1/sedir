@@ -4891,7 +4891,7 @@ public class MainActivity extends Activity {
                 ? L.t("Klasörden çıkar", "Take out of the folder") : L.t("Klasöre koy…", "Put in a folder…");
         String[] items = del ? new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Simgeyi değiştir", "Change icon"), L.t("Kaldır", "Uninstall")}
                 : new String[]{L.t("Aç", "Open"), toggle, L.t("Uygulama bilgisi", "App info"), L.t("Rafın başına al", "Put first on the row"), L.t("Yeniden adlandır", "Rename"), folderItem, L.t("Simgeyi değiştir", "Change icon")};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, which) -> {
                     if (which == 0) launch(a);
@@ -4921,7 +4921,7 @@ public class MainActivity extends Activity {
                     else if (which == 6) changeIcon(a.pkg, a.label);
                     else uninstall(a.pkg);
                 })
-                .show();
+                .show());
     }
 
     private void openSettings(String action) {
@@ -5171,7 +5171,7 @@ public class MainActivity extends Activity {
 
     /** Long press on a folder: rename it or break it up (its apps go back to All apps). */
     private void folderHold(String name) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(name)
                 .setItems(new String[]{L.t("Aç", "Open"), L.t("Yeniden adlandır", "Rename"), L.t("Klasörü dağıt (uygulamalar kalır)", "Break up the folder (the apps stay)"),
                         folderOnRow(name) ? L.t("Raftan kaldır", "Take off the row") : L.t("Rafa koy", "Put on the row")}, (d, which) -> {
@@ -5199,7 +5199,7 @@ public class MainActivity extends Activity {
                         skAppsStale = true;   // the theme's row is rebuilt when All apps closes
                     }
                 })
-                .show();
+                .show());
     }
 
     private boolean folderOnRow(String name) { return ShelfOrder.parse(prefs.getString(ShelfOrder.PREF, "")).contains(Folders.ROW + name); }
