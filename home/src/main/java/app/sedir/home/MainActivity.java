@@ -1289,6 +1289,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (intent != null && intent.hasExtra("alarmpanel")) { if (intent.getBooleanExtra("alarmpanel", false)) al.open(); else al.close(); return; }
+        if (intent != null && debugBuild() && intent.hasExtra("noadb")) { AdbLocal.off = intent.getBooleanExtra("noadb", false); intent.removeExtra("noadb"); android.util.Log.i("SedirHome", "no adb " + AdbLocal.off); return; }
         if (intent != null && intent.hasExtra("maintpanel")) { if (intent.getBooleanExtra("maintpanel", false)) mt.open(); else mt.close(); return; }
         if (intent != null && intent.hasExtra("todaypanel")) { if (intent.getBooleanExtra("todaypanel", false)) td.open(); else td.close(); return; }
         if (intent != null && intent.hasExtra("sleeppanel")) { if (intent.getBooleanExtra("sleeppanel", false)) sp.open(); else sp.close(); return; }
@@ -4424,6 +4425,13 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (isDestroyed() || seq != castSeq) return;
                 castBusy = false;
+                if (fail != null) {   // without network debugging: the Cast app's own page has "Disable" / "Enable"
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + CAST_PKG)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        Access.toast(this, turnOff ? L.t("Chromecast'in sayfası açıldı: \"Devre dışı bırak\"ı seçin", "Chromecast's page is open: choose \"Disable\"")
+                                : L.t("Chromecast'in sayfası açıldı: \"Etkinleştir\"i seçin", "Chromecast's page is open: choose \"Enable\""), Toast.LENGTH_LONG);
+                    } catch (Exception ignored) { }
+                }
                 say(castLabel, fail != null ? "Chromecast · " + fail : castText());
                 if (fail != null) ui.postDelayed(() -> { if (seq == castSeq && castLabel != null) castLabel.setText(castText()); }, 4000);
             });
@@ -4586,16 +4594,28 @@ public class MainActivity extends Activity {
         final long before = availRam();
         // Bu Android sürümü uygulamaların başka uygulamaları kapatmasına izin vermiyor; "am kill-all" yalnızca
         // kabuktan çalışıyor. Bu yüzden cihazın kendi ağ ADB'sine bağlanıp komutu orada çalıştırıyoruz.
-        ui.postDelayed(() -> { if (seq == cleanSeq && cleaning) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
+        // the hint is only for a TV really waiting on the question: not in a build without self-ADB, nor where the
+        // port was found closed (the work may sit in the queue behind other jobs for a few seconds)
+        final boolean[] adbDone = {!AdbLocal.ON || AdbLocal.off || Boolean.FALSE.equals(AdbLocal.lastProbe())};
+        ui.postDelayed(() -> { if (seq == cleanSeq && cleaning && !adbDone[0]) say(cleanLabel, L.t("TV'deki izni onaylayın", "Accept the prompt on the TV")); }, 2500);
         runBg(() -> {
             String err = null;
             try {
                 AdbLocal.shell(this, "am kill-all", 5555);
+                adbDone[0] = true;
             } catch (AdbLocal.NeedsApproval e) {
                 err = L.t("İzin onaylanmadı", "Permission not granted");
             } catch (Exception e) {
                 android.util.Log.w("SedirHome", "RAM boşalt", e);
                 err = L.t("Ağ hata ayıklama kapalı", "Network debugging is off");
+            }
+            if (err != null) {   // without network debugging: Android 13 and older let Sedir close background apps itself
+                adbDone[0] = true;
+                ui.post(() -> { if (seq == cleanSeq && cleaning) say(cleanLabel, L.t("Boşaltılıyor…", "Freeing…")); });
+                int n = Maint.closeBackground(this);
+                android.util.Log.i("SedirHome", "RAM without ADB: " + n);
+                if (n >= 0) err = null;
+                else err = L.t("Bu Android sürümünde belleği TV kendisi yönetiyor", "On this Android version the TV manages memory itself");
             }
             System.gc();
             try { Thread.sleep(1500); } catch (InterruptedException ignored) { }

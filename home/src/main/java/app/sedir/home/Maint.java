@@ -137,7 +137,8 @@ final class Maint {
     static List<AppSize> apps(Context c, int max) {
         try {
             // The diskstats snapshot can retain uninstalled packages until Android refreshes it.
-            String dump = AdbLocal.shell(c, "pm list packages --user current && dumpsys diskstats", 5555);
+            // shellQuiet: opening the panel must not put a debugging question on the TV; a press of a button may
+            String dump = AdbLocal.shellQuiet(c, "pm list packages --user current && dumpsys diskstats", 5555);
             List<AppSize> rows = installedSizes(dump, max);
             PackageManager pm = c.getPackageManager();
             for (AppSize a : rows) {
@@ -180,6 +181,50 @@ final class Maint {
         if (a < 0 || b < 0) return new String[0];
         String body = dump.substring(a + 1, b).trim();
         return body.isEmpty() ? new String[0] : body.split(",");
+    }
+
+    /** Players never closed by "Free up RAM": a paused one would lose its queue and place. */
+    private static final java.util.Set<String> PLAYERS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.google.android.youtube.tv", "com.google.android.youtube.tvmusic", "com.google.android.youtube.tvkids",
+            "com.zapla.tv", "com.google.android.apps.mediashell", "com.spotify.tv.android", "com.netflix.ninja",
+            "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "org.videolan.vlc", "org.xbmc.kodi",
+            "com.plexapp.android", "org.jellyfin.androidtv", "com.liskovsoft.smarttubetv.beta", "com.teamsmart.videomanager.tv"));
+
+    /**
+     * Without network debugging: closes the apps waiting in the background (Android 13 and older allow it to any app
+     * with the permission; Android 14 limited it to the app itself). Android itself keeps apps in front and those with a
+     * foreground service; besides, every app with a media session (playing or paused, seen through Sedir's notification
+     * access) and the known players are left alone. @return apps asked to close, −1 where this Android does not allow it
+     */
+    static int closeBackground(Context c) {
+        if (android.os.Build.VERSION.SDK_INT >= 34) return -1;
+        android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+        if (am == null) return -1;
+        java.util.Set<String> keep = new java.util.HashSet<>(PLAYERS);
+        try {
+            android.media.session.MediaSessionManager msm = c.getSystemService(android.media.session.MediaSessionManager.class);
+            for (android.media.session.MediaController mc : msm.getActiveSessions(new android.content.ComponentName(c, MediaListener.class)))
+                keep.add(mc.getPackageName());
+        } catch (Exception noAccess) {
+            // without notification access the sessions are not known: if anything is sounding, close nothing
+            android.media.AudioManager au = c.getSystemService(android.media.AudioManager.class);
+            if (au != null && au.isMusicActive()) return 0;
+        }
+        int n = 0;
+        for (android.content.pm.ApplicationInfo ai : c.getPackageManager().getInstalledApplications(0)) {
+            if (ai.packageName.equals(c.getPackageName()) || keep.contains(ai.packageName)) continue;
+            try { am.killBackgroundProcesses(ai.packageName); n++; } catch (SecurityException e) { return -1; }
+        }
+        return n;
+    }
+
+    /** Opens the TV's own storage screen (it clears caches itself); false if this TV has none. */
+    static boolean openStorageSettings(Context c) {
+        for (String action : new String[]{android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS, android.provider.Settings.ACTION_MEMORY_CARD_SETTINGS, android.provider.Settings.ACTION_SETTINGS}) {
+            try { c.startActivity(new android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
+            catch (Exception ignored) { }
+        }
+        return false;
     }
 
     /** Tüm uygulamaların önbelleğini temizler (veriye dokunmaz). Boşalan alanı döndürür. */

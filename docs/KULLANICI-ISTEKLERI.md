@@ -184,6 +184,7 @@ Kabul denemeleri (hepsi gerekli; kumandayla, ekran görüntüsü ve logla):
 - **26 Ara, "TV'nin erişilebilirlik ayarları" satırı** (Ayarlar › Erişilebilirlik): TalkBack, altyazı görünümü, sistem yazı boyu ve renk düzeltme için TV'nin kendi sayfasını açar; erişilebilirlik ayarlarının hepsi bir yerden bulunur. Emülatörde: OK → TV ayarlarının Erişilebilirlik sayfası açıldı, Geri → Sedir ayarlarına döndü. Mi Box'ta denenmedi.
 - **26 Ara, Şafak teması kontrastı:** güneş yayının saatleri (2,2:1) ve odaksız uygulama adları (4,4:1) eşiğin altındaydı; saatlere yumuşak koyu kapsül, adlar %65. Emülatörde kontrast aracıyla: 5/28 → 0/29 eşik altı. Şafak ve gün batımı gökleri ölçülmedi.
 - **26 Ara, kontrast aracı ve dört gök:** gök modu artık gerçekten uygulanıyor, yazı rengi Sedir'den geliyor. Gerçek açıklar: tema adı Modüler'de 2,8:1 → koyu kapsül; Şafak gün batımında hava satırı 4,1:1 → güçlü örtü. 20 tema, 526 yazı, eşik altı 0.
+- **26 Ara, bakım ADB'siz:** Önbellek → TV'nin Depolama ekranı, Chromecast → Cast uygulama sayfası, RAM → Android 13 ve öncesinde kendi izniyle (oynatıcılara ve medya oturumu olanlara dokunmadan). Bakım paneli açılınca ADB sorusu artık çıkmıyor. Emülatörde denendi; Mi Box'ta denenmedi.
 
 ## İ1 · Tek YouTube oynatıcı (24 Ara) — EMÜLATÖRDE DOĞRULANDI, Mi Box'ta kullanıcı denemesi bekleniyor
 

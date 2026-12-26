@@ -86,7 +86,7 @@ final class MaintPanel {
         panel.addView(row, rl);
         View speed = maintChip(L.t("Hız testi", "Speed test"), v -> runSpeedTest());
         row.addView(speed);
-        if (AdbLocal.ON) {   // both run shell commands through self-ADB, which the Play build leaves out
+        {   // through network debugging when it is there; without it the TV's storage screen and Android's own process closing
             row.addView(maintChip(L.t("Önbellekleri temizle", "Clear caches"), v -> trimCaches()));
             View ram = maintChip(home.cleaning ? L.t("Boşaltılıyor…", "Freeing…") : L.t("RAM boşalt", "Free up RAM"), v -> home.cleanRam());
             home.cleanLabel = (TextView) ram;   // cleanRam() reports progress and the result on this chip
@@ -94,7 +94,7 @@ final class MaintPanel {
         }
         row.addView(maintChip(L.t("Kapat", "Close"), v -> close()));
 
-        home.presentPanel(panel, new FrameLayout.LayoutParams(Ui.px(AdbLocal.ON ? 1500 : 820), -2, Gravity.CENTER), null);
+        home.presentPanel(panel, new FrameLayout.LayoutParams(Ui.px(1500), -2, Gravity.CENTER), null);
         speed.requestFocus();
         fill();
     }
@@ -170,8 +170,16 @@ final class MaintPanel {
         Access.toast(home, L.t("Önbellekler temizleniyor…", "Clearing caches…"), Toast.LENGTH_SHORT);
         home.runBg(() -> {
             long freed = Maint.trimCaches(home);
+            android.util.Log.i("SedirHome", "caches: " + freed);
             home.postUi(() -> {
-                Access.toast(home, freed < 0 ? L.t("Temizlenemedi (TV'de hata ayıklama izni gerekebilir)", "Couldn't clear (the TV may need to allow debugging)") : Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG);
+                if (freed < 0) {   // no network debugging: the TV's own storage screen clears them, a few presses away
+                    Access.toast(home, L.t("Ağ hata ayıklama olmadan TV'nin Depolama ekranı açılıyor: oradan önbelleği temizleyin", "Without network debugging, the TV's Storage screen opens: clear the cache there"), Toast.LENGTH_LONG);
+                    boolean opened = Maint.openStorageSettings(home);
+                    android.util.Log.i("SedirHome", "storage screen opened: " + opened);
+                    if (!opened) Access.toast(home, L.t("Temizlenemedi", "Couldn't clear"), Toast.LENGTH_LONG);
+                    return;
+                }
+                Access.toast(home, Maint.size(freed) + L.t(" boşaldı", " freed"), Toast.LENGTH_LONG);
                 fill();
             });
         });

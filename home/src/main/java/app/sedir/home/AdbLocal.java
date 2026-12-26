@@ -41,6 +41,8 @@ final class AdbLocal {
 
     /** False in the Play build: no connection to the box's debugging port is ever made. */
     static final boolean ON = BuildConfig.SELF_ADB;
+    /** Debug only (adb: --ez noadb true): behave as a TV without network debugging, to test the ways round it. */
+    static volatile boolean off;
 
     private static volatile Boolean open = ON ? null : Boolean.FALSE;
 
@@ -49,7 +51,7 @@ final class AdbLocal {
      * Off the main thread. Sedir's ordinary features never need it; a few advanced ones do.
      */
     static boolean probe() {
-        if (!ON) { open = false; return false; }
+        if (!ON || off) { open = false; return false; }
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", 5555), 400);
             open = true;
@@ -73,7 +75,7 @@ final class AdbLocal {
     static String shellQuiet(Context c, String command, int port) throws Exception { return shell(c, command, port, false); }
 
     private static String shell(Context c, String command, int port, boolean mayAsk) throws Exception {
-        if (!ON) throw new UnsupportedOperationException("self-ADB is not in this build");
+        if (!ON || off) throw new UnsupportedOperationException("self-ADB is not in this build");
         KeyPair kp = keys(c);
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 3000);
