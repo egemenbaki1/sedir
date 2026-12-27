@@ -16,6 +16,9 @@ final class Weather {
     static final String PREF = "weather_city";
     static String city = "";
     static double lat = Double.NaN, lon = Double.NaN;
+    /** The last WMO weather code fetched, and when (wall clock); -1 / 0 before the first. */
+    static volatile int code = -1;
+    static volatile long codeAt;
     private static android.content.Context app;
     /** Konumun hangi ayar değeri için çözüldüğü; ayar değişince yeniden çözülür. */
     private static String resolvedFor;
@@ -23,7 +26,12 @@ final class Weather {
     static void init(android.content.Context c) { if (app == null && c != null) app = c.getApplicationContext(); }
 
     /** Ayar değişti: sonraki fetch konumu yeniden bulur. */
-    static void reset() { lat = Double.NaN; lon = Double.NaN; city = ""; resolvedFor = null; }
+    static void reset() { lat = Double.NaN; lon = Double.NaN; city = ""; resolvedFor = null; code = -1; codeAt = 0; }
+
+    /** The last weather code if it is under 2 hours old, else -1: rain must not keep falling after the network went down. */
+    static int freshCode(long now) {
+        return codeAt > 0 && now - codeAt >= 0 && now - codeAt < 2 * 3600_000L ? code : -1;
+    }
 
     private static String wanted() {
         return app == null ? "" : app.getSharedPreferences("home", android.content.Context.MODE_PRIVATE).getString(PREF, "").trim();
@@ -51,7 +59,7 @@ final class Weather {
     }
 
     /** @return "12° Parçalı bulutlu · İstanbul" ya da hata durumunda null */
-    static String fetch() {
+    static synchronized String fetch() {   // Hub and "Canlı hava" may ask at once: one lookup, one place
         try {
             String want = wanted();
             if (!want.equals(resolvedFor)) { lat = Double.NaN; lon = Double.NaN; }
@@ -72,6 +80,8 @@ final class Weather {
                     "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&timezone=auto", lat, lon)));
             JSONObject cur = w.getJSONObject("current");
             long t = Math.round(cur.getDouble("temperature_2m"));
+            code = cur.getInt("weather_code");
+            codeAt = System.currentTimeMillis();
             return t + "°  " + describe(cur.getInt("weather_code")) + (city.isEmpty() ? "" : "  ·  " + city);
         } catch (Exception e) {
             return null;

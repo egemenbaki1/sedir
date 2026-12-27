@@ -288,6 +288,8 @@ public class MainActivity extends Activity {
             effectsHost.setOverlayPaused(Asleep.isShowing() || Screensaver.isActive());
             effectsHost.setResumed(true);
         }
+        ui.removeCallbacks(weatherTick);
+        weatherTick.run();
         if (restoreFocus()) return;
         if (drawer.getVisibility() != View.VISIBLE && getCurrentFocus() == null) focusFirstCard();
     }
@@ -413,6 +415,7 @@ public class MainActivity extends Activity {
         if (loopWall != null) loopWall.pause();
         if (ufSky != null) ufSky.setActive(false);
         if (effectsHost != null) effectsHost.setResumed(false);
+        ui.removeCallbacks(weatherTick);
         if (dp != null) dp.scene.setActive(false);
         if (cz != null) { cz.scene.setActive(false); for (Caz.Candle cd : cz.candles) cd.setActive(false); }
         if (ad != null) ad.scene.setActive(false);
@@ -3433,6 +3436,53 @@ public class MainActivity extends Activity {
         if (resumed && !isFinishing() && !isDestroyed() && Ui.pack != null && id.equals(Ui.pack.id)) { showPackWallpaper(false); syncSceneMotion(); }
     }
 
+    // ------------------------------------------------------------------ "Canlı hava": the weather outside, on the home screen
+    private boolean weatherBusy;
+    /** While the home is in front: applies the last weather at once, fetches a new one when it is over 30 min old. */
+    private final Runnable weatherTick = new Runnable() {
+        @Override public void run() {
+            ui.removeCallbacks(this);
+            applyWeather();
+            ui.postDelayed(this, 10 * 60_000L);
+        }
+    };
+
+    /**
+     * Whether the theme draws its own full-screen scene above the particle layer (Anadolu, Kaset, Teras and the like):
+     * weather there would be drawn out of sight, every frame. It shows on photo and video walls.
+     */
+    private boolean sceneCovers() {
+        boolean original = previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0);
+        if (original && (pk != null || ksScene != null || md != null || fl != null || lz != null)) return true;   // with a photo they let it through
+        for (View v : new View[]{ufSky, dp == null ? null : dp.scene, cz == null ? null : cz.scene, ad == null ? null : ad.scene,
+                dk == null ? null : dk.scene, rk == null ? null : rk.scene, ar == null ? null : ar.live.view()})
+            if (v != null && v.getVisibility() == View.VISIBLE) return true;
+        return false;
+    }
+
+    private int weatherCode() {
+        if (BuildConfig.DEBUG) { int t = prefs.getInt(WeatherFx.TEST_CODE, -1); if (t >= 0) return t; }
+        return Weather.freshCode(System.currentTimeMillis());
+    }
+
+    private void applyWeather() {
+        if (effectsHost == null) return;
+        if (!prefs.getBoolean(WeatherFx.PREF, false)) { effectsHost.setWeather(null); return; }
+        boolean test = BuildConfig.DEBUG && prefs.getInt(WeatherFx.TEST_CODE, -1) >= 0;
+        boolean fresh = Weather.codeAt > 0 && System.currentTimeMillis() - Weather.codeAt < 30 * 60_000L;
+        effectsHost.setWeather(sceneCovers() ? null : WeatherFx.forCode(weatherCode()));
+        if (test || fresh || weatherBusy) return;
+        weatherBusy = true;
+        new Thread(() -> {
+            if (System.currentTimeMillis() - Weather.codeAt >= 30 * 60_000L) Weather.fetch();   // Hub may have just fetched
+            ui.post(() -> {
+                weatherBusy = false;
+                if (!isDestroyed() && effectsHost != null && prefs.getBoolean(WeatherFx.PREF, false))
+                    effectsHost.setWeather(sceneCovers() ? null : WeatherFx.forCode(weatherCode()));
+            });
+        }, "sedir-weather").start();
+    }
+
     private void showPackWallpaper(boolean fade) {
         final ThemePack p = Ui.pack;
         if (effectsHost != null) effectsHost.bind(p, screenW, screenH, bg);
@@ -5906,6 +5956,7 @@ public class MainActivity extends Activity {
             if (layer != null) layer.setVisibility(original ? View.VISIBLE : View.INVISIBLE);
         }
         boolean sky = original && (ufuk() || depo() || caz() || anadolu() || disko() || moduler() || flyer() || reaktor() || isArt());
+        if (resumed) applyWeather();   // a new wall or theme: weather only where the particle layer can be seen
         boolean autoPhoto = !sky && Ui.pack != null && Ui.pack.bg.photoMotion &&
                 (previewWall == -1 || (previewWall == -2 && prefs.getInt("wall", -1) < 0));
         if (effectsHost != null) effectsHost.setPhotoMotion(autoPhoto, wallA, wallB);
