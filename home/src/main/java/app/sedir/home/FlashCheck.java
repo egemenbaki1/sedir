@@ -92,29 +92,31 @@ final class FlashCheck {
             for (int i = 0; i < lum.length; i++) { lo[i] = hi[i] = run[i] = lum[i]; }
             return;
         }
-        for (int i = 0; i < lum.length; i++) {
-            float v = lum[i];
-            int d = sampleDir[i];
-            if (d == 0) {
-                lo[i] = Math.min(lo[i], v);
-                hi[i] = Math.max(hi[i], v);
-                if (v - lo[i] >= STEP - EPS && lo[i] < DARK) { sampleDir[i] = 1; run[i] = v; sampleAt[i] = t; }
-                else if (hi[i] - v >= STEP - EPS && v < DARK) { sampleDir[i] = -1; run[i] = v; sampleAt[i] = t; }
-                continue;
-            }
-            if (d > 0) {
-                if (v > run[i]) run[i] = v;   // still rising: the peak moves
-                else if (run[i] - v >= STEP - EPS && v < DARK) { sampleDir[i] = -1; run[i] = v; sampleAt[i] = t; }
-            } else {
-                if (v < run[i]) run[i] = v;
-                else if (v - run[i] >= STEP - EPS && run[i] < DARK) { sampleDir[i] = 1; run[i] = v; sampleAt[i] = t; }
-            }
-        }
+        // each point: its samples' states, then whether half of them turned together (one pass over the memory)
         int half = (k2 + 1) / 2;
-        for (int p = 0; p < changedAt.length; p++) {
+        for (int p = 0, i = 0; p < changedAt.length; p++) {
             float since = Math.max(changedAt[p], t - SYNC);
             int n = 0, net = 0;
-            for (int i = p * k2, e = i + k2; i < e; i++) if (sampleAt[i] > since) { n++; net += sampleDir[i]; }
+            for (int e = i + k2; i < e; i++) {
+                float v = lum[i];
+                int d = sampleDir[i];
+                if (d == 0) {
+                    float l = Math.min(lo[i], v), h = Math.max(hi[i], v);
+                    lo[i] = l;
+                    hi[i] = h;
+                    if (v - l >= STEP - EPS && l < DARK) { sampleDir[i] = 1; run[i] = v; sampleAt[i] = t; }
+                    else if (h - v >= STEP - EPS && v < DARK) { sampleDir[i] = -1; run[i] = v; sampleAt[i] = t; }
+                } else if (d > 0) {
+                    float r = run[i];
+                    if (v > r) run[i] = v;   // still rising: the peak moves
+                    else if (r - v >= STEP - EPS && v < DARK) { sampleDir[i] = -1; run[i] = v; sampleAt[i] = t; }
+                } else {
+                    float r = run[i];
+                    if (v < r) run[i] = v;
+                    else if (v - r >= STEP - EPS && r < DARK) { sampleDir[i] = 1; run[i] = v; sampleAt[i] = t; }
+                }
+                if (sampleAt[i] > since) { n++; net += sampleDir[i]; }
+            }
             if (n >= half) { changedAt[p] = t; dir[p] = (byte) Integer.signum(net); }
         }
         for (int w = 0; w < WINDOWS.length; w++) {

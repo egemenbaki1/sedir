@@ -149,7 +149,7 @@ final class Backup {
 
     /** Secrets, and per-device notes that mean nothing elsewhere (flash-check results, keyed by this TV's file paths). */
     private static boolean secret(String k) {
-        if (k.startsWith(FlashScan.KEY)) return true;
+        if (FlashScan.old(k)) return true;
         for (String s : SECRET) if (s.equals(k)) return true;
         return false;
     }

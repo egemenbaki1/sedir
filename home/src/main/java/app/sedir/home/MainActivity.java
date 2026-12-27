@@ -626,6 +626,7 @@ public class MainActivity extends Activity {
                 android.util.Log.i("SedirHome", "idle " + idle / 1000 + " s: motion paused");
                 syncSceneMotion();
             }
+            flashPrescan(sound);
             ui.postDelayed(this, 30_000);
         }
     };
@@ -633,6 +634,7 @@ public class MainActivity extends Activity {
     /** Any key: count from now, and bring the motion back if it rested. */
     private void inputSeen() {
         lastInputAt = android.os.SystemClock.uptimeMillis();
+        flashInputAt = lastInputAt;
         Alarms.lastKeyUp = lastInputAt;   // an alarm's repeat stays quiet once someone is at the remote, ADB or not
         setCalm(false);
         if (!still || stillScreen()) return;
@@ -3311,9 +3313,12 @@ public class MainActivity extends Activity {
     // Shared by every MainActivity (recreate() makes a new one): what is being scanned, what could not finish this run,
     // which themes were already explained, and the instance to tell when a scan ends (weak: a scan never keeps it).
     private static final Set<String> FLASH_BUSY = java.util.concurrent.ConcurrentHashMap.newKeySet(),
-            FLASH_TRIED = java.util.concurrent.ConcurrentHashMap.newKeySet(), FLASH_TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            FLASH_TRIED = java.util.concurrent.ConcurrentHashMap.newKeySet(), FLASH_TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet(),
+            FLASH_AHEAD_SKIP = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile String flashWanted;   // the theme whose scan is wanted now; another one's is dropped
     private static volatile boolean flashAway = true;   // Sedir is not in front: scans stop (and run again on return)
+    private static volatile long flashInputAt;   // the last key, for the scan ahead (which a key stops)
+    private static final long FLASH_QUIET_MS = 20_000;
     private static java.lang.ref.WeakReference<MainActivity> flashLive = new java.lang.ref.WeakReference<>(null);
 
     /**
@@ -3325,10 +3330,11 @@ public class MainActivity extends Activity {
      * own clips, not their 4K twins: the same picture, far quicker to read, and the answer stands for both.
      */
     private boolean flashHeld(ThemePack p, java.util.List<java.io.File> scan) {
-        if (p.builtIn || scan.isEmpty() || !prefs.getBoolean(FlashScan.PREF, true)) return false;
-        final String key = FlashScan.key(scan);
-        Integer k = FlashScan.known(prefs, key);
+        if (p.builtIn || scan.isEmpty() || !prefs.getBoolean(FlashScan.PREF, true)) { flashWanted = null; return false; }
+        final String fileKey = FlashScan.fileKey(scan);
+        Integer k = FlashScan.known(prefs, FlashScan.contentKey(prefs, fileKey));
         if (k != null) {
+            flashWanted = null;
             if (k < 0 || !FlashCheck.fails(k)) return false;
             if (FLASH_TOLD.add(p.id)) {
                 android.util.Log.i("SedirFlash", "held: " + p.id);
@@ -3337,28 +3343,86 @@ public class MainActivity extends Activity {
             }
             return true;
         }
-        if (FLASH_TRIED.contains(key)) return false;
+        if (FLASH_TRIED.contains(fileKey)) { flashWanted = null; return false; }
         flashWanted = p.id;
         if (!resumed) return true;   // onResume's showWallpaper starts the scan
-        if (FLASH_BUSY.add(key)) {
-            final String id = p.id;
-            final SharedPreferences sp = getApplicationContext().getSharedPreferences("home", MODE_PRIVATE);
-            FLASH.execute(() -> {
-                try {
-                    if (FlashScan.known(sp, key) != null) return;
-                    int r = FlashScan.scan(scan, () -> flashAway || !id.equals(flashWanted));
-                    if (r >= 0 || r == FlashScan.UNKNOWN) FlashScan.keep(sp, key, scan.get(0), r);
-                    else if (r == FlashScan.RETRY) { FLASH_TRIED.add(key); FlashScan.failed(sp, key, scan.get(0)); }
-                } finally {
-                    FLASH_BUSY.remove(key);
-                    new Handler(android.os.Looper.getMainLooper()).post(() -> {
-                        MainActivity a = flashLive.get();
-                        if (a != null) a.flashChecked(id);
-                    });
-                }
-            });
-        }
+        final String id = p.id;
+        if (!FLASH_BUSY.contains(fileKey) && FLASH_TOLD.add("checking:" + p.id))   // a TV box takes about as long as the video
+            Access.toast(this, L.t("Tema videosu ışığa duyarlılık için denetleniyor; bitince oynar.",
+                    "Checking the theme video for flashing; it plays once done."), android.widget.Toast.LENGTH_LONG);
+        flashJob(fileKey, scan, false, () -> flashAway || !id.equals(flashWanted), () -> {
+            MainActivity a = flashLive.get();
+            if (a != null) a.flashChecked(id);
+        });
         return true;
+    }
+
+    /**
+     * Queues a check of these files on the flash thread, unless one is queued: first their content summary (a file
+     * scanned before, under any name, is not scanned again), then the scan. Captures no activity.
+     */
+    private void flashJob(String fileKey, java.util.List<java.io.File> scan, boolean ahead,
+                          java.util.function.BooleanSupplier cancel, Runnable done) {
+        if (!FLASH_BUSY.add(fileKey)) return;
+        final SharedPreferences sp = getApplicationContext().getSharedPreferences("home", MODE_PRIVATE);
+        FLASH.execute(() -> {
+            try {
+                if (cancel.getAsBoolean()) return;
+                String key = FlashScan.contentKey(sp, fileKey);
+                if (key == null) key = FlashScan.summarise(sp, fileKey, scan);
+                if (FlashScan.known(sp, key) != null) return;
+                int r = FlashScan.scan(scan, cancel);
+                if (r >= 0 || r == FlashScan.UNKNOWN) FlashScan.keep(sp, key, r);
+                else if (r == FlashScan.RETRY) {
+                    // only a scan the user waited for counts toward giving up (and lets the video play for now);
+                    // one ahead is just not tried again ahead in this process: chosen, the theme still waits on a scan
+                    if (ahead) FLASH_AHEAD_SKIP.add(fileKey);
+                    else { FLASH_TRIED.add(fileKey); FlashScan.failed(sp, key, scan.get(0)); }
+                }
+            } catch (Exception e) {
+                android.util.Log.w("SedirFlash", "check " + scan.get(0).getPath(), e);
+                (ahead ? FLASH_AHEAD_SKIP : FLASH_TRIED).add(fileKey);
+            } finally {
+                FLASH_BUSY.remove(fileKey);
+                new Handler(android.os.Looper.getMainLooper()).post(done);
+            }
+        });
+    }
+
+    /**
+     * Scan ahead: while Sedir is in front, nothing plays and nobody has touched the remote for a while, the imported
+     * video themes that were never checked are checked one by one, so choosing one later plays at once (on a TV box a
+     * check takes about as long as the video: its software decoder is the limit). A key, leaving or sound stops it
+     * (the box's processor is the user's again); it goes on at the next quiet moment.
+     */
+    private void flashPrescan(boolean sound) {
+        if (sound || !resumed || !FLASH_BUSY.isEmpty() || !prefs.getBoolean(FlashScan.PREF, true)) return;
+        if (android.os.SystemClock.uptimeMillis() - lastInputAt < FLASH_QUIET_MS) return;
+        for (ThemePack p : ThemePacks.all(this)) {
+            if (p.builtIn || p.bg == null || !"video".equals(p.bg.type)) continue;
+            java.util.List<java.io.File> scan = new java.util.ArrayList<>();
+            try {
+                scan.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, p.bg.file)));   // as showPackWallpaper plays them
+                for (String extra : p.bg.files) scan.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
+            } catch (Exception e) { continue; }
+            String fileKey = FlashScan.fileKey(scan);
+            if (FLASH_TRIED.contains(fileKey) || FLASH_AHEAD_SKIP.contains(fileKey) || FlashScan.known(prefs, FlashScan.contentKey(prefs, fileKey)) != null) continue;
+            android.util.Log.i("SedirFlash", "ahead: " + p.id);
+            final android.media.AudioManager am = getApplicationContext().getSystemService(android.media.AudioManager.class);
+            final long[] heard = {0};
+            flashJob(fileKey, scan, true, () -> {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (flashAway || now - flashInputAt < FLASH_QUIET_MS) return true;
+                if (now - heard[0] < 1000) return false;   // something started playing (the mini window): it gets the processor
+                heard[0] = now;
+                return am != null && am.isMusicActive();
+            }, () -> {   // a theme chosen meanwhile may have waited on this scan (or on the one it stopped): look again
+                MainActivity a = flashLive.get();
+                String waiting = flashWanted;
+                if (a != null && waiting != null) a.flashChecked(waiting);
+            });
+            return;   // one at a time
+        }
     }
 
     /**
@@ -3381,10 +3445,7 @@ public class MainActivity extends Activity {
                 clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, b.file)));
                 for (String extra : b.files) clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
                 java.util.List<java.io.File> scan = new java.util.ArrayList<>();
-                if (!p.builtIn) {
-                    scan.add(ThemePacks.file(this, p, b.file));
-                    for (String extra : b.files) scan.add(ThemePacks.file(this, p, extra));
-                }
+                if (!p.builtIn) scan.addAll(clips);   // the files that play: with 4K on, an imported UHD twin
                 if (flashHeld(p, scan)) loopWall.stop();   // flashing (or still being checked): the poster stays
                 else loopWall.playPack(clips, b, screenW, screenH);
             }
