@@ -1,0 +1,80 @@
+{
+  "format": 2,
+  "id": "kobalt",
+  "name": {
+    "tr": "Kobalt",
+    "en": "Cobalt"
+  },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - original AI-assisted art and animation for Sedir",
+  "skeleton": "vitrin",
+  "background": {
+    "type": "video",
+    "file": "media/scene.mp4",
+    "poster": "media/poster.jpg",
+    "color": "#040716"
+  },
+  "reflection": false,
+  "colors": {
+    "text": "#F2F6FF",
+    "muted": "#C1D0E9",
+    "accent": "#83BEFF",
+    "surface": "#EE070E25"
+  },
+  "fonts": {
+    "text": "figtree",
+    "clock": "spacegrotesk",
+    "clockWeight": 300
+  },
+  "cards": {
+    "material": "solid",
+    "radius": 18,
+    "texture": "media/card.webp",
+    "dockTexture": "media/key.webp"
+  },
+  "slots": {
+    "brand": {
+      "show": false
+    },
+    "weather": {
+      "show": false
+    },
+    "music": {
+      "show": false
+    },
+    "shortcuts": {
+      "show": false
+    },
+    "continue": {
+      "show": false
+    },
+    "bar": {
+      "style": "dock",
+      "keys": [
+        "dim",
+        "sleep",
+        "|",
+        "alarm",
+        "today",
+        "|",
+        "clean",
+        "wall",
+        "settings"
+      ]
+    },
+    "clock": {
+      "zone": "left-top",
+      "style": "digital",
+      "size": "xl"
+    },
+    "apps": {
+      "style": "icon",
+      "size": "s",
+      "max": 6
+    }
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#83BEFF"
+  }
+}

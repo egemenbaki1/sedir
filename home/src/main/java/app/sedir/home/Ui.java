@@ -78,8 +78,23 @@ final class Ui {
 
     /** The theme pack on screen (v2). Colours, fonts, material and focus effect come from it. */
     static ThemePack pack;
+    static Bitmap tileTexture, dockTexture;
+
+    private static Bitmap loadTexture(Context c, ThemePack p, String path) {
+        if (path == null) return null;
+        try (java.io.InputStream in = ThemePacks.open(c, p, path)) {
+            return android.graphics.BitmapFactory.decodeStream(in);
+        } catch (java.io.IOException e) {
+            android.util.Log.w("SedirHome", "Cannot load texture " + path, e);
+            return null;
+        }
+    }
 
     static void applyPack(Context c, ThemePack p) {
+        if (pack != p) {
+            tileTexture = loadTexture(c, p, p.tileTexture);
+            dockTexture = loadTexture(c, p, p.dockTexture);
+        }
         pack = p;
         Heykel.tint(p);
         theme = Theme.get(0);   // v1 fields still read by shared helpers; overridden below

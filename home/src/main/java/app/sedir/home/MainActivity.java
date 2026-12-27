@@ -2731,7 +2731,8 @@ public class MainActivity extends Activity {
                 ringBox.setClickable(true);
                 boolean plain = studio!=null && "plain".equals(studio.shape);
                 ringBox.setBackground(new Heykel.KeyPlate(plain ? 0 : studio != null ? 0xa616181e : 0x18FFFFFF,
-                        plain ? 0 : 0x33FFFFFF, studio != null && "square".equals(studio.shape)));
+                        plain ? 0 : 0x33FFFFFF, studio != null && "square".equals(studio.shape),
+                        plain ? null : Ui.dockTexture));
                 float ik = studio != null ? studio.dockScale / 100f : 1f;
                 ringBox.addView(PackIcons.dockIcon(this, Ui.pack, f.id, f.icon, Ui.INK), new FrameLayout.LayoutParams(Ui.px(28 * ik), Ui.px(28 * ik), Gravity.CENTER));
                 r = ringBox;
@@ -3490,16 +3491,21 @@ public class MainActivity extends Activity {
         String media = null;
         if (b.type.equals("video")) {
             media = b.poster;
-            try {
-                java.util.List<java.io.File> clips = new java.util.ArrayList<>();
-                clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, b.file)));
-                for (String extra : b.files) clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
-                java.util.List<java.io.File> scan = new java.util.ArrayList<>();
-                if (!p.builtIn) scan.addAll(clips);   // the files that play: with 4K on, an imported UHD twin
-                if (flashHeld(p, scan)) loopWall.stop();   // flashing (or still being checked): the poster stays
-                else loopWall.playPack(clips, b, screenW, screenH);
+            if (stillScreen()) {
+                flashWanted = null;
+                loopWall.stop();
+            } else {
+                try {
+                    java.util.List<java.io.File> clips = new java.util.ArrayList<>();
+                    clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, b.file)));
+                    for (String extra : b.files) clips.add(ThemePacks.file(this, p, ThemePacks.bestVideo(this, p, extra)));
+                    java.util.List<java.io.File> scan = new java.util.ArrayList<>();
+                    if (!p.builtIn) scan.addAll(clips);   // the files that play: with 4K on, an imported UHD twin
+                    if (flashHeld(p, scan)) loopWall.stop();   // flashing (or still being checked): the poster stays
+                    else loopWall.playPack(clips, b, screenW, screenH);
+                }
+                catch (Exception e) { android.util.Log.w("SedirHome", "theme video", e); loopWall.stop(); }
             }
-            catch (Exception e) { android.util.Log.w("SedirHome", "theme video", e); loopWall.stop(); }
             wallName.setText("");
         } else {
             loopWall.stop();

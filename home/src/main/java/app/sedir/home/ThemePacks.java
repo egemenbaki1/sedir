@@ -22,7 +22,7 @@ final class ThemePacks {
     static final long MAX_TOTAL = 30_000_000L, MAX_VIDEO = 20_000_000L;
     static final int MAX_ZIP_ENTRIES = 512;
     static final String DEFAULT_ID = "heykel";
-    static final String[] BUILT_IN = {"heykel", "kokpit", "sinema", "safak", "depo", "caz", "pikap", "kaset", "lazer", "disko", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik", "sinaps", "kolay"};
+    static final String[] BUILT_IN = {"heykel", "kokpit", "sinema", "safak", "depo", "caz", "pikap", "kaset", "lazer", "disko", "moduler", "flyer", "anadolu", "reaktor", "fragman", "teras", "moai", "tekillik", "sinaps", "kolay", "kobalt", "kizil-kum"};
 
     private static List<ThemePack> cache;
 
@@ -354,7 +354,7 @@ final class ThemePacks {
         if (biggestVideo > MAX_VIDEO) throw new ThemePack.ThemeError("a video in the theme is bigger than 20 MB");
     }
 
-    /** Enforces per-asset byte and pixel bounds on parsed format 2 icon/decor/particle files. */
+    /** Enforces per-asset byte and pixel bounds on parsed format 2 graphics. */
     static void checkMediaAssets(File root, ThemePack p) throws ThemePack.ThemeError {
         if (p == null || root == null || p.format < 2) return;
         for (int i = 0; i < p.decor.size(); i++) {
@@ -367,6 +367,11 @@ final class ThemePacks {
             for (java.util.Map.Entry<String, String> e : p.icons.dock.entrySet())
                 checkImageAsset(root, e.getValue(), "icons.dock." + e.getKey(), ThemePack.MAX_ICON_BYTES, ThemePack.MAX_ICON_PX, ThemePack.MAX_ICON_PX, "128 KB");
         }
+        if (p.tileTexture != null)
+            checkImageAsset(root, p.tileTexture, "cards.texture", 256 * 1024L, 512, 512, "256 KB");
+        if (p.dockTexture != null)
+            checkImageAsset(root, p.dockTexture, "cards.dockTexture", ThemePack.MAX_ICON_BYTES,
+                    ThemePack.MAX_ICON_PX, ThemePack.MAX_ICON_PX, "128 KB");
         if (p.particles != null && p.particles.sprite != null)
             checkImageAsset(root, p.particles.sprite, "particles.sprite", ThemePack.MAX_ICON_BYTES, ThemePack.MAX_SPRITE_PX, ThemePack.MAX_SPRITE_PX, "128 KB");
     }

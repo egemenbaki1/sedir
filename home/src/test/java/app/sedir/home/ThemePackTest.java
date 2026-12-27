@@ -97,6 +97,16 @@ public class ThemePackTest {
         assertEquals(2, p.format);
     }
 
+    @Test public void format2ParsesSurfaceTextures() throws Exception {
+        String json = "{\"format\":2,\"id\":\"materials\",\"name\":{\"tr\":\"Doku\",\"en\":\"Texture\"},"
+                + "\"skeleton\":\"vitrin\",\"cards\":{\"texture\":\"media/tile.webp\",\"dockTexture\":\"media/key.png\"}}";
+        ThemePack p = ThemePack.parse(json, f -> true);
+        assertEquals("media/tile.webp", p.tileTexture);
+        assertEquals("media/key.png", p.dockTexture);
+        rejects(json.replace("media/tile.webp", "media/tile.mp4"));
+        rejects(json.replace("media/key.png", "media/../key.png"));
+    }
+
     @Test public void acceptsKokpitSkeleton() throws Exception {
         ThemePack p = parse("{\"format\":1,\"id\":\"kokpit-ex\",\"name\":{\"tr\":\"Test\"},\"skeleton\":\"kokpit\"}");
         assertEquals("kokpit", p.skeleton);

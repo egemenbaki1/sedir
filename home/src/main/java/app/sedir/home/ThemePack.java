@@ -215,6 +215,7 @@ final class ThemePack {
     Background bg = new Background();
     String material = "glass";
     float radius = 16;
+    String tileTexture, dockTexture;
     String focusEffect = "glow";
     boolean reflection;
     List<Decor> decor = new ArrayList<>();
@@ -316,6 +317,10 @@ final class ThemePack {
         if (cards != null) {
             p.material = oneOf(cards.optString("material", p.material), MATERIALS, "cards.material");
             p.radius = (float) Math.max(0, Math.min(48, cards.optDouble("radius", p.radius)));
+            if (p.format >= 2) {
+                p.tileTexture = texture(cards, "texture", hasFile);
+                p.dockTexture = texture(cards, "dockTexture", hasFile);
+            }
         }
         p.focusColor = p.accent;
         JSONObject fo = o.optJSONObject("focus");
@@ -510,6 +515,16 @@ final class ThemePack {
         for (String b : BUILT_IN_FONTS) if (b.equals(v)) return v;
         if (v.endsWith(".ttf") || v.endsWith(".otf")) return media(v, hasFile, field, true);
         throw new ThemeError(field + " must be a built-in font id (see assets/fonts/catalog.json) or a media/*.ttf file");
+    }
+
+    private static String texture(JSONObject cards, String key, Predicate<String> hasFile) throws ThemeError {
+        String field = "cards." + key;
+        String path = media(cards.optString(key, null), hasFile, field, cards.has(key));
+        if (path == null) return null;
+        String extension = path.toLowerCase(Locale.ROOT);
+        if (!extension.endsWith(".webp") && !extension.endsWith(".png"))
+            throw new ThemeError(field + " must be a .webp or .png file under media/");
+        return path;
     }
 
     /** A path inside the pack: must stay under media/ and exist. */

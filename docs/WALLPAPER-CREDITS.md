@@ -25,4 +25,7 @@ All files except w35.jpg are 3840×2160, cut from the Commons original (or its 3
 | File | Theme | Origin | License |
 |---|---|---|---|
 | themes/heykel/media/atlas.mp4, heykel.jpg (extended marble torso and original animation) | Heykel | Made for Sedir with AI tools: the still image with ChatGPT, the animation most likely with Google Gemini. No third-party photo or footage. | CC BY 4.0 |
+| themes/kobalt/media/ | Kobalt / Cobalt | ChatGPT ImageGen prompt: “Overlapping sheets of striated cobalt porcelain on an almost-black indigo stage, with a blue-lit crest and dark space for TV controls.” OpenCV animates a moving reflection and a slow dolly, encoded with FFmpeg. | CC BY 4.0 |
+| themes/kizil-kum/media/ | Kızıl Kum / Red Dunes | ChatGPT ImageGen prompt: “A copper-red dune ridge, low side light and wind-engraved ripples, with deep shadows and dark space for TV controls.” OpenCV animates low light crossing the ridge, encoded with FFmpeg. | CC BY 4.0 |
+| themes/{kobalt,kizil-kum}/media/{card,key}.webp | App tile and dock artwork | ChatGPT ImageGen prompt: “Four uninterrupted macro surfaces: fine diagonal cobalt glaze, satin cobalt with a brushed arc, etched oxblood bronze, burnished copper with engraved arcs.” | CC BY 4.0 |
 | loops/huzme.mp4, huzme-2160p.mp4, huzme.jpg | Sinema | Drawn for Sedir by `tools/huzme/render.py` (run `tools/huzme/encode.sh`). No third-party photo or footage. | CC BY 4.0 |
