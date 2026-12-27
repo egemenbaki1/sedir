@@ -1,0 +1,91 @@
+{
+  "format": 2,
+  "id": "kizil-kum",
+  "name": {
+    "tr": "Kızıl Kum",
+    "en": "Red Dunes"
+  },
+  "author": "Sedir",
+  "license": "CC BY 4.0 - original AI-assisted art and animation for Sedir",
+  "skeleton": "vitrin",
+  "background": {
+    "type": "video",
+    "file": "media/scene.mp4",
+    "poster": "media/poster.jpg",
+    "color": "#120709"
+  },
+  "reflection": false,
+  "colors": {
+    "text": "#FFF2E4",
+    "muted": "#DFC0A9",
+    "accent": "#F4A97D",
+    "surface": "#EE210F10"
+  },
+  "fonts": {
+    "text": "figtree",
+    "clock": "fraunces",
+    "clockWeight": 400
+  },
+  "cards": {
+    "material": "solid",
+    "radius": 10,
+    "texture": "media/card.webp",
+    "dockTexture": "media/key.webp"
+  },
+  "studio": {
+    "ink": "#FFF2E4",
+    "clock": {
+      "x": 112,
+      "y": 178,
+      "size": 176,
+      "align": "left",
+      "spacing": -4,
+      "shadow": 32
+    },
+    "date": {
+      "x": 117,
+      "y": 374,
+      "ink": "#DFC0A9",
+      "size": 31,
+      "align": "left",
+      "font": "figtree"
+    },
+    "apps": {
+      "x": 112,
+      "y": 735,
+      "align": "left"
+    },
+    "dock": {
+      "edge": "bottom",
+      "align": "start",
+      "shift": 94,
+      "gap": 115,
+      "margin": 53,
+      "shape": "square"
+    },
+    "youtube": {
+      "show": false
+    }
+  },
+  "slots": {
+    "continue": {
+      "show": false
+    },
+    "bar": {
+      "style": "dock",
+      "keys": [
+        "dim",
+        "sleep",
+        "alarm",
+        "today",
+        "clean",
+        "wall",
+        "settings"
+      ]
+    }
+  },
+  "focus": {
+    "effect": "glow",
+    "color": "#F4A97D"
+  }
+}

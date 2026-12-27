@@ -475,13 +475,27 @@ final class Heykel {
         }
     }
 
+    private static Shader surfaceShader(Bitmap texture, android.graphics.Rect bounds) {
+        if (texture == null || bounds.isEmpty()) return null;
+        float scale = Math.max((float) bounds.width() / texture.getWidth(),
+                (float) bounds.height() / texture.getHeight());
+        android.graphics.Matrix matrix = new android.graphics.Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(bounds.exactCenterX() - texture.getWidth() * scale / 2,
+                bounds.exactCenterY() - texture.getHeight() * scale / 2);
+        android.graphics.BitmapShader shader = new android.graphics.BitmapShader(texture,
+                Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        shader.setLocalMatrix(matrix);
+        return shader;
+    }
+
     /** Yuvarlak simge düğmesi (ev, mikrofon): ince halka, odakta altın. */
     static final class Round extends FrameLayout {
         Round(Context c, int kind, float iconDesign) {
             super(c);
             setFocusable(true);
             setClickable(true);
-            KeyPlate plate = new KeyPlate(0x33101012, 0x4DFFFFFF, false);
+            KeyPlate plate = new KeyPlate(0x33101012, 0x4DFFFFFF, false, Ui.dockTexture);
             setBackground(plate);
             Icon i = new Icon(c, kind, INK);
             addView(i, new LayoutParams(Ui.px(iconDesign), Ui.px(iconDesign), android.view.Gravity.CENTER));
@@ -499,10 +513,22 @@ final class Heykel {
         private final RectF r = new RectF();
         private final int idleFill, idleEdge;
         private final boolean square;
+        private final Bitmap texture;
+        private Shader textureShader;
         private float lit;
         private android.animation.ValueAnimator anim;
 
-        KeyPlate(int idleFill, int idleEdge, boolean square) { this.idleFill = idleFill; this.idleEdge = idleEdge; this.square = square; }
+        KeyPlate(int idleFill, int idleEdge, boolean square, Bitmap texture) {
+            this.idleFill = idleFill;
+            this.idleEdge = idleEdge;
+            this.square = square;
+            this.texture = texture;
+            p.setFilterBitmap(true);
+        }
+
+        @Override protected void onBoundsChange(android.graphics.Rect bounds) {
+            textureShader = surfaceShader(texture, bounds);
+        }
 
         void light(boolean on) {
             if (anim != null) anim.cancel();
@@ -539,7 +565,14 @@ final class Heykel {
             r.set(b);
             p.setStyle(Paint.Style.FILL);
             p.setColor(mix(idleFill, 0xD9F4F1EC & 0xFFFFFF | 0x5E000000, l));
-            c.drawRoundRect(r, rad, rad, p);
+            if (textureShader != null) {
+                p.setShader(textureShader);
+                p.setColor(0xFFFFFFFF);
+                c.drawRoundRect(r, rad, rad, p);
+                p.setShader(null);
+            } else {
+                c.drawRoundRect(r, rad, rad, p);
+            }
             if (l > 0.01f) {   // the sheen: light from above on the glass
                 p.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.centerY(),
                         (Math.round(70 * l) << 24) | 0xFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
@@ -594,6 +627,7 @@ final class Heykel {
     static final class Tile extends FrameLayout {
         final String pkg, label;
         private final Bitmap logo;
+        private final Bitmap texture = Ui.tileTexture;
         private final boolean cover;   // uygulamanın kendi TV afişi: kutuyu doldurur, köşeleri yuvarlanır
         private final android.graphics.Path clip = new android.graphics.Path();
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -638,7 +672,10 @@ final class Heykel {
             r.set(0, 0, w, h);
             clip.reset();
             clip.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
-            fill.setShader(new LinearGradient(0, 0, 0, h, 0xE61D1D21, 0xF00B0B0D, Shader.TileMode.CLAMP));
+            Shader surface = surfaceShader(texture, new android.graphics.Rect(0, 0, w, h));
+            fill.setFilterBitmap(true);
+            fill.setShader(surface != null ? surface
+                    : new LinearGradient(0, 0, 0, h, 0xE61D1D21, 0xF00B0B0D, Shader.TileMode.CLAMP));
             edge.setShader(new LinearGradient(0, 0, 0, h, 0x38FFFFFF, 0x0FFFFFFF, Shader.TileMode.CLAMP));
         }
 

@@ -24,7 +24,10 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Every Sedir Launcher setting, on the TV with the remote: the Settings schema (look, sections, screen,
@@ -35,7 +38,48 @@ import java.util.List;
 public class SettingsActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private LinearLayout list;
-    private ScrollView scroll;
+    private ScrollView scroll, railScroll;
+    private TextView pageTitle, keysHint;
+    private final Map<Page, View> pageButtons = new EnumMap<>(Page.class);
+    private final Map<View, Page> rowPages = new IdentityHashMap<>();
+    private Page activePage = Page.LOOK;
+
+    private static final int INK = 0xFFF5F3EF, MUTED = 0xFFBCC3CE, ACCENT = 0xFFFFCF99;
+    private static final int ROW = 0xFF161A22, SELECTED = 0xFF262C37, FOCUS = 0xFF333B4A;
+
+    private enum Page {
+        LOOK("Görünüm", "Appearance", Heykel.THEME),
+        HOME("Ana ekran ve kumanda", "Home & remote", Heykel.HOME),
+        SCREEN("Ekran ve ışık", "Display & lighting", Heykel.BRIGHT),
+        MEDIA("Medya", "Media", Heykel.SCREEN_PLAY),
+        TIME("Alarm ve hatırlatıcılar", "Alarms & reminders", Heykel.ALARM),
+        ACCESS("Erişilebilirlik", "Accessibility", Heykel.VOLUME),
+        LOCK("Kilit ve güvenlik", "Lock & safety", Heykel.SHIELD),
+        SYSTEM("Sistem ve bilgi", "System & about", Heykel.GEAR);
+
+        final String tr, en;
+        final int icon;
+
+        Page(String tr, String en, int icon) {
+            this.tr = tr;
+            this.en = en;
+            this.icon = icon;
+        }
+
+        String label() { return L.t(tr, en); }
+
+        static Page forGroup(String group) {
+            switch (group) {
+                case "look": return LOOK;
+                case "sections": return HOME;
+                case "screen": case "saver": case "bulb": return SCREEN;
+                case "media_server": return MEDIA;
+                case "access": return ACCESS;
+                case "lock": return LOCK;
+                default: return SYSTEM;
+            }
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -46,29 +90,162 @@ public class SettingsActivity extends Activity {
             int w = Math.max(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
             Ui.init(this, w);
         }
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xF20A090D);
-        scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(0, Ui.px(90), 0, Ui.px(120));
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        root.addView(scroll, new FrameLayout.LayoutParams(Ui.px(1240), -1, Gravity.CENTER_HORIZONTAL));
-        setContentView(root);
+        if (state != null) activePage = Page.valueOf(state.getString("settingsPage", Page.LOOK.name()));
+        createLayout();
         Access.attach(this);
+        String focus = state == null ? getIntent().getStringExtra("focus") : state.getString("settingsFocus");
         String req = getIntent().getStringExtra("alarm");   // the home screen's alarm panel (and adb: --es alarm new|<id>|menu:<id>|clone:<id>)
         if (Lock.locked(this)) {   // child or business mode: settings are the parent's / the owner's
             pinWait = true;
             Lock.ask(this, L.t("Ayarlar kilitli.", "Settings are locked."), () -> {
                 pinWait = false;
-                if (req == null) build(getIntent().getStringExtra("focus")); else openAlarmRequest(req);
+                if (req == null) build(focus); else openAlarmRequest(req);
             }, this::finish);
             return;
         }
-        if (req == null) build(getIntent().getStringExtra("focus"));   // e.g. the control centre's Accessibility: its first row
+        if (req == null) build(focus);   // e.g. the control centre's Accessibility: its first row
         else openAlarmRequest(req);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("settingsPage", activePage.name());
+        View focus = getCurrentFocus();
+        if (editing == null && focus != null && focus.getTag() instanceof String)
+            state.putString("settingsFocus", (String) focus.getTag());
+    }
+
+    private void createLayout() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF151922, 0xFF0B0E13, 0xFF10141C}));
+        LinearLayout frame = new LinearLayout(this);
+        frame.setPadding(Ui.px(72), Ui.px(52), Ui.px(72), Ui.px(42));
+        root.addView(frame, new FrameLayout.LayoutParams(-1, -1));
+
+        railScroll = new ScrollView(this);
+        railScroll.setVerticalScrollBarEnabled(false);
+        railScroll.setFocusable(false);
+        LinearLayout rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setPadding(Ui.px(22), Ui.px(22), Ui.px(22), Ui.px(22));
+        rail.setBackground(Ui.rounded(28, 0xFF12161E, 0xFF242B36));
+        railScroll.addView(rail);
+        frame.addView(railScroll, new LinearLayout.LayoutParams(Ui.px(470), -1));
+
+        TextView title = Ui.text(this, Ui.sans700, 49, INK);
+        title.setText(L.t("Ayarlar", "Settings"));
+        title.setPadding(Ui.px(22), 0, Ui.px(8), Ui.px(27));
+        rail.addView(title);
+        for (Page page : Page.values()) rail.addView(category(page));
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(Ui.px(56), 0, 0, 0);
+        frame.addView(panel, new LinearLayout.LayoutParams(0, -1, 1));
+        pageTitle = Ui.text(this, Ui.sans700, 53, INK);
+        pageTitle.setPadding(0, Ui.px(20), 0, Ui.px(25));
+        panel.addView(pageTitle);
+
+        scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(true);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, Ui.px(12), Ui.px(14));
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        keysHint = Ui.text(this, Ui.sans500, 21, MUTED);
+        keysHint.setPadding(Ui.px(4), Ui.px(14), 0, 0);
+        panel.addView(keysHint);
+        setContentView(root);
+        showRail(false);
+    }
+
+    private View category(Page page) {
+        LinearLayout button = new LinearLayout(this);
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setFocusable(true);
+        button.setClickable(true);
+        button.setId(View.generateViewId());
+        button.setTag(page);
+        button.setMinimumHeight(Ui.px(76));
+        button.setPadding(Ui.px(21), Ui.px(12), Ui.px(14), Ui.px(12));
+        GradientDrawable bg = Ui.rounded(15, 0, 0);
+        button.setBackground(bg);
+        button.addView(new Heykel.Icon(this, page.icon, ACCENT),
+                new LinearLayout.LayoutParams(Ui.px(33), Ui.px(33)));
+        TextView label = Ui.text(this, Ui.sans600, 27, INK);
+        label.setPadding(Ui.px(18), 0, 0, 0);
+        label.setText(page.label());
+        button.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = Ui.px(5);
+        button.setLayoutParams(params);
+        button.setOnFocusChangeListener((v, focused) -> {
+            if (focused && page != activePage) showPage(page);
+            styleCategory(v);
+            updateKeysHint();
+        });
+        button.setOnClickListener(v -> {
+            if (page != activePage) showPage(page);
+            View first = firstRow(activePage);
+            if (first != null) first.requestFocus();
+        });
+        pageButtons.put(page, button);
+        return button;
+    }
+
+    private void styleCategory(View button) {
+        boolean focused = button.hasFocus();
+        boolean selected = button.getTag() == activePage;
+        GradientDrawable bg = (GradientDrawable) button.getBackground();
+        bg.setColor(focused ? FOCUS : selected ? SELECTED : 0);
+        bg.setStroke(Ui.px(2), focused ? ACCENT : 0);
+        button.setSelected(selected);
+    }
+
+    private void showRail(boolean show) {
+        railScroll.setVisibility(show ? View.VISIBLE : View.GONE);
+        pageTitle.setVisibility(show ? View.VISIBLE : View.GONE);
+        keysHint.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateKeysHint() {
+        keysHint.setText(railScroll.hasFocus()
+                ? L.t("OK  Aç      Geri  Kapat", "OK  Open      Back  Close")
+                : L.t("OK  Seç      Geri  Kategoriler", "OK  Select      Back  Categories"));
+    }
+
+    private void markRows(Page page, int start) {
+        for (int i = start; i < list.getChildCount(); i++) rowPages.put(list.getChildAt(i), page);
+    }
+
+    private View firstRow(Page page) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View v = list.getChildAt(i);
+            if (rowPages.get(v) == page && v.isFocusable()) return v;
+        }
+        return null;
+    }
+
+    private void showPage(Page page) {
+        activePage = page;
+        pageTitle.setText(page.label());
+        View button = pageButtons.get(page);
+        for (Map.Entry<View, Page> entry : rowPages.entrySet()) {
+            View row = entry.getKey();
+            boolean visible = entry.getValue() == page;
+            row.setVisibility(visible ? View.VISIBLE : View.GONE);
+            if (visible && row.isFocusable()) row.setNextFocusLeftId(button.getId());
+        }
+        View first = firstRow(page);
+        button.setNextFocusRightId(first == null ? View.NO_ID : first.getId());
+        for (View category : pageButtons.values()) styleCategory(category);
+        scroll.scrollTo(0, 0);
+        updateKeysHint();
     }
 
     @Override
@@ -82,12 +259,12 @@ public class SettingsActivity extends Activity {
         int at = -1;
         for (int i = 0; i < list.getChildCount(); i++) {
             View c = list.getChildAt(i);
-            if (!c.isFocusable() || !(c.getTag() instanceof String)) continue;
+            if (c.getVisibility() != View.VISIBLE || !c.isFocusable() || !(c.getTag() instanceof String)) continue;
             if (c == f) at = tags.size();
             tags.add((String) c.getTag());
         }
         neighbours = around(tags, at);
-        build(f == null ? null : (String) f.getTag());
+        build(f != null && f.getTag() instanceof String ? (String) f.getTag() : null);
     }
 
     private java.util.List<String> neighbours = java.util.Collections.emptyList();
@@ -105,38 +282,45 @@ public class SettingsActivity extends Activity {
     private void build(String focusTag) {
         editing = null;
         list.removeAllViews();
+        rowPages.clear();
         if (getIntent().getBooleanExtra("musicOnly", false)) {
+            showRail(false);
             musicLists();
             View target = list.findViewWithTag(focusTag == null ? "list:new" : focusTag);
             if (target != null) target.requestFocus();
             return;
         }
-        TextView title = Ui.text(this, Ui.sans700, 64, 0xFFF6F4EF);
-        title.setText(L.t("Ayarlar", "Settings"));
-        list.addView(title);
-        TextView sub = Ui.text(this, Ui.sans500, 22, 0xFFDEDEE2);
-        sub.setText(L.t("OK: aç veya değiştir   ·   Sol / Sağ: değeri ayarla   ·   Geri: kapat",
-                "OK: open or change   ·   Left / Right: adjust values   ·   Back: close"));
-        sub.setPadding(0, Ui.px(12), 0, Ui.px(10));
-        list.addView(sub);
 
-        list.addView(homeKeyRow());   // the first thing a launcher must get right
+        list.addView(homeKeyRow());
         list.addView(startupRow());
         list.addView(keysRow());
+        markRows(Page.HOME, 0);
+        int mediaStart = list.getChildCount();
+        View media = row("media", "YouTube", L.t("Listelerini aç ve video izle.", "Open playlists and watch videos."), "›");
+        media.setOnClickListener(v -> openHomeTool("media"));
+        list.addView(media);
+        if (YouTubeAccount.available()) list.addView(youtubeAccountRow());
+        markRows(Page.MEDIA, mediaStart);
+
         try {
             JSONArray groups = Settings.schema(this, L.tr() ? "tr" : "en").getJSONArray("groups");
             for (int g = 0; g < groups.length(); g++) {
                 JSONObject grp = groups.getJSONObject(g);
-                heading(grp.optString("title"));
+                String group = grp.optString("id");
+                int start = list.getChildCount();
+                if ("sections".equals(group)) heading(L.t("Ana ekranda göster", "Show on the home screen"));
+                else if ("saver".equals(group) || "bulb".equals(group) || "media_server".equals(group))
+                    heading(grp.optString("title"));
                 JSONArray items = grp.getJSONArray("items");
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject entry = items.getJSONObject(i);
-                    if ("wall".equals(entry.optString("key")) || !shown(entry.optString("key"))) continue;
-                    list.addView(item(entry));
-                    if (Access.SPEAK.equals(entry.optString("key"))) list.addView(tutorRow());
-                    if (Lock.BIZ.equals(entry.optString("key")) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());
-                    if (Power.PREF.equals(entry.optString("key"))) list.addView(backupRow());   // shared by both modes, kept beside them
-                    if ("theme".equals(entry.optString("key"))) {
+                    String key = entry.optString("key");
+                    if ("wall".equals(key) || !shown(key)) continue;
+                    if (MotionBudget.PREF_STILL.equals(key)) list.addView(item(entry), Math.min(start + 4, list.getChildCount()));
+                    else list.addView(item(entry));
+                    if (Access.SPEAK.equals(key)) list.addView(tutorRow());
+                    if (Lock.BIZ.equals(key) && (prefB(Lock.KIDS) || prefB(Lock.BIZ))) list.addView(allowedAppsRow());
+                    if ("theme".equals(key)) {
                         for (int a = 0; a < items.length(); a++) {
                             JSONObject other = items.getJSONObject(a);
                             if ("wall".equals(other.optString("key"))) list.addView(item(other));
@@ -145,11 +329,11 @@ public class SettingsActivity extends Activity {
                                 L.t("Ana ekranı kumandayla burada tasarla: saat, tarih, font, menü.", "Design the home screen here with the remote: clock, date, fonts, dock."), "›");
                         studio.setOnClickListener(v -> openHomeTool("studio"));
                         View gallery = row("gallery", L.t("Tema Galerisi", "Theme Gallery"),
-                                L.t("Yeni temaları keşfet, beğen, tek tuşla kur; kendi temanı paylaş.", "Discover, like and install new themes in one press; share your own."), "›");
+                                L.t("Yeni temaları keşfet, yükle veya kendi temanı paylaş.", "Discover and install themes or share your own."), "›");
                         gallery.setOnClickListener(v -> startActivityForResult(new Intent(this, GalleryActivity.class), 732));
                         list.addView(gallery);
                         list.addView(studio);
-                        View send = row("theme-drop", L.t("Stüdyo · Telefondan", "Studio · From a phone"),
+                        View send = row("theme-drop", L.t("Telefondan tasarla", "Design from your phone"),
                                 L.t("QR koduyla telefonda tasarla, fotoğraf ekle veya tema yükle.", "Scan to design on a phone, add a photo or import a theme."), "QR");
                         send.setOnClickListener(v -> startActivityForResult(new Intent(this, ThemeDropActivity.class), 731));
                         list.addView(send);
@@ -157,21 +341,26 @@ public class SettingsActivity extends Activity {
                                 L.t("Tema ve arka planı adım adım seç.", "Choose a theme and background step by step."), "›");
                         setup.setOnClickListener(v -> openHomeTool("setup"));
                         list.addView(setup);
-                        View media = row("media", "YouTube", L.t("Kumandayla liste oluştur ve video izle.", "Build playlists and watch videos with the remote."), "›");
-                        media.setOnClickListener(v -> openHomeTool("media"));
-                        list.addView(media);
-                        if (YouTubeAccount.available()) list.addView(youtubeAccountRow());
-                        addControls();
-                        heading(L.t("Kişiselleştirme", "Personalisation"));
+                        heading(L.t("Ana ekran davranışı", "Home screen behaviour"));
                     }
                 }
+                markRows(Page.forGroup(group), start);
             }
         } catch (Exception e) {
             android.util.Log.w("SedirHome", "settings schema", e);
         }
+        int start = list.getChildCount();
+        addControls();
+        markRows(Page.HOME, start);
+
+        start = list.getChildCount();
         alarms();
         reminders();
+        markRows(Page.TIME, start);
+
+        start = list.getChildCount();
         about();
+        markRows(Page.SYSTEM, start);
 
         View f = focusTag == null ? null : list.findViewWithTag(focusTag);
         if (f == null) for (String t : neighbours) {   // the focused row went away while we were out: its neighbour, not the top
@@ -179,8 +368,11 @@ public class SettingsActivity extends Activity {
             if (f != null) { android.util.Log.i("SedirSettings", "focused row gone, focus on its neighbour " + t); break; }
         }
         neighbours = java.util.Collections.emptyList();
-        if (f == null) for (int i = 0; i < list.getChildCount() && f == null; i++) if (list.getChildAt(i).isFocusable()) f = list.getChildAt(i);
+        Page target = f == null ? activePage : rowPages.get(f);
+        showRail(true);
+        showPage(target == null ? activePage : target);
         if (f != null) f.requestFocus();
+        else pageButtons.get(activePage).requestFocus();
     }
 
     private boolean pinsChanged, pinWait;
@@ -447,10 +639,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void heading(String text) {
-        TextView h = Ui.text(this, Ui.sans700, 20, 0xFFF1CE9E);
-        h.setText(text.toUpperCase(L.locale()));
-        h.setLetterSpacing(.14f);
-        h.setPadding(Ui.px(4), Ui.px(48), 0, Ui.px(12));
+        TextView h = Ui.text(this, Ui.sans700, 25, ACCENT);
+        h.setText(text);
+        h.setPadding(Ui.px(7), Ui.px(31), 0, Ui.px(14));
         list.addView(h);
     }
 
@@ -458,39 +649,38 @@ public class SettingsActivity extends Activity {
     private LinearLayout row(String tag, String label, String hint, String value) {
         LinearLayout r = new LinearLayout(this);
         r.setTag(tag);
+        r.setId(View.generateViewId());
+        r.setMinimumHeight(Ui.px(85));
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setFocusable(true);
         r.setClickable(true);
-        r.setPadding(Ui.px(30), Ui.px(20), Ui.px(30), Ui.px(20));
-        GradientDrawable bg = Ui.rounded(18, 0x0FFFFFFF, 0);
+        r.setPadding(Ui.px(25), Ui.px(13), Ui.px(25), Ui.px(13));
+        GradientDrawable bg = Ui.rounded(16, ROW, 0xFF242A33);
         r.setBackground(bg);
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView l = Ui.text(this, Ui.sans600, 28, 0xFFF6F4EF);
+        TextView l = Ui.text(this, Ui.sans600, 29, INK);
         l.setText(label);
         words.addView(l);
-        TextView h = Ui.text(this, Ui.sans500, 21, 0xFFD2D2D7);
+        TextView h = Ui.text(this, Ui.sans500, 22, MUTED);
         if (hint != null && !hint.isEmpty()) {
             h.setText(hint);
             h.setPadding(0, Ui.px(6), 0, 0);
-            h.setMaxLines(2);
-            h.setEllipsize(TextUtils.TruncateAt.END);
             words.addView(h);
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView v = Ui.text(this, Ui.sans700, 25, 0xFFF6F4EF);
+        TextView v = Ui.text(this, Ui.sans700, 25, ACCENT);
         v.setText(value == null ? "" : value);
         v.setPadding(Ui.px(24), 0, 0, 0);
         v.setSingleLine(true);
         v.setEllipsize(TextUtils.TruncateAt.END);
-        v.setMaxWidth(Ui.px(460));
+        v.setMaxWidth(Ui.px(330));
         r.addView(v);
         for (TextView text : new TextView[]{l,h,v}) text.setShadowLayer(0,0,0,0);
         r.setOnFocusChangeListener((x, has) -> {
-            bg.setColor(has ? 0xFFF1D3A4 : 0x0FFFFFFF);
-            l.setTextColor(has ? 0xFF14121A : 0xFFF6F4EF);
-            h.setTextColor(has ? 0xFF24212A : 0xFFD2D2D7);
-            v.setTextColor(has ? 0xFF14121A : 0xFFF6F4EF);
+            bg.setColor(has ? FOCUS : ROW);
+            bg.setStroke(Ui.px(has ? 2 : 1), has ? ACCENT : 0xFF242A33);
+            if (has) updateKeysHint();
             if (has) {
                 if (x.isLaidOut()) scrollTo(x);
                 else x.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -508,8 +698,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void scrollTo(View v) {
-        int y = v.getTop() - scroll.getHeight() / 3;
-        scroll.smoothScrollTo(0, Math.max(0, y));
+        int top = scroll.getScrollY();
+        int bottom = top + scroll.getHeight() - scroll.getPaddingBottom();
+        if (v.getTop() < top || v.getHeight() > bottom - top) scroll.scrollTo(0, v.getTop());
+        else if (v.getBottom() > bottom) scroll.scrollBy(0, v.getBottom() - bottom);
     }
 
     private static TextView valueOf(LinearLayout row) { return (TextView) row.getChildAt(row.getChildCount() - 1); }
@@ -866,7 +1058,9 @@ public class SettingsActivity extends Activity {
 
     private void showEditor(String focusTag) {
         final Alarms.Alarm x = editing;
+        showRail(false);
         list.removeAllViews();
+        rowPages.clear();
         TextView title = Ui.text(this, Ui.sans700, 64, 0xFFF6F4EF);
         title.setText(editingNew ? L.t("Yeni alarm", "New alarm") : L.t("Alarmı düzenle", "Edit alarm"));
         list.addView(title);
@@ -1292,7 +1486,13 @@ public class SettingsActivity extends Activity {
     }
 
     private void about() {
-        heading(L.t("Hakkında", "About"));
+        LinearLayout sys = row("system", L.t("Android TV ayarları", "Android TV settings"), L.t("Ağ, ses, ekran, uygulamalar", "Network, sound, display, apps"), "›");
+        sys.setOnClickListener(v -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
+        });
+        list.addView(sys);
+        list.addView(backupRow());
+        heading(L.t("Sedir hakkında", "About Sedir"));
         String ver = "";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         LinearLayout r = row("about", "Sedir Launcher " + ver, L.t("Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir",
@@ -1302,11 +1502,6 @@ public class SettingsActivity extends Activity {
         document("privacy", L.t("Gizlilik", "Privacy"));
         document("terms", L.t("Kullanım koşulları", "Terms of use"));
         document("licenses", L.t("Lisanslar", "Licenses"));
-        LinearLayout sys = row("system", L.t("Android TV ayarları", "Android TV settings"), L.t("Ağ, ses, ekran, uygulamalar", "Network, sound, display, apps"), "›");
-        sys.setOnClickListener(v -> {
-            try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
-        });
-        list.addView(sys);
     }
 
     /** Diagnostics for a problem report: the text and a QR code for the phone. Nothing is sent. */
@@ -1408,6 +1603,10 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (saving) return;   // let the save finish; it closes the editor itself
         if (editing != null) { closeEditor(); return; }
+        if (railScroll.isShown() && !railScroll.hasFocus()) {
+            pageButtons.get(activePage).requestFocus();
+            return;
+        }
         super.onBackPressed();
     }
 

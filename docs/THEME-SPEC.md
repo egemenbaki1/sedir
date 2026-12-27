@@ -74,6 +74,8 @@ Paths must stay under `media/`; paths containing `..`, `\` or `//` are rejected.
 | `background.type` | `color` · `photos` · `video` | no | See *Background*. |
 | `cards.material` | `glass` · `frost` · `metal` · `paper` · `solid` | no | Card style. |
 | `cards.radius` | 0–48 | no | Corner radius in px (on a 1920×1080 screen). |
+| `cards.texture` | image path | no | Format 2. Center-cropped art for standard app tiles. PNG/WebP, up to 512×512 and 256 KB. |
+| `cards.dockTexture` | image path | no | Format 2. Art under the icon in standard dock buttons. PNG/WebP, up to 256×256 and 128 KB. |
 | `focus.effect` | `glow` · `scale` · `lift` · `line` | no | What the focused item does. |
 | `focus.color` | colour | no | Focus ring colour. Default: `accent`. |
 | `decor` | list | no | Up to 4 overlay images: `{ "file", "zone", "blend", "opacity" }`. |
