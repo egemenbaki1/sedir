@@ -13,4 +13,10 @@ final class Motion {
     static final PathInterpolator IN_OUT = new PathInterpolator(0.77f, 0f, 0.175f, 1f);
 
     static boolean on() { return ValueAnimator.areAnimatorsEnabled(); }
+
+    /** Set by the home after a minute without a key (never while sound plays): looping scenes draw half as often. */
+    static volatile boolean calm;
+
+    /** The delay to a looping scene's next frame; its motion follows the clock, so only the frame rate drops. */
+    static long frameMs(long base) { return calm ? base * 2 : base; }
 }

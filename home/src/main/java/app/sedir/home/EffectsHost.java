@@ -13,6 +13,7 @@ import java.util.concurrent.ExecutorService;
  */
 final class EffectsHost implements Choreographer.FrameCallback {
     private static final long REDUCED_STEP_NS = 34_000_000L;   // ~29 fps cap in reduced-effects mode
+    private static final long WEATHER_STEP_NS = 30_000_000L;   // every 2nd vsync at 60 Hz: 30 fps (34 ms would be every 3rd: 20)
     private static final float TWO_PI = (float) (Math.PI * 2.0);
 
     private final Context ctx;
@@ -32,6 +33,9 @@ final class EffectsHost implements Choreographer.FrameCallback {
     private long lastTickNs = -1L;
     private long lastStepNs = -1L;
     private float focusNormX = 0.5f;
+    private ThemePack.Particles weather;
+    private int boundW = 1920, boundH = 1080;
+    private ExecutorService boundBg;
 
     EffectsHost(Context ctx, DecorLayerView decorView, ParticleView particleView) {
         this.ctx = ctx;
@@ -43,13 +47,34 @@ final class EffectsHost implements Choreographer.FrameCallback {
     void bind(ThemePack pack, int w, int h, ExecutorService bg) {
         currentPack = pack;
         mode = budget.currentMode(ctx);
+        boundW = w; boundH = h; boundBg = bg;
         decorView.bind(pack, w, h, bg);
-        particleView.bind(pack, w, h, mode, bg);
+        particleView.bind(pack, particlesFor(pack), w, h, mode, bg);
         startNs = -1L;
         lastTickNs = -1L;
         lastStepNs = -1L;
         budget.resetResumeWindow(System.nanoTime());
         decorView.applyMotion(0f, focusNormX, mode);
+        syncLoop();
+    }
+
+    /** Only the weather moves (no decor, photo drift or micro motion): ~30 fps is enough for rain and snow. */
+    private boolean weatherOnly() {
+        return weather != null && WeatherFx.fits(currentPack) && movingPhotos == null && !decorView.hasAnimatedLayers() && !hasMicro();
+    }
+
+    private ThemePack.Particles particlesFor(ThemePack pack) {
+        if (pack == null) return null;
+        return WeatherFx.fits(pack) ? weather : pack.particles;
+    }
+
+    /** The weather's particles ("Canlı hava"), or null for none; they show only on a theme without its own. */
+    void setWeather(ThemePack.Particles w) {
+        if (w == weather) return;
+        weather = w;
+        if (currentPack == null || boundBg == null || !WeatherFx.fits(currentPack)) return;
+        mode = budget.currentMode(ctx);
+        particleView.bind(currentPack, w, boundW, boundH, mode, boundBg);
         syncLoop();
     }
 
@@ -180,7 +205,8 @@ final class EffectsHost implements Choreographer.FrameCallback {
             particleView.refreshMode(mode);
         }
 
-        if (mode == MotionBudget.Mode.REDUCED && (frameTimeNanos - lastStepNs) < REDUCED_STEP_NS) {
+        long step = mode == MotionBudget.Mode.REDUCED ? REDUCED_STEP_NS : weatherOnly() ? WEATHER_STEP_NS : 0L;
+        if (step > 0L && (frameTimeNanos - lastStepNs) < step) {
             lastTickNs = frameTimeNanos;
             scheduled = true;
             choreographer.postFrameCallback(this);

@@ -1,0 +1,3 @@
+• Focused buttons are no longer cut off; in Modular the power key is the rack's POWER module.
+• In the Şafak theme, text is easier to read over the wallpaper.
+• Readability fixes in theme colours.

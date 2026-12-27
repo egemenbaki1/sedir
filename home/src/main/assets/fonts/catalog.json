@@ -1,0 +1,482 @@
+[
+{
+"id": "outfit",
+"name": "Outfit",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "manrope",
+"name": "Manrope",
+"cat": "sans",
+"w": [
+200,
+800
+]
+},
+{
+"id": "spacegrotesk",
+"name": "Space Grotesk",
+"cat": "sans",
+"w": [
+300,
+700
+]
+},
+{
+"id": "source-sans",
+"name": "Source Sans 3",
+"cat": "sans",
+"w": [
+200,
+900
+]
+},
+{
+"id": "inter",
+"name": "Inter",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "montserrat",
+"name": "Montserrat",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "raleway",
+"name": "Raleway",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "urbanist",
+"name": "Urbanist",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "sora",
+"name": "Sora",
+"cat": "sans",
+"w": [
+100,
+800
+]
+},
+{
+"id": "lexend",
+"name": "Lexend",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "rubik",
+"name": "Rubik",
+"cat": "sans",
+"w": [
+300,
+900
+]
+},
+{
+"id": "worksans",
+"name": "Work Sans",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "josefinsans",
+"name": "Josefin Sans",
+"cat": "sans",
+"w": [
+100,
+700
+]
+},
+{
+"id": "quicksand",
+"name": "Quicksand",
+"cat": "sans",
+"w": [
+300,
+700
+]
+},
+{
+"id": "comfortaa",
+"name": "Comfortaa",
+"cat": "sans",
+"w": [
+300,
+700
+]
+},
+{
+"id": "nunito",
+"name": "Nunito",
+"cat": "sans",
+"w": [
+200,
+1000
+]
+},
+{
+"id": "exo2",
+"name": "Exo 2",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "figtree",
+"name": "Figtree",
+"cat": "sans",
+"w": [
+300,
+900
+]
+},
+{
+"id": "plusjakartasans",
+"name": "Plus Jakarta Sans",
+"cat": "sans",
+"w": [
+200,
+800
+]
+},
+{
+"id": "redhatdisplay",
+"name": "Red Hat Display",
+"cat": "sans",
+"w": [
+300,
+900
+]
+},
+{
+"id": "syne",
+"name": "Syne",
+"cat": "sans",
+"w": [
+400,
+800
+]
+},
+{
+"id": "unbounded",
+"name": "Unbounded",
+"cat": "sans",
+"w": [
+200,
+900
+]
+},
+{
+"id": "archivo",
+"name": "Archivo",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "saira",
+"name": "Saira",
+"cat": "sans",
+"w": [
+100,
+900
+]
+},
+{
+"id": "oswald",
+"name": "Oswald",
+"cat": "condensed",
+"w": [
+200,
+700
+]
+},
+{
+"id": "bebasneue",
+"name": "Bebas Neue",
+"cat": "condensed"
+},
+{
+"id": "anton",
+"name": "Anton",
+"cat": "condensed"
+},
+{
+"id": "bigshoulders",
+"name": "Big Shoulders",
+"cat": "condensed",
+"w": [
+100,
+900
+]
+},
+{
+"id": "teko",
+"name": "Teko",
+"cat": "condensed",
+"w": [
+300,
+700
+]
+},
+{
+"id": "rajdhani",
+"name": "Rajdhani",
+"cat": "condensed"
+},
+{
+"id": "sixcaps",
+"name": "Six Caps",
+"cat": "condensed"
+},
+{
+"id": "orbitron",
+"name": "Orbitron",
+"cat": "display",
+"tr": false,
+"w": [
+400,
+900
+]
+},
+{
+"id": "audiowide",
+"name": "Audiowide",
+"cat": "display"
+},
+{
+"id": "michroma",
+"name": "Michroma",
+"cat": "display"
+},
+{
+"id": "righteous",
+"name": "Righteous",
+"cat": "display"
+},
+{
+"id": "monoton",
+"name": "Monoton",
+"cat": "display"
+},
+{
+"id": "bungee",
+"name": "Bungee",
+"cat": "display"
+},
+{
+"id": "majormonodisplay",
+"name": "Major Mono Display",
+"cat": "display"
+},
+{
+"id": "shrikhand",
+"name": "Shrikhand",
+"cat": "display"
+},
+{
+"id": "abrilfatface",
+"name": "Abril Fatface",
+"cat": "display"
+},
+{
+"id": "playfair",
+"name": "Playfair Display",
+"cat": "serif",
+"w": [
+400,
+900
+]
+},
+{
+"id": "cormorant",
+"name": "Cormorant Garamond",
+"cat": "serif",
+"w": [
+300,
+700
+]
+},
+{
+"id": "fraunces",
+"name": "Fraunces",
+"cat": "serif",
+"w": [
+100,
+900
+]
+},
+{
+"id": "dmserifdisplay",
+"name": "DM Serif Display",
+"cat": "serif"
+},
+{
+"id": "lora",
+"name": "Lora",
+"cat": "serif",
+"w": [
+400,
+700
+]
+},
+{
+"id": "cinzel",
+"name": "Cinzel",
+"cat": "serif",
+"w": [
+400,
+900
+]
+},
+{
+"id": "bodonimoda",
+"name": "Bodoni Moda",
+"cat": "serif",
+"w": [
+400,
+900
+]
+},
+{
+"id": "librebaskerville",
+"name": "Libre Baskerville",
+"cat": "serif",
+"w": [
+400,
+700
+]
+},
+{
+"id": "italiana",
+"name": "Italiana",
+"cat": "serif",
+"tr": false
+},
+{
+"id": "zillaslab",
+"name": "Zilla Slab",
+"cat": "serif"
+},
+{
+"id": "jetbrainsmono",
+"name": "JetBrains Mono",
+"cat": "mono",
+"w": [
+100,
+800
+]
+},
+{
+"id": "spacemono",
+"name": "Space Mono",
+"cat": "mono"
+},
+{
+"id": "ibmplexmono",
+"name": "IBM Plex Mono",
+"cat": "mono"
+},
+{
+"id": "firacode",
+"name": "Fira Code",
+"cat": "mono",
+"w": [
+300,
+700
+]
+},
+{
+"id": "sharetechmono",
+"name": "Share Tech Mono",
+"cat": "mono",
+"tr": false
+},
+{
+"id": "vt323",
+"name": "VT323",
+"cat": "mono"
+},
+{
+"id": "caveat",
+"name": "Caveat",
+"cat": "script",
+"w": [
+400,
+700
+]
+},
+{
+"id": "caveatbrush",
+"name": "Caveat Brush",
+"cat": "script"
+},
+{
+"id": "greatvibes",
+"name": "Great Vibes",
+"cat": "script"
+},
+{
+"id": "permanentmarker",
+"name": "Permanent Marker",
+"cat": "script",
+"tr": false
+},
+{
+"id": "pacifico",
+"name": "Pacifico",
+"cat": "script"
+},
+{
+"id": "lobster",
+"name": "Lobster",
+"cat": "script"
+},
+{
+"id": "dancingscript",
+"name": "Dancing Script",
+"cat": "script",
+"w": [
+400,
+700
+]
+},
+{
+"id": "sacramento",
+"name": "Sacramento",
+"cat": "script"
+}
+]

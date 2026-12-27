@@ -166,7 +166,7 @@ final class AlarmGuard {
     public static final class Screen extends Activity {
         private AlarmGuard owner;
         @Override protected void onCreate(Bundle saved) {
-            super.onCreate(saved);
+            super.onCreate(saved); Back.claim(this);
             owner = active;
             if (owner == null || !owner.fallback) { finish(); return; }
             owner.screen = this;
@@ -176,6 +176,7 @@ final class AlarmGuard {
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(0xff100f12);
             setContentView(box);
+            ColorAid.cover(getWindow().getDecorView());
             TextView title = new TextView(this);
             title.setText(L.t("Sedir  \u00b7  Yedek alarm", "Sedir  \u00b7  Backup alarm"));
             title.setTextColor(0xffffc483);

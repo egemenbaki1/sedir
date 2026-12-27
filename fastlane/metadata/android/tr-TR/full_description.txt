@@ -1,0 +1,23 @@
+Sedir, Android TV ve Google TV için temalı bir ana ekrandır. Hesap yok, reklam yok, izleme yok.
+
+DUVAR KAĞIDI DEĞİL, TEMA
+• Her tema düzeni, renkleri, yazıyı, arka planı (fotoğraf ya da döngü video) ve alt çubuğu birlikte belirler.
+• 19 yerleşik tema: Heykel, Kokpit, Sinema, Moai, Modüler ve diğerleri.
+• Stüdyo ile temayı doğrudan TV'de, kumandayla düzenleyin; ekranın her noktası seçilebilir.
+
+İŞE YARAYAN BİR DUVAR
+• Saat, tarih ve hava durumu.
+• Ana ekranda küçük bir YouTube penceresi; varsayılan olarak sessiz.
+• Müzik kartından çalma listelerinizi yönetin.
+• "Devam et" kutusu: yarım kalan dizi ya da sonraki bölüm uygulama sırasının başında.
+• Alarmlar, uyku zamanlayıcısı, ekran koruyucu.
+
+HER ŞEY TV'DE
+• Bütün ayarlar TV'nin kendisinde: tema, duvar kağıdı, bölümler, parlaklık, gece modu, "hâlâ izliyor musunuz?" sorusu.
+• Alt çubukta güç düğmesi ve güç menüsü.
+• Sık kullandığınız uygulamalar ilk sırada.
+
+GİZLİLİK
+• Hesap ve sunucu yok. Ayarlarınız ve temalarınız yalnızca TV'nizde durur.
+
+Sedir açık kaynaklıdır (GPL-3.0). TV'nin kendi ana ekranını kapatmaz ya da kaldırmaz.

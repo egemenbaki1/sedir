@@ -83,7 +83,7 @@ final class Teras {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.20f);
-            try (InputStream in = c.getAssets().open("themes/teras/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/teras/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -112,6 +112,8 @@ final class Teras {
         }
 
         @Override public View view() { return this; }
+        private final ArtHud.Depth depth = new ArtHud.Depth();
+        @Override public void look(float x, float y) { depth.look(x, y); }   // the running frame loop picks it up
         @Override public int variantCount() { return VARIANTS.length; }
         @Override public int accent() { return VARIANTS[Math.max(0, variant)][4]; }
         @Override public void setPlaying(BooleanSupplier p) { playing = p != null ? p : () -> false; }
@@ -177,6 +179,9 @@ final class Teras {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
+            boolean deep = running();   // focus parallax: the picture and what is pinned to it shift together
+            depth.step(deep);
+            depth.far(c, deep);
             if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
 
             double now = SystemClock.uptimeMillis();
@@ -223,6 +228,7 @@ final class Teras {
                 c.drawBitmap(beaconGlow, null, dst, addPaint);
             }
 
+            depth.near(c, deep);   // in front of the picture: shifts more
             // 5. Two-depth falling winter snow across the entire 1920x1080 scene
             float speedMul = play ? 1.35f : 1f;
             for (int i = 0; i < snow.length; i++) {
@@ -236,12 +242,16 @@ final class Teras {
                 c.drawCircle(sx, sy, snow[i][3], snowPaint);
             }
 
+            c.restore();   // end of the front layer
+            c.restore();   // end of the far layer: the label stays put
             // 6. Subtle editorial label
-            hudPaint.setColor(ArtHud.alpha(pal[4], .70f + .22f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[4], .94f + .06f * p));   // the pulse dipped to 3.8:1, then 4.46 at .86 (kontrast.py)
+            hudPaint.setShadowLayer(8, 0, 1, 0xF0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("TERAS", "TERRACE") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            removeCallbacks(frame);   // one frame loop only, however often something else redraws the scene
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

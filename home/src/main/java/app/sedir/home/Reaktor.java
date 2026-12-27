@@ -117,6 +117,10 @@ final class Reaktor {
             invalidate();
         }
 
+        private final ArtHud.Depth depth = new ArtHud.Depth();
+        /** Focus parallax: where the focus is, −1..1 each way; the running frame loop picks it up. */
+        void look(float x, float y) { depth.look(x, y); }
+
         void setActive(boolean on) {
             active = on;
             removeCallbacks(frame);
@@ -179,6 +183,9 @@ final class Reaktor {
             float sx = getWidth() / W, sy = getHeight() / H;
             c.save();
             c.scale(sx, sy);
+            boolean deep = running();   // focus parallax: the picture and what is pinned to it shift together
+            depth.step(deep);
+            depth.far(c, deep);
             if (backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
             if (figure != null) c.drawBitmap(figure, FIG_X, 0, bmpPaint);
 
@@ -216,6 +223,7 @@ final class Reaktor {
             linePaint.setStrokeWidth(2);
             c.drawLine(FIG_X + 70, scanY, FIG_X + FIG_W - 70, scanY, linePaint);
 
+            depth.near(c, deep);   // in front of the figure: shifts more
             // 5. Rising cybernetic embers
             for (int i = 0; i < embers.length; i++) {
                 float prog = (float) ((embers[i][1] + elapsed * 0.00018 * embers[i][2] * (play ? 1.6f : 1f)) % 1.0);
@@ -226,12 +234,15 @@ final class Reaktor {
                 c.drawCircle(ex, ey, embers[i][3], emberPaint);
             }
 
+            c.restore();   // end of the front layer
+            c.restore();   // end of the far layer: the label stays put
             // 6. Subtle left HUD telemetry label
-            hudPaint.setColor(alpha(pal[3], .55f + .3f * p));
+            hudPaint.setColor(alpha(pal[3], .80f + .2f * p));   // the pulse dipped to 3.9:1 (kontrast.py)
             c.drawText(play ? L.t("REAKTÖR // AKTİF", "REACTOR // ACTIVE") : L.t("REAKTÖR // BEKLEME", "REACTOR // STANDBY"), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            removeCallbacks(frame);   // one frame loop only, however often something else redraws the scene
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
 
         private void drawFlare(Canvas c, float cx, float cy, float halfW, int col, float a) {
@@ -316,7 +327,7 @@ final class Reaktor {
                 stroke.setColor(Ui.lerpColor(0xAAEEF3F2, 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(0xAA9AA8A8, INK, t));
+            title.setColor(Ui.lerpColor(0xE09AA8A8, INK, t));   // was 67 % opaque: 3.85:1 (kontrast.py)
             c.drawText(shown, cx, 148, title);
             c.restore();
         }
@@ -384,7 +395,7 @@ final class Reaktor {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(0x999AA8A8, INK, t));
+            label.setColor(Ui.lerpColor(0xD09AA8A8, INK, t));   // was 60 % opaque: 3.2–3.9:1 (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }
@@ -454,7 +465,7 @@ final class Reaktor {
                 col.setOrientation(HORIZONTAL);
                 day[i] = Ui.text(c, font(c, "jetbrainsmono", 400), 14, MUTED);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, "spacegrotesk", 500), 16, INK);
                 val[i].setText(" --°");
                 col.addView(val[i]);

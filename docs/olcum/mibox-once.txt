@@ -1,0 +1,31 @@
+# Sedir ölçümü mibox-once
+cihaz: MIBOX4 · Android 12
+sürüm: versionName=1.1.0-beta17
+
+## Home'a dönüş (sıcak), ms: Ayarlar açılır, Home'a basılır; 5 kez
+değerler: 0 0 0 0 0
+ortanca: 0 ms
+
+## Home tuşu → Sedir'in ilk karesi, ms: Ayarlar açılır, sanal kumandayla Home'a basılır; 5 kez
+(x: Home Sedir'i açmadı; ?: tuş okunamadı)
+değerler: 223 154 161 168 183
+ortanca: 168 ms
+
+## Bellek (PSS)
+ TOTAL PSS: 88691 TOTAL RSS: 189976 TOTAL SWAP PSS: 352
+
+## Boştayken işlemci: 6 × 2 sn, Sedir önde, dokunulmuyor
+%CPU: 122 67.0 92.5 57.5 55.0 54.5 
+
+## Kaydırma: 40 kumanda tuşu (sağ ×20, sol ×20), kare istatistiği
+Total frames rendered: 287
+Janky frames: 35 (12.20%)
+Janky frames (legacy): 171 (59.58%)
+50th percentile: 23ms
+90th percentile: 53ms
+95th percentile: 65ms
+
+## Soğuk açılış, ms: süreç kapatılır, Home'a basılır; 3 kez
+değerler: 1008 978 943
+
+Not: "Boştayken işlemci" bu sürümde önizlemenin ilk saniyelerinde ölçüldü; önizleme bittikten sonra Sedir %0–4,5 (elle ölçüldü).

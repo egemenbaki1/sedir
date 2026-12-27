@@ -16,3 +16,5 @@ google-services.json
 agconnect-services.json
 # geliştirme notları (yerel)
 docs/superpowers/
+gallery/out/
+__pycache__/

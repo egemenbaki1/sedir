@@ -52,7 +52,7 @@ final class MusicCard extends FrameLayout {
     static int inkDim() { return Ui.LIGHT ? 0xB3F6F5F1 : Ui.INK_DIM; }
     static int panel() { return Ui.pack == null ? Ui.PANEL : Ui.pack.surface; }
 
-    private final int mode;
+    final int mode;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final SharedPreferences prefs;
     private final ImageView art;
@@ -172,7 +172,7 @@ final class MusicCard extends FrameLayout {
             col.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
             for (TextView t : new TextView[]{title, artist}) {
                 t.setTypeface(dp ? Ui.sans600 : Ui.sans300);
-                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(dp ? 17 : 16));
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(dp ? 17 : 16));
                 t.setLetterSpacing(dp ? .10f : .18f);
                 t.setAllCaps(true);
                 t.setGravity(dp ? Gravity.CENTER_HORIZONTAL : lz ? Gravity.START : Gravity.END);
@@ -185,11 +185,11 @@ final class MusicCard extends FrameLayout {
                 title.setAllCaps(false);
                 title.setLetterSpacing(0f);
                 title.setTypeface(Ui.sans300);
-                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(28));
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(28));
                 title.setTextColor(ink());
                 artist.setAllCaps(false);
                 artist.setLetterSpacing(.08f);
-                artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(18));
+                artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(18));
                 artist.setTextColor(inkDim());
             }
             artist.setTextColor(inkDim());
@@ -206,10 +206,10 @@ final class MusicCard extends FrameLayout {
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             title.setTypeface(Ui.sans700);
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(26));
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(26));
             for (TextView t : new TextView[]{artist, time}) {
                 t.setTypeface(Ui.sans600);
-                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(19));
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(19));
             }
             for (TextView t : new TextView[]{title, artist, time}) t.setIncludeFontPadding(false);
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));
@@ -306,6 +306,11 @@ final class MusicCard extends FrameLayout {
             row.addView(info, il);
             row.addView(btns);
             addView(row, new LayoutParams(-1, -1));
+        }
+        // A focused button grows 12 % and glows: no box between it and the card may cut that off
+        for (android.view.ViewParent p = btns; p instanceof ViewGroup && p != this; p = p.getParent()) {
+            ((ViewGroup) p).setClipChildren(false);
+            ((ViewGroup) p).setClipToPadding(false);
         }
         showIdle();
     }
@@ -639,7 +644,7 @@ final class MusicCard extends FrameLayout {
                 c.setReadTimeout(8000);
                 Bitmap b = BitmapFactory.decodeStream(c.getInputStream());
                 c.disconnect();
-                if (b != null) ui.post(() -> { if (key.equals(artKey)) setArt(b, true); });
+                if (b != null) ui.post(() -> { if (key.equals(artKey)) setArt(b, !key.startsWith("yt|")); });   // a video poster is not the music art
             } catch (Exception ignored) { }
         }, "muzik-kapak-indir").start();
     }
@@ -754,9 +759,17 @@ final class MusicCard extends FrameLayout {
                 invalidate();
             });
             setElevation(main ? Ui.px(8) : 0);
+            name();
         }
 
-        void setKind(int k) { if (k != kind) { kind = k; invalidate(); } }
+        void setKind(int k) { if (k != kind) { kind = k; name(); invalidate(); } }
+
+        /** Drawn icons have no text: say what the button does, for TalkBack and voice control. */
+        private void name() {
+            setContentDescription(kind == PREV ? L.t("Önceki", "Previous") : kind == NEXT ? L.t("Sonraki", "Next")
+                    : kind == PAUSE ? L.t("Duraklat", "Pause") : kind == LIST ? L.t("Video ve listeler", "Videos and lists")
+                    : L.t("Oynat", "Play"));
+        }
 
         void setEnabledLook(boolean on) {
             setFocusable(on);

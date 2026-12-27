@@ -1,0 +1,10 @@
+{"id":2,"command":"register","name":"Sedir Test Remote 2","vid":4660,"pid":22137,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[172,158,108,115,114]}]}
+{"id":2,"command":"delay","duration":1500}
+{"id":2,"command":"inject","events":[1,108,1,0,0,0]}
+{"id":2,"command":"delay","duration":60}
+{"id":2,"command":"inject","events":[1,108,0,0,0,0]}
+{"id":2,"command":"delay","duration":800}
+{"id":2,"command":"inject","events":[1,158,1,0,0,0]}
+{"id":2,"command":"delay","duration":60}
+{"id":2,"command":"inject","events":[1,158,0,0,0,0]}
+{"id":2,"command":"delay","duration":1500}

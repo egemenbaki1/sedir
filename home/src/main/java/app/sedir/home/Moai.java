@@ -78,7 +78,7 @@ final class Moai {
             hudPaint.setTypeface(ArtHud.font(c, "manrope", 500));
             hudPaint.setTextSize(14);
             hudPaint.setLetterSpacing(.24f);
-            try (InputStream in = c.getAssets().open("themes/moai/panorama.png")) {
+            try (InputStream in = c.getAssets().open("themes/moai/panorama.webp")) {
                 figure = BitmapFactory.decodeStream(in);
             } catch (Exception ignored) { }
 
@@ -96,6 +96,8 @@ final class Moai {
         }
 
         @Override public View view() { return this; }
+        private final ArtHud.Depth depth = new ArtHud.Depth();
+        @Override public void look(float x, float y) { depth.look(x, y); }   // the running frame loop picks it up
         @Override public int variantCount() { return VARIANTS.length; }
         @Override public int accent() { return VARIANTS[Math.max(0, variant)][4]; }
         @Override public void setPlaying(BooleanSupplier p) { playing = p != null ? p : () -> false; }
@@ -159,6 +161,9 @@ final class Moai {
         @Override protected void onDraw(Canvas c) {
             c.save();
             c.scale(getWidth() / ArtHud.W, getHeight() / ArtHud.H);
+            boolean deep = running();   // focus parallax: the picture and what is pinned to it shift together
+            depth.step(deep);
+            depth.far(c, deep);
             if (figure == null && backdrop != null) c.drawBitmap(backdrop, 0, 0, bmpPaint);
             if (figure != null) {
                 // Full-bleed artwork, no colour layer under the photograph.
@@ -215,12 +220,15 @@ final class Moai {
                 c.drawCircle(hx, hy, 2.8f, starPaint);
             }
 
+            c.restore();   // end of the far layer: the label stays put
             // 5. Left HUD header tag
-            hudPaint.setColor(ArtHud.alpha(pal[4], .68f + .24f * p));
+            hudPaint.setColor(ArtHud.alpha(pal[4], .86f + .14f * p));
+            hudPaint.setShadowLayer(8, 0, 1, 0xD0000000);   // on the picture: a dark halo, as the app names (kontrast.py)
             c.drawText(L.t("MOAİ", "MOAI") + " // " + tag(variant), 96, 52, hudPaint);
 
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);
+            removeCallbacks(frame);   // one frame loop only, however often something else redraws the scene
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));
         }
     }
 }

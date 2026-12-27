@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -37,6 +38,89 @@ final class ArtHud {
         void setActive(boolean on);
         void setPlaying(BooleanSupplier p);
         int accent();
+        /** Where the focus is on the screen, −1..1 on each axis (0 = centre): the scene's layers shift for depth. */
+        default void look(float x, float y) { }
+    }
+
+    /**
+     * Focus parallax: the scene is a window you look through. When the focus moves right the eye follows it, so the
+     * picture slides a little the other way, and what floats in front of it (dust, snow, sparks) slides more. The far
+     * layer is enlarged just enough that its edges never show. Exponential ease-out (about 0.4 s to settle), and
+     * none at all when the scene is still (Still screen, animations off): then it draws exactly as before.
+     */
+    static final class Depth {
+        /** Largest shift of the picture and of the front layer, in 1920×1080 design px (vertical is 60 % of it). */
+        static final float FAR = 18f, NEAR = 40f;
+        private static final float GROW = 2f * (FAR + 4f) / 1920f;
+        /** How much of the depth is in (0..1): eases in and out too, so the slight enlargement never pops. */
+        private float tx, ty, x, y, w;
+        private long last;
+
+        void look(float nx, float ny) {
+            tx = Math.max(-1f, Math.min(1f, nx));
+            ty = Math.max(-1f, Math.min(1f, ny));
+        }
+
+        /**
+         * Eases toward the focus; call once per frame. {@code running}: the scene animates now (a paused scene, under
+         * a dialog or before the window has focus, keeps where it was). Animations off or Still screen: the resting
+         * picture at once.
+         */
+        void step(boolean running) {
+            long now = SystemClock.uptimeMillis();
+            if (!Motion.on()) { x = y = w = 0; last = 0; return; }
+            if (!running) { last = 0; return; }
+            float dt = last == 0 ? 0 : Math.min(100, now - last) / 1000f;
+            last = now;
+            float k = 1f - (float) Math.exp(-dt * 7.5f);
+            x += (tx - x) * k;
+            y += (ty - y) * k;
+            w += (1f - w) * k;
+        }
+
+        /** The picture and everything pinned to it: shifted and enlarged together, so overlays stay on their spot. */
+        void far(Canvas c, boolean on) {
+            c.save();
+            if (w <= 0f) return;
+            c.translate(-x * FAR, -y * FAR * .6f);
+            float g = 1f + GROW * w;
+            c.scale(g, g, ArtHud.W / 2f, ArtHud.H / 2f);
+        }
+
+        /**
+         * Tells {@code look} where the focus is (−1..1 each way) whenever it moves in the home's window, for as long
+         * as {@code scene} stays attached; the listener goes away with the scene's view.
+         */
+        static void follow(android.app.Activity home, View scene, java.util.function.BiConsumer<Float, Float> look) {
+            final android.view.ViewTreeObserver.OnGlobalFocusChangeListener l = (was, now) -> tell(home, now, look);
+            home.getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(l);
+            scene.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) { }
+                @Override public void onViewDetachedFromWindow(View v) {
+                    android.view.ViewTreeObserver o = home.getWindow().getDecorView().getViewTreeObserver();
+                    if (o.isAlive()) o.removeOnGlobalFocusChangeListener(l);
+                    v.removeOnAttachStateChangeListener(this);
+                }
+            });
+        }
+
+        /** The focused view's centre on the screen, −1..1 each way. */
+        static void tell(android.app.Activity home, View f, java.util.function.BiConsumer<Float, Float> look) {
+            if (f == null || !f.isAttachedToWindow()) return;
+            int[] at = new int[2];
+            f.getLocationOnScreen(at);
+            View root = home.getWindow().getDecorView();
+            float w = Math.max(1, root.getWidth()), h = Math.max(1, root.getHeight());
+            float x = (at[0] + f.getWidth() / 2f) / w * 2f - 1f, y = (at[1] + f.getHeight() / 2f) / h * 2f - 1f;
+            look.accept(x, y);
+            if (BuildConfig.DEBUG) android.util.Log.d("SedirDepth", String.format(java.util.Locale.US, "look %.2f %.2f", x, y));
+        }
+
+        /** The layer in front (call inside far): the extra shift that makes it nearer. */
+        void near(Canvas c, boolean on) {
+            c.save();
+            if (w > 0f) c.translate(-x * (NEAR - FAR), -y * (NEAR - FAR) * .6f);
+        }
     }
 
     static final class Style {
@@ -162,7 +246,14 @@ final class ArtHud {
             title.setTypeface(font(c, st.labelFont, 500));
             title.setTextSize(19);
             title.setTextAlign(Paint.Align.CENTER);
-            shown = TextUtils.ellipsize(label, title, W + 24, TextUtils.TruncateAt.END).toString();
+            // the app names sit on the theme's picture (Tekillik's bright plasma, Moai's sky): a dark halo keeps them
+            // readable on any part of it (kontrast.py measured 1.6–3.4:1 without it)
+            title.setShadowLayer(12, 0, 1, 0xFA000000);   // Moai's brightest sky still read 3.5:1 at 9 px
+            // the whole name under the card ("Tüm uygulamalar"): smaller type for a long one (down to 15), "…" only past that
+            String name = label == null ? "" : label;
+            float w = title.measureText(name);
+            if (w > W + 24) title.setTextSize(Math.max(15f, 19f * (W + 24) / w));
+            shown = TextUtils.ellipsize(name, title, W + 24, TextUtils.TruncateAt.END).toString();
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();
@@ -210,8 +301,9 @@ final class ArtHud {
                 stroke.setColor(Ui.lerpColor(alpha(st.ink, .76f), 0xFFFFFFFF, t));
                 glyph.draw(c, cx, cy, ICON, stroke);
             }
-            title.setColor(Ui.lerpColor(alpha(st.muted, .82f), st.ink, t));
+            title.setColor(Ui.lerpColor(alpha(st.ink, .94f), st.ink, t));   // grey on a bright picture was 1.6–3.4:1; the card's ring marks focus
             c.drawText(shown, cx, 148, title);
+            c.drawText(shown, cx, 148, title);   // twice: the halo doubles where one pass read 3.7:1 on Moai's sunset glow (kontrast.py)
             c.restore();
         }
     }
@@ -253,6 +345,7 @@ final class ArtHud {
             label.setTypeface(font(c, st.labelFont, 500));
             label.setTextSize(14);
             label.setTextAlign(Paint.Align.CENTER);
+            label.setShadowLayer(6, 0, 1, 0xE0000000);   // dock labels on the picture, as the app names
 
             setOnFocusChangeListener((v, has) -> {
                 if (anim != null) anim.cancel();
@@ -280,7 +373,7 @@ final class ArtHud {
                 fallback.draw(c);
                 c.restore();
             }
-            label.setColor(Ui.lerpColor(alpha(st.muted, .76f), st.ink, t));
+            label.setColor(Ui.lerpColor(alpha(st.muted, .86f), st.ink, t));   // ≥4.5:1 resting (kontrast.py)
             c.drawText(txt, W / 2f, 61, label);
             c.restore();
         }
@@ -351,9 +444,11 @@ final class ArtHud {
             for (int i = 0; i < 3; i++) {
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(HORIZONTAL);
-                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, st.muted);
+                // 14 px on the picture: half way to the ink and a dark halo (muted grey read 2.7–2.8:1 on Fragman's rock)
+                day[i] = Ui.text(c, font(c, st.dateFont, 400), 14, Ui.lerpColor(st.muted, st.ink, .45f));
+                day[i].setShadowLayer(6, 0, 1, 0xE0000000);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = Ui.text(c, font(c, st.labelFont, 500), 16, st.ink);
                 val[i].setText(" --°");
                 col.addView(val[i]);

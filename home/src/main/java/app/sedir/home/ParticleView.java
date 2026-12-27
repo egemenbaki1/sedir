@@ -37,6 +37,7 @@ final class ParticleView extends View {
     private final PorterDuffColorFilter[] filters = new PorterDuffColorFilter[MAX];
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private final Paint streak = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF dst = new RectF();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Bitmap softDot;
@@ -56,14 +57,17 @@ final class ParticleView extends View {
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         softDot = makeSoftDot(32);
+        streak.setStyle(Paint.Style.STROKE);
+        streak.setStrokeCap(Paint.Cap.ROUND);
     }
 
-    void bind(ThemePack pack, int w, int h, MotionBudget.Mode mode, ExecutorService bg) {
+    /** Binds the theme's own particles, or {@code next} in their place (the weather), or nothing when it is null. */
+    void bind(ThemePack pack, ThemePack.Particles next, int w, int h, MotionBudget.Mode mode, ExecutorService bg) {
         viewW = Math.max(1, w);
         viewH = Math.max(1, h);
         this.mode = mode;
-        ThemePack.Particles next = pack == null ? null : pack.particles;
-        String key = pack == null || next == null ? "" : (pack.id + "|" + next.kind + "|" + next.count + "|" + next.sprite + "|" + pack.root);
+        String key = pack == null || next == null ? "" : (pack.id + "|" + next.kind + "|" + next.count + "|" + next.speed
+                + "|" + next.sizeMax + "|" + next.sprite + "|" + pack.root);
         if (key.equals(boundKey)) {
             refreshMode(mode);
             return;
@@ -134,11 +138,21 @@ final class ParticleView extends View {
         if (activeCount <= 0 || spec == null || mode == MotionBudget.Mode.OFF) return;
         Bitmap bmp = sprite != null ? sprite : softDot;
         boolean tintSprite = sprite == null;
+        boolean rain = "rain".equals(spec.kind);
         for (int i = 0; i < activeCount; i++) {
             float r = radius[i];
             int a = Math.round(baseAlpha[i] * 255f);
             paint.setAlpha(a);
             paint.setColorFilter(tintSprite ? filters[i] : null);
+            if (rain) {   // a thin streak along the fall
+                float sp = speed[i] * (mode == MotionBudget.Mode.REDUCED ? 0.7f : 1f);
+                float len = Math.max(r * 9f, sp / 30f);   // at least one 30 fps step long: a streak, never strobing dashes
+                streak.setColor(colors[i]);
+                streak.setAlpha(a);
+                streak.setStrokeWidth(Math.max(1f, r * .32f));
+                canvas.drawLine(px[i], py[i], px[i] - dirX * len, py[i] - dirY * len, streak);
+                continue;
+            }
             dst.set(px[i] - r, py[i] - r, px[i] + r, py[i] + r);
             if ("petal".equals(spec.kind)) {
                 canvas.save();
@@ -176,7 +190,7 @@ final class ParticleView extends View {
             speed[i] = baseSpeedPx * (0.65f + 0.7f * rng.nextFloat());
             phase[i] = rng.nextFloat() * (float) (Math.PI * 2.0);
             radius[i] = minR + (maxR - minR) * rng.nextFloat();
-            baseAlpha[i] = 0.28f + 0.56f * rng.nextFloat();
+            baseAlpha[i] = (0.28f + 0.56f * rng.nextFloat()) * ("rain".equals(s.kind) ? .5f : 1f);   // rain stays faint over text
             spin[i] = rng.nextFloat() * 360f;
             colors[i] = blendColor(s.color, s.color2, rng.nextFloat());
             filters[i] = new PorterDuffColorFilter(colors[i], PorterDuff.Mode.SRC_IN);

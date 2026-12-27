@@ -75,7 +75,7 @@ final class Pikap {
     static TextView text(Context c, String font, int weight, float size, int color, float spacing) {
         TextView t = new TextView(c);
         t.setTypeface(font(c, font, weight));
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.px(size));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.sized(size));
         t.setTextColor(color);
         t.setLetterSpacing(spacing);
         t.setSingleLine(true);
@@ -614,7 +614,7 @@ final class Pikap {
                     pFill.setColor(alpha(lampColor, .25f));
                     c.drawCircle(cx, BOARD_Y + 34, 12f, pFill);
                 }
-                tpSub.setColor(focused ? ACCENT : alpha(BONE, .55f));
+                tpSub.setColor(focused ? ACCENT : alpha(BONE, .62f));   // ≥4.5:1 resting (kontrast.py)
                 String name = TextUtils.ellipsize(crateNames[i], tpSub, 175, TextUtils.TruncateAt.END).toString();
                 c.drawText(name, cx, BOARD_Y + 72, tpSub);
             }
@@ -859,7 +859,12 @@ final class Pikap {
                 tp.setTypeface(font(c, "playfair", 700));
                 tp.setTextSize(32);
                 tp.setColor(0xBBF3EAD9);
-                k.drawText(label != null && label.length() > 8 ? label.substring(0, 8) : (label == null ? "" : label), 18, 200, tp);
+                // the whole name on the sleeve: smaller type for a long one (down to 22), "…" only past that
+                String name = label == null ? "" : label;
+                float room = sz - 36;
+                float w = tp.measureText(name);
+                if (w > room) tp.setTextSize(Math.max(22f, 32f * room / w));
+                k.drawText(TextUtils.ellipsize(name, tp, room, TextUtils.TruncateAt.END).toString(), 18, 200, tp);
             }
 
             // 60px cream hype sticker at top-right (182, 44) holding real app icon or abstract glyph
@@ -1015,7 +1020,7 @@ final class Pikap {
                 col.setGravity(Gravity.END);
                 day[i] = text(c, "jetbrainsmono", 400, 13, MUTED, .14f);
                 day[i].setText("--");
-                col.addView(day[i]);
+                col.addView(day[i], new LayoutParams(-2, -2));   // its own width: a vertical column would give it the width of "16°" and cut "Tomorrow"
                 val[i] = text(c, "jetbrainsmono", 400, 18, BONE, 0);
                 val[i].setText("--°");
                 LayoutParams vl = new LayoutParams(-2, -2);

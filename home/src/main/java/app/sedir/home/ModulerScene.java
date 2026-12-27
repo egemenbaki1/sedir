@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -51,9 +52,9 @@ final class ModulerScene {
 
     static int panelTop(int f) { return f == FINISH_BLACK ? 0xFF34373B : f == FINISH_IVORY ? 0xFFECE3CF : 0xFFD3D6D9; }
     static int panelMid(int f) { return f == FINISH_BLACK ? 0xFF26282B : f == FINISH_IVORY ? 0xFFDBD0B6 : 0xFFB9BDC1; }
-    static int panelBot(int f) { return f == FINISH_BLACK ? 0xFF1B1D20 : f == FINISH_IVORY ? 0xFFC6B897 : 0xFF9DA2A7; }
-    static int ink(int f) { return f == FINISH_BLACK ? 0xFFECE8DF : f == FINISH_IVORY ? 0xFF2B2118 : 0xFF131517; }
-    static int inkDim(int f) { return (ink(f) & 0x00FFFFFF) | 0x94000000; }
+    static int panelBot(int f) { return f == FINISH_BLACK ? 0xFF1B1D20 : f == FINISH_IVORY ? 0xFFC6B897 : 0xFFB2B6BA; }   // aluminium was 0x9DA2A7: dock labels at its dark end read 3.4:1 (kontrast.py)
+    static int ink(int f) { return f == FINISH_BLACK ? 0xFFECE8DF : f == FINISH_IVORY ? 0xFF1A130C : 0xFF131517; }   // ivory was 0x2B2118: dock labels on its darker foot read 4.2:1 at night (kontrast.py)
+    static int inkDim(int f) { return (ink(f) & 0x00FFFFFF) | 0xC8000000; }   // 58 % was 2.5–2.8:1 on aluminium (kontrast.py)
 
     static String finishName(int f) {
         if (f == FINISH_BLACK) return L.t("Siyah Eloksal", "Black Anodized");
@@ -379,7 +380,7 @@ final class ModulerScene {
             scopeCore.setColor(PHOSPHOR);
 
             nightPaint.setShader(new RadialGradient(960, 180, 1180,
-                    new int[]{0x00080706, 0x44080706, 0xB8050506},
+                    new int[]{0x00080706, 0x0C080706, 0x24050506},   // was up to 72 %: the dock labels fell to 1.4–3:1 at night (kontrast.py)
                     new float[]{0f, .52f, 1f}, Shader.TileMode.CLAMP));
         }
 
@@ -667,8 +668,11 @@ final class ModulerScene {
             c.drawText(clippedDesc, ENV_X + 42, ROW1_Y + 168, titlePaint);
 
             monoSmall.setTextAlign(Paint.Align.RIGHT);
-            drawMonoLabel(c, scaleHi + "°", ENV_X + 224, ENV_Y_TOP + 6, dimC, monoSmall);
-            drawMonoLabel(c, scaleLo + "°", ENV_X + 224, ENV_Y_BOT, dimC, monoSmall);
+            // the environment panel is dark on every finish: its labels take light ink, not the finish's (dark ink on
+            // it measured 1.2:1)
+            final int envInk = 0xFFDCE0E4, envDim = 0xB3DCE0E4;
+            drawMonoLabel(c, scaleHi + "°", ENV_X + 224, ENV_Y_TOP + 6, envDim, monoSmall);
+            drawMonoLabel(c, scaleLo + "°", ENV_X + 224, ENV_Y_BOT, envDim, monoSmall);
             monoSmall.setTextAlign(Paint.Align.CENTER);
             for (int i = 0; i < 3; i++) {
                 float fx = ENV_X + 244 + i * 48;
@@ -678,8 +682,8 @@ final class ModulerScene {
                 c.drawRoundRect(new RectF(fx - 13, cy - 11, fx + 13, cy + 11), 3, 3, fill);
                 fill.setColor(AMBER);
                 c.drawRect(fx - 10, cy - 1.2f, fx + 10, cy + 1.2f, fill);
-                drawMonoLabel(c, dayNames[i], fx, ROW1_Y + 302, dimC, monoSmall);
-                drawMonoLabel(c, dayTemps[i], fx, ROW1_Y + 322, inkC, monoSmall);
+                drawMonoLabel(c, dayNames[i], fx, ROW1_Y + 302, envDim, monoSmall);
+                drawMonoLabel(c, dayTemps[i], fx, ROW1_Y + 322, envInk, monoSmall);
             }
             monoSmall.setTextAlign(Paint.Align.LEFT);
 
@@ -999,7 +1003,7 @@ final class ModulerScene {
             drawModuleScrews(c, 0, 0, W, H, finish, 900 + index, p);
 
             // 1. Mono code
-            mono.setColor(dimC);
+            mono.setColor(inkC);   // small print on the lower, darker part of the plate: full ink (dim was 2.2–2.8:1)
             c.drawText(code, 28, 30, mono);
 
             // 2. Title + 44px orange focus underline
@@ -1031,7 +1035,7 @@ final class ModulerScene {
 
             // 4. SIGNAL LED
             mono.setTextAlign(Paint.Align.CENTER);
-            mono.setColor(dimC);
+            mono.setColor(inkC);
             c.drawText(L.t("SİNYAL", "SIGNAL"), W / 2f + 12, 266, mono);
             mono.setTextAlign(Paint.Align.LEFT);
             p.setStyle(Paint.Style.FILL);
@@ -1041,10 +1045,10 @@ final class ModulerScene {
             // 5. IN jack
             drawJack(c, W / 2f, 310, 15, finish, p);
 
-            // 6. Unfocused 36% dimming overlay
+            // 6. Unfocused dimming overlay: 18 %, it covers the print too and 36 % left the labels at 3.3–4.3:1 (kontrast.py)
             if (focusT < .99f) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(alpha(0xFF060708, .36f * (1f - focusT)));
+                p.setColor(alpha(0xFF060708, .18f * (1f - focusT)));
                 c.drawRoundRect(new RectF(0, 0, W, H), 6, 6, p);
             }
             c.restore();
@@ -1157,6 +1161,46 @@ final class ModulerScene {
 
             // Small jack below button
             drawJack(c, W / 2f, 132, 11, finish, p);
+            c.restore();
+        }
+    }
+
+    // ================================================================== 4b. Power switch (over the POWER module)
+    /** Focus frame over the POWER module's rocker and name: the module the scene draws is the power key. */
+    static final class PowerSwitch extends View {
+        static final float X = POWER_X + 14, Y = ROW3_Y + 46, W = POWER_W - 28, H = 84;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private float focusT;
+        private ValueAnimator anim;
+
+        PowerSwitch(Context c, String label) {
+            super(c);
+            setFocusable(true);
+            setClickable(true);
+            setContentDescription(label);
+            setOnFocusChangeListener((v, has) -> {
+                if (anim != null) anim.cancel();
+                anim = ValueAnimator.ofFloat(focusT, has ? 1f : 0f);
+                anim.setDuration(140);
+                anim.addUpdateListener(a -> { focusT = (float) a.getAnimatedValue(); invalidate(); });
+                anim.start();
+            });
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (focusT <= 0f) return;
+            float s = getWidth() / W;
+            c.save();
+            c.scale(s, s);
+            r.set(3, 3, W - 3, H - 3);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.argb(Math.round(38 * focusT), 0xFF, 0xC4, 0x6B));
+            c.drawRoundRect(r, 10, 10, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(3f);
+            p.setColor((Math.round(255 * focusT) << 24) | (AMBER_EDGE & 0x00FFFFFF));
+            c.drawRoundRect(r, 10, 10, p);
             c.restore();
         }
     }

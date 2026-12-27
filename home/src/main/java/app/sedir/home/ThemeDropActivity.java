@@ -3,6 +3,7 @@ package app.sedir.home;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -31,6 +32,7 @@ public final class ThemeDropActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Back.claim(this);   // Back reaches onBackPressed() on every Android version
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER);
@@ -47,6 +49,7 @@ public final class ThemeDropActivity extends Activity {
         status.setText(L.t("Bağlantı hazırlanıyor…", "Preparing connection…"));
         column.addView(status);
         setContentView(column);
+        Access.attach(this);
         ui.postDelayed(timeout, 600000);
         new Thread(() -> receive(side), "theme-drop").start();
     }
@@ -71,7 +74,35 @@ public final class ThemeDropActivity extends Activity {
         try (ThemeDrop drop = new ThemeDrop(address(), L.tr())) {
             try (InputStream html = getAssets().open("studio.html");
                  java.util.Scanner scanner = new java.util.Scanner(html,"UTF-8")) {
-                drop.studioPage = scanner.useDelimiter("\\A").next().replace("lang=auto", L.tr() ? "lang=tr" : "lang=en");
+                String page = scanner.useDelimiter("\\A").next().replace("lang=auto", L.tr() ? "lang=tr" : "lang=en");
+                // Reopen the Studio design on screen so the phone edits it instead of starting over.
+                String id = getSharedPreferences("home", MODE_PRIVATE).getString("theme_id", null);
+                ThemePack current = id == null ? null : ThemePacks.get(this, id);
+                if (current != null && current.id.equals(id)) {
+                    page = ThemeDrop.withCurrent(page, ThemePacks.studioSource(current));
+                    drop.currentPhoto = ThemePacks.studioPhoto(current);
+                }
+                try (InputStream cat = getAssets().open("fonts/catalog.json");
+                     java.util.Scanner fonts = new java.util.Scanner(cat, "UTF-8")) {
+                    page = ThemeDrop.withFonts(page, fonts.useDelimiter("\\A").next());
+                }
+                drop.fonts = font -> {
+                    if (!java.util.Arrays.asList(ThemePack.BUILT_IN_FONTS).contains(font)) return null;
+                    try (InputStream f = getAssets().open("fonts/" + font + ".ttf")) {
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = f.read(buf)) > 0) b.write(buf, 0, n);
+                        return b.toByteArray();
+                    } catch (IOException e) { return null; }
+                };
+                drop.studioPage = page;
+                drop.album = data -> {
+                    if (!Album.add(this, data)) return -1;
+                    int n = Album.count(this);
+                    ui.post(() -> { if (!cancelled) status.setText(L.t("Albüme fotoğraf geldi · albümde " + n + " fotoğraf", "Photo added to the album · " + n + " in the album")); });
+                    return n;
+                };
             }
             session = drop;
             if (cancelled) return;
@@ -83,13 +114,22 @@ public final class ThemeDropActivity extends Activity {
             ui.post(() -> {
                 if (cancelled) return;
                 code.setImageBitmap(qr);
-                status.setText(L.t("Aynı ağdaki telefonla kodu tara. Tema oluştur veya bir .sedirtema seç.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n10 dakika • 30 MB • Geri ile iptal",
-                        "Scan on the same network to design a theme or upload a .sedirtema file.\nUse a trusted network only. Transfer is unencrypted.\n10 minutes • 30 MB • Back to cancel"));
+                status.setText(L.t("Aynı ağdaki telefonla kodu tara. Tema oluştur, bir .sedirtema seç ya da\nArka plan bölümünden ekran koruyucuya fotoğraf gönder.\nŞifresiz aktarım için yalnızca güvenilir ağ kullan.\n10 dakika • 30 MB • Geri ile iptal",
+                        "Scan on the same network to design a theme, upload a .sedirtema file\nor send photos to the screensaver (Background tab).\nUse a trusted network only. Transfer is unencrypted.\n10 minutes • 30 MB • Back to cancel"));
             });
             file = File.createTempFile("theme-drop-", ".zip", getCacheDir());
             drop.receive(file);
             File received = file;
-            ui.post(() -> confirm(received));
+            ThemePacks.Peek peek;
+            try { peek = ThemePacks.peek(received); }
+            catch (ThemePack.ThemeError e) { peek = null; }
+            Bitmap thumb = peek == null ? null : thumbnail(peek.image, side);
+            boolean replaces = peek != null && ThemePacks.findIndex(this, peek.pack.id) >= 0;
+            ThemePacks.Peek seen = peek;
+            ui.post(() -> {
+                if (seen == null) { received.delete(); if (!cancelled) end(L.t("Tema kurulamadı. Dosyayı kontrol et.", "Cannot install theme. Check the file.")); }
+                else confirm(received, seen.pack.name(), thumb, replaces);
+            });
             file = null;
         } catch (Exception e) {
             ui.post(() -> { if (!cancelled) end(L.t("Aktarım başarısız. Yerel ağ bağlantısını kontrol et.", "Transfer failed. Check the local network.")); });
@@ -98,19 +138,51 @@ public final class ThemeDropActivity extends Activity {
         }
     }
 
-    private void confirm(File file) {
+    /** A small preview of the received photo; decoding a 1080p JPEG at full size is not needed for a dialog. */
+    private static Bitmap thumbnail(byte[] image, int side) {
+        if (image == null) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(image, 0, image.length, o);
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= side) o.inSampleSize *= 2;
+        return BitmapFactory.decodeByteArray(image, 0, image.length, o);
+    }
+
+    private void confirm(File file, String name, Bitmap thumb, boolean replaces) {
         if (cancelled || isFinishing()) { file.delete(); return; }
         ui.removeCallbacks(timeout);
         pending = file;
         code.setVisibility(android.view.View.GONE);
         status.setText("");
-        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setMessage(L.t("Yalnızca kendi gönderdiğin temayı kur. Aynı kimlikteki özel tema değiştirilecek. Devam edilsin mi?",
-                        "Only install a theme you sent. A custom theme with the same ID will be replaced. Continue?")
-                        + String.format(L.locale(), " (%.2f MB)", file.length() / 1000000.0))
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(getResources().getDisplayMetrics().density * 20);
+        box.setPadding(pad, pad, pad, 0);
+        if (thumb != null) {
+            ImageView preview = new ImageView(this);
+            preview.setImageBitmap(thumb);
+            preview.setAdjustViewBounds(true);
+            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            box.addView(preview, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, getResources().getDisplayMetrics().heightPixels / 3));
+        }
+        TextView title = Ui.text(this, Ui.sans700, 26, 0xfffaf7ee);
+        title.setText(replaces ? L.t("“" + name + "” güncellenecek", "Update “" + name + "”")
+                : L.t("Yeni tema: “" + name + "”", "New theme: “" + name + "”"));
+        title.setPadding(0, pad / 2, 0, pad / 4);
+        box.addView(title);
+        TextView note = Ui.text(this, Ui.sans500, 19, 0xffc8cdd1);
+        note.setText((replaces ? L.t("Aynı adlı temanın yerine geçer. ", "Replaces the theme of the same name. ") : "")
+                + L.t("Yalnızca kendi gönderdiğin temayı kur.", "Only install a theme you sent.")
+                + String.format(L.locale(), " · %.2f MB", file.length() / 1000000.0));
+        box.addView(note);
+        AlertDialog d = Access.dialog(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setView(box)
                 .setNegativeButton(L.t("Vazgeç", "Cancel"), (dialog, w) -> finish())
                 .setOnCancelListener(dialog -> finish())
-                .setPositiveButton(L.t("Kur", "Install"), (dialog, w) -> install(file)).show();
+                .setPositiveButton(replaces ? L.t("Güncelle", "Update") : L.t("Kur", "Install"), (dialog, w) -> install(file)).show());
         d.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
@@ -135,7 +207,7 @@ public final class ThemeDropActivity extends Activity {
     }
 
     private void end(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        Access.toast(this, message, Toast.LENGTH_LONG);
         finish();
     }
 
@@ -151,5 +223,10 @@ public final class ThemeDropActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (!installing) super.onBackPressed();
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (Access.key(this, e)) return true;
+        return super.dispatchKeyEvent(e);
     }
 }

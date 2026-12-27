@@ -1,0 +1,325 @@
+screen	state	class	bounds	name
+opensettings	ok	ScrollView	[340,0][1580,1080]	Ayarlar OK: aç veya değiştir · Sol / Sağ: değeri ayarla · Geri: kapat Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile
+opensettings	ok	LinearLayout	[340,236][1580,352]	Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile düzeltin Home Sedir'i açmıyor
+opensettings	ok	LinearLayout	[340,360][1580,476]	Açılışta aç TV açılınca doğrudan bir uygulama ya da giriş açılır; Home ile ana ekrana dönülür Kapalı
+opensettings	ok	LinearLayout	[340,484][1580,600]	Tuş kısayolları Kumandanın renkli tuşları ve 1–9 ana ekranda seçtiğiniz uygulamayı açar 1 tuş
+opensettings	ok	LinearLayout	[340,696][1580,842]	Sesli rehber Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, tarih ve hava. He
+opensettings	ok	LinearLayout	[340,850][1580,966]	Konuşma hızı Sesli rehberin hızı; 100: normal ‹ %100 ›
+opensettings	ok	LinearLayout	[340,974][1580,1080]	Büyük yazı Ayarlar, sayfalar ve sorulardaki yazılar; TV'nin kendi yazı boyunun üstüne eklenir. Ana ekran için Kolay tema
+continue	ok	ScrollView	[340,0][1580,1080]	Ayarlar OK: aç veya değiştir · Sol / Sağ: değeri ayarla · Geri: kapat Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile
+continue	ok	LinearLayout	[340,236][1580,352]	Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile düzeltin Home Sedir'i açmıyor
+continue	ok	LinearLayout	[340,360][1580,476]	Açılışta aç TV açılınca doğrudan bir uygulama ya da giriş açılır; Home ile ana ekrana dönülür Kapalı
+continue	ok	LinearLayout	[340,484][1580,600]	Tuş kısayolları Kumandanın renkli tuşları ve 1–9 ana ekranda seçtiğiniz uygulamayı açar 1 tuş
+continue	ok	LinearLayout	[340,696][1580,842]	Sesli rehber Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, tarih ve hava. He
+continue	ok	LinearLayout	[340,850][1580,966]	Konuşma hızı Sesli rehberin hızı; 100: normal ‹ %100 ›
+continue	ok	LinearLayout	[340,974][1580,1080]	Büyük yazı Ayarlar, sayfalar ve sorulardaki yazılar; TV'nin kendi yazı boyunun üstüne eklenir. Ana ekran için Kolay tema
+widgets	ok	TextView	[680,427][1240,727]	+ Widget ekle Saat, hava, takvim gibi uygulamaların küçük pencereleri
+notifs	ok	ScrollView	[464,295][1456,487]	Ayarları aç Kapat
+notifs	ok	Button	[512,343][734,439]	Ayarları aç
+notifs	ok	Button	[754,343][930,439]	Kapat
+guest	UNNAMED	EditText	[504,228][1416,319]	
+guest	ok	ScrollView	[464,319][1456,511]	Aç Vazgeç
+guest	ok	Button	[512,367][688,463]	Aç
+guest	ok	Button	[708,367][889,463]	Vazgeç
+timedwatch	ok	ScrollView	[464,234][1456,426]	Yardımcıyı aç Yine de başlat
+timedwatch	ok	Button	[512,282][768,378]	Yardımcıyı aç
+timedwatch	ok	Button	[788,282][1052,378]	Yine de başlat
+guest2	ok	EditText	[504,228][1416,319]	PIN
+guest2	ok	ScrollView	[464,319][1456,511]	Aç Vazgeç
+guest2	ok	Button	[512,367][688,463]	Aç
+guest2	ok	Button	[708,367][889,463]	Vazgeç
+ayar0	ok	ListView	[464,138][1456,346]	Home tuşu yardımcısını aç TV'nin kendi ana ekranını aç
+
+
+
+
+
+
+s1	ok	ScrollView	[340,0][1580,1080]	Ayarlar OK: aç veya değiştir · Sol / Sağ: değeri ayarla · Geri: kapat Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile
+s1	ok	LinearLayout	[340,236][1580,352]	Home tuşu Bu TV kendi ana ekranını tutuyor; OK ile düzeltin Home Sedir'i açmıyor
+s1	ok	LinearLayout	[340,360][1580,476]	Açılışta aç TV açılınca doğrudan bir uygulama ya da giriş açılır; Home ile ana ekrana dönülür Kapalı
+s1	ok	LinearLayout	[340,484][1580,600]	Tuş kısayolları Kumandanın renkli tuşları ve 1–9 ana ekranda seçtiğiniz uygulamayı açar 1 tuş
+s1	ok	LinearLayout	[340,696][1580,842]	Sesli rehber Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, tarih ve hava. He
+s1	ok	LinearLayout	[340,850][1580,966]	Konuşma hızı Sesli rehberin hızı; 100: normal ‹ %100 ›
+s1	ok	LinearLayout	[340,974][1580,1080]	Büyük yazı Ayarlar, sayfalar ve sorulardaki yazılar; TV'nin kendi yazı boyunun üstüne eklenir. Ana ekran için Kolay tema
+s2	ok	ScrollView	[340,0][1580,1080]	ERİŞİLEBİLİRLİK Sesli rehber Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, t
+s2	ok	LinearLayout	[340,48][1580,194]	Sesli rehber Kumandayla gezerken odaktaki öğeyi sesli okur; TalkBack gerekmez. Ana ekranda Geri: saat, tarih ve hava. He
+s2	ok	LinearLayout	[340,202][1580,318]	Konuşma hızı Sesli rehberin hızı; 100: normal %100
+s2	ok	LinearLayout	[340,326][1580,442]	Büyük yazı Ayarlar, sayfalar ve sorulardaki yazılar; TV'nin kendi yazı boyunun üstüne eklenir. Ana ekran için Kolay tema
+s2	ok	LinearLayout	[340,450][1580,596]	Ekran büyüteci Ekran seçili öğenin çevresinde büyür, öğe hep bütün görünür. Geniş satırlar sığacak kadar büyür; listeler
+s2	ok	LinearLayout	[340,604][1580,750]	Sesli yön ipuçları Odak her hareket ettiğinde kısa bir ton: sol ve sağ hoparlörden yerini, inceliğiyle yüksekliğini duya
+s2	ok	LinearLayout	[340,758][1580,874]	Odak büyüteci Seçili öğenin adı ekranın öbür yarısında çok büyük, sarı-siyah yazılır Kapalı
+s2	ok	LinearLayout	[340,882][1580,998]	Kalın odak çerçevesi Seçili öğenin çevresinde her arka planda görünen kalın sarı çerçeve Kapalı
+s2	ok	LinearLayout	[340,1006][1580,1080]	Tek tuşla tarama Odak ekranda kendiliğinden sırayla ilerler; OK seçer, OK'a uzun basmak Geri'dir. Sağ altta bir Geri düğ
+s3	ok	ScrollView	[340,0][1580,1080]	Odak büyüteci Seçili öğenin adı ekranın öbür yarısında çok büyük, sarı-siyah yazılır Kapalı Kalın odak çerçevesi Seçili 
+s3	ok	LinearLayout	[340,0][1580,70]	Odak büyüteci Seçili öğenin adı ekranın öbür yarısında çok büyük, sarı-siyah yazılır Kapalı
+s3	ok	LinearLayout	[340,78][1580,194]	Kalın odak çerçevesi Seçili öğenin çevresinde her arka planda görünen kalın sarı çerçeve Kapalı
+s3	ok	LinearLayout	[340,202][1580,318]	Tek tuşla tarama Odak ekranda kendiliğinden sırayla ilerler; OK seçer, OK'a uzun basmak Geri'dir. Sağ altta bir Geri düğ
+s3	ok	LinearLayout	[340,326][1580,442]	Tarama hızı Bir öğeden ötekine geçiş süresi 2 sn
+s3	ok	LinearLayout	[340,450][1580,566]	Tuş yavaşlatma Bu süre içinde aynı tuşa yeniden basılırsa ve basılı tutulursa yok sayılır (el titremesi); 0: kapalı ‹ 0 
+s3	ok	LinearLayout	[340,574][1580,720]	Saati sesli söyle Her saat ya da yarım saatte saati söyler; 22:00–08:00 arası ve bir şey oynarken susar; 10 dk'dan geç k
+s3	ok	LinearLayout	[340,728][1580,844]	Hareketsiz ekran Işığa duyarlılık ve baş dönmesi için: hareketli arka planlar, parçacıklar ve yanıp sönen dekor ışıkları
+s3	ok	LinearLayout	[340,852][1580,968]	Görsel alarm Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur Kapalı
+s3	UNNAMED	LinearLayout	[340,1064][1580,1080]	
+s4	ok	ScrollView	[340,0][1580,1080]	Görsel alarm Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur Kapalı GÖRÜNÜM Tema Canlı önizleme ile seç 
+s4	ok	LinearLayout	[340,0][1580,106]	Görsel alarm Alarm çalınca ekran büyük yazıyla yanıp söner; bir tuş durdurur Kapalı
+s4	ok	LinearLayout	[340,202][1580,318]	Tema Canlı önizleme ile seç Kolay
+s4	ok	LinearLayout	[340,326][1580,442]	Arka plan Fotoğrafları ve tema seçeneklerini önizle Temanın arka planı
+s4	ok	LinearLayout	[340,450][1580,566]	Tema Galerisi Yeni temaları keşfet, beğen, tek tuşla kur; kendi temanı paylaş. ›
+s4	ok	LinearLayout	[340,574][1580,690]	Sedir Stüdyo Ana ekranı kumandayla burada tasarla: saat, tarih, font, menü. ›
+s4	ok	LinearLayout	[340,698][1580,814]	Stüdyo · Telefondan QR koduyla telefonda tasarla, fotoğraf ekle veya tema yükle. QR
+s4	ok	LinearLayout	[340,822][1580,938]	Kurulum sihirbazı Tema ve arka planı adım adım seç. ›
+s4	ok	LinearLayout	[340,946][1580,1062]	YouTube Kumandayla liste oluştur ve video izle. ›
+s4	UNNAMED	LinearLayout	[340,1070][1580,1080]	
+s5	ok	ScrollView	[340,0][1580,1080]	Kurulum sihirbazı Tema ve arka planı adım adım seç. › YouTube Kumandayla liste oluştur ve video izle. › YouTube hesabı K
+s5	ok	LinearLayout	[340,0][1580,106]	Kurulum sihirbazı Tema ve arka planı adım adım seç. ›
+s5	ok	LinearLayout	[340,114][1580,230]	YouTube Kumandayla liste oluştur ve video izle. ›
+s5	ok	LinearLayout	[340,238][1580,354]	YouTube hesabı Kendi YouTube ve YouTube Music listelerin YouTube sayfasında. OK: çıkış Egemen Baki
+s5	ok	LinearLayout	[340,450][1580,530]	Ara ›
+s5	ok	LinearLayout	[340,538][1580,618]	Işık ›
+s5	ok	LinearLayout	[340,626][1580,706]	Ekran ›
+s5	ok	LinearLayout	[340,714][1580,794]	Uyku ›
+s5	ok	LinearLayout	[340,802][1580,882]	Alarm ›
+s5	ok	LinearLayout	[340,890][1580,970]	Bugün ›
+s5	ok	LinearLayout	[340,978][1580,1058]	Oynatıcı ›
+s5	UNNAMED	LinearLayout	[340,1066][1580,1080]	
+s6	ok	ScrollView	[340,0][1580,1080]	Işık › Ekran › Uyku › Alarm › Bugün › Oynatıcı › Güç › Erişilebilirlik › Saati söyle › Devam et › Süreli izleme › Misafi
+s6	UNNAMED	LinearLayout	[340,0][1580,2]	
+s6	ok	LinearLayout	[340,10][1580,90]	Işık ›
+s6	ok	LinearLayout	[340,98][1580,178]	Ekran ›
+s6	ok	LinearLayout	[340,186][1580,266]	Uyku ›
+s6	ok	LinearLayout	[340,274][1580,354]	Alarm ›
+s6	ok	LinearLayout	[340,362][1580,442]	Bugün ›
+s6	ok	LinearLayout	[340,450][1580,530]	Oynatıcı ›
+s6	ok	LinearLayout	[340,538][1580,618]	Güç ›
+s6	ok	LinearLayout	[340,626][1580,706]	Erişilebilirlik ›
+s6	ok	LinearLayout	[340,714][1580,794]	Saati söyle ›
+s6	ok	LinearLayout	[340,802][1580,882]	Devam et ›
+s6	ok	LinearLayout	[340,890][1580,970]	Süreli izleme ›
+s6	ok	LinearLayout	[340,978][1580,1058]	Misafir modu ›
+s6	UNNAMED	LinearLayout	[340,1066][1580,1080]	
+s7	ok	ScrollView	[340,0][1580,1080]	Güç › Erişilebilirlik › Saati söyle › Devam et › Süreli izleme › Misafir modu › Widget'lar › Görüntü testi › Chromecast 
+s7	UNNAMED	LinearLayout	[340,0][1580,2]	
+s7	ok	LinearLayout	[340,10][1580,90]	Güç ›
+s7	ok	LinearLayout	[340,98][1580,178]	Erişilebilirlik ›
+s7	ok	LinearLayout	[340,186][1580,266]	Saati söyle ›
+s7	ok	LinearLayout	[340,274][1580,354]	Devam et ›
+s7	ok	LinearLayout	[340,362][1580,442]	Süreli izleme ›
+s7	ok	LinearLayout	[340,450][1580,530]	Misafir modu ›
+s7	ok	LinearLayout	[340,538][1580,618]	Widget'lar ›
+s7	ok	LinearLayout	[340,626][1580,706]	Görüntü testi ›
+s7	ok	LinearLayout	[340,714][1580,794]	Chromecast ›
+s7	ok	LinearLayout	[340,802][1580,882]	Bakım ›
+s7	ok	LinearLayout	[340,890][1580,970]	Uygulamalar ›
+s7	UNNAMED	LinearLayout	[340,1066][1580,1080]	
+s8	ok	ScrollView	[340,0][1580,1080]	Görüntü testi › Chromecast › Bakım › Uygulamalar › KİŞİSELLEŞTİRME Hafif efektler Hareketli dekorları yavaşlatır ve parç
+s8	UNNAMED	LinearLayout	[340,0][1580,2]	
+s8	ok	LinearLayout	[340,10][1580,90]	Görüntü testi ›
+s8	ok	LinearLayout	[340,98][1580,178]	Chromecast ›
+s8	ok	LinearLayout	[340,186][1580,266]	Bakım ›
+s8	ok	LinearLayout	[340,274][1580,354]	Uygulamalar ›
+s8	ok	LinearLayout	[340,450][1580,566]	Hafif efektler Hareketli dekorları yavaşlatır ve parçacıkları azaltır Kapalı
+s8	ok	LinearLayout	[340,574][1580,690]	Boştayken hareketi durdur Bu kadar dakika tuşa basılmazsa hareketli arka plan durur, ilk tuşta sürer; müzik çalarken dur
+s8	ok	LinearLayout	[340,698][1580,814]	Parlak fotoğrafı yumuşat Çok açık bir arka plan fotoğrafını hafifçe karartır, saat ve yazılar okunur kalır Açık
+s8	ok	LinearLayout	[340,822][1580,938]	Gezinme sesi Kumandayla gezinirken kısa, sessiz bir tık Kapalı
+s8	ok	LinearLayout	[340,946][1580,1062]	Ana ekranda bildirimler Kontrol merkezinde diğer uygulamaların bildirimleri; bildirim erişimi ister, içerik TV'den çıkma
+s8	UNNAMED	LinearLayout	[340,1070][1580,1080]	
+s9	ok	ScrollView	[340,0][1580,1080]	Parlak fotoğrafı yumuşat Çok açık bir arka plan fotoğrafını hafifçe karartır, saat ve yazılar okunur kalır Açık Gezinme 
+s9	ok	LinearLayout	[340,0][1580,70]	Parlak fotoğrafı yumuşat Çok açık bir arka plan fotoğrafını hafifçe karartır, saat ve yazılar okunur kalır Açık
+s9	ok	LinearLayout	[340,78][1580,194]	Gezinme sesi Kumandayla gezinirken kısa, sessiz bir tık Kapalı
+s9	ok	LinearLayout	[340,202][1580,318]	Ana ekranda bildirimler Kontrol merkezinde diğer uygulamaların bildirimleri; bildirim erişimi ister, içerik TV'den çıkma
+s9	ok	LinearLayout	[340,326][1580,442]	Ev adı Ana ekranın köşesinde yazar; boş bırakırsan gizlenir Sedir
+s9	ok	LinearLayout	[340,450][1580,566]	Hava durumu konumu Semt ya da şehir, ör. Kadıköy veya Bornova, İzmir; boş: internet bağlantısından tahmin edilir Boş
+s9	ok	LinearLayout	[340,574][1580,690]	Adınız Karşılamada görünür; boş bırakılabilir Boş
+s9	ok	LinearLayout	[340,786][1580,902]	YouTube ve müzik Ana ekranda oynatıcıyı göster Açık
+s9	ok	LinearLayout	[340,910][1580,1026]	YouTube penceresi Ana ekranda küçük video penceresi; sessiz başlar Açık
+s9	ok	LinearLayout	[340,1034][1580,1080]	Namaz vakitleri Kapalı
+s10	ok	ScrollView	[340,0][1580,1080]	YouTube ve müzik Ana ekranda oynatıcıyı göster Açık YouTube penceresi Ana ekranda küçük video penceresi; sessiz başlar A
+s10	ok	LinearLayout	[340,0][1580,70]	YouTube ve müzik Ana ekranda oynatıcıyı göster Açık
+s10	ok	LinearLayout	[340,78][1580,194]	YouTube penceresi Ana ekranda küçük video penceresi; sessiz başlar Açık
+s10	ok	LinearLayout	[340,202][1580,318]	Namaz vakitleri Bugün panelinde ve ekran koruyucuda; Diyanet yöntemiyle, hava durumu konumuna göre Kapalı
+s10	ok	LinearLayout	[340,326][1580,442]	Karşılama yazısı Saate göre selamlama Açık
+s10	ok	LinearLayout	[340,450][1580,566]	Sistem göstergeleri RAM, depolama ve Wi‑Fi Açık
+s10	ok	LinearLayout	[340,574][1580,690]	Tema adı Sol altta etkin temayı göster Açık
+s10	ok	LinearLayout	[340,698][1580,814]	Fotoğraf bilgisi Duvar kâğıdının adı ve fotoğrafçısı Açık
+s10	ok	LinearLayout	[340,910][1580,1026]	Ekran parlaklığı 100: kısma yok ‹ %100 ›
+s10	ok	LinearLayout	[340,1034][1580,1080]	Gece modu Kapalı
+s11	ok	ScrollView	[340,0][1580,1080]	EKRAN Ekran parlaklığı 100: kısma yok %100 Gece modu 22:30–07:00 arası ekran ve ışık kısılır Kapalı "Uyuyakaldınız mı?" 
+s11	ok	LinearLayout	[340,78][1580,194]	Ekran parlaklığı 100: kısma yok %100
+s11	ok	LinearLayout	[340,202][1580,318]	Gece modu 22:30–07:00 arası ekran ve ışık kısılır Kapalı
+s11	ok	LinearLayout	[340,326][1580,442]	"Uyuyakaldınız mı?" sorusu Gece uzun süre tuşa basılmazsa sorar ve TV'yi kapatır Kapalı
+s11	ok	LinearLayout	[340,450][1580,566]	Gündüz de sor Gündüz de boşta kalınca uyutur; ses ya da video çalarken sormaz Kapalı
+s11	ok	LinearLayout	[340,574][1580,690]	Soru için bekleme Son tuşa basıştan sonra ‹ 90 dk ›
+s11	ok	LinearLayout	[340,698][1580,814]	Kapalıyken uzaktan erişim TV kendi kumandasıyla kapatılınca kutu uyanık ve ağda kalır: bilgisayardan ve telefondan erişi
+s11	ok	LinearLayout	[340,822][1580,938]	Ayar yedeği Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz Yok
+s11	ok	LinearLayout	[340,1034][1580,1080]	PIN ••••••
+s12	ok	ScrollView	[340,0][1580,1080]	Ayar yedeği Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz Yok KİLİT PIN 4–8 rakam. Ayar
+s12	ok	LinearLayout	[340,0][1580,106]	Ayar yedeği Ayarları TV'de bir dosyaya yazar ya da geri yükler; PIN ve anahtarlar yazılmaz Yok
+s12	ok	LinearLayout	[340,202][1580,318]	PIN 4–8 rakam. Ayarlar ve izin dışı uygulamalar bunu sorar ••••••
+s12	ok	LinearLayout	[340,326][1580,442]	Çocuk modu İzinli uygulamalar, günlük süre ve yatma saati; PIN gerekir Kapalı
+s12	ok	LinearLayout	[340,450][1580,566]	İşletme modu İzinli uygulamalar; ekran açılış saatinde açılır, kapanışta kapanır Kapalı
+s12	ok	LinearLayout	[340,662][1580,778]	Sanat eserleri Manzaralar yerine müzelerden kamu malı tablolar; ilk gösterimde indirilir Kapalı
+s12	ok	LinearLayout	[340,874][1580,990]	Cihaz kimliği Tuya uygulaması › cihaz › bilgiler deneme0000000000
+s12	ok	LinearLayout	[340,998][1580,1080]	Yerel anahtar 16 karakter; Tuya geliştirici hesabından alınır ••••••
+s13	ok	ScrollView	[340,0][1580,1080]	Yerel anahtar 16 karakter; Tuya geliştirici hesabından alınır •••••• IP adresi Boş bırakın: ağda kendisi bulur 10.0.2.25
+s13	ok	LinearLayout	[340,0][1580,106]	Yerel anahtar 16 karakter; Tuya geliştirici hesabından alınır ••••••
+s13	ok	LinearLayout	[340,114][1580,230]	IP adresi Boş bırakın: ağda kendisi bulur 10.0.2.250
+s13	ok	LinearLayout	[340,238][1580,354]	Tam ekranda ışığı kıs Mini oynatıcı tam ekrana geçince sinema ışığı; dönünce temanın rengi Kapalı
+s13	ok	LinearLayout	[340,450][1580,566]	Jellyfin sunucusu Ör. 192.168.1.20:8096. Sonra Devam et panelinde "Jellyfin'e bağlan": şifre yok, Hızlı Bağlan kodu Boş
+s13	ok	LinearLayout	[340,574][1580,690]	Emby sunucusu Ör. 192.168.1.20:8096. Sonra Devam et panelinde "Emby'ye bağlan" 10.0.2.2:8099
+s13	ok	LinearLayout	[340,698][1580,844]	Kodi Bu TV'deki Kodi için 127.0.0.1; başka cihaz için adresi. Kodi'de Ayarlar › Hizmetler › Denetim › HTTP ile uzaktan d
+s13	ok	LinearLayout	[340,852][1580,968]	Kodi kullanıcı adı Kodi'nin web sunucusu kullanıcısı (varsayılan: kodi) kodi
+s13	ok	LinearLayout	[340,976][1580,1080]	Kodi şifresi Kodi'nin web sunucusu şifresi; yalnızca bu TV'de saklanır, yedeğe yazılmaz ••••••
+s14	ok	ScrollView	[340,0][1580,1080]	Kodi kullanıcı adı Kodi'nin web sunucusu kullanıcısı (varsayılan: kodi) kodi Kodi şifresi Kodi'nin web sunucusu şifresi;
+s14	ok	LinearLayout	[340,0][1580,106]	Kodi kullanıcı adı Kodi'nin web sunucusu kullanıcısı (varsayılan: kodi) kodi
+s14	ok	LinearLayout	[340,114][1580,230]	Kodi şifresi Kodi'nin web sunucusu şifresi; yalnızca bu TV'de saklanır, yedeğe yazılmaz ••••••
+s14	ok	LinearLayout	[340,238][1580,354]	Plex Devam et panelinde Plex'te yarım kalanlar; bağlanmak için plex.tv/link kodu, şifre yok Kapalı
+s14	ok	LinearLayout	[340,450][1580,566]	Tam saatinde çalma izni İzin yoksa Android alarmı geciktirebilir. ›
+s14	ok	LinearLayout	[340,574][1580,690]	04:04 Bir kez Tekrar denemesi · %0 · 1 kez, 5 dk arayla Kapalı
+s14	ok	LinearLayout	[340,698][1580,814]	+ Yeni alarm Saatinde TV açılır ve YouTube'daki şarkı ya da canlı yayın başlar
+s14	ok	LinearLayout	[340,910][1580,1026]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s14	ok	LinearLayout	[340,1034][1580,1080]	+ Yeni hatırlatıcı
+s15	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s15	ok	LinearLayout	[340,0][1580,106]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s15	ok	LinearLayout	[340,114][1580,230]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s15	ok	LinearLayout	[340,326][1580,442]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s15	ok	LinearLayout	[340,450][1580,596]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s15	ok	LinearLayout	[340,604][1580,684]	Gizlilik ›
+s15	ok	LinearLayout	[340,692][1580,772]	Kullanım koşulları ›
+s15	ok	LinearLayout	[340,780][1580,860]	Lisanslar ›
+s15	ok	LinearLayout	[340,868][1580,984]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s16	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s16	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s16	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s16	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s16	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s16	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s16	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s16	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s16	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s17	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s17	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s17	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s17	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s17	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s17	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s17	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s17	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s17	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s18	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s18	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s18	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s18	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s18	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s18	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s18	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s18	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s18	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s19	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s19	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s19	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s19	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s19	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s19	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s19	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s19	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s19	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s20	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s20	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s20	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s20	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s20	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s20	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s20	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s20	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s20	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s21	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s21	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s21	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s21	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s21	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s21	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s21	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s21	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s21	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s22	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s22	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s22	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s22	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s22	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s22	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s22	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s22	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s22	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s23	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s23	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s23	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s23	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s23	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s23	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s23	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s23	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s23	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s24	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s24	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s24	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s24	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s24	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s24	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s24	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s24	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s24	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s25	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s25	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s25	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s25	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s25	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s25	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s25	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s25	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s25	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s26	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s26	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s26	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s26	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s26	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s26	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s26	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s26	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s26	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s27	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s27	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s27	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s27	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s27	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s27	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s27	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s27	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s27	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s28	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s28	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s28	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s28	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s28	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s28	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s28	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s28	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s28	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s29	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s29	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s29	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s29	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s29	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s29	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s29	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s29	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s29	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›
+s30	ok	ScrollView	[340,0][1580,1080]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. › + Yeni hatırlatıcı Saatinde
+s30	ok	LinearLayout	[340,0][1580,74]	Tam saatinde hatırlatma izni İzin yoksa Android hatırlatmayı birkaç dakika geciktirebilir. ›
+s30	ok	LinearLayout	[340,82][1580,198]	+ Yeni hatırlatıcı Saatinde ekranda çok büyük yazar ve sesli söyler: ilaç, su, randevu
+s30	ok	LinearLayout	[340,294][1580,410]	Sedir Launcher 1.1.0-beta17 Beta · Lisans ve kaynak kodu (GPL-3.0) · github.com/egemenbaki1/sedir
+s30	ok	LinearLayout	[340,418][1580,564]	Tanılama bilgisi Sorun bildirmek için sürüm, cihaz, bellek ve son çökme; telefonla QR'ı tara. Hesap ve ağ bilgisi yazılm
+s30	ok	LinearLayout	[340,572][1580,652]	Gizlilik ›
+s30	ok	LinearLayout	[340,660][1580,740]	Kullanım koşulları ›
+s30	ok	LinearLayout	[340,748][1580,828]	Lisanslar ›
+s30	ok	LinearLayout	[340,836][1580,952]	Android TV ayarları Ağ, ses, ekran, uygulamalar ›

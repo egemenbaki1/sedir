@@ -56,15 +56,28 @@ final class Walls {
         return slot % COUNT;
     }
 
+    /** The largest power-of-two step that still leaves the photo at least as big as the screen it fills (4K photos on a 1080p TV: 2). */
+    static int sampleFor(int w, int h, int width, int height) {
+        int n = 1;
+        while (w / (n * 2) >= width && h / (n * 2) >= height) n *= 2;
+        return n;
+    }
+
     /** Fotoğrafı istenen boyuta ortadan kırparak ölçekler. Dönen bitmap değiştirilebilir (karartma işlenir). */
     static Bitmap render(int index, int width, int height) {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         if (COUNT == 0 || app == null) { out.eraseColor(0xFF0B0A0D); return out; }
+        long t0 = android.os.SystemClock.uptimeMillis();
         Bitmap src = null;
-        try (InputStream in = app.getAssets().open("walls/" + FILES[((index % COUNT) + COUNT) % COUNT])) {
+        String name = "walls/" + FILES[((index % COUNT) + COUNT) % COUNT];
+        try {
             BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (InputStream in = app.getAssets().open(name)) { BitmapFactory.decodeStream(in, null, o); }
+            o.inSampleSize = sampleFor(o.outWidth, o.outHeight, width, height);
+            o.inJustDecodeBounds = false;
             o.inPreferredConfig = Bitmap.Config.ARGB_8888;
-            src = BitmapFactory.decodeStream(in, null, o);
+            try (InputStream in = app.getAssets().open(name)) { src = BitmapFactory.decodeStream(in, null, o); }
         } catch (Exception e) {
             android.util.Log.w("SedirHome", "arka plan açılamadı", e);
         }
@@ -75,6 +88,7 @@ final class Walls {
         new Canvas(out).drawBitmap(src, new Rect(cx, cy, cx + cw, cy + ch), new Rect(0, 0, width, height),
                 new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG));
         src.recycle();
+        android.util.Log.d("SedirWalls", name + " -> " + width + "x" + height + " in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");
         return out;
     }
 }

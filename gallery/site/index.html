@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tema Galerisi — Sedir</title>
+<meta name="description" content="Sedir Launcher temalarını keşfet, beğen ve Android TV’ne kur. Kendi temanı da gönder.">
+<link rel="canonical" href="https://sedir.brand35.com/galeri/">
+<meta property="og:image" content="https://sedir.brand35.com/galeri/onizleme/heykel.webp">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="galeri.css?v=1">
+</head><body>
+<header><a class="brand" href="../"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4.4" viewBox="0 0 40 40"><path d="M34 9Q30 4 24 7L9 14Q3 17 7 23M33 17Q37 23 31 26L16 33Q10 36 6 31M14 23L26 17"/></svg>sedir</a>
+<nav><a href="#galeri" data-en="Gallery">Galeri</a><a href="#gonder" data-en="Submit">Tema gönder</a><a href="../#install" data-en="Get Sedir">Sedir’i indir</a></nav>
+<button id="lang" type="button">EN</button></header>
+<main>
+<section class="intro"><div class="eyebrow"><i></i><span data-en="THEME GALLERY">TEMA GALERİSİ</span></div>
+<h1><span data-en="A new face for">Ekranına</span> <em data-en="your screen.">yeni bir yüz.</em></h1>
+<p data-en="Browse Sedir themes, like the ones you love and install them on your TV in one press. You can send your own theme, too.">Sedir temalarını keşfet, beğendiklerini işaretle, TV’ne tek tuşla kur. Kendi temanı da gönderebilirsin.</p></section>
+
+<section id="galeri" aria-label="Galeri">
+<div class="filters">
+ <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Tema ara" data-en-placeholder="Search themes" autocomplete="off"></label>
+ <div class="group" id="types" role="group" aria-label="Tür"></div>
+ <div class="group" id="families" role="group" aria-label="Renk"></div>
+ <div class="group" id="tones" role="group" aria-label="Ton"></div>
+ <div class="group" id="sources" role="group" aria-label="Kaynak"></div>
+ <label class="sort"><span data-en="Sort">Sırala</span><select id="sort"><option value="pop" data-en="Most liked">En beğenilen</option><option value="new" data-en="Newest">En yeni</option><option value="az" data-en="A–Z">A–Z</option></select></label>
+</div>
+<div class="bar"><output id="count"></output><button id="clear" type="button" hidden data-en="Clear filters">Filtreleri temizle</button></div>
+<div id="grid" aria-live="polite"></div>
+<p id="empty" hidden data-en="No theme matches these filters.">Bu filtrelere uyan tema yok.</p>
+</section>
+
+<section id="gonder"><div class="eyebrow"><i></i><span data-en="SUBMIT">GÖNDER</span></div>
+<h2 data-en="Send your theme.">Temanı gönder.</h2>
+<div class="cols"><div>
+<p data-en="Make a theme in Sedir Studio or by hand (see the theme format on GitHub) and send the .sedirtema file. Every theme passes a security check before it appears here; we may write to you through GitHub if something needs fixing.">Sedir Stüdyo ile ya da elle hazırladığın temanın .sedirtema dosyasını gönder (biçim GitHub’da). Her tema galeriye girmeden önce güvenlik denetiminden geçer.</p>
+<ol class="steps"><li data-en="At most 30 MB; videos at most 20 MB.">En çok 30 MB; videolar en çok 20 MB.</li><li data-en="Only your own work, or media whose licence allows sharing.">Yalnızca kendi eserin ya da lisansı paylaşıma izin veren medya.</li><li data-en="On the TV: Settings › Theme Gallery › Send my theme.">TV’den: Ayarlar › Tema Galerisi › Temamı gönder.</li></ol>
+</div>
+<form id="form" enctype="multipart/form-data">
+<label class="file"><input type="file" name="tema" accept=".sedirtema,application/zip" required><span data-en="Choose a .sedirtema file">.sedirtema dosyası seç</span></label>
+<label><span data-en="Theme name">Tema adı</span><input name="ad" maxlength="60" required></label>
+<label><span data-en="Note (optional)">Not (isteğe bağlı)</span><textarea name="not" maxlength="500" rows="3"></textarea></label>
+<label class="check"><input type="checkbox" name="onay" value="1" required><span data-en="I made this theme or may share every file in it, under the licence written in it.">Bu temayı ben yaptım ya da içindeki her dosyayı, içinde yazan lisansla paylaşma hakkım var.</span></label>
+<input type="hidden" name="kaynak" value="web">
+<button class="primary" type="submit"><span data-en="Send for review">İncelemeye gönder</span> <span>↗</span></button>
+<output id="result" role="status"></output>
+</form></div></section>
+</main>
+
+<dialog id="detail"><form method="dialog"><button class="close" aria-label="Kapat">×</button></form><div id="detailBody"></div></dialog>
+<footer><a href="../">Sedir ↑</a><a href="../sedir-tr.html" data-en="Privacy">Gizlilik</a><span>GPL-3.0</span></footer>
+<script src="galeri.js?v=1"></script>
+</body></html>

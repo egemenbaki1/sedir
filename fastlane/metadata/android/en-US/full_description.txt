@@ -1,0 +1,23 @@
+Sedir is a themed home screen for Android TV and Google TV. No account, no ads, no tracking.
+
+THEMES, NOT JUST WALLPAPERS
+• Each theme sets the layout, colours, type, background (photos or a looping video) and the bottom bar together.
+• 19 built-in themes: Heykel, Kokpit, Sinema, Moai, Modular and more.
+• Edit a theme right on the TV with Studio, using the remote; any point of the screen can be picked.
+
+A WALL THAT DOES THINGS
+• Clock, date and weather.
+• A small YouTube window on the home screen, muted by default.
+• Manage your playlists from the music card.
+• A "Continue" tile: your unfinished series or next episode at the front of the apps.
+• Alarms, sleep timer, screensaver.
+
+EVERYTHING ON THE TV
+• All settings live on the TV itself: theme, wallpaper, sections, brightness, night mode, the "still watching?" prompt.
+• A power button and power menu in the bottom bar.
+• The apps you use most come first.
+
+PRIVACY
+• No account and no servers. Your settings and themes stay on your TV.
+
+Sedir is open source (GPL-3.0). It never turns off or removes the TV's own home screen.

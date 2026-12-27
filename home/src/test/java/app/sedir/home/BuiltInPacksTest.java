@@ -37,7 +37,10 @@ public class BuiltInPacksTest {
             for (String folder : new String[]{"thumbs/", "walls/"}) {
                 File image = new File(assets, folder + row.getString("file"));
                 byte[] bytes = Files.readAllBytes(image.toPath());
-                org.junit.Assert.assertTrue(image.toString(), bytes.length > 256 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8);
+                // a real picture: JPEG, or WebP (wallpapers are stored as WebP under their old .jpg names; Android reads the content)
+                boolean jpeg = bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8;
+                boolean webp = new String(bytes, 0, 4, StandardCharsets.US_ASCII).equals("RIFF") && new String(bytes, 8, 4, StandardCharsets.US_ASCII).equals("WEBP");
+                org.junit.Assert.assertTrue(image.toString(), bytes.length > 256 && (jpeg || webp));
             }
         }
     }

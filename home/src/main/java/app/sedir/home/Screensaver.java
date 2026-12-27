@@ -24,6 +24,7 @@ public class Screensaver extends DreamService {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private ImageView a, b, front;
+    private View dim;
     private Bitmap frontBmp;
     private TextView clock, date, place;
     private LinearLayout block;
@@ -52,7 +53,7 @@ public class Screensaver extends DreamService {
         }
         b.setAlpha(0f);
         front = a;
-        View dim = new View(this);
+        dim = new View(this);
         dim.setBackgroundColor(0x66000000);
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
 
@@ -78,9 +79,15 @@ public class Screensaver extends DreamService {
         bp.setMargins(Ui.px(110), 0, 0, Ui.px(110));
         root.addView(block, bp);
         setContentView(root);
+        ColorAid.cover(root);   // the colour filter, as on the home screen
 
         album = Album.photos(this);
-        index = album.isEmpty() ? Walls.autoIndex(Calendar.getInstance()) : 0;
+        art = album.isEmpty() && Art.on(this);
+        if (art) {   // paintings are shown whole on black, under a lighter veil
+            for (ImageView v : new ImageView[]{a, b}) v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            dim.setBackgroundColor(0x33000000);
+        }
+        index = art ? (int) (System.currentTimeMillis() / 86_400_000L % Art.WORKS.length) : album.isEmpty() ? Walls.autoIndex(Calendar.getInstance()) : 0;
         showWall(index, false);
         ui.post(tick);
         ui.postDelayed(rotate, 60_000);
@@ -90,7 +97,9 @@ public class Screensaver extends DreamService {
         @Override public void run() {
             Calendar c = Calendar.getInstance();
             clock.setText(String.format(Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)));
-            date.setText(DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ", " + c.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(Calendar.MONTH)]);
+            String pray = Prayer.on(Screensaver.this) ? Prayer.nextLine(Screensaver.this) : null;
+            date.setText(DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ", " + c.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(Calendar.MONTH)]
+                    + (pray == null ? "" : "   ·   " + pray));
             // ekran yanmasın: her dakika birkaç piksel kay
             int m = c.get(Calendar.MINUTE);
             block.setTranslationX(Ui.px((m % 5) * 14));
@@ -102,9 +111,9 @@ public class Screensaver extends DreamService {
     /** Her dakika bir sonraki manzaraya yumuşak geçiş. */
     private final Runnable rotate = new Runnable() {
         @Override public void run() {
-            index = (index + 1) % (album.isEmpty() ? Walls.COUNT : album.size());
+            index = (index + 1) % (art ? Art.WORKS.length : album.isEmpty() ? Walls.COUNT : album.size());
             showWall(index, true);
-            ui.postDelayed(this, album.isEmpty() ? 60_000 : 30_000);   // albüm fotoğrafları daha sık değişir
+            ui.postDelayed(this, art ? 90_000 : album.isEmpty() ? 60_000 : 30_000);   // albüm fotoğrafları daha sık değişir, tablolar daha yavaş
         }
     };
 
@@ -122,13 +131,16 @@ public class Screensaver extends DreamService {
     }
     /** Telefondan gönderilen fotoğraflar (varsa manzaralar yerine bunlar döner). */
     private java.util.List<java.io.File> album = new java.util.ArrayList<>();
+    private boolean art;
 
     private void showWall(int i, boolean fade) {
         boolean photos = !album.isEmpty();
-        place.setText(photos ? L.t("Albüm   ·   ", "Album   ·   ") + (i + 1) + " / " + album.size() : Walls.NAMES[i] + "   ·   " + Walls.CREDITS[i]);
+        place.setText(art ? Art.caption(i) : photos ? L.t("Albüm   ·   ", "Album   ·   ") + (i + 1) + " / " + album.size() : Walls.NAMES[i] + "   ·   " + Walls.CREDITS[i]);
         int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
         new Thread(() -> {
-            Bitmap bmp = photos ? Album.render(album.get(i), Math.max(w, h), Math.min(w, h)) : Walls.render(i, Math.max(w, h), Math.min(w, h));
+            Bitmap bmp = art ? Art.render(this, i, Math.max(w, h), Math.min(w, h))
+                    : photos ? Album.render(album.get(i), Math.max(w, h), Math.min(w, h)) : Walls.render(i, Math.max(w, h), Math.min(w, h));
+            if (bmp == null && art) { ui.post(() -> { if (attached) { index = (i + 1) % Art.WORKS.length; } }); return; }   // offline: the next one is tried at the next turn
             if (bmp == null) return;
             ui.post(() -> {
                 if (!attached) { bmp.recycle(); return; }   // ekran koruyucu bu arada kapandı

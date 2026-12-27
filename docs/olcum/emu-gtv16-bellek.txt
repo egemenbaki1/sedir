@@ -1,0 +1,16 @@
+# Sedir bellek ölçümü, 23 Ara 2026 (ACIKLAR #8)
+cihaz: Google TV 16 emülatörü (SedirGoogleTV) · sürüm: claude/studio-duzenle 8fd7bde · tema: Heykel, YouTube mini pencere açık
+
+## dumpsys meminfo, KB
+önde (20 sn sonra):        PSS 136–175 bin · kirli 77–81 bin · native 44–50 bin · WebView 1
+arka planda (Ayarlar, 18 sn): PSS 143–146 bin · kirli 51–52 bin · native 29–30 bin · WebView 0 · oom_adj 700
+
+## arka planda PSS dağılımı
+.apk mmap 73,6 bin (özel temiz 66,6 bin; RSS 82–87 bin), Native Heap 29,7 bin, Unknown 9,4 bin, Dalvik 7,4 bin, .so 7,2 bin
+APK 68 MB (duvar kâğıtları 28, temalar 14, döngüler 14, yazı tipleri 12). APK sayfaları temiz ve dosyaya bağlı:
+sistem baskıda onları yazmadan bırakır, Sedir'i öldürmeden önce. Öldürme riskini kirli bellek belirler.
+
+## sonuç
+Gizlenince onTrimMemory(UI_HIDDEN) ~25 MB kirli belleği bırakıyor (duvar kâğıdı, efektler, raflar, mini pencere).
+Büyük bir sızıntı yok. Mi Box'ta (2 GB) YouTube 4K'dan dönüşte soğuk açılış olup olmadığı olc.sh ile cihazda
+ölçülecek; betik artık önde/arka planda kirli belleği ve oom_adj'yi yazıyor.

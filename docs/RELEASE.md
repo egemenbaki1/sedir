@@ -16,6 +16,19 @@ published 1.0.0 certificate SHA-256
 `7465df511b398adf390a50b0af987129125bc6393cdf1b4113949373d811540d`.
 Use APKs for direct installs. Keep AABs separate for store review.
 A test-signed install cannot be updated in place with the distribution APK.
+
+## Google Play build
+
+`store` is a build type next to `release`: the same code and signing, without self-ADB (`BuildConfig.SELF_ADB`
+false). Play's device-abuse policy does not allow an app to drive the box's own network debugging. So that build
+has no Restart or "Remote access while off" in the power menu, and no "Clear caches", "Free up RAM" or largest-apps
+list in Upkeep. R8 removes the ADB connection code from it.
+
+```sh
+./gradlew -Pdistribution=true :home:bundleStore     # AAB for Play; :home:assembleStore for a test install
+```
+
+GitHub releases stay on `release`, with every feature.
 Do not remove user data to work around a signing mismatch.
 
 ## Every release

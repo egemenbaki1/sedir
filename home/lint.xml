@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Back: every activity registers an OnBackInvokedCallback that calls onBackPressed() (Back.java), and on a TV
+         the remote's Back key still reaches views as KEYCODE_BACK before that callback; both paths were tested with a
+         real (uinput) Back key on Google TV 16. There are no touch back gestures to animate on a TV. -->
+    <issue id="GestureBackNavigation" severity="ignore" />
+</lint>

@@ -1,0 +1,22 @@
+Mi Box S (Android 9, 2 GB) — YouTube oynarken Sedir'in belleği (ACIKLAR #8)
+Tarih: 23 Ara 2026, ~23:54. Salt okuma: dumpsys / proc / event log; tuş yok, oynatma kesilmedi.
+
+Durum: önde com.google.android.youtube.tv, oynatma 1 (state=3). Sedir 1.1.0-beta17 sonrası (ed661d0 derlemesi).
+
+Sedir süreci (pid 2889, 21:53 dakikadır açık)
+  oom_score_adj           250  (BFGS: bağlı ön plan hizmeti, öldürülmesi zor)
+  PSS toplam              161 MB  (lastSwapPss 42 MB)
+  kirli özel bellek       47 MB   (Native 29,6 MB · Dalvik 6,2 MB · diğer 10,7 MB)
+YouTube TV                PSS 282 MB
+Cihaz                     MemTotal 1983 MB · MemAvailable 555 MB · SwapFree 69 MB
+
+Olay günlüğü (17 Ara 23:44 – 23 Ara 23:54), am_kill app.sedir.home:
+  toplam 22: 6 "installPackageLI" (sürüm kurulumu), 16 "from pid …" (adb ile elle durdurma, testler)
+  bellek kaynaklı (lmk / düşük bellek) 0
+Sonuç: bu dönemde Sedir YouTube'dan dönüşte bellek yüzünden soğuk açılmadı.
+Not: oynayan videonun çözünürlüğü doğrudan okunmadı.
+
+İkinci okuma (24 Ara, ~00:00), YouTube hâlâ oynuyor:
+  YouTube'un video yüzeyinde 4096x2176 boyutlu bir tampon var (SurfaceFlinger); 4K çözme büyük olasılıkla, kesin değil.
+  Sedir aynı süreç (pid 2889, yeniden başlamadı), oom_score_adj 250, kirli özel bellek 45 MB.
+  Bellek kaynaklı am_kill yine 0.

@@ -1,0 +1,8 @@
+# Private: votes, salts and uploads waiting for review are never served.
+Require all denied
+Deny from all
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php5 .php7 .php8
+RemoveType .php .phtml .php5 .php7 .php8

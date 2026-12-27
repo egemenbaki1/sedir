@@ -182,6 +182,33 @@ final class Ufuk {
 
     private static int alpha(int c, float a) { return (Math.round(Math.max(0, Math.min(1, a)) * (c >>> 24)) << 24) | (c & 0x00FFFFFF); }
 
+    // ------------------------------------------------------------------ a veil behind small words
+    /** An edgeless elliptical glow filling its bounds: full {@code color} at the centre, nothing at the edge. */
+    static final class Veil extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.DITHER_FLAG);
+        private final android.graphics.Matrix m = new android.graphics.Matrix();
+        private final int color;
+
+        Veil(int color) {
+            this.color = color;
+            p.setShader(new RadialGradient(0, 0, 1, new int[]{color, color, color & 0xFFFFFF}, new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
+        }
+
+        int color() { return color; }
+
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            m.setScale(b.width() / 2f, b.height() / 2f);
+            m.postTranslate(b.exactCenterX(), b.exactCenterY());
+            p.getShader().setLocalMatrix(m);
+            c.drawRect(b, p);
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     // ------------------------------------------------------------------ the sky and the sea
     static final class Sky extends View {
         private static final int STARS = 90, ROWS = 60;
@@ -265,10 +292,19 @@ final class Ufuk {
         }
 
         /** true (default): the sun comes to the selected app. false: the sun stands where the hour puts it. */
-        void setOverApp(boolean on) { overApp = on; invalidate(); }
+        void setOverApp(boolean on) { overApp = on; invalidate(); if (onSun != null) onSun.run(); }
 
         /** The selected app's centre on the canvas (from its layout position, not its animation). The dock keeps the last one. */
-        void setApp(float canvasX) { appX = canvasX; invalidate(); }
+        void setApp(float canvasX) { boolean moved = appX != canvasX; appX = canvasX; invalidate(); if (moved && onSun != null) onSun.run(); }
+
+        /** Runs when the sun is sent somewhere else (the words over the sky choose their colour again). */
+        Runnable onSun;
+
+        /** Where the sun is going and how it shines: {x, y, alpha, warmth} on the 1920 canvas. */
+        float[] sunGoal() {
+            float[] t = glideAt >= 0 && toV != null ? toV : v;
+            return new float[]{overApp ? appX : t[0], t[1], t[2], t[4]};
+        }
 
         /** Runs the gentle motion only while the home screen is in front (onResume / onPause). */
         void setActive(boolean on) { active = on; kick(); }
@@ -374,7 +410,7 @@ final class Ufuk {
                 c.drawPath(ripple, wave);
             }
             c.restore();
-            if (running()) postOnAnimationDelayed(frame, 33);   // ≤ 30 fps
+            if (running()) postOnAnimationDelayed(frame, Motion.frameMs(33));   // ≤ 30 fps
             else if ((st < 1 || glideAt >= 0) && visible) postInvalidateOnAnimation();   // finish a slide even when idle
         }
 
@@ -485,7 +521,7 @@ final class Ufuk {
             c.restore();
             if (appIcon == null) icon.draw(c, cx, CY + lift, 44, stroke);
             // the name, fixed on one baseline above the reflection
-            name.setAlpha(Math.round(255 * (.55f + .45f * t)));
+            name.setAlpha(Math.round(255 * (.65f + .35f * t)));   // 55% measured 4.4:1 on the sea, under AA
             c.drawText(label, cx, 128 + 17, name);
             c.restore();
         }
@@ -577,7 +613,8 @@ final class Ufuk {
     /** Sunrise to sunset as a dotted arc, the sun on today's spot, the two times below. 300×150 on the canvas. */
     static final class DayArc extends View {
         private final Paint arc = line(0x59FFE2C2, 1.5f), base = line(0x80FFE2C2, 1), dot = new Paint(Paint.ANTI_ALIAS_FLAG),
-                dotGlow = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = line(0xB3FFE2C2, 1.4f);
+                dotGlow = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = line(0xB3FFE2C2, 1.4f),
+                plate = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF oval = new RectF(10, -30, 290, 250);
         private String rise = "--:--", set = "--:--";
         private float frac = .5f;
@@ -588,11 +625,14 @@ final class Ufuk {
             arc.setPathEffect(new DashPathEffect(new float[]{3, 6}, 0));
             dot.setColor(SUNLIT);
             dotGlow.setShader(new RadialGradient(0, 0, 22, new int[]{0x66FFBE78, 0x00FFBE78}, null, Shader.TileMode.CLAMP));
-            text.setTypeface(Ui.sans300);
+            text.setTypeface(Ui.sans500);   // 300 at 70% was 2.2:1 on a daylight sky
             text.setTextSize(16);
             text.setLetterSpacing(.25f);
             text.setColor(PEACH);
-            text.setAlpha(180);
+            // small light times on a mid-blue daylight sky were 2.2:1: a soft dusk-blue capsule behind each keeps them readable
+            plate.setColor(0x9E0E1A30);
+            plate.setMaskFilter(new android.graphics.BlurMaskFilter(4, android.graphics.BlurMaskFilter.Blur.NORMAL));
+            setLayerType(LAYER_TYPE_SOFTWARE, null);   // the blur needs software drawing; a small, rarely redrawn view
         }
 
         void set(float riseH, float setH, float hour) {
@@ -615,14 +655,19 @@ final class Ufuk {
             dot.setAlpha(up ? 255 : 130);
             c.drawCircle(x, y, 7, dot);
             float ty = 110 + 10 + 16;
+            {   // the capsules first, inside the view so their soft edge is not cut
+                float rw0 = text.measureText(rise), tw0 = text.measureText(set);
+                c.drawRoundRect(5, ty - 19, Math.min(150, 26 + rw0 + 2), ty + 7, 13, 13, plate);
+                c.drawRoundRect(Math.max(150, 290 - tw0 - 24), ty - 19, 295, ty + 7, 13, 13, plate);
+            }
             // ↑ rise (left), ↓ set (right), drawn as thin arrows so no font glyph is needed
-            c.drawLine(4, ty, 4, ty - 12, arrow); c.drawLine(4, ty - 12, 0, ty - 8, arrow); c.drawLine(4, ty - 12, 8, ty - 8, arrow);
+            c.drawLine(14, ty, 14, ty - 12, arrow); c.drawLine(14, ty - 12, 10, ty - 8, arrow); c.drawLine(14, ty - 12, 18, ty - 8, arrow);
+            float rw = text.measureText(rise), tw = text.measureText(set);
             text.setTextAlign(Paint.Align.LEFT);
-            c.drawText(rise, 18, ty, text);
+            c.drawText(rise, 26, ty, text);
             text.setTextAlign(Paint.Align.RIGHT);
-            float tw = text.measureText(set);
-            c.drawText(set, 300, ty, text);
-            float ax = 300 - tw - 14;
+            c.drawText(set, 290, ty, text);
+            float ax = 290 - tw - 14;
             c.drawLine(ax, ty - 12, ax, ty, arrow); c.drawLine(ax, ty, ax - 4, ty - 4, arrow); c.drawLine(ax, ty, ax + 4, ty - 4, arrow);
             c.restore();
         }
